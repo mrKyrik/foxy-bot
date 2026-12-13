@@ -102,7 +102,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.ses`: Ses kanali komutlarini yonetir (mute, deafen, move vb.)
 - `f.[slowmode|yavasmod|slow]`: Kanalın yavaş mod (slowmode) süresini ayarlar
 - `f.softban`: Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
-- `f.timeout`: Bir üyeyi belirtilen süre boyunca susturur
+- `f.timeout`: Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
 - `f.unban`: Banlı bir kullanıcının sunucu banını kaldırır
 - `f.untimeout`: Bir üyenin susturmasını (timeout) kaldırır
 *Kesin argüman kuralları için f.help [command] kullan.*
@@ -433,7 +433,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.ses`: Ses kanali komutlarini yonetir (mute, deafen, move vb.)
 - `f.[slowmode|yavasmod|slow]`: Kanalın yavaş mod (slowmode) süresini ayarlar
 - `f.softban`: Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
-- `f.timeout`: Bir üyeyi belirtilen süre boyunca susturur
+- `f.timeout`: Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
 - `f.unban`: Banlı bir kullanıcının sunucu banını kaldırır
 - `f.untimeout`: Bir üyenin susturmasını (timeout) kaldırır
 - `f.vdeafen`: Legacy prefix alias for `/ses deafen` (same leaf body).
@@ -854,10 +854,10 @@ f.[ticket|bilet]```
 
 #### `f.timeout`
 **🔨 TIMEOUT 🔨**
-Bir üyeyi belirtilen süre boyunca susturur
+Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
 - Grup Temel İmzası: ```json
 f.timeout```
-- Kullanılabilir Alt Komutlar: `timeout timeout` - Bir üyeyi belirtilen süre boyunca susturur
+- Kullanılabilir Alt Komutlar: `timeout timeout` - Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
 `timeout untimeout` - Bir üyenin susturmasını (timeout) kaldırır
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -1056,6 +1056,7 @@ Ask the magic 8ball a question.
 **Usage:** `{prefix}8ball`
 - Sözdizimi Biçimi: ```
 f.8ball```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/8ball <soru>`
 - **Örnek sonuç (statik fixture):**
@@ -1067,6 +1068,7 @@ f.8ball```
 Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir
 - Sözdizimi Biçimi: ```
 f.[about|botinfo|stats]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `botinfo` `stats`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -1158,6 +1160,7 @@ f.[about|botinfo|stats]```
 Bir kullanıcının avatarını gösterir
 - Sözdizimi Biçimi: ```
 f.[avatar|pfp|profile picture]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `pfp` `profile picture`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -1184,6 +1187,7 @@ f.ban```
 Bir üyeyi sunucudan kalıcı olarak banlar
 - Sözdizimi Biçimi: ```
 f.ban```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ban ban [user] [reason]`
 - **Örnek sonuç (statik fixture):**
@@ -1195,6 +1199,7 @@ f.ban```
 Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
 - Sözdizimi Biçimi: ```
 f.softban```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ban softban [user] [days] [reason]`
 - **Örnek sonuç (statik fixture):**
@@ -1206,6 +1211,7 @@ f.softban```
 Banlı bir kullanıcının sunucu banını kaldırır
 - Sözdizimi Biçimi: ```
 f.unban```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ban unban <user_id> [reason]`
 - **Örnek sonuç (statik fixture):**
@@ -1217,6 +1223,7 @@ f.unban```
 Bir kullanıcının profil banner görselini gösterir
 - Sözdizimi Biçimi: ```
 f.banner```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
@@ -1229,6 +1236,7 @@ Bite someone.
 **Usage:** `{prefix}bite`
 - Sözdizimi Biçimi: ```
 f.bite```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -1241,6 +1249,7 @@ Blush.
 **Usage:** `{prefix}blush`
 - Sözdizimi Biçimi: ```
 f.blush```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -1253,6 +1262,7 @@ Boop someone.
 **Usage:** `{prefix}boop`
 - Sözdizimi Biçimi: ```
 f.boop```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -1263,6 +1273,7 @@ f.boop```
 Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
 - Sözdizimi Biçimi: ```
 f.[botban|banbot]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `banbot`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -1274,6 +1285,7 @@ f.[botban|banbot]```
 Kullanıcının bot yasağını kaldırır (eski prefix yolu).
 - Sözdizimi Biçimi: ```
 f.[botunban|unbanbot]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `unbanbot`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -1287,6 +1299,7 @@ Opens the XP multiplier removal panel (Select instead of typing a role).
 **Usage:** `{prefix}carpanpanel`
 - Sözdizimi Biçimi: ```
 f.[carpanpanel|multiplierpanel|carpan_panel]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `multiplierpanel` `carpan_panel`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -1300,6 +1313,7 @@ Get a random cat picture.
 **Usage:** `{prefix}cat`
 - Sözdizimi Biçimi: ```
 f.[cat|meow]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `meow`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/cat`
@@ -1327,6 +1341,7 @@ f.[category-permissions|kategori-izinleri]```
 Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular
 - Sözdizimi Biçimi: ```
 f.[set-role|rol-ayarla|set_role]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `rol-ayarla` `set_role`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/category-permissions set-role <kategori> <rol> <gorunum>`
@@ -1339,6 +1354,7 @@ f.[set-role|rol-ayarla|set_role]```
 Slash komutlarını bu sunucuya senkronize eder.
 - Sözdizimi Biçimi: ```
 f.[sync|senkronize|senkron]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `senkronize` `senkron`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/category-permissions sync <kategori>`
@@ -1353,6 +1369,7 @@ Let the bot choose between options.
 **Usage:** `{prefix}choose`
 - Sözdizimi Biçimi: ```
 f.[choose|choice]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `choice`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/choose <secenekler>`
@@ -1365,6 +1382,7 @@ f.[choose|choice]```
 Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
 - Sözdizimi Biçimi: ```
 f.clearwarn```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Uyarılar temizlendi**
@@ -1377,6 +1395,7 @@ Flip a coin.
 **Usage:** `{prefix}coinflip`
 - Sözdizimi Biçimi: ```
 f.[coinflip|cf]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `cf`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/coinflip`
@@ -1389,6 +1408,7 @@ f.[coinflip|cf]```
 Belirtilen komutu sunucu genelinde kapatır. (prefix)
 - Sözdizimi Biçimi: ```
 f.[command-disable|komut-kapat]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `komut-kapat`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -1400,6 +1420,7 @@ f.[command-disable|komut-kapat]```
 Kapatılmış bir komutu sunucu genelinde tekrar aktif eder. (prefix)
 - Sözdizimi Biçimi: ```
 f.[command-enable|komut-ac]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `komut-ac`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -1411,6 +1432,7 @@ f.[command-enable|komut-ac]```
 Legacy prefix alias for `/kanal olustur` (same leaf body).
 - Sözdizimi Biçimi: ```
 f.create_channel```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1423,6 +1445,7 @@ Cry.
 **Usage:** `{prefix}cry`
 - Sözdizimi Biçimi: ```
 f.cry```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -1435,6 +1458,7 @@ Cuddle with someone.
 **Usage:** `{prefix}cuddle`
 - Sözdizimi Biçimi: ```
 f.cuddle```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -1445,6 +1469,7 @@ f.cuddle```
 Günlük ödülünüzü alır.
 - Sözdizimi Biçimi: ```
 f.daily```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/daily`
 - **Örnek sonuç (statik fixture):**
@@ -1458,6 +1483,7 @@ Dance.
 **Usage:** `{prefix}dance`
 - Sözdizimi Biçimi: ```
 f.dance```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -1502,6 +1528,7 @@ f.app```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.accept```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1512,6 +1539,7 @@ f.accept```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.create```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1522,6 +1550,7 @@ f.create```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.reject```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1545,6 +1574,7 @@ f.invite```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.create```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1555,6 +1585,7 @@ f.create```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.use```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1579,6 +1610,7 @@ f.mod```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.channel```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1589,6 +1621,7 @@ f.channel```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.msg```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1599,6 +1632,7 @@ f.msg```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.role```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1622,6 +1656,7 @@ f.role```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.add```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1632,6 +1667,7 @@ f.add```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.remove```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1657,6 +1693,7 @@ f.server```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.emoji```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1667,6 +1704,7 @@ f.emoji```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.perm```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1677,6 +1715,7 @@ f.perm```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.role```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1687,6 +1726,7 @@ f.role```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.update```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1710,6 +1750,7 @@ f.text```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.delete```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1720,6 +1761,7 @@ f.delete```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.edit```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1743,6 +1785,7 @@ f.ticket```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.close```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1753,6 +1796,7 @@ f.close```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.create```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1777,6 +1821,7 @@ f.voice```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.join```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1787,6 +1832,7 @@ f.join```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.stream```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1797,6 +1843,7 @@ f.stream```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.switch```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1820,6 +1867,7 @@ f.warn```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.add```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1830,6 +1878,7 @@ f.add```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.remove```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1840,6 +1889,7 @@ f.remove```
 db_event_logs son kayıtlarını listeler.
 - Sözdizimi Biçimi: ```
 f.dblog```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1850,6 +1900,7 @@ f.dblog```
 Legacy prefix alias for `/kanal sil` (same leaf body).
 - Sözdizimi Biçimi: ```
 f.delete_channel```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1862,6 +1913,7 @@ Get a random dog picture.
 **Usage:** `{prefix}dog`
 - Sözdizimi Biçimi: ```
 f.[dog|woof]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `woof`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/dog`
@@ -1891,6 +1943,7 @@ f.earn```
 Dilenerek az miktarda para kazanır.
 - Sözdizimi Biçimi: ```
 f.beg```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn beg`
 - **Örnek sonuç (statik fixture):**
@@ -1902,6 +1955,7 @@ f.beg```
 Yüksek riskli bir suç işleyerek para kazanır.
 - Sözdizimi Biçimi: ```
 f.crime```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn crime`
 - **Örnek sonuç (statik fixture):**
@@ -1913,6 +1967,7 @@ f.crime```
 Balık tutarak envantere ürün ekler.
 - Sözdizimi Biçimi: ```
 f.fish```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn fish`
 - **Örnek sonuç (statik fixture):**
@@ -1924,6 +1979,7 @@ f.fish```
 Avlanarak envantere ürün ekler.
 - Sözdizimi Biçimi: ```
 f.hunt```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn hunt`
 - **Örnek sonuç (statik fixture):**
@@ -1935,6 +1991,7 @@ f.hunt```
 Madencilik yaparak envantere maden ekler.
 - Sözdizimi Biçimi: ```
 f.mine```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn mine`
 - **Örnek sonuç (statik fixture):**
@@ -1946,6 +2003,7 @@ f.mine```
 Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
 - Sözdizimi Biçimi: ```
 f.[ecoban|economyban]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `economyban`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -1957,6 +2015,7 @@ f.[ecoban|economyban]```
 Butonlu ekonomi panelini açar (eşya al/sat).
 - Sözdizimi Biçimi: ```
 f.[econpanel|marketpanel|pazar]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `marketpanel` `pazar`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -1968,6 +2027,7 @@ f.[econpanel|marketpanel|pazar]```
 Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).
 - Sözdizimi Biçimi: ```
 f.[ecounban|economyunban]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `economyunban`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -1981,6 +2041,7 @@ Get a random interesting fact.
 **Usage:** `{prefix}fact`
 - Sözdizimi Biçimi: ```
 f.fact```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **📚 Bilgi**
@@ -2009,6 +2070,7 @@ Harvests ripe crops.
 Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
 - Sözdizimi Biçimi: ```
 f.harvest```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm harvest`
 - **Örnek sonuç (statik fixture):**
@@ -2022,6 +2084,7 @@ Plants seeds in your farm.
 Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
 - Sözdizimi Biçimi: ```
 f.plant```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm plant [urun]`
 - **Örnek sonuç (statik fixture):**
@@ -2035,6 +2098,7 @@ Shows your farm status.
 Usage: `/farm status` (prefix: `{prefix}farm status`)
 - Sözdizimi Biçimi: ```
 f.status```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm status`
 - **Örnek sonuç (statik fixture):**
@@ -2048,6 +2112,7 @@ Waters your farm.
 Usage: `/farm water` (prefix: `{prefix}farm water`)
 - Sözdizimi Biçimi: ```
 f.water```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm water`
 - **Örnek sonuç (statik fixture):**
@@ -2077,6 +2142,7 @@ Posts the form trigger message to the channel.
 **Usage:** `/form mesaj form_id:<id>` • `{prefix}form mesaj <id>` • `{prefix}form_send_message <id>`
 - Sözdizimi Biçimi: ```
 f.[mesaj|send_message]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `send_message`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/form mesaj <form_id>`
@@ -2089,6 +2155,7 @@ f.[mesaj|send_message]```
 Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu).
 - Sözdizimi Biçimi: ```
 f.[olustur|create]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `create`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/form olustur <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`
@@ -2101,6 +2168,7 @@ f.[olustur|create]```
 Belirtilen metin kanalını kalıcı olarak siler
 - Sözdizimi Biçimi: ```
 f.[sil|delete]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `delete`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/form sil <form_id>`
@@ -2115,6 +2183,7 @@ Creates a new custom form (prefix shortcut).
 **Usage:** `{prefix}form_create <form_id> <title> <type> <question_1>` • `/form olustur ...`
 - Sözdizimi Biçimi: ```
 f.[form_create|form_olustur]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `form_olustur`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2128,6 +2197,7 @@ Deletes a form from the database (prefix shortcut).
 **Usage:** `{prefix}form_delete <id>` • `/form sil form_id:<id>`
 - Sözdizimi Biçimi: ```
 f.[form_delete|form_sil]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `form_sil`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2141,6 +2211,7 @@ Posts the form trigger message to the channel (prefix shortcut).
 **Usage:** `{prefix}form_send_message <id>` • `/form mesaj form_id:<id>`
 - Sözdizimi Biçimi: ```
 f.[form_send_message|form_mesaji_gonder]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `form_mesaji_gonder`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2154,6 +2225,7 @@ Opens the form deletion panel (pick via Select, no ID typing).
 **Usage:** `{prefix}formpanel`
 - Sözdizimi Biçimi: ```
 f.[formpanel|form_panel]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `form_panel`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2183,6 +2255,7 @@ Creates a new forum channel.
 **Required permission:** Server owner or administrator
 - Sözdizimi Biçimi: ```
 f.[create|olustur]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `olustur`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum create <isim>`
@@ -2198,6 +2271,7 @@ Deletes a forum channel.
 **Required permission:** Server owner or administrator
 - Sözdizimi Biçimi: ```
 f.[delete|sil]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `sil`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum delete <forum>`
@@ -2213,6 +2287,7 @@ Opens a new post in a forum channel.
 **Required permission:** Server owner or administrator
 - Sözdizimi Biçimi: ```
 f.[post|mesaj]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `mesaj`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum post <forum> <baslik> <icerik>`
@@ -2228,6 +2303,7 @@ Creates a new forum channel (prefix shortcut).
 **Required permission:** Server owner or administrator
 - Sözdizimi Biçimi: ```
 f.[forum_create|forum_olustur|forumkur|createforum]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `forum_olustur` `forumkur` `createforum`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2242,6 +2318,7 @@ Deletes a forum channel (prefix shortcut).
 **Required permission:** Server owner or administrator
 - Sözdizimi Biçimi: ```
 f.[forum_delete|forum_sil|forumkapat|deleteforum]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `forum_sil` `forumkapat` `deleteforum`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2256,6 +2333,7 @@ Opens a new post in a forum channel (prefix shortcut).
 **Required permission:** Server owner or administrator
 - Sözdizimi Biçimi: ```
 f.[forum_post|forum_mesaj|forumpost]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `forum_mesaj` `forumpost`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2270,6 +2348,7 @@ Opens the forum delete panel: pick a channel, confirm by name, delete.
 **Required permission:** Server owner or administrator
 - Sözdizimi Biçimi: ```
 f.[forumpanel|forum_panel|forumpaneli]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `forum_panel` `forumpaneli`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2281,6 +2360,7 @@ f.[forumpanel|forum_panel|forumpaneli]```
 Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
 - Sözdizimi Biçimi: ```
 f.[funpanel|eglencepanel]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `eglencepanel`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2310,6 +2390,7 @@ f.gamble```
 Blackjack oynar.
 - Sözdizimi Biçimi: ```
 f.[blackjack|bj]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `bj`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble blackjack [bahis]`
@@ -2322,6 +2403,7 @@ f.[blackjack|bj]```
 Yazı tura ile bahis oynar.
 - Sözdizimi Biçimi: ```
 f.[gamble|cfg]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `cfg`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble gamble [secim] [bahis]`
@@ -2334,6 +2416,7 @@ f.[gamble|cfg]```
 Yüksek-düşük kart oyunu oynar.
 - Sözdizimi Biçimi: ```
 f.[highlow|hl]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `hl`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble highlow [bahis]`
@@ -2346,6 +2429,7 @@ f.[highlow|hl]```
 Rulet oynar.
 - Sözdizimi Biçimi: ```
 f.roulette```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble roulette [tahmin] [bahis]`
 - **Örnek sonuç (statik fixture):**
@@ -2357,6 +2441,7 @@ f.roulette```
 Kazı kazan kartı açar.
 - Sözdizimi Biçimi: ```
 f.scratch```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble scratch`
 - **Örnek sonuç (statik fixture):**
@@ -2368,6 +2453,7 @@ f.scratch```
 Slot makinesinde bahis oynar.
 - Sözdizimi Biçimi: ```
 f.slots```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble slots [bahis]`
 - **Örnek sonuç (statik fixture):**
@@ -2396,6 +2482,7 @@ f.[giveaway|gway|cekilis]```
 Aktif bir çekilişi erken bitirir.
 - Sözdizimi Biçimi: ```
 f.end```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway end <message_id>`
 - **Örnek sonuç (statik fixture):**
@@ -2407,6 +2494,7 @@ f.end```
 Bu sunucudaki aktif çekilişleri listeler.
 - Sözdizimi Biçimi: ```
 f.list```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway list`
 - **Örnek sonuç (statik fixture):**
@@ -2418,6 +2506,7 @@ f.list```
 Bitmiş bir çekiliş için yeniden kazanan seçer
 - Sözdizimi Biçimi: ```
 f.reroll```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway reroll [message_id]`
 - **Örnek sonuç (statik fixture):**
@@ -2429,6 +2518,7 @@ f.reroll```
 Aktif kanalda çekiliş başlatır.
 - Sözdizimi Biçimi: ```
 f.start```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway start [duration] [prize] [winners_count]`
 - **Örnek sonuç (statik fixture):**
@@ -2440,6 +2530,7 @@ f.start```
 Çekiliş başlatma panelini açar (buton -> form -> onay).
 - Sözdizimi Biçimi: ```
 f.[giveawaypanel|cekilispanel]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `cekilispanel`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2451,6 +2542,7 @@ f.[giveawaypanel|cekilispanel]```
 Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).
 - Sözdizimi Biçimi: ```
 f.[givemoney|ecogive|mint]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `ecogive` `mint`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2462,6 +2554,7 @@ f.[givemoney|ecogive|mint]```
 Yardım panelini açar.
 - Sözdizimi Biçimi: ```
 f.[help|h]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `h`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/help [command]`
@@ -2476,6 +2569,7 @@ High-five someone.
 **Usage:** `{prefix}highfive`
 - Sözdizimi Biçimi: ```
 f.highfive```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -2488,6 +2582,7 @@ Measure how autistic someone is.
 **Usage:** `{prefix}howaustic`
 - Sözdizimi Biçimi: ```
 f.[howaustic|howautistic]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `howautistic`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -2501,6 +2596,7 @@ Measure how gay someone is.
 **Usage:** `{prefix}howgay`
 - Sözdizimi Biçimi: ```
 f.howgay```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -2513,6 +2609,7 @@ Hug someone.
 **Usage:** `{prefix}hug`
 - Sözdizimi Biçimi: ```
 f.hug```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -2537,6 +2634,7 @@ f.[inventory|inv]```
 Uses a usable item from inventory.
 - Sözdizimi Biçimi: ```
 f.use```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/inventory use [esya]`
 - **Örnek sonuç (statik fixture):**
@@ -2550,6 +2648,7 @@ Measure someone's IQ.
 **Usage:** `{prefix}iq`
 - Sözdizimi Biçimi: ```
 f.iq```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -2562,6 +2661,7 @@ Get a random joke.
 **Usage:** `{prefix}joke`
 - Sözdizimi Biçimi: ```
 f.joke```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **😄 Şaka**
@@ -2588,6 +2688,7 @@ f.kanal```
 Kanalı klonlayıp eski kanalı silerek sıfırlar
 - Sözdizimi Biçimi: ```
 f.nuke```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal nuke [channel]`
 - **Örnek sonuç (statik fixture):**
@@ -2599,6 +2700,7 @@ f.nuke```
 Sunucuda yeni bir metin kanalı oluşturur
 - Sözdizimi Biçimi: ```
 f.[olustur|create_channel]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `create_channel`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal olustur <channel_name>`
@@ -2611,6 +2713,7 @@ f.[olustur|create_channel]```
 Belirtilen metin kanalını kalıcı olarak siler
 - Sözdizimi Biçimi: ```
 f.[sil|delete_channel]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `delete_channel`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal sil <channel>`
@@ -2623,6 +2726,7 @@ f.[sil|delete_channel]```
 Kanalın yavaş mod (slowmode) süresini ayarlar
 - Sözdizimi Biçimi: ```
 f.[slowmode|yavasmod|slow]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `yavasmod` `slow`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal slowmode [seconds] [channel]`
@@ -2650,6 +2754,7 @@ f.kayit```
 Sunucunun moderasyon işlem geçmişini listeler.
 - Sözdizimi Biçimi: ```
 f.[liste|modlogs|history|modlog]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `modlogs` `history` `modlog`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kayit liste [user] [limit]`
@@ -2662,6 +2767,7 @@ f.[liste|modlogs|history|modlog]```
 Tek bir uyarı kaydını sistemden siler
 - Sözdizimi Biçimi: ```
 f.[uyari-sil|clearwarn]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `clearwarn`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kayit uyari-sil <warn_id>`
@@ -2674,6 +2780,7 @@ f.[uyari-sil|clearwarn]```
 Bir üyenin uyarı kayıtlarını listeler
 - Sözdizimi Biçimi: ```
 f.[uyarilar|warns|warnlist]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `warns` `warnlist`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kayit uyarilar [user]`
@@ -2686,6 +2793,7 @@ f.[uyarilar|warns|warnlist]```
 Bir üyeyi sunucudan atar (kick)
 - Sözdizimi Biçimi: ```
 f.kick```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kick [user] [reason]`
 - **Örnek sonuç (statik fixture):**
@@ -2699,6 +2807,7 @@ Kiss someone.
 **Usage:** `{prefix}kiss`
 - Sözdizimi Biçimi: ```
 f.kiss```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -2720,6 +2829,7 @@ Laugh.
 **Usage:** `{prefix}laugh`
 - Sözdizimi Biçimi: ```
 f.laugh```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -2746,6 +2856,7 @@ Show the voice-time leaderboard.
 **Usage:** `{prefix}leaderboard voice` • `/leaderboard voice`
 - Sözdizimi Biçimi: ```
 f.voice```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/leaderboard voice`
 - **Örnek sonuç (statik fixture):**
@@ -2759,6 +2870,7 @@ Show the XP leaderboard.
 **Usage:** `{prefix}leaderboard xp` • `/leaderboard xp`
 - Sözdizimi Biçimi: ```
 f.xp```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/leaderboard xp`
 - **Örnek sonuç (statik fixture):**
@@ -2799,6 +2911,7 @@ Manually adds XP to a member.
 **Usage:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`
 - Sözdizimi Biçimi: ```
 f.add```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level add <member> <amount>`
 - **Örnek sonuç (statik fixture):**
@@ -2810,6 +2923,7 @@ f.add```
 Seviye atlama duyurularını kapatır.
 - Sözdizimi Biçimi: ```
 f.channel_remove```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level channel_remove`
 - **Örnek sonuç (statik fixture):**
@@ -2821,6 +2935,7 @@ f.channel_remove```
 Seviye atlama duyuruları için kanal ayarlar.
 - Sözdizimi Biçimi: ```
 f.channel_set```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level channel_set <channel>`
 - **Örnek sonuç (statik fixture):**
@@ -2832,6 +2947,7 @@ f.channel_set```
 Bir kanalı XP kazanımından muaf tutar.
 - Sözdizimi Biçimi: ```
 f.[ignore_add|ignore]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `ignore`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level ignore_add [channel]`
@@ -2844,6 +2960,7 @@ f.[ignore_add|ignore]```
 Bir kanalın XP muafiyetini kaldırır.
 - Sözdizimi Biçimi: ```
 f.[ignore_remove|unignore]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `unignore`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level ignore_remove [channel]`
@@ -2856,6 +2973,7 @@ f.[ignore_remove|unignore]```
 Bir role XP çarpanı ekler.
 - Sözdizimi Biçimi: ```
 f.multiplier_add```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_add <role> <multiplier>`
 - **Örnek sonuç (statik fixture):**
@@ -2867,6 +2985,7 @@ f.multiplier_add```
 Tanımlı XP çarpanlarını listeler.
 - Sözdizimi Biçimi: ```
 f.multiplier_list```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_list`
 - **Örnek sonuç (statik fixture):**
@@ -2878,6 +2997,7 @@ f.multiplier_list```
 Bir rolün XP çarpanını kaldırır.
 - Sözdizimi Biçimi: ```
 f.multiplier_remove```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_remove <role>`
 - **Örnek sonuç (statik fixture):**
@@ -2889,6 +3009,7 @@ f.multiplier_remove```
 Rank kartı arka planını web üzerinden değiştirmek için geçici bağlantı oluşturur.
 - Sözdizimi Biçimi: ```
 f.rank_bg```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level rank_bg`
 - **Örnek sonuç (statik fixture):**
@@ -2900,6 +3021,7 @@ f.rank_bg```
 Rank kartı tema rengini değiştirir.
 - Sözdizimi Biçimi: ```
 f.rank_color```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level rank_color <hex_code>`
 - **Örnek sonuç (statik fixture):**
@@ -2913,6 +3035,7 @@ Manually removes XP from a member.
 **Usage:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`
 - Sözdizimi Biçimi: ```
 f.remove```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level remove <member> <amount>`
 - **Örnek sonuç (statik fixture):**
@@ -2924,6 +3047,7 @@ f.remove```
 Bir seviye için rol ödülü tanımlar.
 - Sözdizimi Biçimi: ```
 f.[reward_add|add_reward|reward]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `add_reward` `reward`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level reward_add [level] [role]`
@@ -2936,6 +3060,7 @@ f.[reward_add|add_reward|reward]```
 Tanımlı seviye rol ödüllerini listeler.
 - Sözdizimi Biçimi: ```
 f.[reward_list|rewards]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `rewards`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level reward_list`
@@ -2948,6 +3073,7 @@ f.[reward_list|rewards]```
 Bir seviyenin rol ödülünü kaldırır.
 - Sözdizimi Biçimi: ```
 f.[reward_remove|remove_reward]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `remove_reward`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level reward_remove [level]`
@@ -2960,6 +3086,7 @@ f.[reward_remove|remove_reward]```
 Sunucunun mesaj başına XP aralığını ayarlar.
 - Sözdizimi Biçimi: ```
 f.xp_rate_set```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level xp_rate_set <min_xp> <max_xp>`
 - **Örnek sonuç (statik fixture):**
@@ -2973,6 +3100,7 @@ Lick someone.
 **Usage:** `{prefix}lick`
 - Sözdizimi Biçimi: ```
 f.lick```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -3018,6 +3146,7 @@ f.app```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.accept```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3028,6 +3157,7 @@ f.accept```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.create```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3038,6 +3168,7 @@ f.create```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.reject```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3061,6 +3192,7 @@ f.invite```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.create```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3071,6 +3203,7 @@ f.create```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.use```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3095,6 +3228,7 @@ f.mod```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.channel```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3105,6 +3239,7 @@ f.channel```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.msg```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3115,6 +3250,7 @@ f.msg```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.role```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3138,6 +3274,7 @@ f.role```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.add```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3148,6 +3285,7 @@ f.add```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.remove```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3173,6 +3311,7 @@ f.server```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.emoji```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3183,6 +3322,7 @@ f.emoji```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.perm```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3193,6 +3333,7 @@ f.perm```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.role```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3203,6 +3344,7 @@ f.role```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.update```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3213,6 +3355,7 @@ f.update```
 Bir log türü için kanal ayarlar.
 - Sözdizimi Biçimi: ```
 f.set```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3236,6 +3379,7 @@ f.text```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.delete```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3246,6 +3390,7 @@ f.delete```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.edit```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3269,6 +3414,7 @@ f.ticket```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.close```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3279,6 +3425,7 @@ f.close```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.create```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3303,6 +3450,7 @@ f.voice```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.join```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3313,6 +3461,7 @@ f.join```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.stream```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3323,6 +3472,7 @@ f.stream```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.switch```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3346,6 +3496,7 @@ f.warn```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.add```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3356,6 +3507,7 @@ f.add```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.remove```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -3367,6 +3519,7 @@ Measures the love between two users.
 Usage: `{prefix}love <user> [user2]`
 - Sözdizimi Biçimi: ```
 f.love```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -3392,6 +3545,7 @@ f.[market|shop|store]```
 Mağazadan bir eşya satın alır.
 - Sözdizimi Biçimi: ```
 f.buy```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/market buy [esya]`
 - **Örnek sonuç (statik fixture):**
@@ -3403,6 +3557,7 @@ f.buy```
 Envanterdeki bir eşyayı satar.
 - Sözdizimi Biçimi: ```
 f.sell```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/market sell [esya] [adet]`
 - **Örnek sonuç (statik fixture):**
@@ -3416,6 +3571,7 @@ Get a random meme from Reddit.
 **Usage:** `{prefix}meme`
 - Sözdizimi Biçimi: ```
 f.meme```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/meme`
 - **Örnek sonuç (statik fixture):**
@@ -3429,6 +3585,7 @@ Mock a user's message.
 **Usage:** `{prefix}mock`
 - Sözdizimi Biçimi: ```
 f.mock```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -3439,6 +3596,7 @@ f.mock```
 Legacy prefix alias for `/kayit liste` (same leaf body).
 - Sözdizimi Biçimi: ```
 f.[modlogs|history|modlog]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `history` `modlog`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -3450,6 +3608,7 @@ f.[modlogs|history|modlog]```
 Butonlu moderatör kontrol panelini açar
 - Sözdizimi Biçimi: ```
 f.[modpanel|mod_panel]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `mod_panel`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/modpanel`
@@ -3507,6 +3666,7 @@ f.[modpanel|mod_panel]```
 Kanalı klonlayıp eski kanalı silerek sıfırlar
 - Sözdizimi Biçimi: ```
 f.nuke```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **☢️ Kanal yenilendi**
@@ -3517,6 +3677,7 @@ f.nuke```
 Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar.
 - Sözdizimi Biçimi: ```
 f.[oneripanel|suggestpanel]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `suggestpanel`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -3592,6 +3753,7 @@ f.[oneripanel|suggestpanel]```
 Botun sahiplerini listeler
 - Sözdizimi Biçimi: ```
 f.owners```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
@@ -3617,6 +3779,7 @@ f.[panel-permission|panel-yetki]```
 Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 - Sözdizimi Biçimi: ```
 f.[add|ekle]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `ekle`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -3628,6 +3791,7 @@ f.[add|ekle]```
 Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 - Sözdizimi Biçimi: ```
 f.[list|listele]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `listele`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -3639,6 +3803,7 @@ f.[list|listele]```
 Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
 - Sözdizimi Biçimi: ```
 f.[remove|sil]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `sil`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -3652,6 +3817,7 @@ Pat someone.
 **Usage:** `{prefix}pat`
 - Sözdizimi Biçimi: ```
 f.pat```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -3662,6 +3828,7 @@ f.pat```
 Başka bir üyeye para gönderir.
 - Sözdizimi Biçimi: ```
 f.[pay|give]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `give`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/pay [kullanici] [miktar]`
@@ -3690,6 +3857,7 @@ Changes the color of your top role.
 Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
 - Sözdizimi Biçimi: ```
 f.color```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/perk color [renk]`
 - **Örnek sonuç (statik fixture):**
@@ -3703,6 +3871,7 @@ Customizes your balance title.
 Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
 - Sözdizimi Biçimi: ```
 f.title```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/perk title [baslik]`
 - **Örnek sonuç (statik fixture):**
@@ -3714,6 +3883,7 @@ f.title```
 Botun yanıt gecikmesini ölçer.
 - Sözdizimi Biçimi: ```
 f.ping```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ping`
 - **Örnek sonuç (statik fixture):**
@@ -3727,6 +3897,7 @@ Poke someone.
 **Usage:** `{prefix}poke`
 - Sözdizimi Biçimi: ```
 f.poke```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -3739,6 +3910,7 @@ Punch someone.
 **Usage:** `{prefix}punch`
 - Sözdizimi Biçimi: ```
 f.punch```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -3749,6 +3921,7 @@ f.punch```
 Kanaldan belirtilen sayıda mesajı toplu olarak siler
 - Sözdizimi Biçimi: ```
 f.purge```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/purge [amount]`
 - **Örnek sonuç (statik fixture):**
@@ -3778,6 +3951,7 @@ f.[rage|ragebait|rb]```
 Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 - Sözdizimi Biçimi: ```
 f.[add|ver]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `ver`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage add <uye> [miktar]`
@@ -3792,6 +3966,7 @@ List the configured items.
 **Usage:** `{prefix}list`
 - Sözdizimi Biçimi: ```
 f.list```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage list`
 - **Örnek sonuç (statik fixture):**
@@ -3803,6 +3978,7 @@ f.list```
 Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
 - Sözdizimi Biçimi: ```
 f.remove```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage remove <uye> <miktar>`
 - **Örnek sonuç (statik fixture):**
@@ -3814,6 +3990,7 @@ f.remove```
 Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 - Sözdizimi Biçimi: ```
 f.set```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage set <uye> <miktar>`
 - **Örnek sonuç (statik fixture):**
@@ -3825,6 +4002,7 @@ f.set```
 Bir üyenin seviye kartını gösterir.
 - Sözdizimi Biçimi: ```
 f.rank```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rank [member]`
 - **Örnek sonuç (statik fixture):**
@@ -3838,6 +4016,7 @@ Roll a dice.
 **Usage:** `{prefix}roll`
 - Sözdizimi Biçimi: ```
 f.[roll|dice]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `dice`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/roll [yuz]`
@@ -3850,6 +4029,7 @@ f.[roll|dice]```
 Özel ses odası sistemini kurar.
 - Sözdizimi Biçimi: ```
 f.[room-setup|oda|oda-kurulum]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `oda` `oda-kurulum`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -3863,6 +4043,7 @@ Play Rock Paper Scissors.
 **Usage:** `{prefix}rps`
 - Sözdizimi Biçimi: ```
 f.rps```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rps <secim>`
 - **Örnek sonuç (statik fixture):**
@@ -3876,6 +4057,7 @@ Make the bot say something.
 **Usage:** `{prefix}say <message>` or `{prefix}say @user <message>`
 - Sözdizimi Biçimi: ```
 f.say```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/say <mesaj> [hedef]`
 - **Örnek sonuç (statik fixture):**
@@ -3905,6 +4087,7 @@ f.ses```
 Bir üyeyi ses kanalında sağırlaştırır
 - Sözdizimi Biçimi: ```
 f.[deafen|vdeafen]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vdeafen`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses deafen <user> [reason]`
@@ -3917,6 +4100,7 @@ f.[deafen|vdeafen]```
 Bir üyeyi bulunduğu ses kanalından çıkarır
 - Sözdizimi Biçimi: ```
 f.[disconnect|vdisconnect]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vdisconnect`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses disconnect <user> [reason]`
@@ -3929,6 +4113,7 @@ f.[disconnect|vdisconnect]```
 Bir üyeyi başka bir ses kanalına taşır
 - Sözdizimi Biçimi: ```
 f.[move|vmove]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vmove`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses move <user> <channel> [reason]`
@@ -3941,6 +4126,7 @@ f.[move|vmove]```
 Bir üyeyi ses kanalında susturur
 - Sözdizimi Biçimi: ```
 f.[mute|vmute]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vmute`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses mute <user> [reason]`
@@ -3953,6 +4139,7 @@ f.[mute|vmute]```
 Bir üyenin ses kanalı sağırlaştırmasını kaldırır
 - Sözdizimi Biçimi: ```
 f.[undeafen|vundeafen]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vundeafen`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses undeafen <user> [reason]`
@@ -3965,6 +4152,7 @@ f.[undeafen|vundeafen]```
 Bir üyenin ses kanalı susturmasını kaldırır
 - Sözdizimi Biçimi: ```
 f.[unmute|vunmute]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vunmute`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses unmute <user> [reason]`
@@ -3990,6 +4178,7 @@ f.setup```
 Kullanici rollerini veritabaniyla senkronize eder.
 - Sözdizimi Biçimi: ```
 f.sync-roles```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/setup sync-roles`
 - **Örnek sonuç (statik fixture):**
@@ -4003,6 +4192,7 @@ Slap someone.
 **Usage:** `{prefix}slap`
 - Sözdizimi Biçimi: ```
 f.slap```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -4013,6 +4203,7 @@ f.slap```
 Kanalın yavaş mod (slowmode) süresini ayarlar
 - Sözdizimi Biçimi: ```
 f.[slowmode|yavasmod|slow]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `yavasmod` `slow`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -4039,6 +4230,7 @@ f.social```
 Evliliğinizi sonlandırır.
 - Sözdizimi Biçimi: ```
 f.divorce```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/social divorce`
 - **Örnek sonuç (statik fixture):**
@@ -4050,6 +4242,7 @@ f.divorce```
 Bir üyeye evlenme teklifi eder.
 - Sözdizimi Biçimi: ```
 f.marry```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/social marry [kullanici]`
 - **Örnek sonuç (statik fixture):**
@@ -4061,6 +4254,7 @@ f.marry```
 Başka bir üyeyi soymaya çalışır.
 - Sözdizimi Biçimi: ```
 f.[rob|steal]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `steal`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/social rob [kullanici]`
@@ -4073,6 +4267,7 @@ f.[rob|steal]```
 Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
 - Sözdizimi Biçimi: ```
 f.softban```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🧹 Üye yumuşak yasaklandı**
@@ -4101,6 +4296,7 @@ f.[suggest|oneri]```
 Bir öneriyi onaylar.
 - Sözdizimi Biçimi: ```
 f.approve```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest approve [suggestion_id] [reason]`
 - **Örnek sonuç (statik fixture):**
@@ -4112,6 +4308,7 @@ f.approve```
 Önerilerin gönderileceği kanalı ayarlar.
 - Sözdizimi Biçimi: ```
 f.channel```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest channel [channel]`
 - **Örnek sonuç (statik fixture):**
@@ -4123,6 +4320,7 @@ f.channel```
 Bir öneriyi değerlendirmeye alır.
 - Sözdizimi Biçimi: ```
 f.consider```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest consider [suggestion_id] [reason]`
 - **Örnek sonuç (statik fixture):**
@@ -4134,6 +4332,7 @@ f.consider```
 Bir öneriyi reddeder.
 - Sözdizimi Biçimi: ```
 f.deny```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest deny [suggestion_id] [reason]`
 - **Örnek sonuç (statik fixture):**
@@ -4145,6 +4344,7 @@ f.deny```
 Sunucuya yeni bir öneri gönderir.
 - Sözdizimi Biçimi: ```
 f.[send|gonder]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `gonder`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest send <metin>`
@@ -4157,6 +4357,7 @@ f.[send|gonder]```
 Slash komutlarını bu sunucuya senkronize eder.
 - Sözdizimi Biçimi: ```
 f.sync```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/sync`
 - **Örnek sonuç (statik fixture):**
@@ -4168,6 +4369,7 @@ f.sync```
 Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu).
 - Sözdizimi Biçimi: ```
 f.[sync_roles|rol_senkronize|rolesync]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `rol_senkronize` `rolesync`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -4179,6 +4381,7 @@ f.[sync_roles|rol_senkronize|rolesync]```
 Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
 - Sözdizimi Biçimi: ```
 f.[takemoney|ecotake]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `ecotake`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -4210,6 +4413,7 @@ Adds a member to the ticket.
 **Usage:** `{prefix}ticket add <@member>` • `/ticket add member:@member`
 - Sözdizimi Biçimi: ```
 f.add```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket add [member]`
 - **Örnek sonuç (statik fixture):**
@@ -4223,6 +4427,7 @@ Removes a member from the ticket.
 **Usage:** `{prefix}ticket remove <@member>` • `/ticket remove member:@member`
 - Sözdizimi Biçimi: ```
 f.remove```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket remove [member]`
 - **Örnek sonuç (statik fixture):**
@@ -4234,6 +4439,7 @@ f.remove```
 Sunucu kurulum ve yonetim panelini acar.
 - Sözdizimi Biçimi: ```
 f.setup```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket setup`
 - **Örnek sonuç (statik fixture):**
@@ -4247,6 +4453,7 @@ Tickle someone.
 **Usage:** `{prefix}tickle`
 - Sözdizimi Biçimi: ```
 f.tickle```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -4254,10 +4461,10 @@ f.tickle```
 
 #### `f.timeout`
 **🔨 TIMEOUT 🔨**
-Bir üyeyi belirtilen süre boyunca susturur
+Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
 - Grup Temel İmzası: ```json
 f.timeout```
-- Kullanılabilir Alt Komutlar: `timeout timeout` - Bir üyeyi belirtilen süre boyunca susturur
+- Kullanılabilir Alt Komutlar: `timeout timeout` - Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
 `timeout untimeout` - Bir üyenin susturmasını (timeout) kaldırır
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -4268,9 +4475,10 @@ f.timeout```
 
 #### `f.timeout timeout`
 **🔨 timeout 🔨**
-Bir üyeyi belirtilen süre boyunca susturur
+Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
 - Sözdizimi Biçimi: ```
 f.timeout```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/timeout timeout [user] [minutes] [reason]`
 - **Örnek sonuç (statik fixture):**
@@ -4282,6 +4490,7 @@ f.timeout```
 Bir üyenin susturmasını (timeout) kaldırır
 - Sözdizimi Biçimi: ```
 f.untimeout```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/timeout untimeout [user] [reason]`
 - **Örnek sonuç (statik fixture):**
@@ -4295,6 +4504,7 @@ Play a trivia question.
 **Usage:** `{prefix}trivia`
 - Sözdizimi Biçimi: ```
 f.trivia```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/trivia`
 - **Örnek sonuç (statik fixture):**
@@ -4306,6 +4516,7 @@ f.trivia```
 Yeni üyeler için butonlu hızlı yardım turunu açar.
 - Sözdizimi Biçimi: ```
 f.[tur|yardim-panel|rehber|baslangic]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `yardim-panel` `rehber` `baslangic`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/tur`
@@ -4318,6 +4529,7 @@ f.[tur|yardim-panel|rehber|baslangic]```
 Banlı bir kullanıcının sunucu banını kaldırır
 - Sözdizimi Biçimi: ```
 f.unban```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Yasak kaldırıldı**
@@ -4328,6 +4540,7 @@ f.unban```
 Bir üyenin susturmasını (timeout) kaldırır
 - Sözdizimi Biçimi: ```
 f.untimeout```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **⏱️ Zaman aşımı kaldırıldı**
@@ -4338,6 +4551,7 @@ f.untimeout```
 Bir kullanıcı hakkında ayrıntılı bilgi gösterir
 - Sözdizimi Biçimi: ```
 f.[userinfo|ui|whois]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `ui` `whois`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/userinfo [uye]`
@@ -4350,6 +4564,7 @@ f.[userinfo|ui|whois]```
 Legacy prefix alias for `/ses deafen` (same leaf body).
 - Sözdizimi Biçimi: ```
 f.vdeafen```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4360,6 +4575,7 @@ f.vdeafen```
 Legacy prefix alias for `/ses disconnect` (same leaf body).
 - Sözdizimi Biçimi: ```
 f.vdisconnect```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4370,6 +4586,7 @@ f.vdisconnect```
 Legacy prefix alias for `/ses move` (same leaf body).
 - Sözdizimi Biçimi: ```
 f.vmove```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4380,6 +4597,7 @@ f.vmove```
 Legacy prefix alias for `/ses mute` (same leaf body).
 - Sözdizimi Biçimi: ```
 f.vmute```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4390,6 +4608,7 @@ f.vmute```
 Legacy prefix alias for `/ses undeafen` (same leaf body).
 - Sözdizimi Biçimi: ```
 f.vundeafen```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4400,6 +4619,7 @@ f.vundeafen```
 Legacy prefix alias for `/ses unmute` (same leaf body).
 - Sözdizimi Biçimi: ```
 f.vunmute```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4428,6 +4648,7 @@ f.[wallet|balance|bal]```
 Ekonomi bekleme sürelerinizi gösterir.
 - Sözdizimi Biçimi: ```
 f.[cooldowns|cd]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `cd`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet cooldowns`
@@ -4440,6 +4661,7 @@ f.[cooldowns|cd]```
 Parayı cüzdandan bankaya yatırır.
 - Sözdizimi Biçimi: ```
 f.[deposit|dep]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `dep`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet deposit [miktar]`
@@ -4452,6 +4674,7 @@ f.[deposit|dep]```
 Sunucunun en zengin üyelerini listeler.
 - Sözdizimi Biçimi: ```
 f.[leaderboard|lb|richest]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `lb` `richest`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet leaderboard`
@@ -4464,6 +4687,7 @@ f.[leaderboard|lb|richest]```
 Shows your economy profile.
 - Sözdizimi Biçimi: ```
 f.[profile|prof]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `prof`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet profile [kullanici]`
@@ -4476,6 +4700,7 @@ f.[profile|prof]```
 Parayı bankadan cüzdana çeker.
 - Sözdizimi Biçimi: ```
 f.[withdraw|with]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `with`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet withdraw [miktar]`
@@ -4488,6 +4713,7 @@ f.[withdraw|with]```
 Bir üyeye uyarı verir ve veritabanına kaydeder
 - Sözdizimi Biçimi: ```
 f.warn```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/warn <user> [reason]`
 - **Örnek sonuç (statik fixture):**
@@ -4499,6 +4725,7 @@ f.warn```
 Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 - Sözdizimi Biçimi: ```
 f.[warns|warnlist]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `warnlist`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
@@ -4512,6 +4739,7 @@ Wave at someone.
 **Usage:** `{prefix}wave`
 - Sözdizimi Biçimi: ```
 f.wave```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -4527,6 +4755,7 @@ Manages whitelist domains from a panel (button/modal/select).
 **Usage:** `{prefix}whitelistpanel`
 - Sözdizimi Biçimi: ```
 f.whitelistpanel```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
@@ -4537,6 +4766,7 @@ f.whitelistpanel```
 Çalışarak para kazanır.
 - Sözdizimi Biçimi: ```
 f.work```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/work`
 - **Örnek sonuç (statik fixture):**
@@ -4550,6 +4780,7 @@ Yeet someone.
 **Usage:** `{prefix}yeet`
 - Sözdizimi Biçimi: ```
 f.yeet```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -4581,6 +4812,7 @@ f.[yetki|permission]```
 Kapatılmış bir komutu sunucu genelinde tekrar aktif eder.
 - Sözdizimi Biçimi: ```
 f.[komut-ac|command-enable]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `command-enable`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki komut-ac <komut_adi>`
@@ -4593,6 +4825,7 @@ f.[komut-ac|command-enable]```
 Belirtilen komutu sunucu genelinde kapatır.
 - Sözdizimi Biçimi: ```
 f.[komut-kapat|command-disable]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `command-disable`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki komut-kapat <komut_adi>`
@@ -4605,6 +4838,7 @@ f.[komut-kapat|command-disable]```
 Sunucunun özel komut izinlerini listeler.
 - Sözdizimi Biçimi: ```
 f.[liste|list|listele]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `list` `listele`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki liste`
@@ -4617,6 +4851,7 @@ f.[liste|list|listele]```
 Belirli bir role veya üyeye web panel yetkisi tanımlar.
 - Sözdizimi Biçimi: ```
 f.panel-ekle```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki panel-ekle <hedef> <seviye>`
 - **Örnek sonuç (statik fixture):**
@@ -4628,6 +4863,7 @@ f.panel-ekle```
 Web panel yetkisi olan kişi ve rolleri listeler.
 - Sözdizimi Biçimi: ```
 f.panel-liste```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki panel-liste`
 - **Örnek sonuç (statik fixture):**
@@ -4639,6 +4875,7 @@ f.panel-liste```
 Belirli bir rolün veya üyenin web panel yetkisini kaldırır.
 - Sözdizimi Biçimi: ```
 f.panel-sil```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki panel-sil <hedef>`
 - **Örnek sonuç (statik fixture):**
@@ -4650,6 +4887,7 @@ f.panel-sil```
 Bir komutu kullanabilmesi için belirli bir role yetki verir
 - Sözdizimi Biçimi: ```
 f.[rol-ekle|add|ekle]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `add` `ekle`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki rol-ekle <komut_adi> <rol>`
@@ -4662,6 +4900,7 @@ f.[rol-ekle|add|ekle]```
 Bir komutun yetkisini belirli bir rolden alır
 - Sözdizimi Biçimi: ```
 f.[rol-kaldir|remove|kaldir]```
+<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `remove` `kaldir`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki rol-kaldir <komut_adi> <rol>`
@@ -4839,6 +5078,7 @@ Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
 - Forum Sistemleri: ⬜ Kurulu değil
 - Çekiliş Sistemi: ⬜ Kurulu değil
 - Dil: ✅ Kurulu
+- Karşılama: ⬜ Kurulu değil
 **Kontroller:**
 - 🛠️ Bir Sistem Seçin...
   - 📝 Log Sistemi — Log kanalları ve şalter ayarları
@@ -4885,6 +5125,8 @@ Destek talepleri sistemini kurabilirsiniz.
 **🎙️ Özel Ses Odaları**
 **🎙️ Özel Ses Odaları Kurulumu**
 Kullanıcıların kendi ses odalarını oluşturabileceği sistemi kurabilirsiniz.
+- Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur.
+- Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz.
 **Kontroller:**
 - 🎙️ Oda Oluşturma (Hub) Kanalı Seç
 - 📁 Odaların Açılacağı Kategoriyi Seç
@@ -4987,7 +5229,7 @@ Eşya almak için **Satın Al**, satmak için **Eşya Sat** butonuna basın; eş
 
 ### Destek bileti bilgi paneli
 **🎫 Ticket Sistemi Kurulumu**
-**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.
+**Destek Paneli Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.
 
 Kategori, yetkili rolleri ve log kanalını aşağıdaki panelden veya **Web Dashboard** üzerinden yapılandırabilirsiniz.
 - Kurulum Paneli: `/ticket` • `f.ticket`
@@ -5043,7 +5285,7 @@ Doğru kullanım için `f.help ban` yazabilirsiniz.
 
 ### Özel rol gerekirken
 **❌ Yetki reddedildi**
-Bu komutu kullanmak için Web Panel üzerinden atanan özel role sahip değilsiniz.
+Bu komutu kullanmak için Web Panel üzerinden atanan özel role sahip değilsiniz. Sende olması gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.
 Doğru kullanım için `f.help timeout` yazabilirsiniz.
 **Kontroller:**
 - ❓ Yardım
@@ -5059,7 +5301,7 @@ Doğru kullanım için `f.help warn` yazabilirsiniz.
 
 ### Çok sık kullanıldığında (bekleme süresi)
 **⏳ Biraz bekleyin**
-Bu komutu tekrar kullanabilmek için ****37 saniye**** beklemelisiniz.
+Bu komutu tekrar kullanabilmek için **37 saniye** beklemelisiniz.
 Doğru kullanım için `f.help daily` yazabilirsiniz.
 **Kontroller:**
 - ❓ Yardım

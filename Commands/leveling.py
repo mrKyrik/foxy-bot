@@ -851,7 +851,7 @@ class Leveling(commands.Cog):
                 .set_thumbnail(member.display_avatar.url)
                 .add_field(name=t("leveling.rank.field_level", loc), value=f"`{_fmt_num(level, loc)}`", inline=True)
                 .add_field(name=t("leveling.rank.field_rank", loc), value=f"`#{_fmt_num(rank_pos, loc)}`", inline=True)
-                .add_field(name=t("leveling.rank.field_xp", loc), value=t("leveling.rank.xp_value", loc, xp=_fmt_num(xp, loc), needed=_fmt_num(needed, loc)), inline=False)
+                .add_field(name=t("leveling.rank.field_xp", loc), value=t("leveling.rank.xp_value", loc, xp=_fmt_num(xp, loc), needed=_fmt_num(needed, loc), remaining=_fmt_num(max(needed - xp, 0), loc)), inline=False)
                 .set_footer("Kumiho • /rank")
                 .set_timestamp()
                 .build()
