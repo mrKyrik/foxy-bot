@@ -2977,3 +2977,22 @@ overall: PASS
 - Dogrulama (yardimci script): (1) gecerli JSON (python -c json.load OK), (2) leveling en=178 fr=178 keysets_equal=True; voice en=109 fr=109 True; forms en=144 fr=144 True, (3) placeholder kumesi her anahtarda ayni (mismatch [] x3). Ayni kalan degerler yalniz format/komut literal'leri: card.hours, card.minutes_progress, leaderboard.page, multiplier.list_row, rank.usage_line, voice.setup_footer.
 - Kod dosyasina dokunulmadi (core/i18n.py FR-CORE kartinda). Yalniz locales/fr.json + bu walkthrough.
 
+## I18N-FR ticket+giveaway+suggestions+forums+events+owner (t_7ce2be91)
+
+- Adim 1: `git merge main` calistirildi; docs/night-shift/STATE.md cakismasi iki tarafin satirlari korunarak (isaretler silinerek) cozuldu, merge commit fb96bce. Push yapilmadi. locales o sirada main'den geldi (en/de/tr vardi, fr yoktu).
+- Adim 2: Yalniz scope alanlarina (ticket 88, giveaway 84, suggestions 63, forums 39, events 52 yaprak, owner 46 yaprak; toplam 372 yaprak) Fransizca ceviri yapildi; locales/fr.json olusturuldu. Usage satirlari (`{prefix}...`, `/owner ...`, `/giveaway ...`), komut adlari (/giveaway end vb.), format spec'leri (events.voice.duration_hm/hms), placeholder-only degerler ve ayni yazimli cognate'ler (Note/Forum/Action) bilerek en ile ayni birakildi. Kod dosyasina dokunulmadi (core/i18n.py FR-CORE kartinda).
+- Dogrulama scripti ciktisi:
+  ```
+  ticket en 88 fr 88 keys_equal True
+  giveaway en 84 fr 84 keys_equal True
+  suggestions en 63 fr 63 keys_equal True
+  forums en 39 fr 39 keys_equal True
+  events en 52 fr 52 keys_equal True
+  owner en 46 fr 46 keys_equal True
+  extra_top_level_in_fr: []
+  ALL_OK True
+  JSON OK (python -c json.load)
+  ```
+  Placeholder kumesi her anahtarda birebir ayni (re.findall \{[^}]+\} karsilastirmasi, ALL_OK True). Birebir ayni kalan 22 deger: usage/format/cognate listesi dogrulama turunda incelendi, hepsi bilerek korunan turden.
+- Commit: night(i18n-fr): ticket+giveaway+suggestions+forums+events+owner alanlari (push yok).
+
