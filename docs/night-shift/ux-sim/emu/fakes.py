@@ -19,6 +19,69 @@ from unittest.mock import AsyncMock
 # act's list instead.
 _ACTIVE_OUTPUTS = None
 
+# FIX-R7-H1: capture-send ids are allocated from ONE module-level
+# counter, never reset per act/install. Stored ids (giveaway and
+# suggestion rows keep the id returned by channel.send) must stay
+# unique and fetchable in later acts; the old per-install counter
+# restarted at 99001 every act, so records collided across sends.
+_NEXT_CAPTURE_ID = [99001]
+
+
+def _next_capture_id():
+    value = _NEXT_CAPTURE_ID[0]
+    _NEXT_CAPTURE_ID[0] += 1
+    return value
+
+
+def _register_sent(channel, message):
+    """Register a captured send in ``channel._sent_messages``.
+
+    ``fixtures.FakeChannel.fetch_message`` searches only that list,
+    so a capture send that never lands there makes every later
+    fetch (giveaway end/reroll/edit, suggest status) a NotFound.
+    Channels without the registry (DM stand-in) get one on demand.
+    """
+    if channel is None:
+        return
+    try:
+        registry = getattr(channel, "_sent_messages", None)
+        if registry is None:
+            registry = []
+            channel._sent_messages = registry
+        registry.append(message)
+    except Exception:
+        pass
+    try:
+        channel.last_message = message
+    except Exception:
+        pass
+
+
+class FakeCaptureReaction:
+    """Stand-in for ``discord.Reaction`` on a captured message.
+
+    Product code reads entrants/voters via ``reaction.users()``
+    (giveaway end/reroll filter ``not u.bot``), so the reacting
+    users are recorded here, not just a count. ``users()`` is an
+    async generator like discord.py's.
+    """
+
+    def __init__(self, emoji, users=(), me=True):
+        self.emoji = emoji
+        self._users = list(users)
+        self.me = me
+
+    @property
+    def count(self):
+        return len(self._users)
+
+    async def users(self):
+        for user in list(self._users):
+            yield user
+
+    def __repr__(self):  # pragma: no cover - debug yardimi
+        return f"<FakeCaptureReaction {self.emoji!r} x{self.count}>"
+
 
 class FakeMessage:
     """Stand-in for the bot message a view lives on (interaction.message).
@@ -53,6 +116,14 @@ class FakeMessage:
             http=SimpleNamespace(), allowed_mentions=None)
         self.attachments = []
         self.reactions = []
+        # FIX-R7-H1: a fetched capture message must read back what
+        # was sent/edited (suggest card status, giveaway end embed),
+        # so the payload is kept on the fake itself, like
+        # fixtures.FakeSentMessage.
+        self.embed = None
+        self.embeds = []
+        self.edits = []
+        self.pinned = False
         from datetime import datetime, timezone
 
         self.created_at = datetime(2026, 12, 13, 12, 0, 0, tzinfo=timezone.utc)
@@ -66,6 +137,19 @@ class FakeMessage:
             self.type = "default"
 
     async def edit(self, content=None, embed=None, view=None, **kwargs):
+        # FIX-R7-H1: keep the fake's own payload in sync so a later
+        # fetch_message read-back sees the edited card, and record
+        # the edit like fixtures.FakeSentMessage does.
+        self.edits.append((content, embed, kwargs))
+        if content is not None:
+            self.content = content
+            self.clean_content = content
+        if embed is not None:
+            self.embed = embed
+            self.embeds = [embed]
+        if kwargs.get("embeds") is not None:
+            self.embeds = list(kwargs["embeds"])
+            self.embed = self.embeds[0] if self.embeds else None
         self.outputs.append(
             {"kind": "edit", "content": content, "embed": embed, "view": view,
              "target_message_id": self.state_message_id,
@@ -89,17 +173,43 @@ class FakeMessage:
     # the entry reaction before writing its record; suggest send adds
     # vote reactions). Record reactions like fixtures.FakeSentMessage
     # so discord.utils.get(..., emoji=...) finds them on read-back.
-    async def add_reaction(self, emoji, **kwargs):
+    async def add_reaction(self, emoji, user=None, **kwargs):
+        # FIX-R7-H1: record the reacting user (product adds its own
+        # reaction with no user -> the bot author; the engine's
+        # reaction act passes the session member) so
+        # reaction.users() yields entrants/voters, de-duplicated
+        # per user like real Discord.
+        reactor = user
+        if reactor is None:
+            reactor = self.author or SimpleNamespace(
+                id=0, name="Kumiho", display_name="Kumiho",
+                bot=True, mention="@Kumiho")
         for reaction in self.reactions:
             if reaction.emoji == emoji:
-                reaction.count += 1
+                if not any(
+                        getattr(u, "id", None) == getattr(reactor, "id", None)
+                        for u in reaction._users):
+                    reaction._users.append(reactor)
                 return reaction
-        reaction = SimpleNamespace(emoji=emoji, count=1, me=True)
+        reaction = FakeCaptureReaction(
+            emoji, users=[reactor], me=user is None)
         self.reactions.append(reaction)
         return reaction
 
     async def remove_reaction(self, emoji, member=None, **kwargs):
-        self.reactions = [r for r in self.reactions if r.emoji != emoji]
+        # FIX-R7-H1: with a member, drop only that user's vote;
+        # without one, keep the old whole-reaction removal.
+        kept = []
+        for reaction in self.reactions:
+            if reaction.emoji != emoji:
+                kept.append(reaction)
+            elif member is not None:
+                reaction._users = [
+                    u for u in reaction._users
+                    if getattr(u, "id", None) != getattr(member, "id", None)]
+                if reaction._users:
+                    kept.append(reaction)
+        self.reactions = kept
         return None
 
     async def clear_reactions(self, **kwargs):
@@ -113,7 +223,17 @@ class FakeMessage:
         channel = self.channel
         if channel is not None and hasattr(channel, "fetch_message"):
             return await channel.fetch_message(message_id, **kwargs)
-        raise LookupError(f"unknown message {message_id}")
+        # FIX-R7-H1: mirror FakeChannel.fetch_message's NotFound so
+        # product ``except discord.NotFound`` branches behave the
+        # same on messages without a fetchable channel.
+        try:
+            import discord
+
+            raise discord.NotFound(
+                SimpleNamespace(status=404, reason="Not Found"),
+                "Unknown Message")
+        except ImportError:  # pragma: no cover - discord.py yoksa
+            raise LookupError(f"unknown message {message_id}") from None
 
 
 class _Response:
@@ -197,7 +317,9 @@ class FakeInteraction:
                 getattr(self, "message", None), "state_message_id", None),
         }
         self.outputs.append(out)
-        return SimpleNamespace(id=99002, delete=AsyncMock())
+        # FIX-R7-H1: interaction responses also draw from the single
+        # capture-id counter (was a constant 99002 per emit).
+        return SimpleNamespace(id=_next_capture_id(), delete=AsyncMock())
 
     async def edit_original_response(self, content=None, embed=None, view=None, **kwargs):
         return self._emit("edit", content, embed, view, kwargs)
@@ -216,16 +338,22 @@ class _TypingCM:
         return False
 
 
-def make_capture_send(outputs, *, sent_log=None):
+def make_capture_send(outputs, *, sent_log=None, channel=None, author=None,
+                      guild=None):
     """Channel/member ``send`` replacement capturing into ``outputs``.
 
     Accepts the full discord.py ``Messageable.send`` kwarg surface
     (Context.send forwards tts/embeds=None/... defaults); only the
     fields the emulator renders (content/embed/embeds/view) are kept.
     Returns a FakeMessage like a real send would.
-    """
 
-    counter = [99001]
+    FIX-R7-H1: the returned message is registered in the bound
+    channel's ``_sent_messages`` (when one is given) with an id from
+    the single module-level counter, so later acts can fetch it by
+    the stored id and edits/reactions land on that same object.
+    The output row carries ``sent_message``/``message_id`` so the
+    engine can bind the fake to its STATE message at render time.
+    """
 
     async def _send(content=None, *args, **kwargs):
         if content is None and args:
@@ -234,6 +362,16 @@ def make_capture_send(outputs, *, sent_log=None):
             sent_log.append(
                 (((content,), kwargs) if content is not None else ((), kwargs))
             )
+        resolved_guild = guild or getattr(channel, "guild", None)
+        resolved_author = author or getattr(resolved_guild, "me", None)
+        message = FakeMessage(
+            outputs, message_id=_next_capture_id(),
+            content=content or "", author=resolved_author,
+            channel=channel, guild=resolved_guild)
+        message.embed = kwargs.get("embed")
+        message.embeds = list(
+            kwargs.get("embeds")
+            or ([message.embed] if message.embed is not None else []))
         outputs.append(
             {
                 "kind": "send",
@@ -243,13 +381,11 @@ def make_capture_send(outputs, *, sent_log=None):
                 "view": kwargs.get("view"),
                 "modal": kwargs.get("modal"),
                 "file": kwargs.get("file"),
+                "message_id": message.id,
+                "sent_message": message,
             }
         )
-        # FIX-R6-HA (H2): unique ids per captured send (first stays
-        # 99001) so stored message_ids (giveaway/suggest rows) do not
-        # collide across sends in one act.
-        message = FakeMessage(outputs, message_id=counter[0])
-        counter[0] += 1
+        _register_sent(channel, message)
         return message
 
     return _send
@@ -304,7 +440,11 @@ class InboundMessage:
         return f"https://discord.invalid/channels/{gid}/{cid}/{self.id}"
 
     async def reply(self, content=None, *args, **kwargs):
-        return await make_capture_send(self.outputs)(content, *args, **kwargs)
+        # FIX-R7-H1: a reply is a channel send — register it there
+        # so it is fetchable by its allocated id like any other.
+        return await make_capture_send(
+            self.outputs, channel=self.channel,
+            author=getattr(self.guild, "me", None))(content, *args, **kwargs)
 
     async def edit(self, content=None, embed=None, view=None, **kwargs):
         self.outputs.append(
@@ -347,6 +487,21 @@ try:
             if outputs is None:
                 outputs = []
                 self.message.outputs = outputs
+            # FIX-R7-H1: ctx.send lands on the context channel like
+            # a real send — allocate from the single counter and
+            # register there so the returned message is fetchable
+            # and bindable to its STATE row at render time.
+            channel = getattr(self, "channel", None)
+            guild = getattr(self, "guild", None)
+            message = FakeMessage(
+                outputs, message_id=_next_capture_id(),
+                content=content or "",
+                author=getattr(guild, "me", None),
+                channel=channel, guild=guild)
+            message.embed = kwargs.get("embed")
+            message.embeds = list(
+                kwargs.get("embeds")
+                or ([message.embed] if message.embed is not None else []))
             outputs.append(
                 {
                     "kind": "send",
@@ -356,9 +511,12 @@ try:
                     "view": kwargs.get("view"),
                     "modal": kwargs.get("modal"),
                 "file": kwargs.get("file"),
+                "message_id": message.id,
+                "sent_message": message,
                 }
             )
-            return FakeMessage(outputs)
+            _register_sent(channel, message)
+            return message
 
         def _patched_channel_send(self):
             # FIX-R2-B4: the Dene retry re-dispatches the *original*
@@ -410,6 +568,9 @@ class FakeDMChannel:
         self.topic = ""
         self.mention = name
         self.sent = []  # (args, kwargs) kaydi
+        # FIX-R7-H1: same fetch registry as FakeChannel so DM sends
+        # captured through _install_capture stay fetchable.
+        self._sent_messages = []
         try:
             import discord
 
@@ -419,7 +580,36 @@ class FakeDMChannel:
 
     async def send(self, *args, **kwargs):
         self.sent.append((args, kwargs))
-        return SimpleNamespace(id=770099)
+        # FIX-R7-H1: return a real captured FakeMessage (unique id,
+        # registered fetchable) instead of a constant-id namespace.
+        content = kwargs.get("content") or (
+            args[0] if args and isinstance(args[0], str) else "")
+        message = FakeMessage(
+            [], message_id=_next_capture_id(), content=content,
+            author=None, channel=self, guild=None)
+        message.embed = kwargs.get("embed")
+        message.embeds = list(
+            kwargs.get("embeds")
+            or ([message.embed] if message.embed is not None else []))
+        _register_sent(self, message)
+        return message
+
+    async def fetch_message(self, message_id, **kwargs):
+        try:
+            wanted = int(message_id)
+        except (TypeError, ValueError):
+            wanted = message_id
+        for message in getattr(self, "_sent_messages", []):
+            if message.id == wanted and not message.deleted:
+                return message
+        try:
+            import discord
+
+            raise discord.NotFound(
+                SimpleNamespace(status=404, reason="Not Found"),
+                "Unknown Message")
+        except ImportError:  # pragma: no cover - discord.py yoksa
+            raise LookupError(f"unknown message {message_id}") from None
 
     def permissions_for(self, member):
         import discord
@@ -427,10 +617,25 @@ class FakeDMChannel:
         return discord.Permissions.all()
 
 
-def capture_send(outputs):
-    """ctx.send replacement appending to `outputs` (fixtures.py pattern)."""
+def capture_send(outputs, *, channel=None, author=None, guild=None):
+    """ctx.send replacement appending to `outputs` (fixtures.py pattern).
+
+    FIX-R7-H1: allocates from the single capture-id counter and,
+    when a channel is bound, registers fetchable there (mirrors
+    make_capture_send).
+    """
 
     async def _send(content=None, **kwargs):
+        resolved_guild = guild or getattr(channel, "guild", None)
+        message = FakeMessage(
+            outputs, message_id=_next_capture_id(),
+            content=content or "",
+            author=author or getattr(resolved_guild, "me", None),
+            channel=channel, guild=resolved_guild)
+        message.embed = kwargs.get("embed")
+        message.embeds = list(
+            kwargs.get("embeds")
+            or ([message.embed] if message.embed is not None else []))
         outputs.append(
             {
                 "kind": "send",
@@ -440,9 +645,12 @@ def capture_send(outputs):
                 "view": kwargs.get("view"),
                 "modal": kwargs.get("modal"),
                 "file": kwargs.get("file"),
+                "message_id": message.id,
+                "sent_message": message,
             }
         )
-        return FakeMessage(outputs)
+        _register_sent(channel, message)
+        return message
 
     return _send
 
@@ -454,6 +662,15 @@ class CaptureDest:
         self.outputs = outputs
 
     async def send(self, content=None, **kwargs):
+        # FIX-R7-H1: unique id from the single counter (was the
+        # FakeMessage default 99001 on every help send).
+        message = FakeMessage(
+            self.outputs, message_id=_next_capture_id(),
+            content=content or "")
+        message.embed = kwargs.get("embed")
+        message.embeds = list(
+            kwargs.get("embeds")
+            or ([message.embed] if message.embed is not None else []))
         self.outputs.append(
             {
                 "kind": "send",
@@ -463,6 +680,8 @@ class CaptureDest:
                 "view": kwargs.get("view"),
                 "modal": kwargs.get("modal"),
                 "file": kwargs.get("file"),
+                "message_id": message.id,
+                "sent_message": message,
             }
         )
-        return FakeMessage(self.outputs)
+        return message
