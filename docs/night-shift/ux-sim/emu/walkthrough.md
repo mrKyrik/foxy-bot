@@ -245,3 +245,8 @@ __str__; pins + README snowflake note last. No push.
 - Posted "r7 silinecek mesaj icerigi DEL456", ran `f.purge 1`. The confirm embed offers both buttons; an accidental click on `modconfirm:purge:cancel` (driver picked the last confirm-like button) verified the cancel path: "Islem iptal edildi", no deletion, `f.kayit liste` still empty afterwards.
 - Re-ran `f.purge 1` + explicit `modconfirm:purge:confirm`: result embed is count-only ("1 mesaj basariyla silindi") as in R6. Search of full STATE for DEL456 finds it **only** in the original user message (which remains visible in STATE); no bot log embed carries the deleted content, despite `f.log text delete on` and the `mesaj` log channel being set. The delete-content leg is still absent on the purge path.
 - `f.kayit liste` now renders the PURGE row readably: "Yetkili: deniz • Hedef: #genel • Sebep: 1 mesaj silindi". In R6 the same row leaked `<fixtures.FakeMember object at 0x...>` as actor and `<@2001>` as target — the FIX-R6-HA fake-surface fix is visible end-to-end here (endpoint 3). The row appears after this single purge (R6's first purge left no row).
+
+## EMU-R7-P3 step 5 (N7 toggle control: off blocks, on restores) — 2026-12-13
+- `f.log text edit off` accepted ("kapatildi"). Posted "r7 toggleoff orijinal OFF111" and edited it: **no bot message at all** (search for the new text in bot output: none). The toggle genuinely gates the listener.
+- `f.log text edit on` again, posted "r7 toggleon orijinal ON111", edited: bot log embed m50 appears with old/new fields exact. On/off causality is proven from the persona seat, not just the confirmation text.
+- `f.kayit liste` still shows only the single PURGE row — edit logs never become kayit rows.
