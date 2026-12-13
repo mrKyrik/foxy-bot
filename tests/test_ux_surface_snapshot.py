@@ -8,7 +8,12 @@ E2-6..E2-9, E2-18): sonuc fixture'i yalniz TAM nitelikli adla eslesir
 (ilk-token fallback yok; alt-komut el-fixture'i yoksa satir basilmaz),
 cog sablonu denylist'li ve notr metinli, modpanelde warn akisi +
 akis-bazli onay ozetleri, giveawaypanel/Welcome modal render'lari,
-slash satirinda Choice/describe + opsiyonel notu.
+slash satirinda Choice/describe + opsiyonel notu. Harness v4
+(EVALUATION-R3 E3-12..E3-17): form olustur/wallet deposit/market buy/
+giveawaypanel/room-setup el-fixture'lari, rank kalan-XP metni,
+warns/modlogs alias kanonik paylasimi, ModUndoView + AutoMod
+saved_body_base + latency-unmeasured render'lari, channel_store her
+render basinda temizligi.
 
 TR hizli kontrol: SURFACE-en.md'de Turkce cumle/kelime iceren satirlar
 (BILINEN istisnalar haric) uyari olarak raporlanir — bu bir FAIL degildir;
@@ -212,6 +217,11 @@ def test_scrub_only_in_code_context():
 # ---------------------------------------------------------------------------
 
 PRIORITY_FIXTURES = (
+    "form olustur",
+    "wallet deposit",
+    "market buy",
+    "giveawaypanel",
+    "room-setup",
     "giveaway end",
     "giveaway list",
     "leaderboard xp",
@@ -235,7 +245,7 @@ def test_result_example_exact_name_only():
     assert "Kazanan" in blob, end_tr
     assert "başlatıldı" not in blob, end_tr
     # el-fixture olmayan alt-komutlar bos doner (yanlis komut ornegi yok)
-    for qname in ("level channel_set", "giveaway bilinmeyen", "market buy", "wallet deposit"):
+    for qname in ("level channel_set", "giveaway bilinmeyen"):
         assert fx.result_example("tr", qname) == [], qname
         assert fx.result_example("en", qname) == [], qname
     # oncelikli set uc dilde de tam
@@ -245,6 +255,23 @@ def test_result_example_exact_name_only():
     # wallet banka satiri icerir
     assert "Banka" in "\n".join(fx.result_example("tr", "wallet"))
     assert "Bank" in "\n".join(fx.result_example("en", "wallet"))
+    # Harness v4 (E3-12): yeni el-fixture'lar icerik dogrulugu.
+    form_tr = "\n".join(fx.result_example("tr", "form olustur"))
+    assert "Form Oluşturuldu" in form_tr and "Soru Sayısı: 3" in form_tr
+    assert "Yayın Kanalı: <#2002>" in form_tr, form_tr
+    assert "bankanıza yatırıldı" in "\n".join(fx.result_example("tr", "wallet deposit"))
+    assert "satın alındı" in "\n".join(fx.result_example("tr", "market buy"))
+    assert "Çekiliş Başlat" in "\n".join(fx.result_example("tr", "giveawaypanel"))
+    assert "Oda Oluştur" in "\n".join(fx.result_example("tr", "room-setup"))
+    # rank: guncel kalan-XP metni (eski "XP 320/500" tek basina yok)
+    assert "180 kaldı" in "\n".join(fx.result_example("tr", "rank"))
+    assert "180 left" in "\n".join(fx.result_example("en", "rank"))
+    assert "180 übrig" in "\n".join(fx.result_example("de", "rank"))
+    # Harness v4 (E3-13): alias sayfalar kanonik fixture'i paylasir.
+    for loc in LOCALES:
+        assert fx.result_example(loc, "warns") == fx.result_example(loc, "kayit uyarilar")
+        assert fx.result_example(loc, "modlogs") == fx.result_example(loc, "kayit liste")
+        assert fx.result_example(loc, "oda-kurulum") == fx.result_example(loc, "room-setup")
 
 
 def test_result_templates_denylist_and_neutral():
@@ -415,6 +442,49 @@ def test_panel_inner_flows_v3(generated):
     assert "form_turu:" in tr and "Yalnız Log" in tr
     # form_id describe'i E2-18: benzersiz ID bicimi yuzeyde
     assert "benzersiz ID" in tr
+
+
+def test_harness_v4_panels_aliases_latency(generated):
+    """Harness v4 (E3-13..E3-17): ModUndoView, AutoMod saved_body_base,
+    latency-unmeasured dali, kanal kirlenmesi yoklugu, alias/rank."""
+    snap = _load_snapshot_module()
+    undo_needles = {"tr": "Geri Al", "en": "↩️ Undo", "de": "Rückgängig"}
+    latency_needles = {"tr": "ölçülemiyor", "en": "unmeasured", "de": "nicht gemessen"}
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        S = snap.STRINGS[loc]
+        assert "**undo**" in text, loc
+        assert undo_needles[loc] in text, loc
+        assert S["tour_latency_unmeasured"] in text, loc
+        assert latency_needles[loc] in text, loc
+        assert "`42 ms`" in text, loc
+        assert "Whitelist" in text and "<@&4002>" in text, loc
+        warns_sec = "\n".join(_command_sections(text, "warns"))
+        assert warns_sec, loc
+        g_head = f"### {S['panel_giveaway']}"
+        idx = text.find(g_head)
+        assert idx >= 0, loc
+        giveaway_entry = text[idx : text.find("\n### ", idx + 1)]
+        assert "Destek bileti paneli" not in giveaway_entry, loc
+        assert S["panel_sub_note"] not in text, loc
+    tr = _read(generated["tr"])
+    assert "Log Kanalı:** <#2003>" in tr
+    assert "Whitelist Rolü:** <@&4002>" in tr
+    assert "180 kaldı" in "\n".join(_command_sections(tr, "rank"))
+    form_tr = "\n".join(_command_sections(tr, "form olustur"))
+    assert "Soru Sayısı" in form_tr and "Yayın Kanalı" in form_tr, form_tr[:400]
+    assert "bankanıza yatırıldı" in "\n".join(_command_sections(tr, "wallet deposit"))
+    assert "satın alındı" in "\n".join(_command_sections(tr, "market buy"))
+    gp_tr = "\n".join(_command_sections(tr, "giveawaypanel"))
+    assert "Çekiliş Başlat" in gp_tr
+    assert "çalıştırıldı; sonuç gösterildi" not in gp_tr
+    assert "Oda Oluştur" in "\n".join(_command_sections(tr, "room-setup"))
+    en = _read(generated["en"])
+    en_off = en.find(f"### {snap.STRINGS['en']['panel_giveaway']}")
+    en_giveaway = en[en_off:]
+    en_giveaway = en_giveaway[: en_giveaway.find("\n#### ")]
+    assert "Start Giveaway" in en_giveaway, en_giveaway[:400]
+    assert "Destek bileti" not in en_giveaway
 
 
 def test_errors_diversified(generated):

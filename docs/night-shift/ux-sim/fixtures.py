@@ -220,6 +220,22 @@ def pin_fake_latency(bot):
     return bot
 
 
+def unpin_fake_latency(bot):
+    """`pin_fake_latency` ozelligini kaldir (Harness v4, E3-16).
+
+    Alt sinifta pinlenmis `latency` property'si silinince discord.py'nin
+    baglanmamis bot davranisi (sonlu olmayan latency) geri gelir; tur
+    demosundaki olculemiyor dali boylece gercekten render edilebilir.
+    Pin yoksa hicbir sey yapmaz.
+    """
+    try:
+        if "latency" in vars(type(bot)):
+            del type(bot).latency
+    except Exception:  # pragma: no cover - savunma
+        pass
+    return bot
+
+
 # ---------------------------------------------------------------------------
 # Statik SONUC embed fixture'lari (Harness v2 notu 3).
 #
@@ -232,6 +248,9 @@ def pin_fake_latency(bot):
 # Alt-komut icin el-fixture yoksa sonuc satiri BASILMAZ (yanlis ornek
 # hic ornekten kotudur). Ust-duzey komutlarda cog sablonu yalniz
 # denylist disi komutlarda ve NOTR metinle kullanilir.
+# Harness v4 (E3-12/E3-13): form olustur kapanisi, wallet deposit,
+# market buy, giveawaypanel, room-setup el-fixture'lari; rank kalan-XP
+# metni; warns/modlogs alias'lari kanonik ornegi paylasir.
 # ---------------------------------------------------------------------------
 
 RESULT_EXAMPLES = {
@@ -262,7 +281,7 @@ RESULT_EXAMPLES = {
         "pay": ["**💸 Ödeme gönderildi**", "- Belirtilen miktar karşı tarafa aktarıldı."],
         "work": ["**💼 Çalışma tamamlandı**", "- Mesainizden **+120** coin kazandınız."],
         "leaderboard": ["**🏆 Liderlik Tablosu**", "- Kullanım: `/leaderboard xp` veya `/leaderboard voice`"],
-        "rank": ["**⭐ Seviye kartı**", "- alex — Seviye 4, XP 320/500"],
+        "rank": ["**⭐ Seviye kartı**", "- alex — Seviye 4", "- XP İlerlemesi: `320 / 500 XP — 180 kaldı`"],
         "level": ["**⭐ Seviye sistemi**", "- Seviye ayarları gösterildi."],
         "avatar": ["**🖼️ Avatar**", "- alex kullanıcısının avatarı gösterildi."],
         "userinfo": ["**👤 Kullanıcı bilgisi**", "- alex — katıldı: örnek tarih, roller: Üye"],
@@ -299,6 +318,11 @@ RESULT_EXAMPLES = {
         "timeout untimeout": ["**⏱️ Zaman aşımı kaldırıldı**", "- alex tekrar konuşabilir."],
         "yetki liste": ["**🛡️ Özel Komut Yetkileri**", "- `ban`: <@&4002>", "- Boş durum: Bu sunucu için ayarlanmış özel bir komut yetkisi bulunmuyor."],
         "log set": ["✅ **Mod Log** kanalı başarıyla <#2003> olarak ayarlandı.", "- Tür: mod (Mod) → Kanal: #mod-log"],
+        "form olustur": ["**✅ Form Oluşturuldu**", "- **Moderatör Alım Formu** formu başarıyla oluşturuldu. Formu göndermek için `/form mesaj` komutunu kullanın.", "- Form ID: `mod-1`", "- Soru Sayısı: 3", "- Hedef Kanal: <#2003>", "- Yayın Kanalı: <#2002>"],
+        "wallet deposit": ["**💰 Para Yatırıldı**", "- **500 coin** bankanıza yatırıldı.", "- 🏦 Banka: `1.250` coin", "- 🪙 Cüzdan: `750` coin"],
+        "market buy": ["**🛒 Satın Alma Tamamlandı**", "- **Fishing Rod 🎣** satın alındı.", "- 🪙 Cüzdan: `750` coin"],
+        "giveawaypanel": ["**🎉 Çekiliş Başlat**", "- Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın. Komut veya süre biçimi yazmanız gerekmez.", "- Kanal: <#2001>"],
+        "room-setup": ["**🎙️ Özel Ses Odası Kurulumu**", "- **Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz.", "- Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.", "- Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur.", "- Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz."],
     },
     "en": {
         "ping": ["**🏓 Pong!**", "- Bot latency: `42 ms`"],
@@ -327,7 +351,7 @@ RESULT_EXAMPLES = {
         "pay": ["**💸 Payment sent**", "- The amount was transferred to the other user."],
         "work": ["**💼 Work complete**", "- You earned **+120** coins from your shift."],
         "leaderboard": ["**🏆 Leaderboard**", "- Usage: `/leaderboard xp` or `/leaderboard voice`"],
-        "rank": ["**⭐ Level card**", "- alex — Level 4, XP 320/500"],
+        "rank": ["**⭐ Level card**", "- alex — Level 4", "- XP Progress: `320 / 500 XP — 180 left`"],
         "level": ["**⭐ Level system**", "- Level settings shown."],
         "avatar": ["**🖼️ Avatar**", "- alex's avatar was shown."],
         "userinfo": ["**👤 User info**", "- alex — joined: example date, roles: Member"],
@@ -364,6 +388,11 @@ RESULT_EXAMPLES = {
         "timeout untimeout": ["**⏱️ Timeout removed**", "- alex can speak again."],
         "yetki liste": ["**🛡️ Custom Command Permissions**", "- `ban`: <@&4002>", "- Empty state: There are no custom command permissions configured for this server."],
         "log set": ["✅ **Mod Log** channel successfully set to <#2003>.", "- Type: mod (Mod) → Channel: #mod-log"],
+        "form olustur": ["**✅ Form Created**", "- The form **Moderator Application Form** was created successfully. Use `/form mesaj` to post the form.", "- Form ID: `mod-1`", "- Question Count: 3", "- Target Channel: <#2003>", "- Publish Channel: <#2002>"],
+        "wallet deposit": ["**💰 Money Deposited**", "- **500 coins** was deposited into your bank.", "- 🏦 Bank: `1,250` coins", "- 🪙 Wallet: `750` coins"],
+        "market buy": ["**🛒 Purchase Complete**", "- **Fishing Rod 🎣** purchased.", "- 🪙 Wallet: `750` coins"],
+        "giveawaypanel": ["**🎉 Start Giveaway**", "- Click the button below, enter the duration and prize in the form, confirm, and the giveaway starts. You don't need to type a command or duration format.", "- Channel: <#2001>"],
+        "room-setup": ["**🎙️ Private Voice Room Setup**", "- Use **Quick Setup** to create the required category and channel instantly.", "- To configure an existing voice channel, use the **Set Existing Channel** button.", "- Quick Setup: The category and the `➕ Oda Oluştur` hub channel are created automatically.", "- Existing Channel: You can select a ready voice channel as the hub."],
     },
     "de": {
         "ping": ["**🏓 Pong!**", "- Bot-Latenz: `42 ms`"],
@@ -392,7 +421,7 @@ RESULT_EXAMPLES = {
         "pay": ["**💸 Zahlung gesendet**", "- Der Betrag wurde an den anderen Nutzer überwiesen."],
         "work": ["**💼 Arbeit erledigt**", "- Sie haben **+120** Münzen verdient."],
         "leaderboard": ["**🏆 Rangliste**", "- Verwendung: `/leaderboard xp` oder `/leaderboard voice`"],
-        "rank": ["**⭐ Level-Karte**", "- alex — Level 4, XP 320/500"],
+        "rank": ["**⭐ Level-Karte**", "- alex — Level 4", "- XP-Fortschritt: `320 / 500 XP — 180 übrig`"],
         "level": ["**⭐ Level-System**", "- Level-Einstellungen angezeigt."],
         "avatar": ["**🖼️ Avatar**", "- alex' Avatar wurde angezeigt."],
         "userinfo": ["**👤 Nutzerinfo**", "- alex — beigetreten: Beispieldatum, Rollen: Mitglied"],
@@ -429,8 +458,23 @@ RESULT_EXAMPLES = {
         "timeout untimeout": ["**⏱️ Stummschaltung aufgehoben**", "- alex kann wieder schreiben."],
         "yetki liste": ["**🛡️ Benutzerdefinierte Befehlsberechtigungen**", "- `ban`: <@&4002>", "- Leerzustand: Für diesen Server sind keine benutzerdefinierten Befehlsberechtigungen konfiguriert."],
         "log set": ["✅ **Mod-Log**-Kanal erfolgreich auf <#2003> eingestellt.", "- Typ: mod (Mod) → Kanal: #mod-log"],
+        "form olustur": ["**✅ Formular erstellt**", "- Das Formular **Moderator-Bewerbungsformular** wurde erfolgreich erstellt. Verwende `/form mesaj`, um das Formular zu posten.", "- Formular-ID: `mod-1`", "- Anzahl der Fragen: 3", "- Ziel-Kanal: <#2003>", "- Veröffentlichungs-Kanal: <#2002>"],
+        "wallet deposit": ["**💰 Geld eingezahlt**", "- **500 Münzen** wurden auf deine Bank eingezahlt.", "- 🏦 Bank: `1.250` Münzen", "- 🪙 Brieftasche: `750` Münzen"],
+        "market buy": ["**🛒 Kauf abgeschlossen**", "- **Fishing Rod 🎣** gekauft.", "- 🪙 Brieftasche: `750` Münzen"],
+        "giveawaypanel": ["**🎉 Verlosung starten**", "- Klicke auf die Schaltfläche unten, gib Dauer und Gewinn im Formular ein, bestätige, und die Verlosung startet. Du musst keinen Befehl oder ein Dauerformat eingeben.", "- Kanal: <#2001>"],
+        "room-setup": ["**🎙️ Einrichtung privater Voice-Räume**", "- Verwende **Schnelleinrichtung**, um die erforderliche Kategorie und den Kanal sofort zu erstellen.", "- Um einen vorhandenen Voice-Kanal zu konfigurieren, verwende die Schaltfläche **Vorhandenen Kanal setzen**.", "- Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Oda Oluştur` werden automatisch erstellt.", "- Vorhandener Kanal: Du kannst einen fertigen Voice-Kanal als Hub auswählen."],
     },
 }
+
+# Harness v4 (E3-13): alias sayfalar kanonik fixture'i paylassin.
+# `warns` ayni govdeyi (`warns_prefix` -> `self.warns`) calistirir,
+# `modlogs` ayni govdeyi (`kayit liste`) calistirir; iki ayri ornek
+# render etmek yerine kanonik satirlar kopyalanir. `room-setup`'un
+# slash karsiligi `oda-kurulum` da ayni paneli acar.
+for _loc in RESULT_EXAMPLES:
+    RESULT_EXAMPLES[_loc]["warns"] = list(RESULT_EXAMPLES[_loc]["kayit uyarilar"])
+    RESULT_EXAMPLES[_loc]["modlogs"] = list(RESULT_EXAMPLES[_loc]["kayit liste"])
+    RESULT_EXAMPLES[_loc]["oda-kurulum"] = list(RESULT_EXAMPLES[_loc]["room-setup"])
 
 # Cog kategorisine gore yerellesik sonuc sablonlari ({cmd} = nitelikli ad).
 RESULT_TEMPLATES = {
@@ -587,5 +631,6 @@ __all__ = [
     "capture_send",
     "make_example_server",
     "pin_fake_latency",
+    "unpin_fake_latency",
     "result_example",
 ]
