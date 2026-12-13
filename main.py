@@ -514,7 +514,7 @@ class MyHelp(commands.DefaultHelpCommand):
         )
         embed.add_field(
             name=_t("help.syntax_format", _loc),
-            value=f"```\n{self.get_command_signature(command)}```",
+            value=f"```\n{self.get_command_signature(command)}```\n{_t('help.syntax_legend', _loc)}",
             inline=False,
         )
         embed.set_footer(text=_t("help.command_footer", _loc))

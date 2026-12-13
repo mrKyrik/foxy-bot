@@ -2007,6 +2007,7 @@ async def _fetch_guild_locale(db, guild_id):
 _SYSTEM_STATUS_ORDER = (
     "log", "ticket", "voice", "level", "form",
     "suggestion", "automod", "forum", "giveaway", "language",
+    "welcome",
 )
 
 
@@ -2171,6 +2172,15 @@ async def _fetch_system_status(bot, guild_id, guild=None):
     status["automod"] = _automod_status(guild_id)
     status["forum"] = _forum_status(guild)
     status["giveaway"] = _giveaway_status(guild_id, guild)
+    # Welcome: a saved row counts even when both fields are NULL — the
+    # "automatic channel + default message" choice saves exactly that.
+    # No row (never saved, or reset) is the only "not installed" signal.
+    status["welcome"] = await _system_status_from_row(
+        db,
+        "SELECT welcome_channel_id, welcome_message FROM welcome_settings WHERE guild_id=?",
+        guild_id,
+        lambda r: True,
+    )
     return status
 
 
@@ -2533,6 +2543,19 @@ class SetupDropdown(discord.ui.Select):
             await interaction.response.edit_message(embed=embed, view=TicketSetupView(self.bot, loc=loc))
         elif sys_type == "voice":
             embed = _embed("setup.voice.setup_title", "setup.voice.setup_desc")
+            # Same two path fields the direct /oda-kurulum panel shows
+            # (private_voice._open_room_setup_panel); without them the
+            # setup-menu entry never explains quick vs existing channel.
+            embed.add_field(
+                name=t("voice.setup_quick_field_name", loc),
+                value=t("voice.setup_quick_field_value", loc),
+                inline=False,
+            )
+            embed.add_field(
+                name=t("voice.setup_existing_field_name", loc),
+                value=t("voice.setup_existing_field_value", loc),
+                inline=False,
+            )
             from Commands.administration.setup import VoiceSetupView
             await interaction.response.edit_message(embed=embed, view=VoiceSetupView(self.bot, loc=loc))
         elif sys_type == "level":

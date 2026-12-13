@@ -117,15 +117,16 @@ class TestNoRawLeak(unittest.TestCase):
 
 class TestKindsAndUsage(unittest.TestCase):
     def test_cooldown_formatting(self):
-        self.assertEqual(format_retry_after(42.5), "**42 saniye**")
-        self.assertEqual(format_retry_after(5), "**5 saniye**")
-        self.assertEqual(format_retry_after(125), "**2 dakika 5 saniye**")
-        self.assertEqual(format_retry_after(120), "**2 dakika**")
+        self.assertEqual(format_retry_after(42.5), "42 saniye")
+        self.assertEqual(format_retry_after(5), "5 saniye")
+        self.assertEqual(format_retry_after(125), "2 dakika 5 saniye")
+        self.assertEqual(format_retry_after(120), "2 dakika")
 
     def test_cooldown_message_uses_retry_after(self):
         embed, _v, kind = build_error_message(_ctx(), _fake_cd())
         self.assertEqual(kind, "cooldown")
-        self.assertIn("42 saniye", embed.description)  # round(42.5) - banker's rounding
+        self.assertIn("**42 saniye**", embed.description)  # round(42.5) - banker's rounding; cooldown_body tek ** sarmalar
+        self.assertNotIn("****", embed.description)
 
     def test_missing_argument_shows_param_and_example(self):
         kick = commands.Command(_kick_cb, name="kick")
