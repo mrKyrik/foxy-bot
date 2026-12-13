@@ -927,6 +927,7 @@ Sichere Informationen zum Status des Bots und zu deinem eigenen Profil.
 - `/avatar`: Sieh dir deinen eigenen Avatar vergrößert an.
 - `/userinfo`: Dein Beitrittsdatum und deine Rollen.
 - `/owners`: Wer sind die Bot-Besitzer?
+- `/oda-kurulum`: Admins richten private Sprachräume mit diesem Befehl ein; danach tritt jedes Mitglied dem Sprachkanal zum Erstellen eines Raums bei und erhält einen persönlichen Raum mit einem nur für den Besitzer nutzbaren Bedienfeld.
 *Du kannst dir mit Beispiel ausprobieren ein sicheres Beispiel ansehen • Kumiho Tour*
 **Steuerung:**
 - ▶️ Beispiel ausprobieren
@@ -951,6 +952,7 @@ Stelle Fragen, lass dir die Zukunft sagen, sieh dir Memes an — alles zum Spaß
 - `/meme`: Sieh dir ein zufälliges Meme an.
 - `/dog`: Ein zufälliges Hundefoto.
 - `/cat`: Ein zufälliges Katzenfoto.
+- `/giveaway`: Admins starten Gewinnspiele mit diesem Befehl; alle anderen nehmen teil, indem sie mit 🎉 auf die Gewinnspielnachricht reagieren (das Starten erfordert Berechtigung).
 *Du kannst dir mit Beispiel ausprobieren ein sicheres Beispiel ansehen • Kumiho Tour*
 **Steuerung:**
 - ▶️ Beispiel ausprobieren
@@ -1030,6 +1032,7 @@ Nur berechtigte Mitglieder nutzen dies; wenn du keine Berechtigung hast, sagt di
 - `f.purge`: Nachrichten in Masse löschen (Berechtigung erforderlich).
 - `f.warn`: Verwarnt ein Mitglied; eine falsche Verwarnung wird mit Rückgängig zurückgenommen (Berechtigung erforderlich).
 - `f.modlogs`: Zeigt den Moderationsverlauf; nach Zeitraum (letzte 7/30 Tage oder alle) filtern (Berechtigung erforderlich).
+- `f.automod`: Automatische Filter (Anti-Link, Anti-Spam, Profanität und Zalgo) samt Whitelist werden über ein Panel oder Unterbefehle ein- und ausgeschaltet (Berechtigung erforderlich).
 *Du kannst dir mit Beispiel ausprobieren ein sicheres Beispiel ansehen • Kumiho Tour*
 **Steuerung:**
 - ▶️ Beispiel ausprobieren
