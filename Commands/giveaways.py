@@ -158,28 +158,88 @@ async def _panel_can_start(interaction: discord.Interaction) -> bool:
         return False
 
 
+def _created_at_of(gw: dict, now: float | None = None) -> float:
+    """Best-effort creation timestamp (epoch) of a giveaway record.
+
+    The `duration` edit value is a new TOTAL duration, so the new end is
+    `created_at + new_secs`. Resolution order: the `created_at` stored at
+    creation, then `end_time - duration_secs`, then the message snowflake
+    time (legacy records written before `created_at` existed), and finally
+    `now` when none of those is plausible.
+    """
+    if now is None:
+        now = time.time()
+    created = gw.get("created_at")
+    if isinstance(created, (int, float)) and created > 0:
+        return float(created)
+    end_time = gw.get("end_time")
+    duration_secs = gw.get("duration_secs")
+    if (
+        isinstance(end_time, (int, float))
+        and isinstance(duration_secs, (int, float))
+        and duration_secs > 0
+    ):
+        return float(end_time - duration_secs)
+    message_id = gw.get("message_id")
+    if isinstance(message_id, int) and message_id > 0:
+        try:
+            snowflake_ts = discord.utils.snowflake_time(message_id).timestamp()
+        except Exception:
+            snowflake_ts = None
+        # A snowflake in the far past (tiny fake ids) or after the end time
+        # cannot be this giveaway's creation moment; fall back to now.
+        if (
+            snowflake_ts
+            and 0 < snowflake_ts <= now
+            and isinstance(end_time, (int, float))
+            and snowflake_ts <= end_time
+            and now - snowflake_ts <= 366 * 86400
+        ):
+            return float(snowflake_ts)
+    return float(now)
+
+
+def _build_active_embed(bot, *, prize, winners_count, end_time, duration_secs, loc, host_mention=None, footer_text=None):
+    """Build the live giveaway announcement embed (create and edit paths).
+
+    `duration_secs` is the giveaway's total duration; it is shown with the
+    same whole-minutes rendering the create path has always used.
+    """
+    return standard_embed(
+        title=t("giveaway.create_title", loc),
+        description=t("giveaway.create_body", loc, prize=prize, ends=_format_relative_ts(end_time), count=int(winners_count)),
+        color=discord.Color.green(),
+        thumbnail_url=bot_thumbnail(bot),
+        footer=footer_text if footer_text is not None else t("giveaway.footer", loc),
+        fields=[
+            (t("giveaway.field_duration", loc), t("giveaway.duration_mins", loc, mins=int(duration_secs) // 60), True),
+            (t("giveaway.field_host", loc), host_mention if host_mention is not None else "—", True),
+            (t("giveaway.field_prize", loc), prize, True),
+        ],
+    )
+
+
 async def _create_giveaway(bot, channel, guild_id, author, secs, prize, winners_count=1, loc=None):
     """Send the giveaway announcement, add the 🎉 reaction and write the record.
 
     Shared by the typed and panel paths; the record schema
     (`Data/giveaways.json` active entry) is identical on both paths.
-    Returns: (message, end_time)
+    `created_at`/`duration_secs` anchor the total-duration semantics of
+    `giveaway edit`. Returns: (message, end_time)
     """
     if loc is None:
         loc = await _resolve_loc(bot, guild_id=guild_id)
-    end_time = time.time() + secs
-    end_time_dt = _format_relative_ts(end_time)
-    embed = standard_embed(
-        title=t("giveaway.create_title", loc),
-        description=t("giveaway.create_body", loc, prize=prize, ends=end_time_dt, count=int(winners_count)),
-        color=discord.Color.green(),
-        thumbnail_url=bot_thumbnail(bot),
-        footer=t("giveaway.create_footer_host", loc, footer=t("giveaway.footer", loc), author=author),
-        fields=[
-            (t("giveaway.field_duration", loc), t("giveaway.duration_mins", loc, mins=secs // 60), True),
-            (t("giveaway.field_host", loc), author.mention, True),
-            (t("giveaway.field_prize", loc), prize, True),
-        ],
+    created_at = time.time()
+    end_time = created_at + secs
+    embed = _build_active_embed(
+        bot,
+        prize=prize,
+        winners_count=winners_count,
+        end_time=end_time,
+        duration_secs=secs,
+        loc=loc,
+        host_mention=author.mention,
+        footer_text=t("giveaway.create_footer_host", loc, footer=t("giveaway.footer", loc), author=author),
     )
     msg = await channel.send(embed=embed)
     await msg.add_reaction("🎉")
@@ -193,6 +253,8 @@ async def _create_giveaway(bot, channel, guild_id, author, secs, prize, winners_
             "end_time": end_time,
             "prize": prize,
             "winners_count": int(winners_count),
+            "created_at": created_at,
+            "duration_secs": int(secs),
         }
     )
     json_save(DB_FILE, data)
@@ -330,6 +392,7 @@ class Giveaways(commands.Cog):
             footer=t("giveaway.footer", loc),
             fields=[
                 (t("giveaway.field_start_cmd", loc), "`/giveaway start` • `f.giveaway start`", True),
+                (t("giveaway.field_edit_cmd", loc), "`/giveaway edit`", True),
                 (t("giveaway.field_early_end", loc), "`/giveaway end`", True),
                 (t("giveaway.field_reroll", loc), "`/giveaway reroll`", True),
                 (t("giveaway.field_active_list", loc), "`/giveaway list`", True),
@@ -473,6 +536,214 @@ The message ID is required — copy it from the start confirmation's
                 thumbnail_url=thumb,
                 footer=t("giveaway.footer", loc),
                 fields=[(t("giveaway.field_prize", loc), target.get("prize", "—"), True)],
+            )
+        )
+
+    @giveaway_group.command(
+        name="edit",
+        description="Edits an active giveaway's prize, duration or winner count",
+    )
+    @kumiho_check("owner")
+    @app_commands.describe(
+        message_id=locale_str("giveaway.param_message_id_edit"),
+        duration=locale_str("giveaway.param_duration"),
+        winners_count=locale_str("giveaway.param_winners"),
+        prize=locale_str("giveaway.param_prize"),
+    )
+    async def giveaway_edit(
+        self,
+        ctx: commands.Context,
+        message_id: int | None = None,
+        duration: str | None = None,
+        winners_count: int | None = None,
+        *,
+        prize: str | None = None,
+    ) -> None:
+        """Edits an active giveaway before it ends.
+
+The message ID is required — copy it from the start confirmation's
+'Message ID' field or from `/giveaway list`. At least one of duration,
+winners_count or prize must be given. `duration` is the new TOTAL
+duration measured from when the giveaway was created, not from now;
+if that total has already elapsed the edit is rejected and nothing
+changes. A finished giveaway cannot be edited.
+
+**Usage:** `{prefix}giveaway edit <message_id> [duration] [winners_count] [prize]` • `/giveaway edit message_id:<id> duration:<1h> prize:<Prize>`
+"""
+        await ctx.defer(ephemeral=True)
+        loc = await _ctx_loc(ctx)
+        thumb = bot_thumbnail(ctx.bot)
+
+        def _error(title_key, body_key, **fmt):
+            return ctx.send(
+                embed=error_embed(
+                    t(title_key, loc),
+                    t(body_key, loc, **fmt),
+                    thumbnail_url=thumb,
+                )
+            )
+
+        if not message_id:
+            return await ctx.send(
+                embed=usage_embed(
+                    t("giveaway.edit_usage_line", loc, prefix=ctx.prefix), thumbnail_url=thumb, locale=loc
+                )
+            )
+        if duration is None and winners_count is None and prize is None:
+            return await ctx.send(
+                embed=usage_embed(
+                    t("giveaway.edit_usage_line", loc, prefix=ctx.prefix), thumbnail_url=thumb, locale=loc
+                )
+            )
+
+        # Validate every provided field before touching anything else, so a
+        # rejected edit is atomic (record and announcement stay unchanged).
+        new_prize = None
+        if prize is not None:
+            new_prize = prize.strip()
+            if not new_prize:
+                return await _error("giveaway.edit_empty_prize_title", "giveaway.edit_empty_prize_body")
+        if winners_count is not None and not (1 <= int(winners_count) <= 20):
+            return await _error("giveaway.edit_invalid_winners_title", "giveaway.edit_invalid_winners_body")
+        new_total_secs = None
+        if duration is not None:
+            new_total_secs = parse_duration(duration)
+            if new_total_secs <= 0:
+                return await ctx.send(
+                    embed=error_embed(
+                        t("giveaway.invalid_duration_title", loc),
+                        t("giveaway.invalid_duration_body", loc),
+                        thumbnail_url=thumb,
+                    )
+                )
+
+        data = _load()
+        now = time.time()
+        guild_id = ctx.guild.id if ctx.guild is not None else None
+        target = next(
+            (
+                gw
+                for gw in data["active"]
+                if gw["message_id"] == message_id and gw.get("guild_id") == guild_id
+            ),
+            None,
+        )
+        if target is None:
+            in_history = any(
+                gw["message_id"] == message_id and gw.get("guild_id") == guild_id
+                for gw in data["history"]
+            )
+            if in_history:
+                return await _error("giveaway.edit_finished_title", "giveaway.edit_finished_body")
+            return await _error(
+                "giveaway.edit_not_found_title",
+                "giveaway.edit_not_found_body",
+                message_id=message_id,
+            )
+        # An active record whose end time has passed is finished in effect,
+        # even if the 10-second loop has not swept it into history yet.
+        if now >= target["end_time"]:
+            return await _error("giveaway.edit_finished_title", "giveaway.edit_finished_body")
+
+        created_at = _created_at_of(target, now)
+        if new_total_secs is not None:
+            new_end_time = created_at + new_total_secs
+            if new_end_time <= now:
+                # Pinned behaviour: reject instead of ending immediately.
+                return await _error(
+                    "giveaway.edit_past_duration_title", "giveaway.edit_past_duration_body"
+                )
+            total_secs = new_total_secs
+        else:
+            new_end_time = target["end_time"]
+            total_secs = new_end_time - created_at
+        final_prize = new_prize if new_prize is not None else target["prize"]
+        final_winners = (
+            int(winners_count) if winners_count is not None else int(target.get("winners_count", 1))
+        )
+
+        channel = ctx.guild.get_channel(target["channel_id"]) if ctx.guild is not None else None
+        if not channel:
+            return await ctx.send(
+                embed=error_embed(
+                    t("giveaway.channel_not_found_title", loc),
+                    t("giveaway.channel_not_found_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+        try:
+            msg = await channel.fetch_message(target["message_id"])
+        except Exception:
+            return await ctx.send(
+                embed=error_embed(
+                    t("giveaway.message_not_found_title", loc),
+                    t("giveaway.message_not_found_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+
+        # Re-render the announcement with the new values, preserving the
+        # host footer (and the host mention inside it) from the old embed.
+        existing = msg.embeds[0] if getattr(msg, "embeds", None) else None
+        footer_text = None
+        host_mention = None
+        if existing is not None:
+            if getattr(existing, "footer", None) is not None and existing.footer.text:
+                footer_text = existing.footer.text
+            haystacks = [footer_text or ""]
+            for field in getattr(existing, "fields", []) or []:
+                haystacks.append(str(getattr(field, "value", "") or ""))
+            match = re.search(r"<@\d+>", " ".join(haystacks))
+            if match:
+                host_mention = match.group(0)
+        embed = _build_active_embed(
+            self.bot,
+            prize=final_prize,
+            winners_count=final_winners,
+            end_time=new_end_time,
+            duration_secs=int(total_secs),
+            loc=loc,
+            host_mention=host_mention,
+            footer_text=footer_text,
+        )
+        # There is no per-giveaway timer task to rebuild: the 10-second loop
+        # re-reads `end_time` from the record, so persisting the new end
+        # time below is what reschedules the finish.
+        try:
+            await msg.edit(embed=embed)
+        except Exception:
+            log.exception(
+                "giveaway edit: announcement could not be updated (message_id=%s)",
+                message_id,
+            )
+            return await _error("giveaway.edit_failed_title", "giveaway.edit_failed_body")
+
+        target["prize"] = final_prize
+        target["winners_count"] = final_winners
+        target["end_time"] = new_end_time
+        target["created_at"] = created_at
+        if new_total_secs is not None:
+            target["duration_secs"] = int(new_total_secs)
+        json_save(DB_FILE, data)
+
+        await ctx.send(
+            embed=success_embed(
+                t("giveaway.edit_done_title", loc),
+                t(
+                    "giveaway.edit_done_body",
+                    loc,
+                    message_id=message_id,
+                    prize=final_prize,
+                    ends=_format_relative_ts(new_end_time),
+                    count=final_winners,
+                ),
+                thumbnail_url=thumb,
+                footer=t("giveaway.footer", loc),
+                fields=[
+                    (t("giveaway.field_prize", loc), final_prize, True),
+                    (t("giveaway.field_winner_singular", loc), str(final_winners), True),
+                    (t("giveaway.field_channel", loc), channel.mention, True),
+                ],
             )
         )
 
@@ -933,6 +1204,7 @@ async def _history_giveaway_autocomplete(
 
 
 Giveaways.giveaway_end.autocomplete("message_id")(_active_giveaway_autocomplete)
+Giveaways.giveaway_edit.autocomplete("message_id")(_active_giveaway_autocomplete)
 Giveaways.giveaway_reroll.autocomplete("message_id")(_history_giveaway_autocomplete)
 
 
