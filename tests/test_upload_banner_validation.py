@@ -1,11 +1,11 @@
-"""POST /api/upload-banner validation testleri (t_9dd87fd1).
+"""POST /api/upload-banner validation tests (t_9dd87fd1).
 
-web/api/main.py upload_banner dalları: gecersiz hex 422 (pre-DB),
-bilinmeyen/suresi dolmus token 401, atomic-delete rowcount 0 -> 401,
->5MB 413, kotu magic bytes 400, >4000px 400, clamp sinirlari.
-_FakeBannerDb deseni tests/test_webapi_error_leak.py:228-263'ten alinir;
-burada executelar kaydedilir ki token/clamp/MERGE parametreleri gozlenebilsin.
-Urun kodu degismez; handler dogrudan cagrilir, DB/Discord ag cagrisi yok.
+web/api/main.py upload_banner branches: invalid hex 422 (pre-DB),
+unknown/expired token 401, atomic-delete rowcount 0 -> 401,
+>5MB 413, bad magic bytes 400, >4000px 400, clamp bounds.
+_FakeBannerDb pattern is taken from tests/test_webapi_error_leak.py:228-263;
+here executes are recorded so token/clamp/MERGE parameters can be observed.
+Product code is unchanged; the handler is called directly, with no DB/Discord network calls.
 """
 import io
 import os
@@ -38,10 +38,10 @@ def _expired_row():
 
 
 class _FakeBannerCursor:
-    """Durumlu fake cursor: SQL etiketleri + parametreler DB'de loglanir.
+    """Stateful fake cursor: SQL labels + parameters are logged to the DB.
 
-    rowcount instance attribute (sinif attribute paylasimi sizinti yaratir);
-    yalnizca atomic-delete dalinda (main.py:2212-2214) okunur.
+    rowcount is an instance attribute (class-attribute sharing would leak state);
+    it is read only in the atomic-delete branch (main.py:2212-2214).
     """
 
     def __init__(self, db, row, atomic_rowcount=1):
@@ -59,8 +59,8 @@ class _FakeBannerCursor:
             label = "select_token"
             self.rowcount = -1
         elif norm.startswith("DELETE FROM UPLOAD_TOKENS"):
-            # main.py:2207 (expired) ve :2212 (atomic) SQL'i ozdes; tek cagrida
-            # yalnizca biri calisir, dallar fetchone donusune gore ayrilir.
+            # main.py:2207 (expired) and :2212 (atomic) SQL are identical; in a single call
+            # only one of them runs; the branches split on the fetchone result.
             label = "token_delete"
             self.rowcount = self._atomic_rowcount
         elif "MERGE INTO GLOBAL_PROFILES" in norm:
@@ -136,7 +136,7 @@ def _kwargs(**overrides):
 
 
 async def _call(db, **overrides):
-    """upload_banner'i db fake'iyle patch'leyerek cagirir."""
+    """Calls upload_banner with the db fake patched in."""
     async def fake_get_db_connection(*a, **kw):
         return _FakeBannerCtx(db)
 
@@ -154,7 +154,7 @@ class TestInvalidHexColor(unittest.IsolatedAsyncioTestCase):
 
         async def spy_db(*a, **kw):
             db_calls.append(1)
-            raise AssertionError("DB'ye ulasilmamaliydi (pre-DB dogrulama)")
+            raise AssertionError("DB must not be reached (pre-DB validation)")
 
         upload = _FakeUpload(_png_bytes())
         for field in self.FIELDS:
@@ -174,7 +174,7 @@ class TestInvalidHexColor(unittest.IsolatedAsyncioTestCase):
 
     async def test_first_invalid_field_wins(self):
         async def spy_db(*a, **kw):
-            raise AssertionError("DB'ye ulasilmamaliydi")
+            raise AssertionError("DB must not be reached")
 
         with patch.object(api_main, "get_db_connection", spy_db):
             with self.assertRaises(HTTPException) as cm:
@@ -185,8 +185,8 @@ class TestInvalidHexColor(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cm.exception.detail, "Invalid color code: #ZZZ")
 
     async def test_valid_3_and_6_hex_passes_to_db(self):
-        # Gecerli hex -> 422 yok; bilinmeyen token ile 401'e duserek DB'ye
-        # ulastigini kanitlar (main.py:2180-2183 sonrasi :2197).
+        # Valid hex -> no 422; falling through to 401 with an unknown token proves the DB was reached
+        # (after main.py:2180-2183, at :2197).
         for good in ["#FFF", "#fff", "#Ab3", "#123", "#aB12Cd", "#10B981"]:
             with self.subTest(good=good):
                 with self.assertRaises(HTTPException) as cm:
@@ -208,7 +208,7 @@ class TestTokenBranches(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.labels(), ["cleanup_delete", "select_token"])
         self.assertNotIn("token_delete", db.labels())
         self.assertEqual(db.params_for("select_token"), [(TOKEN,)])
-        # Tek commit: yalnizca cleanup commit'i (main.py:2193).
+        # Single commit: only the cleanup commit (main.py:2193).
         self.assertEqual(len(db.commit_snapshots), 1)
         self.assertEqual(upload.read_calls, 0)
 
@@ -234,7 +234,7 @@ class TestTokenBranches(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cm.exception.detail,
                          "Invalid or already-used token.")
         self.assertIn("token_delete", db.labels())
-        # rowcount 0 sonrasi commit (main.py:2215) atlanir: cleanup commit'i tek.
+        # The post-rowcount-0 commit (main.py:2215) is skipped: the cleanup commit is the only one.
         self.assertEqual(len(db.commit_snapshots), 1)
         self.assertEqual(upload.read_calls, 0)
 
@@ -248,12 +248,12 @@ class TestImageValidation(unittest.IsolatedAsyncioTestCase):
             await _call(db, file=_FakeUpload(content))
         self.assertEqual(cm.exception.status_code, 413)
         self.assertEqual(cm.exception.detail, "File is too large (max 5MB).")
-        # Token image kontrollerinden once tuketilir (main.py:2212-2215).
+        # The token is consumed before the image checks (main.py:2212-2215).
         self.assertIn("token_delete", db.labels())
         self.assertNotIn("merge_profile", db.labels())
 
     async def test_exactly_5mb_not_413(self):
-        # Sinir `>` ile: tam 5MB 413 almaz, PNG magic'li cop icerik PIL'de 400 olur.
+        # Boundary is `>`: exactly 5MB does not 413; PNG-magic garbage content becomes a 400 in PIL.
         content = b"\x89PNG\r\n\x1a\n" + b"\0" * (LIMIT - 8)
         self.assertEqual(len(content), LIMIT)
         with self.assertRaises(HTTPException) as cm:
@@ -276,8 +276,8 @@ class TestImageValidation(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn("merge_profile", db.labels())
 
     async def test_valid_magic_headers_reach_pil(self):
-        # Magic kabul edilir; cop govde PIL'de generic 400'e duser
-        # (format 400'u degil) -- main.py:2224-2231 dallari.
+        # Magic is accepted; a garbage body falls to a generic 400 in PIL
+        # (not a format 400) -- main.py:2224-2231 branches.
         headers = [b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a",
                    b"RIFF\x24\x00\x00\x00WEBP"]
         for header in headers:
@@ -306,8 +306,8 @@ class TestImageValidation(unittest.IsolatedAsyncioTestCase):
 class TestClampAndHappyPath(unittest.IsolatedAsyncioTestCase):
     async def _run_happy(self, tmp, **overrides):
         db = _FakeBannerDb(row=_valid_row())
-        # banner_dir = dirname(BASE_DIR)/foxy-bg (main.py:2252); BASE_DIR'i
-        # tmp/repo yap ki yazim tmp/foxy-bg altina dussun.
+        # banner_dir = dirname(BASE_DIR)/foxy-bg (main.py:2252); point BASE_DIR
+        # at tmp/repo so writes land under tmp/foxy-bg.
         repo_dir = os.path.join(tmp, "repo")
         with patch.object(api_main, "BASE_DIR", repo_dir):
             result = await _call(db, **overrides)
@@ -325,9 +325,9 @@ class TestClampAndHappyPath(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result["status"], "success")
             params = self._merge_params(db)
             self.assertEqual(params[0], USER_ID)
-            self.assertEqual(params[3], 2)    # border_width alt siniri
-            self.assertEqual(params[4], 0)    # overlay_opacity alt siniri
-            self.assertEqual(params[6], 0)    # blur_amount alt siniri
+            self.assertEqual(params[3], 2)    # border_width lower bound
+            self.assertEqual(params[4], 0)    # overlay_opacity lower bound
+            self.assertEqual(params[6], 0)    # blur_amount lower bound
             self.assertTrue(os.path.exists(bg_path))
 
     async def test_clamp_high_bounds(self):
@@ -336,9 +336,9 @@ class TestClampAndHappyPath(unittest.IsolatedAsyncioTestCase):
                 tmp, border_width=100, overlay_opacity=200, blur_amount=100)
             self.assertEqual(result["status"], "success")
             params = self._merge_params(db)
-            self.assertEqual(params[3], 16)   # border_width ust siniri
-            self.assertEqual(params[4], 85)   # overlay_opacity ust siniri
-            self.assertEqual(params[6], 20)   # blur_amount ust siniri
+            self.assertEqual(params[3], 16)   # border_width upper bound
+            self.assertEqual(params[4], 85)   # overlay_opacity upper bound
+            self.assertEqual(params[6], 20)   # blur_amount upper bound
             self.assertTrue(os.path.exists(bg_path))
 
     async def test_clamp_inside_values_pass_through(self):
