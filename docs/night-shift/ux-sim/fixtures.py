@@ -49,6 +49,15 @@ EXAMPLE_TICKET_ID = "001-alex"
 # (engine automod_grant flag); never part of the default seed above.
 MODERATOR_AUTOMOD_COMMAND = "automod"
 
+# FIX-R7-HF (H-R7-2/H-R7-5): opt-in persona seeds. The Etkinlik role
+# (4006) gets the giveaway root only when a scenario passes the
+# engine giveaway_grant flag; the suggestion board channel (2001,
+# #genel) is seeded only under the suggest_channel flag. Both stay
+# off by default so ungranted-denial pins keep their meaning.
+EVENT_ROLE_ID = 4006
+EVENT_ROLE_COMMAND = "giveaway"
+SUGGEST_CHANNEL_ID = 2001
+
 
 async def _noop(*args, **kwargs):
     return None
@@ -577,6 +586,46 @@ async def seed_moderator_special_role_grants(db, guild_id=GUILD_ID, role_id=MODE
                                            role_id=role_id)
 
 
+async def seed_event_role_grant(db, guild_id=GUILD_ID,
+                                role_id=EVENT_ROLE_ID,
+                                command=EVENT_ROLE_COMMAND):
+    """Seed the giveaway root grant for the Etkinlik (event) role.
+
+    FIX-R7-HF (H-R7-2): mirrors ``seed_moderator_automod_grant`` — a
+    single ``command_permissions`` row keyed by the root name with
+    ``allowed_roles`` as a JSON list of role-id strings (checks.py
+    compares against ``str(role.id)``). Opt-in only (engine
+    ``giveaway_grant`` session flag): a default session keeps the
+    product's real denial for p5, and only a scenario that explicitly
+    requests the grant universe opens typed/panel giveaway start for
+    the event role.
+    """
+    await db.execute(
+        "INSERT INTO command_permissions "
+        "(guild_id, command_name, is_enabled, allowed_roles) "
+        "VALUES (?, ?, ?, ?)",
+        str(guild_id), command, 1, json.dumps([str(role_id)]),
+    )
+
+
+async def seed_suggestion_channel(db, guild_id=GUILD_ID,
+                                  channel_id=SUGGEST_CHANNEL_ID):
+    """Seed the suggestion board channel config row (H-R7-5).
+
+    FIX-R7-HF: mirrors the product insert shape in
+    ``Commands/suggestions.py`` / ``setup.py``
+    (``suggestion_config(guild_id, channel_id)`` as text ids) so a
+    member persona can submit without an admin proxy session setting
+    the channel first. Opt-in only (engine ``suggest_channel`` flag);
+    the default universe keeps the real "channel not set" error.
+    """
+    await db.execute(
+        "INSERT INTO suggestion_config (guild_id, channel_id) "
+        "VALUES (?, ?)",
+        str(guild_id), str(channel_id),
+    )
+
+
 async def seed_example_ticket(db, guild_id=GUILD_ID,
                               channel_id=TICKET_CHANNEL_ID,
                               owner_id=UYE_ID,
@@ -754,6 +803,11 @@ class FakeSentMessage:
         self.channel = channel
         self.content = kwargs.get("content") or (
             args[0] if args and isinstance(args[0], str) else "")
+        # FIX-R7-HF (H-R7-3): history()/transcript readers (tickets
+        # transcript, purge preview) read clean_content/attachments;
+        # keep the sent-message surface at InboundMessage depth.
+        self.clean_content = self.content
+        self.attachments = []
         self.embed = kwargs.get("embed")
         self.author = getattr(getattr(channel, "guild", None), "me", None)
         self.reactions = []
@@ -799,6 +853,7 @@ class FakeSentMessage:
             self.content = kwargs["content"]
         elif args and isinstance(args[0], str):
             self.content = args[0]
+        self.clean_content = self.content
         if "embed" in kwargs:
             self.embed = kwargs["embed"]
         return self
@@ -946,6 +1001,13 @@ class FakeChannel:
         self.hidden = bool(hidden)
         self.sent = []  # (args, kwargs) kaydi
         self._sent_messages = []  # FakeSentMessage kaydi (fetch_message)
+        # FIX-R7-HF (H-R7-3): the channel record purge()/history()
+        # read — direct sends plus inbound messages the engine
+        # records (dispatched InboundMessage objects and plain-act
+        # stand-ins), in insertion order. Capture sends registered
+        # by the emu layer stay fetch-only in _sent_messages.
+        self._recorded_messages = []
+        self.purged = []  # purge(limit) kaydi
         self._next_message_id = 7700 + channel_id
         self.overwrites = []  # (target, kwargs) set_permissions kaydi
         if channel_type is None:
@@ -984,6 +1046,7 @@ class FakeChannel:
         message = FakeSentMessage(self, self._next_message_id, args, kwargs)
         self._next_message_id += 1
         self._sent_messages.append(message)
+        self._recorded_messages.append(message)
         self.last_message = message
         return message
 
@@ -1001,6 +1064,11 @@ class FakeChannel:
         for message in getattr(self, "_sent_messages", []):
             if message.id == wanted and not message.deleted:
                 return message
+        # FIX-R7-HF (H-R7-3): inbound recorded messages are fetchable
+        # too, like real channel history.
+        for message in getattr(self, "_recorded_messages", []):
+            if message.id == wanted and not getattr(message, "deleted", False):
+                return message
         try:
             import discord
 
@@ -1010,13 +1078,124 @@ class FakeChannel:
         except ImportError:  # pragma: no cover - discord.py yoksa
             raise LookupError(f"unknown message {message_id}") from None
 
-    async def purge(self, limit=100, **kwargs):
+    def record_message(self, message):
+        """Append an inbound message object to the channel record.
+
+        FIX-R7-HF (H-R7-3): the engine records each dispatched
+        ``InboundMessage`` here so ``purge``/``history`` read the same
+        objects (author + content + id) the product dispatch saw —
+        the purge mod-log sample exclusion by invoking-message id
+        then matches exactly. Identity-deduplicated.
+        """
+        recorded = getattr(self, "_recorded_messages", None)
+        if recorded is None:
+            recorded = []
+            self._recorded_messages = recorded
+        if not any(item is message for item in recorded):
+            recorded.append(message)
+        return message
+
+    def record_inbound(self, content, author, created_at=None):
+        """Record a plain (non-dispatched) inbound message stand-in.
+
+        FIX-R7-HF (H-R7-3): plain user acts never reach dispatch, so
+        the engine records them through here as contentful
+        ``FakeSentMessage`` stand-ins (author overridden from the
+        bot default), sharing the channel's send id counter.
+        """
+        message = FakeSentMessage(self, self._next_message_id, (content,), {})
+        self._next_message_id += 1
+        message.author = author
+        if created_at is not None:
+            message.created_at = created_at
+        self.record_message(message)
+        return message
+
+    def _recorded_active(self):
+        """Non-deleted recorded messages in insertion order."""
+        return [m for m in getattr(self, "_recorded_messages", [])
+                if not getattr(m, "deleted", False)]
+
+    def _record_window(self, messages, before=None, after=None):
+        """Filter insertion-ordered messages by before/after anchors."""
+        recorded = getattr(self, "_recorded_messages", [])
+        positions = {id(item): i for i, item in enumerate(recorded)}
+
+        def _index(target):
+            tid = getattr(target, "id", target)
+            for i, item in enumerate(recorded):
+                if item is target or getattr(item, "id", None) == tid:
+                    return i
+            return None
+
+        start, stop = 0, len(messages)
+        if after is not None:
+            idx = _index(after)
+            if idx is not None:
+                start = next((i for i, m in enumerate(messages)
+                              if positions.get(id(m), -1) > idx),
+                             len(messages))
+        if before is not None:
+            idx = _index(before)
+            if idx is not None:
+                stop = next((i for i, m in enumerate(messages)
+                             if positions.get(id(m), 1 << 30) >= idx),
+                            len(messages))
+        return messages[start:stop]
+
+    async def history(self, limit=None, oldest_first=False,
+                      before=None, after=None, **kwargs):
+        """Yield recorded messages like ``TextChannel.history``.
+
+        FIX-R7-HF (H-R7-3): newest-first by default (discord.py
+        default), ``oldest_first=True`` reverses; ``limit`` caps the
+        count; deleted (purged) messages are excluded. Over the same
+        record ``purge`` deletes from, so the purge confirm preview
+        and the tickets transcript read real emu history.
+        """
+        messages = self._record_window(self._recorded_active(),
+                                        before=before, after=after)
+        if not oldest_first:
+            messages = list(reversed(messages))
+        if limit is not None:
+            try:
+                messages = messages[:int(limit)]
+            except (TypeError, ValueError):
+                pass
+        for message in messages:
+            yield message
+
+    async def purge(self, limit=100, check=None, before=None, after=None,
+                    oldest_first=False, **kwargs):
         # FIX-R3-H1 (R3-01 fallout): confirmed purge executes
         # ctx.channel.purge(limit=amount+1) and reports len(deleted)-1.
-        # Record the fake deletions and return that many stand-ins
-        # (the +1 is the command message purge removes on real Discord).
+        # FIX-R7-HF (H-R7-3): return the newest recorded messages
+        # (author + content intact) and mark them deleted, so the
+        # PURGE mod-log reason carries samples in emu exactly as in
+        # product; when the record holds fewer than `limit`, top up
+        # with the historical contentless stand-ins so the returned
+        # length (and thus the reported count) keeps its contract —
+        # samples skip contentless stand-ins by design.
         self.purged = getattr(self, "purged", []) + [limit]
-        return [SimpleNamespace(id=88000 + i) for i in range(int(limit))]
+        try:
+            limit = int(limit)
+        except (TypeError, ValueError):
+            limit = 100
+        candidates = self._record_window(self._recorded_active(),
+                                         before=before, after=after)
+        if check is not None:
+            candidates = [m for m in candidates if check(m)]
+        if not oldest_first:
+            candidates = list(reversed(candidates))
+        deleted = candidates[:limit] if limit > 0 else []
+        for message in deleted:
+            try:
+                message.deleted = True
+            except Exception:  # pragma: no cover - odd stand-in
+                pass
+        top_up = [SimpleNamespace(id=88000 + i)
+                  for i in range(max(0, limit - len(deleted)))]
+        return deleted + top_up
 
     async def set_permissions(self, target, **kwargs):
         # FIX-R2-B3: setup quick-setup closes the category to @everyone
