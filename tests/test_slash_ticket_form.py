@@ -249,7 +249,7 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
     def test_07_hybrid_commands_carry_permission_checks(self):
         """kumiho_check hibrit komutlarda hem prefix hem slash yolunda çalışmalı."""
         cases = {
-            "Commands.tickets": ("Tickets", ["ticket_group", "ticket_setup", "ticket_add", "ticket_remove"]),
+            "Commands.tickets": ("Tickets", ["ticket_group", "ticket_setup"]),
             "Commands.forms": ("FormsCog", ["form_group", "form_olustur", "form_sil", "form_mesaji_gonder"]),
             "Commands.forums": ("Forums", ["forum_group", "forum_olustur_sub", "forum_mesaj_sub", "forum_sil_sub"]),
             "Commands.suggestions": ("Suggestions", ["suggest_channel", "suggest_approve", "suggest_deny", "suggest_consider"]),
@@ -272,6 +272,16 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
                     self.assertIsNotNone(
                         cmd.app_command, f"{func_name} slash varyantı üretmemiş"
                     )
+        # ticket add/remove intentionally carry no kumiho_check: the handler's
+        # _can_manage_ticket is the shared command+panel gate (N15 parity).
+        # The group root and setup above stay owner-gated.
+        tickets_mod = importlib.import_module("Commands.tickets")
+        for func_name in ("ticket_add", "ticket_remove"):
+            with self.subTest(module="Commands.tickets", func=func_name):
+                cmd = getattr(tickets_mod.Tickets, func_name)
+                self.assertIsInstance(cmd, commands.HybridCommand)
+                self.assertEqual(list(cmd.checks), [])
+                self.assertIsNotNone(cmd.app_command)
 
 
 # ---------------------------------------------------------------------------

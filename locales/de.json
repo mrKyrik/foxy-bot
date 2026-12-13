@@ -2374,6 +2374,8 @@
     "error_not_ticket_channel_title": "❌ Kein Ticket-Kanal",
     "field_add_remove_member": "Mitglied hinzufügen / entfernen",
     "field_added_by": "Hinzugefügt von",
+    "field_claim_ticket": "Ticket übernehmen",
+    "field_claim_ticket_body": "Das Support-Team kann ein Ticket über die Schaltfläche Übernehmen im Ticket-Panel übernehmen.",
     "field_install": "Panel einrichten",
     "field_removed_by": "Entfernt von",
     "field_send_panel": "Support-Panel senden",
