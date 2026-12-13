@@ -620,7 +620,7 @@ class PrivateVoice(commands.Cog):
 
     async def _open_room_setup_panel(self, bot, send_coro, locale: str = "tr") -> None:
         """Open the VoiceSetupView panel (shared by the prefix and slash entry points)."""
-        from Commands.administration.setup import VoiceSetupView
+        from Commands.administration.setup import VoiceSetupView, with_save_hint
         embed = standard_embed(
             t("voice.setup_title", locale),
             t("voice.setup_desc", locale),
@@ -632,7 +632,7 @@ class PrivateVoice(commands.Cog):
                 (t("voice.setup_existing_field_name", locale), t("voice.setup_existing_field_value", locale), False),
             ],
         )
-        await send_coro(embed=embed, view=VoiceSetupView(bot, loc=locale))
+        await send_coro(embed=with_save_hint(embed, locale), view=VoiceSetupView(bot, loc=locale))
 
     @commands.command(name="room-setup", aliases=["oda", "oda-kurulum"], description="Özel ses odası sistemini kurar.")
     @commands.guild_only()

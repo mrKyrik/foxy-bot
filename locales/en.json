@@ -598,6 +598,7 @@
     "demo_status_label": "Status",
     "demo_status_online": "🟢 Online",
     "demo_status_unknown": "⚪ Unmeasured",
+    "demo_offline_hint": "⚪ Latency could not be measured: the bot may be offline or not connected yet. Try again in a few seconds; if this persists, let the server owner know.",
     "demo_latency_unmeasured": "unmeasured",
     "try_button": "Try Example",
     "back_button": "Categories",
@@ -1383,6 +1384,7 @@
       "module_not_loaded": "This module ({module}) has not been loaded yet!",
       "quick_setup": "✨ Quick Setup",
       "save": "💾 Save",
+      "save_hint": "💾 Save starts out disabled; it activates once you make your selections above.",
       "web_dashboard_option_desc": "Advanced settings are in the web panel",
       "web_dashboard_option_label": "Web Dashboard Settings",
       "web_dashboard_title": "🌐 Web Dashboard"

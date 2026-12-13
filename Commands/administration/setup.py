@@ -114,6 +114,23 @@ async def _grant_admin_visibility(guild, category):
     return granted
 
 
+def with_save_hint(embed: discord.Embed, loc=None) -> discord.Embed:
+    """E5-A2: setup embed'ine Kaydet [disabled] ipucunu ekler (ortak metin).
+
+    Kaydet butonu seçimler tamamlanana dek disabled başlar; kullanıcı neden
+    pasif olduğunu bilmiyordu. İpucu koşul cümlesidir ("seçim yapınca
+    açılır"), buton açıldıktan sonra da yanlış bilgi vermez. Aynı ipucu
+    ikinci kez eklenmez.
+    """
+    hint = t("setup.common.save_hint", _initial_loc(loc))
+    if embed.description:
+        if hint not in embed.description:
+            embed.description = f"{embed.description}\n\n{hint}"
+    else:
+        embed.description = hint
+    return embed
+
+
 class _GuardedSetupView(discord.ui.View):
     """Shared permission guard for every setup view. Panels live on
     public messages (ctx.send, timeout=None), so the command gate is not
@@ -2428,7 +2445,7 @@ class WelcomeSetupView(_GuardedSetupView):
             message_line = t("setup.welcome.message_line", loc, message=self.custom_message[:500])
         else:
             message_line = t("setup.welcome.message_default", loc)
-        return discord.Embed(
+        embed = discord.Embed(
             title=t("setup.welcome.panel_title", loc),
             description=(
                 f"{t('setup.welcome.panel_desc', loc)}\n\n"
@@ -2437,6 +2454,11 @@ class WelcomeSetupView(_GuardedSetupView):
             ),
             color=discord.Color.blurple(),
         )
+        # E5-A2: Kaydet dirty olana dek disabled; ipucu yalniz o durumda
+        # gosterilir (degisiklik yapilinca buton acilir, ipucuna gerek kalmaz).
+        if not self.dirty:
+            with_save_hint(embed, loc)
+        return embed
 
     def update_save_button_state(self) -> None:
         if self.dirty:
@@ -2539,7 +2561,7 @@ class SetupDropdown(discord.ui.Select):
             embed = _embed("setup.log.panel_title", "setup.log.panel_desc")
             await interaction.response.edit_message(embed=embed, view=LogSetupView(self.bot, loc=loc))
         elif sys_type == "ticket":
-            embed = _embed("setup.ticket.setup_title", "setup.ticket.setup_desc")
+            embed = with_save_hint(_embed("setup.ticket.setup_title", "setup.ticket.setup_desc"), loc)
             from Commands.administration.setup import TicketSetupView
             await interaction.response.edit_message(embed=embed, view=TicketSetupView(self.bot, loc=loc))
         elif sys_type == "voice":
@@ -2558,9 +2580,9 @@ class SetupDropdown(discord.ui.Select):
                 inline=False,
             )
             from Commands.administration.setup import VoiceSetupView
-            await interaction.response.edit_message(embed=embed, view=VoiceSetupView(self.bot, loc=loc))
+            await interaction.response.edit_message(embed=with_save_hint(embed, loc), view=VoiceSetupView(self.bot, loc=loc))
         elif sys_type == "level":
-            embed = _embed("setup.level.setup_title", "setup.level.setup_desc")
+            embed = with_save_hint(_embed("setup.level.setup_title", "setup.level.setup_desc"), loc)
             from Commands.administration.setup import LevelSetupView
             await interaction.response.edit_message(embed=embed, view=LevelSetupView(self.bot, loc=loc))
         elif sys_type == "form":
@@ -2568,11 +2590,11 @@ class SetupDropdown(discord.ui.Select):
             from Commands.administration.setup import FormSetupView
             await interaction.response.edit_message(embed=embed, view=FormSetupView(self.bot, loc=loc))
         elif sys_type == "suggestion":
-            embed = _embed("setup.suggestion.setup_title", "setup.suggestion.setup_desc")
+            embed = with_save_hint(_embed("setup.suggestion.setup_title", "setup.suggestion.setup_desc"), loc)
             from Commands.administration.setup import SuggestionSetupView
             await interaction.response.edit_message(embed=embed, view=SuggestionSetupView(self.bot, loc=loc))
         elif sys_type == "automod":
-            embed = _embed("setup.automod.setup_title", "setup.automod.setup_desc")
+            embed = with_save_hint(_embed("setup.automod.setup_title", "setup.automod.setup_desc"), loc)
             from Commands.administration.setup import AutoModSetupView
             await interaction.response.edit_message(embed=embed, view=AutoModSetupView(self.bot, loc=loc))
         elif sys_type == "forum":

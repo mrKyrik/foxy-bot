@@ -945,6 +945,7 @@
       "module_not_loaded": "Dieses Modul ({module}) wurde noch nicht geladen!",
       "quick_setup": "✨ Schnelleinrichtung",
       "save": "💾 Speichern",
+      "save_hint": "💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.",
       "web_dashboard_option_desc": "Erweiterte Einstellungen findest du im Web-Panel",
       "web_dashboard_option_label": "Web-Dashboard-Einstellungen",
       "web_dashboard_title": "🌐 Web-Dashboard"
@@ -1273,6 +1274,7 @@
     "demo_status_label": "Status",
     "demo_status_online": "🟢 Online",
     "demo_status_unknown": "⚪ Nicht gemessen",
+    "demo_offline_hint": "⚪ Die Latenz konnte nicht gemessen werden: Der Bot ist möglicherweise offline oder noch nicht verbunden. Versuche es in wenigen Sekunden erneut; hilft das nicht, informiere den Serverbesitzer.",
     "demo_latency_unmeasured": "nicht gemessen",
     "try_button": "Beispiel ausprobieren",
     "back_button": "Kategorien",

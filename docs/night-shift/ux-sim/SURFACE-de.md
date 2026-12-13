@@ -1055,6 +1055,8 @@ Du kannst so schreiben:
 /ping
 ```
 Dieses Beispiel zeigt dir nur die Latenz des Bots; an niemanden wird etwas gesendet.
+
+⚪ Die Latenz konnte nicht gemessen werden: Der Bot ist möglicherweise offline oder noch nicht verbunden. Versuche es in wenigen Sekunden erneut; hilft das nicht, informiere den Serverbesitzer.
 - 🏓 Bot-Latenz (live): `nicht gemessen`
 - Status: ⚪ Nicht gemessen
 *Diese Vorschau ist nur für dich sichtbar • Kumiho Tour*
@@ -4901,6 +4903,8 @@ Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
 **🎫 Ticket-System**
 **🎫 Ticket-System einrichten**
 Richte das Support-Ticket-System ein.
+
+💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.
 **Steuerung:**
 - 📁 Wähle die Kategorie, in der Tickets geöffnet werden
 - 📝 Ticket-Logkanal auswählen
@@ -4919,6 +4923,8 @@ Richte das Support-Ticket-System ein.
 **🎙️ Private Voice-Räume**
 **🎙️ Private Voice-Räume einrichten**
 Richte das System ein, in dem Nutzer ihre eigenen Voice-Räume erstellen können.
+
+💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.
 - Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Raum erstellen` werden automatisch erstellt.
 - Vorhandener Kanal: Du kannst einen fertigen Voice-Kanal als Hub auswählen.
 **Steuerung:**
@@ -4936,6 +4942,8 @@ Richte das System ein, in dem Nutzer ihre eigenen Voice-Räume erstellen können
 **📈 Level-System**
 **📈 Level-System einrichten**
 Richte das XP- und Level-Up-Ankündigungssystem ein.
+
+💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.
 **Steuerung:**
 - 📢 Kanal für Level-Up-Benachrichtigungen auswählen
 - 🚫 Kanäle auswählen, die keine XP geben (optional)
@@ -4970,6 +4978,8 @@ Logkanal für Bewerbungen: <#2001>. Das Mitarbeiter-Bewerbungsformular wurde akt
 **💡 Vorschlagssystem**
 **💡 Vorschlagssystem einrichten**
 Richte den Vorschlagskanal ein, in dem Mitglieder ihre Ideen teilen können.
+
+💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.
 **Steuerung:**
 - 💡 Wähle den Kanal, an den Vorschläge gesendet werden
 - 💾 Speichern [disabled]
@@ -4982,6 +4992,8 @@ Vorschläge werden an den Kanal <#2001> gesendet.
 **🛡️ AutoMod**
 **🛡️ AutoMod-System einrichten**
 Konfiguriere den Schutz vor Spam, Beleidigungen und Werbung.
+
+💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.
 **Steuerung:**
 - 📝 AutoMod-Logkanal auswählen (optional)
 - 🛡️ Whitelist-Rolle auswählen
@@ -5041,6 +5053,8 @@ Kanal: **Automatisch** (Systemkanal / erster geeigneter Kanal)
 Text: **Standard** fester Begrüßungstext
 
 Tipp: Du kannst member-, guild- und mention-Platzhalter in geschweiften Klammern im Text verwenden (z. B. {member}).
+
+💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.
 **Steuerung:**
 - 👋 Begrüßungskanal wählen
 - ✏️ Text bearbeiten
@@ -5084,6 +5098,8 @@ Klicke auf die Schaltfläche unten, gib Dauer und Gewinn im Formular ein, bestä
 Klicke auf die Schaltfläche **Support-Panel senden**, um das Panel, über das Nutzer Support-Anfragen öffnen können, in diesen Kanal zu senden.
 
 Konfiguriere Kategorie, Teamrollen und Log-Kanal über dieses Panel oder das **Web-Dashboard**.
+
+💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.
 - Panel einrichten: `/ticket` • `f.ticket`
 - Support-Panel senden: `/ticket setup` • `f.ticket setup`
 - Mitglied hinzufügen / entfernen: `/ticket add|remove`
