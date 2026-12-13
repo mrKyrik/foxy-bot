@@ -103,6 +103,39 @@ class FakeInteraction:
         return None
 
 
+class FakeDMChannel:
+    """Stand-in for discord.DMChannel: guild'i olmayan ozel mesaj kanali.
+
+    Gercek DM'de ``guild is None`` ve ``type == ChannelType.private``;
+    bu fake de aynisini tasir ki guild-only kontrolleri ve
+    ``ctx.guild`` erisimleri gercek davranisi uretsin (kusur gizlenmez).
+    """
+
+    def __init__(self, recipient=None, channel_id="dm", name="DM — Kumiho"):
+        self.id = channel_id
+        self.name = name
+        self.recipient = recipient
+        self.guild = None
+        self.topic = ""
+        self.mention = name
+        self.sent = []  # (args, kwargs) kaydi
+        try:
+            import discord
+
+            self.type = discord.ChannelType.private
+        except Exception:
+            self.type = "dm"
+
+    async def send(self, *args, **kwargs):
+        self.sent.append((args, kwargs))
+        return SimpleNamespace(id=770099)
+
+    def permissions_for(self, member):
+        import discord
+
+        return discord.Permissions.all()
+
+
 def capture_send(outputs):
     """ctx.send replacement appending to `outputs` (fixtures.py pattern)."""
 

@@ -6,16 +6,26 @@ Sabit protokol (sunucu: stdlib http.server, 127.0.0.1:8799, JSON):
       -> {"session_id": "...", "state": STATE}
 - GET  /api/session/{id}/state -> STATE
 - POST /api/session/{id}/act
-      {"type":"message","content":"f.help"} |
-      {"type":"button","button_id":"..."} |
+     {"type":"message","content":"f.help"} |
+     {"type":"message","content":"f.help","channel_id":"dm"} |
+     {"type":"button","button_id":"..."} |
       {"type":"select","select_id":"...","values":["..."]} |
       {"type":"modal_submit","modal_id":"...","values":{...}}
       -> {"ok": true, "state": STATE_FULL}
 - GET  /api/session/{id}/transcript -> markdown metin
 
-STATE: {"session_id", "guild": {"name", "channels":[{"id","name","topic"}],
-"roles":[...]}, "messages":[{"id","author":{"name","bot"},
+STATE: {"session_id", "guild": {"name", "channels":[{"id","name","topic",
+"type","guild_id"}], "roles":[...]}, "messages":[{"id","author":{"name","bot"},
 "content","embeds":[...], "timestamp"}], "hint": "..." (opsiyonel)}
+
+Kanallar listesinin sonunda her zaman bir DM kanali bulunur:
+{"id": "dm", "name": "DM — Kumiho", "type": "dm", "guild_id": null}.
+DM'de uretilen mesajlar "channel_id": "dm" etiketi tasir; guild
+mesajlarinda bu alan yoktur. ``act_message(..., channel_id="dm")``
+DM baglaminda calistirir: ctx.guild=None olur ve gercek kontroller
+(guild_only, cog_check) + gercek hata embed'leri gorunur — kusurlar
+gizlenmez (ornegin f.help DM'de ekonomi komutlari icin ayri ayri
+"Sunucu Gerekli" hatasi basar).
 
 Buton/select id'leri tur-kararli deterministiktir ("tur:next",
 "modpanel:warn", "help:page:2"); ayni id ayni kontrolu temsil eder.
@@ -193,9 +203,16 @@ class EmuClient:
         self._remember(session, state)
         return state
 
-    def act_message(self, session: Any, text: str) -> dict:
-        """Kullanicinin kanal(lar)a mesaj yazmasi: {"type":"message","content":text}."""
-        return self._act(session, {"type": "message", "content": text})
+    def act_message(self, session: Any, text: str, channel_id: Optional[str] = None) -> dict:
+        """Kullanicinin kanal(lar)a mesaj yazmasi: {"type":"message","content":text}.
+
+        ``channel_id="dm"`` DM baglaminda calistirir (ctx guild=None);
+        verilmezse varsayilan guild kanali (payload'a alan eklenmez).
+        """
+        payload: dict = {"type": "message", "content": text}
+        if channel_id is not None:
+            payload["channel_id"] = channel_id
+        return self._act(session, payload)
 
     def act_button(self, session: Any, button_id: str) -> dict:
         """Butona tiklama: {"type":"button","button_id":...}."""
@@ -258,8 +275,9 @@ def state(session: Any, *, client: Optional[EmuClient] = None) -> dict:
     return _resolve_client(session, client).state(session)
 
 
-def act_message(session: Any, text: str, *, client: Optional[EmuClient] = None) -> dict:
-    return _resolve_client(session, client).act_message(session, text)
+def act_message(session: Any, text: str, channel_id: Optional[str] = None, *,
+                client: Optional[EmuClient] = None) -> dict:
+    return _resolve_client(session, client).act_message(session, text, channel_id=channel_id)
 
 
 def act_button(session: Any, button_id: str, *, client: Optional[EmuClient] = None) -> dict:
@@ -343,7 +361,8 @@ def format_state_human(state: Optional[dict]) -> str:
             if not isinstance(ch, dict):
                 continue
             topic = f" — {ch['topic']}" if ch.get("topic") else ""
-            lines.append(f"  #{ch.get('name', '')} (id={ch.get('id', '')}){topic}")
+            prefix = "" if ch.get("type") == "dm" else "#"
+            lines.append(f"  {prefix}{ch.get('name', '')} (id={ch.get('id', '')}){topic}")
     roles = guild.get("roles") or []
     role_names = [r.get("name") if isinstance(r, dict) else str(r) for r in roles]
     role_names = [r for r in role_names if r]

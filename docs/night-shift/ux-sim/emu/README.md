@@ -34,6 +34,7 @@ GET /api/session/{id}/state
 POST /api/session/{id}/act
 Body (birinden biri):
   {"type": "message", "content": "f.help"}
+  {"type": "message", "content": "f.help", "channel_id": "dm"}
   {"type": "button", "button_id": "help:page:2"}
   {"type": "select", "select_id": "...", "values": ["..."]}
   {"type": "modal_submit", "modal_id": "...", "values": {...}}
@@ -46,6 +47,39 @@ Body (birinden biri):
 GET /api/session/{id}/transcript
 -> markdown metin (tur tur kayıt)
 ```
+
+## DM bağlamı
+
+Her oturumun kanallarında guild kanallarına ek olarak bir DM kanalı
+vardır:
+
+```json
+{"id": "dm", "name": "DM — Kumiho", "topic": "", "type": "dm", "guild_id": null}
+```
+
+Persona DM'e mesaj atabilir; `channel_id` verilmeyen turlar varsayılan
+guild kanalında çalışır (davranış değişmez):
+
+```python
+state = act_message(s, "f.help", channel_id="dm")
+state = s_client.act_message(s, "f.tur", channel_id="dm")  # EmuClient üzerinden de
+```
+
+DM turunda `ctx.guild is None` ve kanal DM fake kanalıdır; buton/select
+turları da kontrolün açıldığı bağlamı (DM/guild) korur. DM'de üretilen
+mesajlar `"channel_id": "dm"` ve `"channel_name": "DM — Kumiho"`
+etiketlerini taşır; guild mesajlarında bu alanlar yoktur.
+
+**DM davranışı gerçek kodun ürünüdür — kusurlar gizlenmez.**
+`f.ping` ve `f.tur` DM'de normal çalışır; `f.help` DM'de ekonomi
+komutları için ayrı ayrı **12 adet** "❌ Sunucu Gerekli" hatası basıp
+sonra gerçek yardım merkezini açar (hata spam'i aynen görünür,
+sayısı/sırası ölçülür). `@commands.guild_only()` komutlar (örn.
+`f.rank`) callback'e hiç girmeden tek hata embed'iyle reddedilir;
+`f.daily` gibi economy komutlarında cog kontrolünün
+"Sunucu Gerekli" mesajı + hata embed'i birlikte görünür. Bilinmeyen
+`channel_id` oturumu düşürmez: kullanıcı mesajı STATE'e eklenir,
+bot yanıtı yazılmaz ve tur kaydı bunu not eder.
 
 ## STATE şekli
 
@@ -92,7 +126,8 @@ Stdlib-only (`urllib`). İki kullanım biçimi var:
    `act_message(session, text)`, `act_button(session, button_id)`,
    `act_select(session, select_id, values)`,
    `act_modal(session, modal_id, values)`, `transcript(session)`,
-   `print_state_human(state)`.
+   `print_state_human(state)`. `act_message`'a `channel_id="dm"`
+   verilirse tur DM bağlamında çalışır (bkz. "DM bağlamı").
 2. **`EmuClient` sınıfı**: `base_url` / `timeout` / enjekte edilebilir
    `transport` ile. Testler mock transport kullanır; ajan işi için
    gerekmez. `create_session` bir `EmuSession` döner
