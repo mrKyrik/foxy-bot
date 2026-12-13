@@ -21,6 +21,16 @@ Body: {"persona_id": "...", "locale": "tr|en|de|fr"}
 -> {"session_id": "...", "state": STATE}
 ```
 
+Opt-in seed flags may ride in the same body (EMU-R8-P5; engine
+defaults apply when omitted — `moderator_grant` on, the rest off):
+`giveaway_grant`, `suggest_channel`, `automod_grant`,
+`hidden_channel`, `forum_channel`, `moderator_grant`. Both flags can
+be requested in one session, e.g. an event-manager persona:
+`{"persona_id": "p5", "locale": "tr", "giveaway_grant": true,
+"suggest_channel": true}`. `client.create_session(...)` accepts the
+same keyword arguments and only sends flags that were passed
+explicitly.
+
 ### Read the state
 
 ```

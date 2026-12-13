@@ -147,6 +147,19 @@ class TestCreateSession(unittest.TestCase):
         EmuClient("http://emu.test", transport=fake).create_session("p2")
         self.assertEqual(fake.last_body()["locale"], "tr")
 
+    def test_seed_flags_forwarded_only_when_given(self):
+        # EMU-R8-P5: the opt-in session seeds (giveaway_grant /
+        # suggest_channel and friends) must survive the HTTP client;
+        # omitted flags keep the legacy exact body shape.
+        fake = FakeTransport().add(
+            "POST", "/api/session", 200,
+            {"session_id": "x", "state": _sample_state("x")})
+        EmuClient("http://emu.test", transport=fake).create_session(
+            "p5", "tr", giveaway_grant=True, suggest_channel=True)
+        self.assertEqual(fake.last_body(), {
+            "persona_id": "p5", "locale": "tr",
+            "giveaway_grant": True, "suggest_channel": True})
+
     def test_invalid_locale_raises_without_request(self):
         fake = FakeTransport()
         client = EmuClient("http://emu.test", transport=fake)
