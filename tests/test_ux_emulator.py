@@ -929,3 +929,64 @@ def test_suggestion_dene_button_completes_retry(emu):
     embed = _last_bot_embed(s)
     assert "Etkileşimli Yardım Merkezi" in embed["title"]
     assert "act hatasi" not in emu.transcript(s)
+
+
+# ---------------------------------------------------------------------------
+# FIX-R3-H1 pins (R3-01/R3-02): member-argument commands resolve through
+# the real MemberConverter against the fakes, and modconfirm execution
+# completes through get_context(interaction.message).
+# ---------------------------------------------------------------------------
+def test_r3h1_pay_moves_balance_and_wallet_renders_target(emu):
+    s = emu.create_session("p5", "tr")
+    _act(s, {"type": "message", "content": "f.daily"})
+    _act(s, {"type": "message", "content": "f.pay alex 10"})
+    assert any("Para Gönderildi" in t for t in _bot_titles(s.state()))
+    _act(s, {"type": "message", "content": "f.wallet alex"})
+    embed = _last_bot_embed(s)
+    assert "alex Bakiyesi" in embed["title"]
+    wallet_field = next(f for f in embed["fields"] if "Cüzdan" in f["name"])
+    assert "`10`" in wallet_field["value"]
+    assert "act hatasi" not in emu.transcript(s)
+
+
+def test_r3h1_direct_warn_executes_with_undo_view(emu):
+    s = emu.create_session("p3", "tr")
+    _act(s, {"type": "message", "content": "f.warn alex spam sebebi"})
+    embed = _last_bot_embed(s)
+    assert "Uyarı Verildi" in embed["title"]
+    assert "modundo:btn_undo" in [b["id"] for b in embed["buttons"]]
+    assert "act hatasi" not in emu.transcript(s)
+
+
+def test_r3h1_modlogs_member_and_period_positional(emu):
+    s = emu.create_session("p3", "tr")
+    _act(s, {"type": "message", "content": "f.modlogs alex 10 hafta"})
+    text = _all_text(s)
+    assert "Son 7 günde" in text
+    assert "Bir şeyler ters gitti" not in text
+
+
+def test_r3h1_purge_confirm_completes_with_summary(emu):
+    s = emu.create_session("p3", "tr")
+    _act(s, {"type": "message", "content": "f.purge 5"})
+    _act(s, {"type": "button", "button_id": "modconfirm:purge:confirm"})
+    assert any("Mesajlar Silindi" in t for t in _bot_titles(s.state()))
+    assert "act hatasi" not in emu.transcript(s)
+
+
+def test_r3h1_panel_warn_confirm_records_and_shows_undo(emu):
+    s = emu.create_session("kurucu", "tr")
+    _act(s, {"type": "message", "content": "f.modpanel"})
+    _act(s, {"type": "button", "button_id": "modpanel:warn"})
+    _act(s, {"type": "select", "select_id": "modpanel:member_select",
+             "values": ["1003"]})
+    _act(s, {"type": "modal_submit", "modal_id": "modal:reason",
+             "values": {"*": "panel sebebi"}})
+    _act(s, {"type": "button", "button_id": "modconfirm:warn:confirm"})
+    titles = _bot_titles(s.state())
+    assert any("Uyarı Verildi" in t for t in titles)
+    all_buttons = [b["id"] for m in s.state()["messages"]
+                   if m["author"]["bot"] for e in m["embeds"]
+                   for b in e["buttons"]]
+    assert "modundo:btn_undo" in all_buttons
+    assert "act hatasi" not in emu.transcript(s)

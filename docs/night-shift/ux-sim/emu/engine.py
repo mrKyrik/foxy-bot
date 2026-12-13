@@ -266,19 +266,22 @@ def _make_server(persona_id: str):
     server.kanallar.append(ticketler)
 
     guild = server.guild
-    # discord.py converter'lari get_member_named bekler (FakeGuild'de yok).
-    def _get_member_named(name, _g=guild):
-        n = str(name).lower()
-        return next((m for m in _g.members
-                     if m.name.lower() == n or m.display_name.lower() == n), None)
-    guild.get_member_named = _get_member_named
+    # FIX-R3-H1 (R3-02): get_member_named now lives on FakeGuild itself
+    # (fixtures.py) and also resolves <@id> / bare-id tokens; the former
+    # engine-side name-only shim is gone — persona members appended
+    # below are found dynamically through guild.members.
     # Context.bot_permissions kanal.type okur; FakeChannel'da yok.
     import discord as _discord
 
     for _ch in guild.channels:
         _ch.type = _discord.ChannelType.text
     for _m in guild.members:
-        _m.top_role = _m.roles[0] if _m.roles else server.rol_uye
+        # FIX-R3-H1: the bot member carries no fixture role, but
+        # can_moderate's bot-hierarchy check compares
+        # guild.me.top_role.position against the target — an integration
+        # role above every fixture role is the faithful stand-in (the
+        # old rol_uye fallback failed that check for plain members).
+        _m.top_role = _m.roles[0] if _m.roles else server.rol_kurucu
     server.guild = guild
 
     key = _PERSONA_MEMBERS.get(str(persona_id or "").lower(), "uye")
@@ -288,7 +291,7 @@ def _make_server(persona_id: str):
         import discord
 
         if key == "yonetici":
-            rol = fx.FakeRole(4005, "Yönetici")
+            rol = fx.FakeRole(4005, "Yönetici", position=90)
             perms = discord.Permissions(
                 send_messages=True, view_channel=True, connect=True,
                 read_message_history=True, administrator=True,
@@ -296,7 +299,7 @@ def _make_server(persona_id: str):
             member = fx.FakeMember(1005, "admin", [rol], perms)
             member.top_role = rol
         else:
-            rol = fx.FakeRole(4006, "Etkinlik")
+            rol = fx.FakeRole(4006, "Etkinlik", position=40)
             perms = discord.Permissions(
                 send_messages=True, view_channel=True, connect=True,
                 read_message_history=True, manage_guild=True,
@@ -1114,10 +1117,31 @@ def _resolve_control(session: Session, cid: str, kind: str, message_id=None):
 
 def _interaction_for(session: Session, entry, outputs, data):
     guild, channel = _interaction_context(session, entry["channel_id"])
+    # FIX-R3-H1 (R3-01): populate the interaction message to
+    # InboundMessage depth from session/entry — product confirm paths
+    # run bot.get_context(interaction.message), which reads
+    # content/author/channel/guild/_state. Content mirrors the bound
+    # STATE message (embed-only bot messages carry ""), mentions are
+    # the fake members that content mentions.
+    state_msg = next(
+        (m for m in session.messages
+         if str(m.get("id")) == str(entry.get("message_id"))), None)
+    content = (state_msg or {}).get("content") or ""
+    mentions = []
+    if content and guild is not None:
+        import re as _re
+
+        for _mid in _re.findall(r"<@!?(\d+)>", str(content)):
+            _member = guild.get_member(int(_mid))
+            if _member is not None:
+                mentions.append(_member)
     return FakeInteraction(
         user=session.member, guild=guild, channel=channel,
         bot=_HANDLE.bot, locale=session.locale, outputs=outputs, data=data,
-        message=FakeMessage(outputs, state_message_id=entry.get("message_id")),
+        message=FakeMessage(
+            outputs, state_message_id=entry.get("message_id"),
+            content=content, author=session.member, channel=channel,
+            guild=guild, mentions=mentions),
     )
 
 
@@ -1184,6 +1208,12 @@ async def _handle_select(session: Session, select_id: str, values, message_id=No
                 mock.roles = m.roles
                 mock.guild_permissions = m.guild_permissions
                 mock.bot = False
+                # FIX-R3-H1: can_moderate compares top_role.position;
+                # a spec-only MagicMock returns a MagicMock there and
+                # the int comparison dies (panel warn confirm failed).
+                mock.top_role = (
+                    getattr(m, "top_role", None)
+                    or (m.roles[0] if m.roles else session.server.rol_uye))
                 mock.is_timed_out = lambda: False
                 resolved.append(mock)
     elif isinstance(child, _discord.ui.ChannelSelect):
