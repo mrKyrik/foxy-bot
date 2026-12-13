@@ -548,6 +548,8 @@
 
 
 - (13:5x) EMU PERSONA DALGASI basladi (canli emulator 127.0.0.1:8799, DM destekli; yonetici smoke: DM f.help = 12x Sunucu Gerekli + gercek yardim — S1 kaniti). 5 persona SCENARIOS-25 eslemesiyle running (P1 S1/S3/S4/G1/G2/G10/G13, P2 Y3/Y4/G7/G12, P3 Y1/Y2/Y5/S5, P4 S2/G1/G12/Y4 EN, P5 G3-G9/G14). Paralel: EN-DOC-T1..T4 md ceviri kartlari running (developer-guide, night-shift raporlari STATE/WALKTHROUGH haric, slash-migration+kok docs, web+README/AGENTS); T5 canli loglar blocked (persona dalgasi sonrasi). Repo envanteri: 106 tracked md, 3.6MB. SHIP KAPISI kullanici onayinda bekliyor (local main origin'den ~330 commit ileride).
+- (14:3x) EMU persona dalgasi BTTI: 5 rapor+transkript local main'e merge edildi (emu-runs/). Dikkat cekenler: S1 DM 12x spam transkriptte kanitli; TR oturumda "No command called" EN hatasi (P3/P5); P4 guild f.daily Server Required cift hata; P2 sahip fixture ticket yetkisi. EMU-EVAL dispatch (FIXLIST-EMU). EN-DOC: T2/T3/T4 done, T1 (developer-guide) running, T5 canli loglar unblocked+running.
+
 
 
 - (18:19) t_2bc138d9: for `resolve_allowed_guilds` (web/api/main.py:703-763) only the new `tests/test_resolve_allowed_guilds.py` was added (30 tests); production/existing-test diff 0. Impact: calls at main.py:833+882, no string dispatch. pytest (new+panel_auth) 42 passed/17 subtests, unittest 30 OK, py_compile+import smoke OK. No push/deploy; branch `night/resolve-guilds-tests`.
