@@ -2885,3 +2885,20 @@ VERIFY PASS
 
 
 - UX-EVAL-R5 KAPANIS (t_87ee348b): EVALUATION-R5.md yazildi; urun kodu DEGISTIRILMEDI. git merge main (STATE cakismasi iki taraf korunarak). R4 regresyon: F1-R4 DUZELDI (form anahtarlari x3 + main.py:204-244 bare sertlestirme iki tuketicide), F2-R4 DUZELDI (leveling 935/985/1040/1071 locale_str, EN sizinti 0), F3-R4 urun DUZELDI/yuzey KISMEN (daily urun metni yeni, fixture eski -> E5-C1), F4-R4 DUZELDI (onboarding:343-344 demo_status_unknown), F5-R4 urun DUZELDI/yuzey KISMEN (setup.py:749 hub locale; fixtures room-setup EN/DE TR literal -> E5-C5), Harness v5 kapsami DUZELDI (hiyerarsi render snapshot:1303-1325, reward_remove fixture, confirm bayraklari snapshot:871-881 = moderation:2269/2312, form fixture'lari). R5 siniflama: A sev1=0, A sev2=0, A sev3=2 (E5-A1 <state> on/off degerleri settings.py:103-108/daily-like kurtarma hata metninde; E5-A2 Kaydet [disabled] ipucu setup.py:2410/2443). B sev3: pay onayi (economy:2488 atomik, E3-11 emsali), bu hafta filtresi (moderation:1832 yalniz user+limit), panel gecmis butonu (moderation:2498-2568 liste), global setup kapanisi, sorumlu-yap tek komut, warn Geri Al yok (metin artik durust), reward_add on-uyari, cevrimdisi yonlendirme, hiyerarsi Yardim kontrolu. C sev3: daily fixture (fixtures:283 + snapshot:1299 retry_after=37), alex/4003 tekduzeligi (fixtures:147,167), timeout undo render yok ama urunde var (moderation:703-728), suggest 4 kapanis fixture yok ama urun var (suggestions:547-561), room-setup fixture, econpanel icleri (snapshot:1193-1201 yalniz giris), wallet slash [kullanici] (snapshot:682 grup callback parametresi dusuuyor; urun economy:866), setup durum ozeti baslangic hali. KARAR: DONGU KAPANDI (sev1=0 VE sev2=0; A sev3=2 backlog, FIXLIST-R5 yok). Skor R5: P1 13/14 sabit, P2 12/14 tasinanlarla, P3 kosulan 5/8, P4 tekrar 3/4+varyasyon 4/4, P5 14/14 %100. Push yok.
+
+- I18N-FR mod+automod+perm (t_12a1e5c3): `git merge main` yapildi (merge a9e297e, docs/night-shift/STATE.md cakismasi iki taraf korunarak cozuldu; push YOK). Yalniz locales/fr.json olusturuldu: mod (283 anahtar) + automod (81) + perm (67) = 431 deger dogal Fransizca'ya cevrildi; en.json anahtar yapisi/plural _one/_other ciftleri birebir korundu. {param}/format spec'leri, emoji, markdown, code-span icerigi (`Active`/`Disabled`, `enable`/`disable`, `ac`/`kapat`, `read`/`write`, `google.com` vb.), URL/mention desenleri ve komut adlari (/ban, /yetki, /automod whitelist... usage satirlari) cevrilmedi; kod dosyasina dokunulmadi. EN ile birebir ayni kalan 30 deger: Ban/Softban/Nuke/Purge/Unban/Timeout/Zalgo gibi odunc terimler, usage sozdizim satirlari, placeholder-only sablonlar ve FR/EN yazimi ayni olanlar (5 minutes, 1 minute, minutes). Dogrulama scripti ciktisi:
+```
+=== VALID JSON: fr.json loads OK ===
+top-level fr: ['mod', 'automod', 'perm']
+[mod] en=283 fr=283 equal=True
+[mod] placeholder mismatches=0
+[mod] identical-to-en values=21: ['action_label_ban', 'action_label_softban', 'modal_reason_title', 'modal_timeout_title', 'panel_btn_ban', 'panel_btn_nuke', 'panel_btn_purge', 'panel_btn_softban', 'panel_btn_unban', 'slowmode_choice_300s', 'slowmode_choice_60s', 'timeout_duration_value', 'timeout_log_reason', 'usage_ban', 'usage_kick', 'usage_purge', 'usage_slowmode', 'usage_softban', 'usage_timeout', 'usage_untimeout', 'usage_warns']
+[automod] en=81 fr=81 equal=True
+[automod] placeholder mismatches=0
+[automod] identical-to-en values=8: ['filter_zalgo', 'status_active', 'status_disabled', 'toggle_usage_line', 'whitelist_add_usage_line', 'whitelist_field_add_value', 'whitelist_field_remove_value', 'whitelist_remove_usage_line']
+[perm] en=67 fr=67 equal=True
+[perm] placeholder mismatches=0
+[perm] identical-to-en values=1: ['failure_line']
+overall: PASS
+```
+- BITIS: `python -c json load` OK + yukaridaki dogrulama PASS (gecerli JSON; kapsam alanlarinda en<->fr anahtar kumesi birebir ayni 283/81/67; placeholder kumesi her anahtarda ayni, uyumsuzluk 0). Commit: night(i18n-fr): mod+automod+perm.
