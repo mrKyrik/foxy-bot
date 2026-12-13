@@ -282,7 +282,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **Command List:**
 - `f.owners`: Botun sahiplerini listeler
 - `f.ping`: Botun yanıt gecikmesini ölçer.
-- `f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları
+- `f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
 - `f.[tur|yardim-panel|rehber|baslangic]`: Yeni üyeler için butonlu hızlı yardım turunu açar.
 - `f.[userinfo|ui|whois]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
 *Use f.help [command] for precise argument rules.*
@@ -503,7 +503,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **💡 Genel Araçlar 💡**
 *No category description specified.*
 - `f.[oneripanel|suggestpanel]`: Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar
-- `f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları
+- `f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
 
 **🎫 Destek ve İletişim 🎫**
 *No category description specified.*
@@ -834,7 +834,10 @@ f.social```
 **💡 SUGGEST 💡**
 Submits a suggestion to the server (prefix) or opens the setup panel.
 
-**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`
+With text, the suggestion is submitted. Bare `/suggest` (no text) opens the
+setup panel for admins (Manage Server) and shows the usage hint to members.
+
+**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>` • `/suggest` (panel/usage, no text)
 - Base Group Signature: ```json
 f.[suggest|oneri]```
 - Available Subcommands: `suggest approve` - Approves a suggestion.
@@ -2010,11 +2013,14 @@ f.[giveaway|gway|cekilis]```
 **🎉 end 🎉**
 Ends an active giveaway early.
 
+The message ID is required — copy it from the start confirmation's
+'Message ID' field or from `/giveaway list`.
+
 **Usage:** `{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`
 - Syntax Format: ```
 f.end```
 *Parameters Notation: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/giveaway end [message_id]`
+- Eğik çizgili kullanım: `/giveaway end <message_id>`
 
 **🎉 list 🎉**
 Lists the active giveaways on this server.
@@ -3038,7 +3044,7 @@ f.set```
 **⭐ rank ⭐**
 Shows a member's level card.
 
-**Usage:** `{prefix}rank [@üye]` • `/rank [@üye]`
+**Usage:** `{prefix}rank [@member]` • `/rank [@member]`
 - Syntax Format: ```
 f.rank```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3244,7 +3250,10 @@ f.softban```
 **💡 SUGGEST 💡**
 Submits a suggestion to the server (prefix) or opens the setup panel.
 
-**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`
+With text, the suggestion is submitted. Bare `/suggest` (no text) opens the
+setup panel for admins (Manage Server) and shows the usage hint to members.
+
+**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>` • `/suggest` (panel/usage, no text)
 - Base Group Signature: ```json
 f.[suggest|oneri]```
 - Available Subcommands: `suggest approve` - Approves a suggestion.
@@ -3789,7 +3798,7 @@ Eşya almak için **Satın Al**, satmak için **Eşya Sat** butonuna basın; eş
 **🎫 Ticket Sistemi Kurulumu**
 **Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.
 
-Kategori, yetkili rolleri ve log kanalı **Web Dashboard** üzerinden yapılandırılır.
+Kategori, yetkili rolleri ve log kanalını aşağıdaki panelden veya **Web Dashboard** üzerinden yapılandırabilirsiniz.
 - Kurulum Paneli: `/ticket` • `f.ticket`
 - Destek Paneli Gönder: `/ticket setup` • `f.ticket setup`
 - Bilete Üye Ekle / Çıkar: `/ticket add|remove`
@@ -3832,7 +3841,8 @@ Doğru kullanım için `f.help` yazabilirsiniz.
 
 ### Yetki yetersizken
 **❌ Yetki reddedildi**
-Bu komutu kullanabilmek için şu yetki(ler) gerekiyor: `kick_members`.
+Bu komutu kullanabilmek için şu yetki(ler) gerekiyor: `Üyeleri At`.
+Bu yetki genellikle bir rolde bulunur; sende olması gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.
 Doğru kullanım için `f.help kick` yazabilirsiniz.
 **Kontroller:**
 - ❓ Yardım

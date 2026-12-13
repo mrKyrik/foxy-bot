@@ -282,7 +282,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **Command List:**
 - `f.owners`: Lists the bot owners.
 - `f.ping`: Measures the bot's response latency.
-- `f.[suggest|oneri]`: Suggestion system: panel, channel setup and suggestion review commands
+- `f.[suggest|oneri]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
 - `f.[tur|yardim-panel|rehber|baslangic]`: Opens the button help tour for new members.
 - `f.[userinfo|ui|whois]`: Shows detailed information about a user.
 *Use f.help [command] for precise argument rules.*
@@ -503,7 +503,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **💡 General Tools 💡**
 *No category description specified.*
 - `f.[oneripanel|suggestpanel]`: Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar
-- `f.[suggest|oneri]`: Suggestion system: panel, channel setup and suggestion review commands
+- `f.[suggest|oneri]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
 
 **🎫 Destek ve İletişim 🎫**
 *No category description specified.*
@@ -834,7 +834,10 @@ f.social```
 **💡 SUGGEST 💡**
 Submits a suggestion to the server (prefix) or opens the setup panel.
 
-**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`
+With text, the suggestion is submitted. Bare `/suggest` (no text) opens the
+setup panel for admins (Manage Server) and shows the usage hint to members.
+
+**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>` • `/suggest` (panel/usage, no text)
 - Base Group Signature: ```json
 f.[suggest|oneri]```
 - Available Subcommands: `suggest approve` - Approves a suggestion.
@@ -2010,11 +2013,14 @@ f.[giveaway|gway|cekilis]```
 **🎉 end 🎉**
 Ends an active giveaway early.
 
+The message ID is required — copy it from the start confirmation's
+'Message ID' field or from `/giveaway list`.
+
 **Usage:** `{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`
 - Syntax Format: ```
 f.end```
 *Parameters Notation: <required_argument> | [optional_argument]*
-- Slash usage: `/giveaway end [message_id]`
+- Slash usage: `/giveaway end <message_id>`
 
 **🎉 list 🎉**
 Lists the active giveaways on this server.
@@ -3038,7 +3044,7 @@ f.set```
 **⭐ rank ⭐**
 Shows a member's level card.
 
-**Usage:** `{prefix}rank [@üye]` • `/rank [@üye]`
+**Usage:** `{prefix}rank [@member]` • `/rank [@member]`
 - Syntax Format: ```
 f.rank```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3244,7 +3250,10 @@ f.softban```
 **💡 SUGGEST 💡**
 Submits a suggestion to the server (prefix) or opens the setup panel.
 
-**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`
+With text, the suggestion is submitted. Bare `/suggest` (no text) opens the
+setup panel for admins (Manage Server) and shows the usage hint to members.
+
+**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>` • `/suggest` (panel/usage, no text)
 - Base Group Signature: ```json
 f.[suggest|oneri]```
 - Available Subcommands: `suggest approve` - Approves a suggestion.
@@ -3789,7 +3798,7 @@ Press **Buy** to buy an item and **Sell Item** to sell one; item selection, quan
 **🎫 Ticket System Setup**
 Click the **Send Ticket Menu** button to send the panel where users can open support requests to this channel.
 
-Configure the category, staff roles, and log channel via the **Web Dashboard**.
+Configure the category, staff roles, and log channel from this panel or via the **Web Dashboard**.
 - Setup Panel: `/ticket` • `f.ticket`
 - Send Support Panel: `/ticket setup` • `f.ticket setup`
 - Add / Remove Member: `/ticket add|remove`
@@ -3832,7 +3841,8 @@ Type `f.help` for correct usage.
 
 ### When permission is missing
 **❌ Permission denied**
-To use this command you need the following permission(s): `kick_members`.
+To use this command you need the following permission(s): `Kick Members`.
+This permission usually belongs to a role — if you think you should have it, ask a server administrator.
 Type `f.help kick` for correct usage.
 **Controls:**
 - ❓ Help

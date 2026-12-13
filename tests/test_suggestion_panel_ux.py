@@ -405,5 +405,24 @@ class TestUpdateStatusRegression(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Güncellendi", ctx.send.call_args.kwargs["embed"].title)
 
 
+class TestBareSuggestHelpDistinction(unittest.TestCase):
+    """E25: yardım metni çıplak /suggest ayrımını söylemeli."""
+
+    def test_help_key_mentions_bare_command_split(self):
+        from core.i18n import t
+
+        tr = t("cmd.suggest.help", "tr")
+        self.assertIn("metinsiz", tr)
+        self.assertIn("kurulum panelini", tr)
+        en = t("cmd.suggest.help", "en")
+        self.assertIn("bare", en)
+        self.assertIn("setup panel", en)
+
+    def test_docstring_mentions_bare_command_split(self):
+        doc = (sug.Suggestions.suggest.callback.__doc__ or "")
+        self.assertIn("Bare `/suggest`", doc)
+        self.assertIn("Manage Server", doc)
+
+
 if __name__ == "__main__":
     unittest.main()
