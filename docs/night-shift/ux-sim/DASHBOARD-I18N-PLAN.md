@@ -1,202 +1,200 @@
-# DASHBOARD-I18N-PLAN — Web dashboard i18n kapsamı + dikey dil akışı
+# DASHBOARD-I18N-PLAN — Web dashboard i18n scope + vertical language flow
 
-Kart: DASH-SCOPE `t_95d962b4` (araştırma+plan; ürün kodu yok).
-Ölçüm tarihi: 2026-12-13 (yerel `main` merge sonrası, commit `749ca06` üstü çalışma ağacı).
-Kaynaklar: bu kartın envanter ölçümü (§1), `docs/night-shift/i18n-research/`
-(özellikle `04-admin-sunucu-dili.md` §4/§9, `ROADMAP.md` Faz 3),
-`docs/night-shift/ux-sim/EVALUATION-R5.md` (bot yüzeyleri kapandı; dashboard
-onun kapsamı değildi — §4 backlog'unda dashboard maddesi yok), ürün kodu
-(kanıtlar satır numaralarıyla §2–§4'te).
+Card: DASH-SCOPE `t_95d962b4` (research+plan; no product code).
+Measurement date: 2026-12-13 (local `main` merge after, commit `749ca06` with working tree on top).
+Sources: this card's inventory measurement (§1), `docs/night-shift/i18n-research/`
+(especially `04-admin-sunucu-dili.md` §4/§9, `ROADMAP.md` Phase 3),
+`docs/night-shift/ux-sim/EVALUATION-R5.md` (bot surfaces closed; dashboard
+was not in its scope — no dashboard item in its §4 backlog), product code
+(evidence with line numbers in §2–§4).
 
-## 0. Özet kararlar (önce sonuç)
+## 0. Summary decisions (result first)
 
-| # | Karar | Öneri | Gerekçe (kısa) |
+| # | Decision | Recommendation | Rationale (short) |
 |---|---|---|---|
-| K1 | Dashboard dil kaynağı | **Kullanıcı/tarayıcı tercihi** (`localStorage`, anahtar önerisi `kumiho_ui_lang`) > `navigator.language` > `en`. Guild dili zincire **girmez**. | Panel çok sunuculu bir araçtır; guild değişince panel dili fliplememeli; Login'de guild henüz yok (§3). |
-| K2 | i18n yaklaşımı | **Hafif context sözlük** (bot `core/i18n.py` sözleşmesinin JS karşılığı) + i18next-uyumlu API yüzeyi; i18next'e göç kapısı W2 sonrası ölçülür. | Sıfır yeni bağımlılık, Vite/React 19 build'ine dokunmaz, `{param}` interpolasyonu botla birebir, namespace dosyaları kart-paralelliğini korur (§4). |
-| K3 | İlk dikey dilim | **SettingsPage "Sunucu Dili" bloğu** + web API `GET` (additive) / `POST /api/settings/language/{guild_id}`. | Bot tarafı (`/language`, setup paneli, `guild_preferences`) canlı; eksik halka yalnız web (§2, §5). |
-| K4 | POST whitelist | İlk dilimde **`en` \| `tr`** (Discord seçicileriyle parity); GET depodaki kodu olduğu gibi döner (`de` gelirse UI "mevcut ama seçilemez" gösterir). | Çekirdek `de` destekler ama `/language` + setup seçicileri yalnız tr/en sunar; web tek başına `de` yazarsa Discord UI gösteremez (§5.4/D1). |
-| K5 | Yetki | POST = `verify_write_access` (read → 403). Owner-only **değil**. | I18N-4 §3.2 kararı; şalter/kanal yazanla aynı kapı (§5.2). |
-| K6 | Panel dili ≠ sunucu dili | Aynı sayfada iki ayrı kontrol, ayrı etiketler ("Panel dili" / "Sunucu dili"); sunucu dili kaydedilince panel dili **değişmez**. | İki kavramın tek kontrolde karışması en büyük UX riski (§3.3, §5.5). |
+| K1 | Dashboard language source | **User/browser preference** (`localStorage`, suggested key `kumiho_ui_lang`) > `navigator.language` > `en`. Guild language does **not** enter the chain. | The panel is a multi-server tool; when the guild changes the panel language must not flip; at Login there is no guild yet (§3). |
+| K2 | i18n approach | **Lightweight context dictionary** (JS counterpart of the bot `core/i18n.py` contract) + i18next-compatible API surface; the migration gate to i18next is measured after W2. | Zero new dependencies, does not touch the Vite/React 19 build, `{param}` interpolation identical to the bot, namespace files preserve card parallelism (§4). |
+| K3 | First vertical slice | **SettingsPage "Sunucu Dili" block** + web API `GET` (additive) / `POST /api/settings/language/{guild_id}`. | The bot side (`/language`, setup panel, `guild_preferences`) is live; the only missing link is the web (§2, §5). |
+| K4 | POST whitelist | In the first slice **`en` \| `tr`** (parity with the Discord selectors); GET returns the stored code as-is (if `de` arrives the UI shows "mevcut ama seçilemez"). | The core supports `de` but `/language` + setup selectors offer only tr/en; if the web alone writes `de`, the Discord UI cannot show it (§5.4/D1). |
+| K5 | Authorization | POST = `verify_write_access` (read → 403). **Not** owner-only. | I18N-4 §3.2 decision; same gate as the toggle/channel writers (§5.2). |
+| K6 | Panel language ≠ server language | Two separate controls on the same page, separate labels ("Panel dili" / "Sunucu dili"); saving the server language does **not** change the panel language. | Mixing the two concepts in a single control is the biggest UX risk (§3.3, §5.5). |
 
-Kapsam dışı (bu planın uygulama kartlarına bırakılmadı, ayrıca işaretlendi):
-charts altındaki `Intl` sabitleri (`en-US`), web API hata `detail` metinlerinin
-tümü, bot tarafı seçici listelerinin çekirdek listesiyle
-birleştirilmesi (§7 D1).
+Out of scope (not left to this plan's implementation cards, marked separately):
+`Intl` constants under charts (`en-US`), all web API error `detail` texts,
+merging the bot-side selector lists with the core list (§7 D1).
 
 ---
 
-## 1. Envanter (ölçüldü)
+## 1. Inventory (measured)
 
-### 1.1 Yöntem ve sınırları
+### 1.1 Method and limits
 
-- Evren: `web/dashboard/src` altında `.js/.jsx/.ts/.tsx` — **121 dosya**.
-  Bunun **74'ü `components/charts/`** (visx/d3 grafikleri; TR karakteri **0**).
-  Ürün kodu sayılan kalanı: **47 dosya** (pages 18, components-non-chart 17,
-  layouts 2, root 4, hooks 1, lib 1, utils 4). Kart metnindeki "46 dosyanın
-  38'i" ifadesi bu sayımla uyumlu (fark: sayım birimine göre 1 dosya).
-- İki ölçüm aynı koşuda üretildi:
-  1. **TR-karakter satırı**: `[çÇğĞıİöÖşŞüÜ]` içeren satır sayısı (yorumlar dahil).
-  2. **Görünür-proxy satır**: TR karakteri tırnak içi string'de veya JSX metninde
-     (`>…<`) olan satır sayısı. Bu bir **alt sınırdır**: TR karakteri içermeyen
-     Türkçe string'ler ("Kaydet", "Geri Al", "Ara", "Tümü" gibi — `ü` hariç
-     çoğu) ve çok satırlı JSX metinleri yakalanmaz; yorum içindeki tırnaklı
-     ifade bir yanlış pozitif üretebilir (aşağıda elle düzeltildi).
-- Elle düzeltme: TR satırı yalnız **yorum** olan 4 dosya görünür kümeden
-  çıkarıldı: `config.js` (12 satırın tamamı yorum), `components/DitherFox.jsx`
+- Universe: under `web/dashboard/src` `.js/.jsx/.ts/.tsx` — **121 files**.
+  Of these **74 are `components/charts/`** (visx/d3 charts; TR characters **0**).
+  The remainder counted as product code: **47 files** (pages 18, components-non-chart 17,
+  layouts 2, root 4, hooks 1, lib 1, utils 4). The statement in the card text "46 dosyanın
+  38'i" is consistent with this count (difference: 1 file depending on the counting unit).
+- Two measurements were produced in the same run:
+  1. **TR-character line**: number of lines containing `[çÇğĞıİöÖşŞüÜ]` (including comments).
+  2. **Visible-proxy line**: number of lines where a TR character is in a quoted string or in JSX text
+     (`>…<`). This is a **lower bound**: Turkish strings containing no TR character ("Kaydet", "Geri Al", "Ara", "Tümü" like — most except `ü`)
+     and multi-line JSX texts are not captured; a quoted expression inside a comment
+     can produce a false positive (corrected manually below).
+- Manual correction: 4 files whose TR lines were only **comments** were removed from the visible set:
+  `config.js` (all 12 lines are comments), `components/DitherFox.jsx`
   (6), `components/TailMark.jsx` (2), `App.jsx` (1).
-- Sonuç: TR karakteri içeren **38 dosya**; bunların **34'ü** kullanıcıya
-  görünür TR string taşıyor (proxy ile). Toplamlar: 625 TR-karakter satırı,
-  467 görünür-proxy satır (elle düzeltme sonrası yaklaşık; config.js'in 1
-  yanlış-pozitif satırı düşüldü). Uygulama kartları kendi dosyasında
-  string-literal bazlı kesin sayımı ayrıca çıkarmalı (§6 kabul ölçütü).
+- Result: **38 files** containing a TR character; of these **34** carry a
+  user-visible TR string (by proxy). Totals: 625 TR-character lines,
+  467 visible-proxy lines (approximate after manual correction; 1
+  false-positive line from config.js was dropped). Implementation cards must
+  separately produce an exact string-literal-based count for their own file (§6 acceptance criterion).
 
-Kategori özeti:
+Category summary:
 
-| Kategori | Dosya | TR-karakterli dosya | Görünür dosya | Görünür satır | Toplam satır |
+| Category | Files | Files with TR characters | Visible files | Visible lines | Total lines |
 |---|---|---|---|---|---|
 | pages | 18 | 18 | 18 | 349 | 4.879 |
-| components (charts hariç) | 17 | 14 | 12 | 107 | 2.608 |
+| components (excluding charts) | 17 | 14 | 12 | 107 | 2.608 |
 | layouts | 2 | 1 | 1 | 4 | 261 |
 | root | 4 | 3 | 2 | 4 | 263 |
 | utils | 4 | 2 | 2 | 4 | 101 |
 | hooks + lib | 2 | 0 | 0 | 0 | 80 |
-| **Ürün kodu ara toplamı** | **47** | **38** | **34** | **~467** | **8.192** |
+| **Product code subtotal** | **47** | **38** | **34** | **~467** | **8.192** |
 | components/charts | 74 | 0 | 0 | 0 | 15.734 |
 
-Kök neden: dashboard'da i18n kütüphanesi ve sözlük **yok** (`package.json`
-bağımlılıklarında çeviri paketi yok; §4). String'ler JSX metni, `label/desc`
-sabit dizileri, `alert(...)` ve hata fallback'leri olarak gömülü.
+Root cause: the dashboard has **no** i18n library or dictionary (`package.json`
+dependencies contain no translation package; §4). Strings are embedded as JSX text, `label/desc`
+constant arrays, `alert(...)` and error fallbacks.
 
-### 1.2 Dosya bazında envanter (görünür-proxy satır ↓)
+### 1.2 File-by-file inventory (visible-proxy lines ↓)
 
-| # | Dosya | Görünür | TR-satır | Satır | Not |
+| # | File | Visible | TR lines | Lines | Note |
 |---|---|---|---|---|---|
-| 1 | `pages/SettingsPage.jsx` | 80 | 108 | 786 | Kategori şalterleri (`CATEGORIES:77-87`, `SETTINGS_MAP:91-139`), ticket/özel-oda blokları, `alert` başarı/hata metinleri. **İlk dikey dilim hedefi.** |
-| 2 | `pages/OverviewPage.jsx` | 48 | 49 | 246 | Giriş ekranı istatistik etiketleri. |
-| 3 | `pages/FormManagementPage.jsx` | 32 | 42 | 420 | Form listesi/sihirbaz metinleri. |
-| 4 | `components/SettingsModal.jsx` | 30 | 30 | 233 | ⚠️ **İmport eden yok** (src genelinde arama: yalnızca kendi tanımı). Ölü kod adayı — çevirmeden önce kullanım kararı gerekir (D5). |
-| 5 | `pages/PanelAuthPage.jsx` | 25 | 28 | 484 | Yetki yönetimi; `confirm/alert` metinleri dahil. |
-| 6 | `pages/OdaLogPage.jsx` | 23 | 31 | 341 | `RoomAdminPanel` + `RoomSettingsModal` gömülü. |
-| 7 | `pages/BannerUpload.jsx` | 23 | 26 | 474 | Herkese açık token sayfası (provider dışı dal, §3.4). |
-| 8 | `pages/CommandManagementPage.jsx` | 20 | 32 | 645 | Satır sayısı küçük ama admin-kritik; hata metinleri (`setSaveError` zinciri) yoğun. |
-| 9 | `components/UserLookPanel.jsx` | 18 | 31 | 361 | `LogSystemLayout` içinde render (`LogSystemLayout.jsx:222`). |
-| 10 | `components/RoomSettingsModal.jsx` | 15 | 22 | 251 | Yalnız `OdaLogPage:331`. |
-| 11 | `pages/ServerLogPage.jsx` | 13 | 13 | 118 | Log sayfaları (12–19) ortak desende. |
-| 12 | `components/LogSidebar.jsx` | 12 | 13 | 65 | Tüm log sayfalarının ortak kenar çubuğu. |
+| 1 | `pages/SettingsPage.jsx` | 80 | 108 | 786 | Category toggles (`CATEGORIES:77-87`, `SETTINGS_MAP:91-139`), ticket/private-room blocks, `alert` success/error texts. **First vertical slice target.** |
+| 2 | `pages/OverviewPage.jsx` | 48 | 49 | 246 | Intro-screen statistic labels. |
+| 3 | `pages/FormManagementPage.jsx` | 32 | 42 | 420 | Form list/wizard texts. |
+| 4 | `components/SettingsModal.jsx` | 30 | 30 | 233 | ⚠️ **No importer** (search across src: only its own definition). Dead-code candidate — a usage decision is needed before translating (D5). |
+| 5 | `pages/PanelAuthPage.jsx` | 25 | 28 | 484 | Authorization management; including `confirm/alert` texts. |
+| 6 | `pages/OdaLogPage.jsx` | 23 | 31 | 341 | `RoomAdminPanel` + `RoomSettingsModal` embedded. |
+| 7 | `pages/BannerUpload.jsx` | 23 | 26 | 474 | Public token page open to everyone (non-provider branch, §3.4). |
+| 8 | `pages/CommandManagementPage.jsx` | 20 | 32 | 645 | Line count is small but admin-critical; error texts (`setSaveError` chain) are dense. |
+| 9 | `components/UserLookPanel.jsx` | 18 | 31 | 361 | Rendered inside `LogSystemLayout` (`LogSystemLayout.jsx:222`). |
+| 10 | `components/RoomSettingsModal.jsx` | 15 | 22 | 251 | Only `OdaLogPage:331`. |
+| 11 | `pages/ServerLogPage.jsx` | 13 | 13 | 118 | Log pages (12–19) in a common pattern. |
+| 12 | `components/LogSidebar.jsx` | 12 | 13 | 65 | Common sidebar of all log pages. |
 | 13 | `pages/RoleLogPage.jsx` | 11 | 15 | 236 | |
-| 14 | `components/RoomAdminPanel.jsx` | 10 | 14 | 184 | Yalnız `OdaLogPage:321`. Başarı mesajı ayrı `success` state deseniyle (önceki kart). |
+| 14 | `components/RoomAdminPanel.jsx` | 10 | 14 | 184 | Only `OdaLogPage:321`. Success message with a separate `success` state pattern (previous card). |
 | 15 | `pages/ModLogPage.jsx` | 10 | 12 | 121 | |
 | 16 | `pages/WarnLogPage.jsx` | 10 | 12 | 138 | |
 | 17 | `pages/AppLogPage.jsx` | 10 | 10 | 96 | |
 | 18 | `pages/VoiceLogPage.jsx` | 9 | 13 | 243 | |
 | 19 | `pages/TicketLogPage.jsx` | 9 | 9 | 97 | |
-| 20 | `components/GlobalTimePicker.jsx` | 8 | 9 | 148 | Ortak bileşen. |
-| 21 | `pages/LoginPage.jsx` | 7 | 12 | 130 | Az satır ama **ilk ekran** + unauthed dal. |
-| 22 | `pages/CallbackPage.jsx` | 7 | 7 | 79 | Unauthed dal. |
-| 23 | `components/MainSidebar.jsx` | 6 | 9 | 115 | Az satır ama **her sayfada**; nav etiketleri + marka alt yazısı. |
+| 20 | `components/GlobalTimePicker.jsx` | 8 | 9 | 148 | Common component. |
+| 21 | `pages/LoginPage.jsx` | 7 | 12 | 130 | Few lines but **first screen** + unauthed branch. |
+| 22 | `pages/CallbackPage.jsx` | 7 | 7 | 79 | Unauthed branch. |
+| 23 | `components/MainSidebar.jsx` | 6 | 9 | 115 | Few lines but **on every page**; nav labels + brand subtitle. |
 | 24 | `pages/MessageLogPage.jsx` | 6 | 6 | 146 | |
 | 25 | `pages/InviteLogPage.jsx` | 6 | 6 | 79 | |
-| 26 | `layouts/LogSystemLayout.jsx` | 4 | 6 | 232 | Log kabuğu. |
-| 27 | `utils/channelLabel.js` | 3 | 8 | 24 | "`Silinmiş kanal (…)`" kullanıcı etiketi — küçük ama ortak. |
+| 26 | `layouts/LogSystemLayout.jsx` | 4 | 6 | 232 | Log shell. |
+| 27 | `utils/channelLabel.js` | 3 | 8 | 24 | "`Silinmiş kanal (…)`" user label — small but common. |
 | 28 | `components/DiscordMention.jsx` | 3 | 3 | 79 | |
-| 29 | `GuildContext.jsx` | 3 | 3 | 113 | Hata fallback'leri (`'Sunucu listesi yüklenemedi…'`). |
-| 30 | `components/LogGanttChart.jsx` | 2 | 2 | 457 | Charts dışı tek Gantt bileşeni. |
-| 31 | `utils/apiError.js` | 1 (+12 yorum) | 12 | 26 | `GENERIC_API_ERROR` tek sabiti tüm panelde — ortak anahtar adayı. |
+| 29 | `GuildContext.jsx` | 3 | 3 | 113 | Error fallbacks (`'Sunucu listesi yüklenemedi…'`). |
+| 30 | `components/LogGanttChart.jsx` | 2 | 2 | 457 | Only Gantt component outside charts. |
+| 31 | `utils/apiError.js` | 1 (+12 comments) | 12 | 26 | `GENERIC_API_ERROR` single constant across the whole panel — common key candidate. |
 | 32 | `components/TimelineMinimap.jsx` | 1 | 6 | 189 | |
 | 33 | `components/GlobalTagSelector.jsx` | 1 | 2 | 130 | |
 | 34 | `components/LogPageLayout.jsx` | 1 | 1 | 78 | |
 
-Yorum-only (görünür değil, çeviri gerektirmez; kod-İngilizcesi standardı
-ayrı iş): `config.js` (12), `components/DitherFox.jsx` (6), `components/TailMark.jsx` (2), `App.jsx` (1).
+Comment-only (not visible, needs no translation; code-English standard is
+separate work): `config.js` (12), `components/DitherFox.jsx` (6), `components/TailMark.jsx` (2), `App.jsx` (1).
 
-TR string içermeyen ürün dosyaları: `hooks/useLogFilter.js`, `lib/utils.ts`,
-`utils/discord.js`, `utils/time.js`, `components/EventCheckboxFilter.jsx` vb. —
-kesin liste koşu çıktısında sıfır-satırlı olarak doğrulandı (charts 74 dosya
-hariç tutuldu çünkü hepsi TR-suz).
+Product files containing no TR string: `hooks/useLogFilter.js`, `lib/utils.ts`,
+`utils/discord.js`, `utils/time.js`, `components/EventCheckboxFilter.jsx` etc. —
+the exact list was verified as zero-line in the run output (74 chart files
+excluded because all of them are TR-free).
 
-### 1.3 Öncelik sırası (sayı × yüzey önemi)
+### 1.3 Priority order (count × surface importance)
 
-Sayı tek başına sıralamaz; ilk ekran / her-ekran / admin-kritik yüzeyler öne çekildi:
+Count alone does not rank; first-screen / every-screen / admin-critical surfaces were pulled forward:
 
-1. **P0 — SettingsPage** (80): en büyük küme + dikey dilimin kendisi.
-2. **P0 — MainSidebar + LoginPage** (6+7): her ekranda / ilk ekranda; küçük, erken zafer.
-3. **P0 — ortak utils** (`apiError`, `channelLabel`, `GuildContext` fallback'leri):
-   küçük ama tüm sayfaların hata/etiketi buradan geçer; foundation kartında `common` namespace'i.
-4. **P1 — OverviewPage** (48): giriş ekranı.
-5. **P1 — CommandManagementPage** (20): sayı küçük, risk yüksek (yanlış çevrilmiş
-   kaydet/hata metni admini yanlış yönlendirir); hata zinciriyle birlikte ele alınmalı.
-6. **P1 — PanelAuthPage** (25): yetki yüzeyi; `confirm` metinleri kritik.
+1. **P0 — SettingsPage** (80): largest set + the vertical slice itself.
+2. **P0 — MainSidebar + LoginPage** (6+7): on every screen / on the first screen; small, early win.
+3. **P0 — common utils** (`apiError`, `channelLabel`, `GuildContext` fallbacks):
+   small but every page's error/label passes through here; `common` namespace in the foundation card.
+4. **P1 — OverviewPage** (48): intro screen.
+5. **P1 — CommandManagementPage** (20): count is small, risk is high (a wrongly translated
+   save/error text misdirects the admin); must be handled together with the error chain.
+6. **P1 — PanelAuthPage** (25): authorization surface; `confirm` texts are critical.
 7. **P1 — FormManagementPage** (32).
-8. **P2 — log kümesi**: önce ortaklar (`LogSystemLayout`, `LogSidebar`, `LogPageLayout`,
-   `UserLookPanel`), sonra 10 log sayfası tek dalga paralel (§6 DASH-I18N-9/10).
-9. **P2 — Oda kümesi** (`OdaLogPage` + `RoomAdminPanel` + `RoomSettingsModal`): üçü
-   birbirine gömülü, aynı dalgada ama dosya-disjoint kartlarla.
-10. **P2 — BannerUpload + CallbackPage**: unauthed dal; provider hoisting sonrası (§3.4).
-11. **P3 — SettingsModal**: önce canlı mı kararı (D5); ölü ise çevirme, silme kartı.
-12. **P3 — charts `Intl('en-US')` sabitleri** (`chart-formatters.ts:1-21`,
-    `gantt/gantt-axis.tsx:15-21` vb.): TR string değil, biçimlendirme dili;
-    ayrı backlog (§7).
+8. **P2 — log set**: common ones first (`LogSystemLayout`, `LogSidebar`, `LogPageLayout`,
+   `UserLookPanel`), then the 10 log pages in a single parallel wave (§6 DASH-I18N-9/10).
+9. **P2 — Room set** (`OdaLogPage` + `RoomAdminPanel` + `RoomSettingsModal`): the three
+   are embedded in each other, in the same wave but with file-disjoint cards.
+10. **P2 — BannerUpload + CallbackPage**: unauthed branch; after provider hoisting (§3.4).
+11. **P3 — SettingsModal**: decide first whether it is live (D5); if dead, do not translate, open a deletion card.
+12. **P3 — charts `Intl('en-US')` constants** (`chart-formatters.ts:1-21`,
+   `gantt/gantt-axis.tsx:15-21` etc.): not TR strings, formatting language;
+   separate backlog (§7).
 
 ---
 
-## 2. Bot tarafı teşhisi (guild dili bugün ne?)
+## 2. Bot-side diagnosis (what is guild language today?)
 
-Bot i18n'i **canlı ve sözleşmesi net**; dashboard bu sözleşmeye bağlanmalı,
-yeni icat etmemeli:
+Bot i18n is **live and its contract is clear**; the dashboard must connect to this contract,
+must not invent a new one:
 
-- **Çekirdek** (`core/i18n.py`): `SUPPORTED_LOCALES = ("en","tr","de")`,
-  `DEFAULT_LOCALE = "en"` (satır 29-30). `t(key, locale, **params)`:
-  locale → `en` → anahtarın kendisi fallback'i; `{param}` interpolasyonu;
-  eksik parametre metinde kalır + bir kez uyarı (129-184). Sözlükler:
-  `locales/tr.json` 2911, `en.json` 2922, `de.json` 2922 anahtar (flatten;
-  EVALUATION-R5 §Sayısal Özet ile aynı).
-- **Depo/çözüm zinciri** (`core/i18n_store.py:3-17,155-173`):
-  otomatik kayıt (slash `interaction.locale`, yalnız korumasız satırda) →
+- **Core** (`core/i18n.py`): `SUPPORTED_LOCALES = ("en","tr","de")`,
+  `DEFAULT_LOCALE = "en"` (lines 29-30). `t(key, locale, **params)`:
+  locale → `en` → the key itself as fallback; `{param}` interpolation;
+  a missing parameter stays in the text + one warning (129-184). Dictionaries:
+  `locales/tr.json` 2911, `en.json` 2922, `de.json` 2922 keys (flatten;
+  same as EVALUATION-R5 §Sayısal Özet).
+- **Store/resolution chain** (`core/i18n_store.py:3-17,155-173`):
+  automatic recording (slash `interaction.locale`, only on an unprotected row) →
   `user_preferences.locale` → `guild_preferences.default_locale` → `en`.
-  TTL: kullanıcı 600 sn, guild 1800 sn, DB hatası negatif-önbellek 60 sn.
-  DB hatası asla yükselmez, zincir alta düşer.
-- **Şema** (`core/database.py:302-308`): `guild_preferences(guild_id PK,
+  TTL: user 600 s, guild 1800 s, DB-error negative cache 60 s.
+  A DB error never raises, the chain falls through.
+- **Schema** (`core/database.py:302-308`): `guild_preferences(guild_id PK,
   default_locale VARCHAR2(10) DEFAULT 'en', updated_at)`; `_ensure_i18n_tables`
-  açılışta idempotent yaratır (00955 yutulur). `set_guild_locale` SQL'i:
+  creates it idempotently at startup (00955 is swallowed). `set_guild_locale` SQL:
   `INSERT OR REPLACE … (guild_id, default_locale, updated_at) VALUES (?,…,SYSTIMESTAMP)` (440-446).
 - **`/language`** (`Commands/administration/language.py`): ephemeral panel,
-  kişisel seçim (`explicit`) + Geri Al + Sıfırla; `manage_guild`i olana
-  **sunucu varsayılanı** butonları + onay adımı + mod-log audit embed'i
-  (`send_guild_locale_audit:82`). Açılışta bir kez mevcut guild'lere
-  `default_locale='tr'` backfill (satırı olan ezilmez; 458-475).
-- **Setup paneli** (`Commands/administration/setup.py:2221-2327`):
-  `LanguageSetupView` + `LanguageSelect` (seçenekler `en`,`tr`), callback'te
-  ikinci yetki denetimi (`_setup_interaction_allowed`), onay yeni dilde,
-  audit best-effort. Fabrika reset'i dili silmez (ayrı tablo; `locales/*/setup.*.reset_note`).
-- ⚠️ **Seçici/çekirdek uyumsuzluğu**: çekirdek `de` destekler ve `de.json`
-  tamdır ama **kullanıcıya dönük iki seçici de yalnız `tr`/`en` sunar**:
+  personal choice (`explicit`) + Geri Al + Sıfırla; for whoever has `manage_guild`
+  **server default** buttons + confirmation step + mod-log audit embed
+  (`send_guild_locale_audit:82`). At startup, once, a `default_locale='tr'` backfill
+  to existing guilds (a guild with a row is not overwritten; 458-475).
+- **Setup panel** (`Commands/administration/setup.py:2221-2327`):
+  `LanguageSetupView` + `LanguageSelect` (options `en`,`tr`), a second authorization
+  check in the callback (`_setup_interaction_allowed`), confirmation in the new language,
+  audit best-effort. A factory reset does not delete the language (separate table; `locales/*/setup.*.reset_note`).
+- ⚠️ **Selector/core mismatch**: the core supports `de` and `de.json`
+  is complete but **both user-facing selectors offer only `tr`/`en`**:
   `/language` `SUPPORTED=("tr","en")` + `ENDONYMS` (language.py:33-34);
-  setup `LANGUAGE_ENDONYMS={"tr","en"}` + seçenekler `en,tr` (setup.py:2218,2226-27).
-  Web dilimi bu uyumsuzluğu büyütmemeli; bkz. K4/D1.
+  setup `LANGUAGE_ENDONYMS={"tr","en"}` + options `en,tr` (setup.py:2218,2226-27).
+  The web slice must not enlarge this mismatch; see K4/D1.
 
-**Web tarafı bugün (ölçüldü):** `web/api/main.py`'de `language|default_locale|guild_preferences`
-arama sonucu **0**. `GET /api/settings/{guild_id}` (1838-1893) yalnız
-`settings/channels/private_voice/ticket_settings` döner; dil alanı yok.
-SettingsPage'de dil bloğu yok. Yani I18N-4 §4'teki web önerisi **henüz
-uygulanmadı**; ROADMAP Faz 3'teki "Web panelden dil ayarı Faz 3 sonrası
-opsiyonel" (ROADMAP.md:36) maddesi açık backlog olarak duruyor. Bu planın
-ilk dilimi o maddedir.
+**Web side today (measured):** search in `web/api/main.py` for `language|default_locale|guild_preferences`
+result **0**. `GET /api/settings/{guild_id}` (1838-1893) returns only
+`settings/channels/private_voice/ticket_settings`; there is no language field.
+There is no language block in SettingsPage. So the web proposal in I18N-4 §4 has **not yet been
+implemented**; the item in ROADMAP Phase 3 "Web panelden dil ayarı Faz 3 sonrası
+opsiyonel" (ROADMAP.md:36) stands as open backlog. The first slice of this plan
+is that item.
 
 ---
 
-## 3. Dashboard dil tercihi teşhisi + öneri
+## 3. Dashboard language preference diagnosis + recommendation
 
-### 3.1 İki farklı "dil" var, karıştırma
+### 3.1 There are two different "languages", do not conflate them
 
-| | Panel dili (dashboard chrome) | Sunucu dili (guild default) |
+| | Panel language (dashboard chrome) | Server language (guild default) |
 |---|---|---|
-| Kimi etkiler | Paneli kullanan adminin ekranı | Tercihi olmayan üyelerin bot yanıtları + paylaşılan yüzeyler |
-| Nerede saklanır (öneri) | Tarayıcı `localStorage` | `guild_preferences.default_locale` (var) |
-| Nerede değişir | Paneldeki dil değiştirici | `/language` (yönetici butonları), `f.setup` > Dil, **web SettingsPage (yeni)** |
-| Bot zincirindeki yeri | **Yok** (bot bu tercihi okumaz) | 2. halka: kullanıcı > **guild** > en |
+| Who it affects | The screen of the admin using the panel | Bot responses of members without a preference + shared surfaces |
+| Where it is stored (proposal) | Browser `localStorage` | `guild_preferences.default_locale` (exists) |
+| Where it is changed | Language switcher in the panel | `/language` (manager buttons), `f.setup` > Dil, **web SettingsPage (new)** |
+| Its place in the bot chain | **None** (the bot does not read this preference) | 2nd link: user > **guild** > en |
 
-### 3.2 Önerilen çözüm zinciri (panel)
+### 3.2 Proposed resolution chain (panel)
 
 ```
 localStorage[kumiho_ui_lang]  (açık kullanıcı tercihi)
@@ -204,84 +202,84 @@ localStorage[kumiho_ui_lang]  (açık kullanıcı tercihi)
   > "en"                      (bot DEFAULT_LOCALE ile aynı son halka)
 ```
 
-- **Guild varsayılanı zincire bilinçli olarak alınmadı.** Gerekçeler:
-  1. Panel tek tarayıcıda birden çok guild yönetir (`GuildContext.activeGuildId`
-     + sunucu değiştirici, MainSidebar "Seçili Sunucu"); guild halka olsaydı
-     sunucu değiştirmek panel dilini sessizce flip'lerdi.
-  2. Login/Banner/Callback yüzeylerinde guild bağlamı yok; zincir orada da çalışmalı.
-  3. Panel bir **kullanıcı aracı**, guild içeriği değil. Bot tarafındaki guild
-     halkası "henüz seçim yapmamış üye" içindir; panel kullanıcısı seçim yapabilecek kişidir.
-- **`/language` ile parity**: ilk halka semantiği aynı (açık tercih her şeyi ezer,
-  sıfırla = kaldır → sonraki halkaya düş, dil adları endonym görünür). Fark:
-  botta 2. halka guild, panelde `navigator` — çünkü panelde "ekranda bakan tek
-  kişi" Discord'daki gibi guild üyesi değil, oturum sahibi admin.
-- **Sunucu tarafı kullanıcı tercihi (`user_preferences`) panel için kullanılmaz**
-  (ilk dilimde): aynı satır bot auto-record ile yazılıyor (`interaction.locale`);
-  bağlanırsa Discord istemci dili panel dilini flip'ler ve panel tercihi bot
-  DM dilini değiştirir — iki yönlü sürpriz. İleride "cihazlar arası senkron"
-  istenirse ayrı karar (§7 D6).
-- Depo deseni hazır: `localStorage` bugün `kumiho_token` ve
-  `kumiho_active_guild` için kullanılıyor (`App.jsx:22`, `GuildContext.jsx:11,39,100`;
-  logout'ta guild anahtarı temizleniyor `config.js:66,75`). Dil anahtarı
-  logout'ta **temizlenmez** (tarayıcı tercihi oturumdan bağımsız; token deseni kopyalanmaz).
-- İlk çalıştırma: anahtar yoksa `navigator` konuşur. Mevcut TR kullanıcıların
-  tarayıcı dili çoğunlukla `tr-*` olduğu için geçiş görünmez olur. Sessiz
-  `'tr'` seed'i **önerilmez** (EN tarayıcılı kullanıcıyı ezerdi). D4'te karar kaleminde.
+- **The guild default was deliberately not included in the chain.** Reasons:
+  1. The panel manages multiple guilds in a single browser (`GuildContext.activeGuildId`
+     + server switcher, MainSidebar "Seçili Sunucu"); if the guild were a link,
+     switching server would silently flip the panel language.
+  2. On Login/Banner/Callback surfaces there is no guild context; the chain must work there too.
+  3. The panel is a **user tool**, not guild content. The guild link on the bot side
+     is for the "henüz seçim yapmamış üye"; the panel user is the person who can make a choice.
+- **Parity with `/language`**: first-link semantics are the same (an explicit preference overrides everything,
+  reset = remove → fall to the next link, language names shown as endonyms). Difference:
+  on the bot the 2nd link is the guild, in the panel it is `navigator` — because in the panel "ekranda bakan tek
+  kişi" is not a guild member as in Discord, but the session-owning admin.
+- **The server-side user preference (`user_preferences`) is not used for the panel**
+  (in the first slice): the same row is written by bot auto-record (`interaction.locale`);
+  if connected, the Discord client language would flip the panel language and the panel preference would change the bot
+  DM language — a two-way surprise. If later "cihazlar arası senkron" is wanted
+  across devices, that is a separate decision (§7 D6).
+- Storage pattern is ready: `localStorage` is today used for `kumiho_token` and
+  `kumiho_active_guild` (`App.jsx:22`, `GuildContext.jsx:11,39,100`;
+  on logout the guild key is cleared `config.js:66,75`). The language key
+  is **not cleared** on logout (a browser preference is independent of the session; the token pattern is not copied).
+- First run: if there is no key, `navigator` speaks. Because existing TR users'
+  browser language is mostly `tr-*`, the transition will be invisible. A silent
+  `'tr'` seed is **not recommended** (it would override a user with an EN browser). Decision item in D4.
 
-### 3.3 Değiştirici yerleşimi
+### 3.3 Switcher placement
 
-- Oturum içi: `MainSidebar` alt bilgi alanı (Çıkış Yap yanı) — yeni
-  `LanguageSwitcher` bileşeni, endonym seçenekler (Türkçe/English/Deutsch),
-  aktif işaretli. Sidebar zaten her sayfada.
-- Oturum dışı: `LoginPage` köşesi (aynı bileşen). Login'de guild yok; bu,
-  guild'in zincire alınmamasının pratik kanıtı.
-- SettingsPage'deki "Sunucu Dili" bloğu **ayrı kontrol** ve ayrı etiketle (§5.5);
-  değiştiricinin yerine geçmez.
+- In-session: `MainSidebar` bottom info area (next to Çıkış Yap) — new
+  `LanguageSwitcher` component, endonym options (Türkçe/English/Deutsch),
+  marked active. The sidebar is already on every page.
+- Out-of-session: `LoginPage` corner (same component). At Login there is no guild; this is
+  practical proof that the guild is not included in the chain.
+- The "Sunucu Dili" block in SettingsPage is a **separate control** with a separate label (§5.5);
+  it does not replace the switcher.
 
-### 3.4 Provider yerleşimi tuzağı (ölçüldü, önemli)
+### 3.4 Provider placement trap (measured, important)
 
-`GuildProvider` yalnız **oturumlu dalda** var: `App.jsx:24-31` (unauth:
-Login/Banner/Callback, providersız) vs `App.jsx:35` (`<GuildProvider>`).
-Dil provider'ı GuildProvider'ın **içine** konursa Login/Banner/Callback
-dilsiz kalır. Foundation kartı provider'ı `main.jsx`'te `<BrowserRouter>`
-içine (iki dalın üstüne) taşımalı ya da App'te her iki dalı saracak şekilde
-yerleştirmeli. Bu, foundation kartının kabul ölçütlerinden biridir (§6).
+`GuildProvider` exists only **in the authed branch**: `App.jsx:24-31` (unauth:
+Login/Banner/Callback, provider-less) vs `App.jsx:35` (`<GuildProvider>`).
+If the language provider is placed **inside** GuildProvider, Login/Banner/Callback
+stay languageless. The foundation card must move the provider in `main.jsx` inside `<BrowserRouter>`
+(above both branches) or place it in App wrapping both branches.
+This is one of the foundation card's acceptance criteria (§6).
 
 ---
 
-## 4. Yaklaşım önerisi: hafif context vs i18next
+## 4. Approach proposal: lightweight context vs i18next
 
-Ölçülen zemin: Vite 5 + React 19.2 + Tailwind 4 (`web/dashboard/package.json`,
-`vite.config.js` — i18n eklentisi yok), TypeScript derleyicisi yok
-(yalnız `@types/*`; `.ts/.tsx` charts için), test = `node --test` ile yalnız
-iki utils testi. `npm view` ölçümü (2026-12-13): `i18next@27.2.12`
-unpacked 634.410 bayt, `react-i18next@18.0.3` unpacked 496.030 bayt
-(peer: react ≥18 ✓, i18next ≥27 ✓, typescript **optional** ✓ — derleyici
-yokluğu engel değil). Paketli (min+gzip) boyutu bu kartta **ölçülmedi**;
-hangi yaklaşım seçilirse seçilsin foundation kartı önce/sonra `npm run build`
-çıktı boyutu farkını kaydetmeli (charts zaten ağır; admin paneli herkese
-açık landing değil).
+Measured ground: Vite 5 + React 19.2 + Tailwind 4 (`web/dashboard/package.json`,
+`vite.config.js` — no i18n plugin), no TypeScript compiler
+(only `@types/*`; `.ts/.tsx` for charts), test = only
+two utils tests with `node --test`. `npm view` measurement (2026-12-13): `i18next@27.2.12`
+unpacked 634.410 bytes, `react-i18next@18.0.3` unpacked 496.030 bytes
+(peer: react ≥18 ✓, i18next ≥27 ✓, typescript **optional** ✓ — the absence of a compiler
+is not a blocker). The packaged (min+gzip) size was **not measured** in this card;
+whichever approach is chosen, the foundation card must record the before/after `npm run build`
+output-size difference (charts are already heavy; the admin panel is not a public
+landing open to everyone).
 
-| Ölçüt | A) Hafif context sözlük (önerilen) | B) i18next + react-i18next |
+| Criterion | A) Lightweight context dictionary (recommended) | B) i18next + react-i18next |
 |---|---|---|
-| Yeni bağımlılık | **0** (lockfile/CI dokunmaz) | 2 paket + lockfile yenileme; tarball unpacked ~1,13 MB (paketli boyut ölçülmeli) |
-| Bot sözleşmesiyle uyum | `t(key,{param})`, `{param}`, locale→en→key fallback birebir aynı mental model (`core/i18n.py`) | `{{param}}` interpolasyonu, `Trans` bileşeni, çoğul kuralları — güçlü ama bot ile çift sözleşme |
-| Tespit zinciri (K1) | ~20 satır saf fonksiyon, `node --test` ile birim test edilebilir | `i18next-browser-languagedetector` ek paketi ya da elle aynı iş |
-| Dosya-paralelliği | Aynı: `locales/{tr,en,de}/<namespace>.json` | Aynı: namespace dosyaları |
-| React dışı kullanım (`apiError.js`, `channelLabel.js`) | Singleton `t()` zaten var (tasarım gereği) | `i18n.t` singleton da var; kazanç yok |
-| Çoğul/format ihtiyacı | Bugün yok: string'ler etiket/açıklama; tarih/sayı zaten `Intl.*` ile (charts'ta sabit `en-US`, §7) | Çoğul kuralları/endonym biçim hazır — ihtiyaç doğarsa B'ye geçmek ucuz |
-| Uzun vadeli risk | Ev yapımı çoğul gerekirse yeniden yazma baskısı (K2 kapısı bunu yakalar) | Sürüm çalkantısı (i18next 27/react-i18next 18), öğrenme yüzeyi yeni kartlara |
-| Test | Saf fonksiyonlar node testine girer (mevcut desen) | Component testi altyapısı yok; mock yükü |
+| New dependency | **0** (does not touch lockfile/CI) | 2 packages + lockfile renewal; tarball unpacked ~1,13 MB (packaged size must be measured) |
+| Compatibility with the bot contract | `t(key,{param})`, `{param}`, locale→en→key fallback exactly the same mental model (`core/i18n.py`) | `{{param}}` interpolation, `Trans` component, plural rules — powerful but a dual contract with the bot |
+| Detection chain (K1) | ~20 lines of pure function, unit-testable with `node --test` | extra `i18next-browser-languagedetector` package or the same work by hand |
+| File parallelism | Same: `locales/{tr,en,de}/<namespace>.json` | Same: namespace files |
+| Use outside React (`apiError.js`, `channelLabel.js`) | Singleton `t()` already exists (by design) | `i18n.t` singleton also exists; no gain |
+| Plural/format need | None today: strings are labels/descriptions; dates/numbers already with `Intl.*` (fixed `en-US` in charts, §7) | Plural rules/endonym format ready — if a need arises, moving to B is cheap |
+| Long-term risk | If homegrown plural is needed, rewrite pressure (the K2 gate catches this) | Version churn (i18next 27/react-i18next 18), learning surface for new cards |
+| Test | Pure functions enter node tests (existing pattern) | No component-test infrastructure; mock load |
 
-**Karar (K2): A.** Gerekçe: işin %90'ı string çıkarma + çeviri; kütüphane
-seçimi o işi ucuzlatmıyor. A, botun kanıtlanmış sözleşmesini aynalar, sıfır
-bağımlılıkla CI/deploy'a dokunmaz ve API yüzeyi (`t(key, params)`,
-namespace'ler, `useTranslation`-benzeri hook) i18next'e birebir taşınabilir
-şekillidir. **Göç kapısı:** W2 kartları biterken çoğul/fallback-lazy ihtiyacı
-çıkarsa (bkz. D2) B'ye geçiş tek foundation kartıyla yapılır; namespace
-JSON'ları aynen taşınır.
+**Decision (K2): A.** Reason: 90% of the work is string extraction + translation; the library
+choice does not make that work cheaper. A mirrors the bot's proven contract, with zero
+dependencies does not touch CI/deploy, and its API surface (`t(key, params)`,
+namespaces, `useTranslation`-like hook) is shaped to be carried 1:1 to i18next.
+**Migration gate:** if, while the W2 cards finish, a plural/fallback-lazy need
+emerges (see D2), the move to B is done with a single foundation card; the namespace
+JSON files are carried over unchanged.
 
-Tasarım iskeleti (foundation kartı bunu uygular; bu kart kod yazmaz):
+Design skeleton (the foundation card implements this; this card writes no code):
 
 ```
 web/dashboard/src/i18n/
@@ -291,195 +289,191 @@ web/dashboard/src/i18n/
   locales/en/…  locales/de/…
 ```
 
-- Anahtarlar bot deseniyle noktalı ve alan bazlı: `settings.language.title`,
-  `common.error_generic`, `commands.roles_load_failed`… Namespace dosyası =
-  sayfa/bileşen; **tek dev JSON yok** (paralel kartlar aynı dosyaya yazmaz).
-- Interpolasyon `{param}` (çift süslü değil) — bot parity; JSX template
-  literal dönüşümünde kaçış tuzağına lint/grep kabul ölçütü konur (§6).
-- Eksik anahtar: aktif → `en` → anahtarın kendisi (botla aynı), dev'de `console.warn` bir kez.
+- Keys are dotted and field-based following the bot pattern: `settings.language.title`,
+  `common.error_generic`, `commands.roles_load_failed`… The namespace file =
+  page/component; **there is no single giant JSON** (parallel cards do not write to the same file).
+- Interpolation `{param}` (not double braces) — bot parity; for the escape trap in JSX template
+  literal conversion a lint/grep acceptance criterion is set (§6).
+- Missing key: active → `en` → the key itself (same as the bot), in dev `console.warn` once.
 
 ---
 
-## 5. İlk dikey dilim spec'i — SettingsPage "Sunucu Dili"
+## 5. First vertical slice spec — SettingsPage "Sunucu Dili"
 
-Hedef: admin, webden guild varsayılan dilini görür ve değiştirir; panel dili
-değişmez; bot tarafındaki `/language` + setup paneliyle aynı tablo, aynı
-değerler, aynı yetki ruhu. (I18N-4 §4/§9.3'ün web maddesinin somut hali.)
+Goal: the admin sees and changes the guild default language from the web; the panel language
+does not change; the same table, the same values, the same authorization spirit as the bot-side `/language` + setup panel. (The concrete form of the web item in I18N-4 §4/§9.3.)
 
-### 5.1 GET — mevcut settings yanıtına additive alan (birincil)
+### 5.1 GET — additive field on the existing settings response (primary)
 
-`GET /api/settings/{guild_id}` (mevcut, `verify_guild_access`) yanıtına:
+`GET /api/settings/{guild_id}` (existing, `verify_guild_access`) response gets:
 
 ```jsonc
 { "guild_id": "…", "settings": {}, "channels": {}, "private_voice": {},
   "ticket_settings": {}, "language": "tr" }   // "tr"|"en"|"de"|null
 ```
 
-- `language`: `guild_preferences.default_locale`, normalize edilmiş ham kod
-  (çekirdek listesine indirgeme GET'te **yapılmaz**; depoda `de` varsa `de`
-  döner — K4). Satır yoksa `null` (zincir EN'e düşer; UI bunu "varsayılan (EN)" diye gösterir).
-- DB bağlantısı yoksa mevcut davranış korunur: alanlar boş/`null` (endpoint
-  500'e dönmez; 1839-1893 mevcut graceful deseni). Dil okuması **kendi
-  try bloğunda** olmalı: `guild_preferences` tablosu yoksa settings'in geri
-  kalanı ölmemeli, `language: null` + `logger.warning(exc_info=True)`.
-- Eski istemciler alanı yok sayar (additive, kırılma yok).
+- `language`: the normalized raw code from `guild_preferences.default_locale`
+  (reduction to the core list is **not** done at GET; if `de` is in the store it returns
+  `de` — K4). If there is no row, `null` (the chain falls to EN; the UI shows this as "varsayılan (EN)").
+- If there is no DB connection, existing behaviour is preserved: fields empty/`null` (the endpoint
+  does not turn into a 500; 1839-1893 existing graceful pattern). The language read must be in **its own
+  try block**: if the `guild_preferences` table is missing, the rest of settings
+  must not die, `language: null` + `logger.warning(exc_info=True)`.
+- Old clients ignore the field (additive, no breakage).
 
-### 5.2 POST — yazma (dedicated)
+### 5.2 POST — write (dedicated)
 
-`POST /api/settings/language/{guild_id}` — mevcut toggle/channel/ticket
-POST'larının yanına (`web/api/main.py` 1985+, 1905+ desenleri):
+`POST /api/settings/language/{guild_id}` — next to the existing toggle/channel/ticket
+POSTs (`web/api/main.py` 1985+, 1905+ patterns):
 
-| Öğe | Sözleşme |
+| Item | Contract |
 |---|---|
-| Yetki | `verify_write_access` (591-593): `guild_permission ∈ {write, owner}`; `read` → **403**. Owner-only değil (K5). |
-| Gövde | `{"language": "tr"}` — yeni `class LanguageUpdate(BaseModel): language: str` (TicketSettingsUpdate deseni, 1895). |
-| Normalize | `str.strip().lower()`, `-`/`_` öncesi parça (`tr-TR`→`tr`, `EN`→`en`) — `core/i18n.py:78-91` aynısı. |
-| Whitelist | Normalize sonrası `{"en","tr"}` dışında → **400** `detail` (aşağıda). `de` ilk dilimde 400 (K4/D1). |
-| Yazma | `INSERT OR REPLACE INTO guild_preferences (guild_id, default_locale, updated_at) VALUES (?, ?, SYSTIMESTAMP)` — `core/database.py:444-445` SQL'i birebir. Tek tablo; `log_settings` senkronu **yok**. |
-| Başarı | `200 {"status":"ok","guild_id":"…","language":"tr"}` (ticket POST'unun `{"status":"ok"}` desenine echo ekli). Aynı değer POST = idempotent 200. |
-| DB yok | **500** (mevcut POST'ların deseni: `get_db_connection()` falsy → 500 "Veritabanına bağlanılamadı" 1991-1993). |
-| DB hata | **500** + `logger.error(..., exc_info=True)` (1941-1943 deseni). |
-| Geçersiz | **400**. Yeni endpoint'te `detail` **sabit kod** önerilir: `"invalid_language"` — gerekçe: `apiError.js` backend `detail`'ini ham basıyor; panel EN iken TR detay sızmasın diye frontend kodu `t()` ile çevirir. (Eski endpoint'lerin TR detayları backlog, §7.) |
-| Audit | İlk dilimde **DB-only + `logger.info`** (actor `payload.user_id`, eski→yeni). Discord mod-log embed'i bu dilimde yok (web süreci bot nesnesine sahip değil; REST mesajı ayrı kart — D3). I18N-4 §7.4 açık sorusuyla aynı çizgi. |
-| Tablo yoksa | API açılışta DDL yapmaz (şema kapısı insan/DBA'da — `database.py` `_ensure` deseni botta). INSERT hata verirse 500 + log; deploy notunda "bot bir kez çalışmış olmalı / tablo hazır" şartı yazılır (D3'te lehte/aleyhte tartışma). |
+| Authorization | `verify_write_access` (591-593): `guild_permission ∈ {write, owner}`; `read` → **403**. Not owner-only (K5). |
+| Body | `{"language": "tr"}` — new `class LanguageUpdate(BaseModel): language: str` (TicketSettingsUpdate pattern, 1895). |
+| Normalize | `str.strip().lower()`, part before `-`/`_` (`tr-TR`→`tr`, `EN`→`en`) — exactly `core/i18n.py:78-91`. |
+| Whitelist | After normalization, outside `{"en","tr"}` → **400** `detail` (below). `de` is 400 in the first slice (K4/D1). |
+| Write | `INSERT OR REPLACE INTO guild_preferences (guild_id, default_locale, updated_at) VALUES (?, ?, SYSTIMESTAMP)` — `core/database.py:444-445` SQL verbatim. Single table; **no** `log_settings` sync. |
+| Success | `200 {"status":"ok","guild_id":"…","language":"tr"}` (with echo added to the ticket POST's `{"status":"ok"}` pattern). POSTing the same value = idempotent 200. |
+| No DB | **500** (pattern of existing POSTs: `get_db_connection()` falsy → 500 "Veritabanına bağlanılamadı" 1991-1993). |
+| DB error | **500** + `logger.error(..., exc_info=True)` (1941-1943 pattern). |
+| Invalid | **400**. A constant code is recommended for `detail` in the new endpoint: `"invalid_language"` — reason: `apiError.js` prints the backend `detail` raw; so that no TR detail leaks when the panel is EN, the frontend translates the code with `t()`. (The TR details of old endpoints are backlog, §7.) |
+| Audit | In the first slice **DB-only + `logger.info`** (actor `payload.user_id`, old→new). There is no Discord mod-log embed in this slice (the web process has no bot object; the REST message is a separate card — D3). Same line as the open question in I18N-4 §7.4. |
+| If there is no table | The API does no DDL at startup (the schema gate is with the human/DBA — the `_ensure` pattern in the bot in `database.py`). If INSERT errors, 500 + log; the deploy note states the "bot bir kez çalışmış olmalı / tablo hazır" condition (for/against discussion in D3). |
 
-Opsiyonel simetri: `GET /api/settings/language/{guild_id}` →
+Optional symmetry: `GET /api/settings/language/{guild_id}` →
 `{"guild_id","language","supported":["tr","en"]}`, `verify_guild_access`,
-aynı okuma yardımcısıyla. **Öneri: yap** — ucuzdur, tek okuma yardımcısı
-(`_read_guild_language(cursor, guild_id)`) iki GET'i besler ve SettingsPage
-dışı tüketiciler (gelecekte mobil/başka panel) tek sözleşmeyle okur.
-Additive alan yine de eklenir (SettingsPage tek fetch ile yaşar).
+fed by the same reading helper. **Recommendation: do it** — it is cheap, a single reading helper
+(`_read_guild_language(cursor, guild_id)`) feeds both GETs and consumers outside SettingsPage
+(future mobile/another panel) read with a single contract.
+The additive field is still added (SettingsPage lives with a single fetch).
 
-### 5.3 Bot önbellek gerçeği (kabul edilmeli)
+### 5.3 Bot cache reality (must be accepted)
 
-Web yazması bot sürecinin `i18n_store` guild cache'ini (TTL **1800 sn**,
-`i18n_store.py:34`) düşürmez — süreçler arası geçersiz kılma yok. Sonuç:
-webden dil değiştiren admin, bot yanıtlarında eski dili **en fazla ~30 dk**
-görebilir; web GET'i DB'den taze okuduğu için web her zaman doğru gösterir.
-Bu, ilk dilimde **kabul edilen** sınırlamadır ve planda gizlenmez; takip
-seçenekleri: (a) TTL düşürme, (b) web yazmasında bot API'sine invalidate
-çağrısı (yeni yüzey), (c) olduğu gibi bırak. Karar D3/D6 kümesinde; UI
-metni bu gecikmeyi vaat etmemeli ("kaydedildi" = DB yazıldı, o kadar).
+A web write does not invalidate the bot process's `i18n_store` guild cache (TTL **1800 s**,
+`i18n_store.py:34`) — there is no cross-process invalidation. Result:
+an admin changing the language from the web may see the old language in bot responses for **at most ~30 min**;
+because web GET reads fresh from the DB, the web always shows it correctly.
+This is the **accepted** limitation in the first slice and is not hidden in the plan; follow-up
+options: (a) lowering the TTL, (b) an invalidate call to the bot API on a web write
+(new surface), (c) leave as is. The decision is in the D3/D6 set; UI
+text must not promise this delay ("kaydedildi" = the DB was written, that's all).
 
-### 5.4 `de` değeri gelirse UI davranışı
+### 5.4 If a `de` value arrives, UI behaviour
 
-GET `de` (veya whitelist dışı herhangi bir kod) dönerse: blok geçerli değeri
-endonym olmayan ham kod + "bu dil panelden seçilemez" notuyla gösterir,
-seçenekler yine `tr/en` sunar, Kaydet yalnız kullanıcı yeni seçim yaparsa
-aktif. Kırpma/coerce yok (sessiz `en`'e düşürme kanıtı bozar).
+If GET returns `de` (or any code outside the whitelist): the block shows the valid value
+as a raw code that is not an endonym + a "bu dil panelden seçilemez" note,
+the options still offer `tr/en`, and Save becomes active only if the user makes a new choice.
+No trimming/coercion (silently dropping to `en` would corrupt the evidence).
 
-### 5.5 UI akışı (SettingsPage.jsx)
+### 5.5 UI flow (SettingsPage.jsx)
 
-Sayfadaki mevcut yapıyı bozmadan (`fetchSettings:196` zaten tek GET atıyor;
-h1:349, kategori şalterleri, ticket/özel-oda blokları) **yeni bağımsız blok** —
-şalter kategorisine bağlı değil, sayfada her zaman görünür:
+Without breaking the existing structure on the page (`fetchSettings:196` already issues a single GET;
+h1:349, category toggles, ticket/private-room blocks) a **new standalone block** —
+not tied to a toggle category, always visible on the page:
 
-1. **Başlık** `settings.language.title` ("Sunucu Dili") + tek cümle açıklama:
-   botun, kendi dilini seçmemiş üyeler için hangi dili konuşacağı
-   (bot `lang.guild_confirm_body` metninin panel karşılığı). İkinci cümle
-   sınır: "Bu, panelin dilini değiştirmez; kendi diliniz için aşağıdaki/kenardaki panel dili değiştiricisini kullanın."
-2. **Seçim**: iki radyo satırı, endonym etiketler (`Türkçe`/`English`),
-   `aria-checked`, mevcut değer ✅ ile işaretli (setup paneli deseni).
-   `null` ise hiçbiri işaretli değil + "Varsayılan: English" ipucu.
-3. **Kaydet**: düzenleme yokken **disabled** + aktifleşme koşulu metni
-   (EVALUATION-R5 E5-A2 dersi: disabled'ın nedenini yaz). Tıklama →
-   POST; başarıda **inline yeşil onay** satırı (`RoomAdminPanel` success
-   deseni; sayfanın eski `alert` deseni yeni blokta kullanılmaz) ve blok
-   "mevcut değer"i günceller. Hata → inline kırmızı banner
+1. **Title** `settings.language.title` ("Sunucu Dili") + a one-sentence description:
+   which language the bot will speak for members who have not chosen their own language
+   (the panel counterpart of the bot `lang.guild_confirm_body` text). The second sentence
+   boundary: "Bu, panelin dilini değiştirmez; kendi diliniz için aşağıdaki/kenardaki panel dili değiştiricisini kullanın."
+2. **Choice**: two radio rows, endonym labels (`Türkçe`/`English`),
+   `aria-checked`, the current value marked ✅ (setup panel pattern).
+   If `null`, none is marked + a "Varsayılan: English" hint.
+3. **Save**: while there is no edit **disabled** + text giving the activation condition
+   (EVALUATION-R5 E5-A2 lesson: write why it is disabled). Click →
+   POST; on success an **inline green confirmation** line (`RoomAdminPanel` success
+   pattern; the page's old `alert` pattern is not used in the new block) and the block
+   updates its "mevcut değer". Error → inline red banner
    (`getRequestError` + `t('settings.language.save_failed')` fallback;
-   400 kodu `invalid_language` ise çevrilmiş metin).
-4. **Yetki**: `GuildContext.guildPermission` zaten context'te (GuildContext.jsx:54,104).
-   `read` ise blok görünür ama kontroller **disabled** + tek satır
-   "Bu ayarı değiştirmek için yazma yetkiniz olmalı" — yine de POST'a
-   gidilmez; sunucu 403'ü (defense in depth) hata yolu olarak kalır.
-   (Permission henüz yüklenirken varsayılan `read` — engelleme tarafında
-   güvenli yön.)
-5. **Yükleme**: `loadError` banner deseni (t_fa220482) — dil bloğu settings
-   fetch'inden beslenir; fetch başarısızsa blok `language: null`'ı gerçek
-   sanmamalı, genel "yüklenemedi" durumunu gösterir (§5.1 graceful deseni
-   ile çelişki: API `null` dönerse blok boş state; fetch hatasıysa sayfa
-   zaten banner'lı — uygulama kartı bu sınırı netleştirir, sessiz `null` yasak).
+   if the 400 code is `invalid_language`, the translated text).
+4. **Authorization**: `GuildContext.guildPermission` is already in context (GuildContext.jsx:54,104).
+   If `read`, the block is visible but the controls are **disabled** + a single line
+   "Bu ayarı değiştirmek için yazma yetkiniz olmalı" — still it does not go to POST;
+   the server 403 (defense in depth) stays as the error path.
+   (While permission is still loading the default is `read` — the safe direction on the blocking side.)
+5. **Loading**: `loadError` banner pattern (t_fa220482) — the language block is
+   fed from the settings fetch; if the fetch fails the block must not treat `language: null` as real,
+   it shows a general "yüklenemedi" state (contradiction with the §5.1 graceful pattern: if the API returns `null` the block is in an empty state; if there is a fetch error the page
+   already has a banner — the implementation card clarifies this boundary, silent `null` is forbidden).
 
-**Panel dili değiştiricisi** bu bloktan sonra da sayfada aynı anda
-görünebilir (Sidebar + Login); SettingsPage'e ikinci bir panel-dili
-kontrolü konmaz — karışıklığı büyütür.
+The **panel-language switcher** can still appear on the page at the same time after this block
+(Sidebar + Login); no second panel-language control is put on SettingsPage — it would enlarge
+the confusion.
 
-### 5.6 Test sözleşmesi (uygulama kartı yazar, bu plan şartı koyar)
+### 5.6 Test contract (the implementation card writes it, this plan sets the condition)
 
-`tests/test_settings_language_api.py` (settings-write test desenleriyle):
-401 token'sız · 403 `read` yazma · GET additive alan (satır var/yok/no-DB) ·
-POST normalize (`tr-TR`,`EN` kabul) · whitelist dışı 400 kodlu ·
-`de` 400 · başarılı yazma DB satırı + `updated_at` · idempotent aynı değer ·
-tablo-yok hatasında 500 pin'i. Dashboard tarafı: `demo` build + lint +
-i18n birim testleri (§6).
+`tests/test_settings_language_api.py` (with the settings-write test patterns):
+401 with no token · 403 `read` write · GET additive field (row present/absent/no-DB) ·
+POST normalization (`tr-TR`,`EN` accepted) · outside-whitelist 400 coded ·
+`de` 400 · successful write DB row + `updated_at` · idempotent same value ·
+500 pin on missing-table error. Dashboard side: `demo` build + lint +
+i18n unit tests (§6).
 
 ---
 
-## 6. Faz planı (dosya-disjoint uygulama dalgaları)
+## 6. Phase plan (file-disjoint implementation waves)
 
-Kart numaraları bu planın önerisidir; kanban `t_` kimliklerini yönetici
-açar. Her kart: etki analizi (önce/sonra) + ilgili ölçüt (§1 yöntemi kendi
-dosyasında) + `WALKTHROUGH.md` kaydı + `night(<alan>): …` commit, push yok.
+Card numbers are this plan's proposal; the kanban `t_` identities are opened by the manager.
+Each card: impact analysis (before/after) + the relevant criterion (§1 method rerun in its own
+file) + `WALKTHROUGH.md` record + `night(<alan>): …` commit, no push.
 
-| Kart | İş | Dosyalar (disjoint alanı) | Kapı |
+| Card | Work | Files (disjoint area) | Gate |
 |---|---|---|---|
-| **DASH-I18N-0** Foundation: singleton `t()` + detector + `LocaleProvider` (`main.jsx` seviyesi, §3.4) + `common` namespace + `LanguageSwitcher` bileşeni + node birim testleri. Provider'ın unauth dalı da sardığı kanıtı. | `src/i18n/*`, `src/main.jsx`, `src/components/LanguageSwitcher.jsx`, `package.json` (yalnız test scripti) | — (ilk) |
-| **DASH-I18N-1** API: §5.1+§5.2 (+opsiyonel GET dedicated) + `tests/test_settings_language_api.py` | `web/api/main.py` (yalnız dil uçları), yeni test | 0'a paralel (sözleşme §5) |
-| **DASH-I18N-2** Dikey dilim UI: SettingsPage "Sunucu Dili" bloğu + `settings` namespace (yalnız dil bloğu anahtarları bu kartta; SettingsPage'in geri kalanı DASH-I18N-7'de) | `pages/SettingsPage.jsx`, `locales/*/settings.json` | 0, 1 (sözleşme) |
-| **DASH-I18N-3** Ortak yüzeyler: `MainSidebar` (nav+marka), `LoginPage`, `CallbackPage` | 3 sayfa/bileşen + `login.json`/`common.json` | 0 |
-| **DASH-I18N-4** Banner (public token sayfası) | `pages/BannerUpload.jsx`, `banner.json` | 0, 3 |
+| **DASH-I18N-0** Foundation: singleton `t()` + detector + `LocaleProvider` (`main.jsx` level, §3.4) + `common` namespace + `LanguageSwitcher` component + node unit tests. Proof that the provider also wraps the unauth branch. | `src/i18n/*`, `src/main.jsx`, `src/components/LanguageSwitcher.jsx`, `package.json` (test script only) | — (first) |
+| **DASH-I18N-1** API: §5.1+§5.2 (+optional dedicated GET) + `tests/test_settings_language_api.py` | `web/api/main.py` (language endpoints only), new test | parallel with 0 (contract §5) |
+| **DASH-I18N-2** Vertical slice UI: SettingsPage "Sunucu Dili" block + `settings` namespace (in this card only the language-block keys; the rest of SettingsPage in DASH-I18N-7) | `pages/SettingsPage.jsx`, `locales/*/settings.json` | 0, 1 (contract) |
+| **DASH-I18N-3** Common surfaces: `MainSidebar` (nav+brand), `LoginPage`, `CallbackPage` | 3 pages/components + `login.json`/`common.json` | 0 |
+| **DASH-I18N-4** Banner (public token page) | `pages/BannerUpload.jsx`, `banner.json` | 0, 3 |
 | **DASH-I18N-5** Overview | `pages/OverviewPage.jsx`, `overview.json` | 0 |
-| **DASH-I18N-6** Komut yönetimi (+hata zinciri) | `pages/CommandManagementPage.jsx`, `commands.json` | 0 |
-| **DASH-I18N-7** SettingsPage kalanı (şalterler/ticket/oda blokları/`alert`→inline dönüşümü) | `pages/SettingsPage.jsx` (DASH-I18N-2'den sonra), `settings.json` | 2 |
-| **DASH-I18N-8** Form yönetimi + PanelAuth (iki kart, paralel) | `FormManagementPage.jsx`/`forms.json`; `PanelAuthPage.jsx`/`panel-auth.json` | 0 |
-| **DASH-I18N-9** Log ortakları: `LogSystemLayout`, `LogSidebar`, `LogPageLayout`, `UserLookPanel`, `GlobalTagSelector`, `GlobalTimePicker`, `DiscordMention`, `TimelineMinimap`, `LogGanttChart` | layout+bileşen dosyaları, `logs-common.json` | 0 |
-| **DASH-I18N-10** Log sayfaları (10 dosya; tek kartta grup ya da dosya başına paralel kartlar — yönetici böler) | `pages/{App,Invite,Message,Mod,Role,Server,Ticket,Voice,Warn}LogPage.jsx` + `OdaLogPage.jsx` hariç `logs-<sayfa>.json` | 9 |
-| **DASH-I18N-11** Oda kümesi | `OdaLogPage.jsx`, `RoomAdminPanel.jsx`, `RoomSettingsModal.jsx`, `rooms.json` | 9 |
-| **DASH-I18N-12** Utils + context fallback'leri | `utils/apiError.js`, `utils/channelLabel.js`, `GuildContext.jsx` | 0 (erken de olabilir) |
-| **DASH-I18N-13** SettingsModal kararı: kullanıldığını kanıtla ya da ölü kod olarak silme kartına havale | `components/SettingsModal.jsx` | — (DASH-I18N-7 öncesi netleşmeli) |
-| **DASH-I18N-14** Kapanış: DE tam çeviri paritesi (üç dilde anahtar eşitliği testi), charts `Intl` backlog kararı (§7), build boyutu raporu, docs güncellemesi | locale dosyaları + test | 3–12 |
+| **DASH-I18N-6** Command management (+error chain) | `pages/CommandManagementPage.jsx`, `commands.json` | 0 |
+| **DASH-I18N-7** SettingsPage remainder (toggles/ticket/room blocks/`alert`→inline conversion) | `pages/SettingsPage.jsx` (after DASH-I18N-2), `settings.json` | 2 |
+| **DASH-I18N-8** Form management + PanelAuth (two cards, parallel) | `FormManagementPage.jsx`/`forms.json`; `PanelAuthPage.jsx`/`panel-auth.json` | 0 |
+| **DASH-I18N-9** Log commons: `LogSystemLayout`, `LogSidebar`, `LogPageLayout`, `UserLookPanel`, `GlobalTagSelector`, `GlobalTimePicker`, `DiscordMention`, `TimelineMinimap`, `LogGanttChart` | layout+component files, `logs-common.json` | 0 |
+| **DASH-I18N-10** Log pages (10 files; grouped in a single card or parallel per-file cards — the manager splits them) | `pages/{App,Invite,Message,Mod,Role,Server,Ticket,Voice,Warn}LogPage.jsx` except `OdaLogPage.jsx` + `logs-<sayfa>.json` | 9 |
+| **DASH-I18N-11** Room set | `OdaLogPage.jsx`, `RoomAdminPanel.jsx`, `RoomSettingsModal.jsx`, `rooms.json` | 9 |
+| **DASH-I18N-12** Utils + context fallbacks | `utils/apiError.js`, `utils/channelLabel.js`, `GuildContext.jsx` | 0 (can also be early) |
+| **DASH-I18N-13** SettingsModal decision: prove it is used or refer it as dead code to a deletion card | `components/SettingsModal.jsx` | — (must be clarified before DASH-I18N-7) |
+| **DASH-I18N-14** Closing: DE full translation parity (key-equality test in three languages), charts `Intl` backlog decision (§7), build-size report, docs update | locale files + test | 3–12 |
 
-Her çıkarma kartının kabul ölçütü:
-1. Dosyada görünür TR string kalmadı (yöntem §1.1, kendi dosyası için yeniden koşulur; yorumlar hariç).
-2. Üç dilde anahtar paritesi o namespace için tam (eksik EN/DE yok; test).
-3. `npm run build` + `npm run lint` + `npm test` yeşil; build boyutu foundation'a göre farkı not edilir.
-4. TR karakterli JSX template-literal kalıntısı grep'i temiz (interpolasyon dönüşümü gözden kaçmasın).
-5. Anahtarlar namespace dosyasında alfabetik; entegrasyonda `common` çakışması key-merge ile çözülür (yeni anahtar ilgili bölüm altına).
+Acceptance criterion of each extraction card:
+1. No visible TR string remains in the file (method §1.1, rerun for its own file; comments excluded).
+2. Key parity in the three languages is complete for that namespace (no missing EN/DE; test).
+3. `npm run build` + `npm run lint` + `npm test` green; the build-size difference vs foundation is noted.
+4. Grep clean for TR-character JSX template-literal residue (so interpolation conversion is not missed).
+5. Keys alphabetical in the namespace file; at integration a `common` conflict is resolved by key-merge (new key under the relevant section).
 
-**Hotspot notu:** `locales/*/common.json` ve `web/api/main.py` çok kartın
-dokunacağı iki dosyadır. Çözüm: namespace dosyaları sayfa başına (yukarıda);
-`common` yalnız DASH-I18N-0/12; `main.py` yalnız DASH-I18N-1. Entegrasyonda
-çakışma çıkarsa bu kartlar hotspot olarak işaretlenmeli, aynı dosyaya
-paralel ikinci kart açılmamalı.
+**Hotspot note:** `locales/*/common.json` and `web/api/main.py` are the two files many cards
+will touch. Solution: namespace files per page (above);
+`common` only DASH-I18N-0/12; `main.py` only DASH-I18N-1. If a conflict arises at
+integration, these cards must be marked as hotspots, no parallel second card opened on the same file.
 
 ---
 
-## 7. Açık kararlar (uygulamadan önce yönetici/kullanıcı)
+## 7. Open decisions (before implementation, manager/user)
 
-| # | Soru | Öneri | Alternatif + bedeli |
+| # | Question | Recommendation | Alternative + cost |
 |---|---|---|---|
-| D1 | `de` whitelist ve seçiciler | Web POST ilk dilim `en\|tr`; bot tarafında `/language`+setup seçicilerini çekirdek listeye (`en,tr,de`) çekme kartı ayrıca açılır. | `de`yi webde hemen aç → Discord paneli açıldığında mevcut `de` gösterilemez/geri seçilemez tutarsızlığı. |
-| D2 | i18next göç kapısı | W2 sonunda çoğul/zengin metin ihtiyacı ölçümü; yoksa hafif sözlük kalır. | Baştan i18next (K2 matrisi). |
-| D3 | Web yazmasında audit + tablo `_ensure` | İlk dilim logger-only audit, DDL yok; mod-log embed'i ayrı kart (REST ile). | `_ensure`i API açılışına koymak şema kapısını bypass eder. |
-| D4 | İlk çalıştırma varsayılanı | `navigator` > `en` (seed yok). | Sessiz `tr` seed (mevcut kullanıcılara görünmez geçiş, EN kullanıcıya sürpriz). |
-| D5 | `SettingsModal.jsx` (30 görünür satır, import eden yok) | Kullanım kanıtı yoksa silme kartı; çeviri kartı açma. | Çevirmek ölü koda yatırım. |
-| D6 | Bot cache 30 dk gecikmesi (§5.3) + panel dilinin cihazlar arası senkronu | Önce kabul + izle; senkron Faz 3 opsiyonu. | Webden invalidate ucu (yeni yüzey/güvenlik kararı). |
-| D7 | Charts `Intl('en-US')` sabitleri (TR string değil) | DASH-I18N-14'te ayrı backlog: `chart-formatters` + gantt eksenleri aktif dile bağlanır. | Olduğu gibi: EN panelde bile grafikler en-US — kabul edilebilir ama belgeli. |
-| D8 | API hata `detail` dili | Yeni uçta kod (`invalid_language`); eskiler olduğu gibi, sweep ayrı iş. | TR detayı koruyup frontend'e ham bastırmak EN panelde TR sızdırır. |
+| D1 | `de` whitelist and selectors | Web POST first slice `en\|tr`; a separate card is opened to pull the bot-side `/language`+setup selectors to the core list (`en,tr,de`). | Open `de` on the web immediately → the inconsistency that an existing `de` cannot be shown/reselected when the Discord panel is opened. |
+| D2 | i18next migration gate | At the end of W2, measure the plural/rich-text need; if none, the lightweight dictionary stays. | i18next from the start (K2 matrix). |
+| D3 | Audit on web write + table `_ensure` | First slice logger-only audit, no DDL; the mod-log embed is a separate card (via REST). | Putting `_ensure` at API startup bypasses the schema gate. |
+| D4 | First-run default | `navigator` > `en` (no seed). | Silent `tr` seed (invisible transition for existing users, surprise for an EN user). |
+| D5 | `SettingsModal.jsx` (30 visible lines, no importer) | If there is no usage proof, a deletion card; do not open a translation card. | Translating invests in dead code. |
+| D6 | Bot cache 30 min delay (§5.3) + cross-device sync of the panel language | Accept and monitor first; sync is a Phase 3 option. | Invalidate endpoint from the web (new surface/security decision). |
+| D7 | Charts `Intl('en-US')` constants (not a TR string) | Separate backlog in DASH-I18N-14: bind `chart-formatters` + gantt axes to the active language. | As is: charts in en-US even on an EN panel — acceptable but documented. |
+| D8 | API error `detail` language | Code on the new endpoint (`invalid_language`); the old ones as is, sweep is separate work. | Keeping TR detail and printing it raw to the frontend leaks TR on an EN panel. |
 
 ---
 
-## 8. Ölçüm tekrarı (bu kartın kanıtı)
+## 8. Measurement repeat (evidence for this card)
 
-- Dosya evreni ve sayımlar: `execute_code` ile `web/dashboard/src` taraması
-  (yöntem §1.1; çalışma ağacı merge `749ca06` sonrası). Toplam 121 kod
-  dosyası, charts 74/TR-suz, ürün 47, TR-karakterli 38, görünür (elle
-  düzeltmeli) 34. Kategori ve dosya tabloları §1.2.
-- Bot/web kanıtları: `core/i18n.py:29-30,78-91,129+`, `core/i18n_store.py:3-17,34,155-173`,
+- File universe and counts: scan of `web/dashboard/src` with `execute_code`
+  (method §1.1; working tree after merge `749ca06`). Total 121 code
+  files, charts 74/TR-free, product 47, TR-character 38, visible (with manual
+  correction) 34. Category and file tables §1.2.
+- Bot/web evidence: `core/i18n.py:29-30,78-91,129+`, `core/i18n_store.py:3-17,34,155-173`,
   `core/database.py:302-308,426-446`, `Commands/administration/language.py:33-34,82,458-475`,
   `Commands/administration/setup.py:2218,2221-2327`,
-  `web/api/main.py:536-593,1838-1893,1905-1946,1985+` (dil arama 0),
+  `web/api/main.py:536-593,1838-1893,1905-1946,1985+` (language search 0),
   `web/dashboard/src/{App.jsx:21-53,main.jsx,GuildContext.jsx:11,54,100-104,config.js:66,75}`,
-  `package.json` (i18n paketi yok), `npm view i18next/react-i18next` (boyut+peer, §4).
-- Bu kartta ürün kodu/test/locale değişmedi; tek ürün `DASHBOARD-I18N-PLAN.md`
-  + WALKTHROUGH/STATE kayıtları. Push/deploy yok.
+  `package.json` (no i18n package), `npm view i18next/react-i18next` (size+peer, §4).
+- In this card product code/test/locale did not change; the sole product is `DASHBOARD-I18N-PLAN.md`
+  + WALKTHROUGH/STATE records. No push/deploy.

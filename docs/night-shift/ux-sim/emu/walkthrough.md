@@ -1,75 +1,75 @@
-# EMU-UI walkthrough — web arayüzü (DC sohbet görünümü)
+# EMU-UI walkthrough — web interface (DC chat view)
 
-## Ne geldi
+## What arrived
 
-`docs/night-shift/ux-sim/emu/index.html` — tek dosya, harici bağımlılık yok (CSS+JS inline).
-Discord koyu teması: sol sunucu/kanal paneli, orta mesaj akışı, alt mesaj kutusu.
+`docs/night-shift/ux-sim/emu/index.html` — single file, no external dependencies (CSS+JS inline).
+Discord dark theme: left server/channel panel, middle message flow, bottom message box.
 
-Özellikler:
+Features:
 
-- **Persona seçici** (açılışta): `persona_id` serbest metin + hazır çipler
-  (admin / moderator / member / newbie / tester) ve `locale` select'i (tr/en/de/fr).
-  Başlat → `POST /api/session`. Hatalı/boş persona'da buton disabled, hata kartın altında gösterilir.
-- **Kanal listesi**: guild adı, `channels` (# ad + topic tooltip), aktif kanal başlığı + topic,
-  roller (varsa hap şeklinde).
-- **Mesaj akışı**: avatar (isimden üretilen renk) + isim + BOT rozeti + zaman damgası,
-  çok satırlı içerik (XSS-safe escape ile).
-- **Embed kartları**: title / description / fields (name-value, tek alanda tek sütun) / footer,
-  sol kenar vurgu çizgisi.
-- **Butonlar**: embed altında (ve mesaj seviyesinde gelirse) tıklanabilir;
-  style → primary/secondary/success/danger/link renk eşlemesi; `disabled` durumu gerçekten
-  disabled + soluk görünür. Tıklama → `POST .../act {"type":"button","button_id":...}`.
-- **Select'ler**: placeholder'lı açılır liste; seçim → `{"type":"select","select_id":...,"values":[...]}`.
-- **Mesaj kutusu**: textarea, Enter gönderir (Shift+Enter satır atlar), yazı yoksa gönder butonu disabled.
-  Gönderim → `{"type":"message","content":...}`.
-- **Modal (savunma)**: Sözleşmedeki `modal_submit` akışı için STATE'de modal tanımı yok;
-  buton nesnesinde `modal_id` veya `modal:{id,title,fields:[{id,label}]}` gelirse küçük form açılır
-  ve `{"type":"modal_submit","modal_id":...,"values":{...}}` gönderilir. Gelmezse hiç tetiklenmez.
-- **State yenileme**: her aksiyondan dönen `state` anında render + 2 sn'de bir
-  `GET /api/session/{id}/state` polling (sekme gizliyken atlanır, içerik değişmediyse re-render yok).
-- **Session linki**: sol altta `?session_id=...` URL'si + Kopyala butonu; link açılınca oturum
-  sürdürülür (`GET state`), oturum yoksa persona seçiciye düşülür. Ayrıca Transcript görüntüleyici
-  ve "Yeni oturum" butonu var.
-- **Kanal filtresi (savunma)**: STATE mesajlarında `channel_id` varsa tıklanan kanala göre filtrelenir;
-  yoksa tüm mesajlar görünür (sözleşmedeki STATE'de `channel_id` yok — davranış buna göre ayarlı).
-- **Hata bandı**: sunucuya ulaşılamazsa üstte kırmızı bant (poll 2 sn'de bir tekrar dener).
+- **Persona picker** (on load): `persona_id` free text + preset chips
+  (admin / moderator / member / newbie / tester) and a `locale` select (tr/en/de/fr).
+  Start → `POST /api/session`. For an invalid/empty persona the button is disabled, and the error is shown below the card.
+- **Channel list**: guild name, `channels` (# name + topic tooltip), active channel heading + topic,
+  roles (as pills if present).
+- **Message flow**: avatar (color derived from name) + name + BOT badge + timestamp,
+  multiline content (with XSS-safe escaping).
+- **Embed cards**: title / description / fields (name-value, single column in one field) / footer,
+  left-edge accent line.
+- **Buttons**: under the embed (and if they arrive at message level) clickable;
+  style → primary/secondary/success/danger/link color mapping; the `disabled` state is really
+  disabled + visibly faded. Click → `POST .../act {"type":"button","button_id":...}`.
+- **Selects**: dropdown with a placeholder; on selection → `{"type":"select","select_id":...,"values":[...]}`.
+- **Message box**: textarea, Enter sends (Shift+Enter inserts a line break), send button disabled when there is no text.
+  On send → `{"type":"message","content":...}`.
+- **Modal (defensive)**: there is no modal definition in STATE for the `modal_submit` flow in the
+  contract; if a button object carries `modal_id` or `modal:{id,title,fields:[{id,label}]}`, a small form opens
+  and `{"type":"modal_submit","modal_id":...,"values":{...}}` is sent. If none arrives, it never triggers.
+- **State refresh**: the `state` returned from every action is rendered immediately + polling of
+  `GET /api/session/{id}/state` every 2 seconds (skipped while the tab is hidden, no re-render if the content is unchanged).
+- **Session link**: `?session_id=...` URL at the bottom left + Copy button; when the link is opened the session
+  is resumed (`GET state`), and if there is no session it falls back to the persona picker. There is also a Transcript viewer
+  and a "Yeni oturum" button.
+- **Channel filter (defensive)**: if STATE messages carry a `channel_id`, they are filtered by the clicked channel;
+  otherwise all messages are visible (the contract's STATE has no `channel_id` — behavior is set accordingly).
+- **Error banner**: if the server cannot be reached, a red banner at the top (poll retries every 2 seconds).
 
-## Manager entegrasyon notu (EMU-CORE)
+## Manager integration note (EMU-CORE)
 
-- Bu kart `server.py`'ye **dokunmadı**. `index.html` statik servis edilecek şekilde yazıldı:
-  API çağrıları aynı origin'e (`location.origin`) göreli yapılır; sayfa `file://` açılırsa
-  `http://127.0.0.1:8799`'a gider.
-- Entegrasyon: EMU-CORE `server.py`'sinde `GET /` (ve istenirse `/index.html`) → bu dosyanın
-  baytları, `Content-Type: text/html; charset=utf-8`. API zaten aynı port (8799) üzerinde,
-  ek CORS gerekmez.
-- Persona listesi sözleşmede sabit değil: gerçek persona id'leri EMU-CORE'da netleşince
-  sayfadaki datalist/çipler (`#persona-list`, `#persona-chips`) güncellenebilir;
-  serbest metin girişi her id'yi kabul ettiği için engel değil.
+- This card did **not** touch `server.py`. `index.html` was written to be served statically:
+  API calls are made relative to the same origin (`location.origin`); if the page is opened via `file://`
+  it goes to `http://127.0.0.1:8799`.
+- Integration: in EMU-CORE's `server.py`, `GET /` (and if desired `/index.html`) → the bytes of this file,
+  `Content-Type: text/html; charset=utf-8`. The API is already on the same port (8799),
+  no extra CORS is needed.
+- The persona list is not fixed in the contract: once the real persona ids are settled in EMU-CORE,
+  the datalist/chips on the page (`#persona-list`, `#persona-chips`) can be updated;
+  free-text entry accepts every id, so it is not an obstacle.
 
-## Manuel doğrulama (yapıldı — 2026-12-13)
+## Manual verification (done — 2026-12-13)
 
-Repo dışı geçici bir mock sunucuyla (sabit sözleşmenin aynısı: session/state/act/transcript,
-embed'li + disabled butonlu + select'li örnek state, index.html'i `/`'de sunar) gerçek
-tarayıcıda (taze profil, 127.0.0.1:8799):
+With a temporary mock server outside the repo (exactly the fixed contract: session/state/act/transcript,
+an example state with an embed + disabled button + select, serving index.html at `/`) in a real
+browser (fresh profile, 127.0.0.1:8799):
 
-1. Sayfa açıldı → persona seçici kartı geldi. `member` + `tr` ile Başlat'a basıldı.
-2. `POST /api/session` → 201, oturum açıldı; kanal listesi (genel/yardim), guild adı,
-   roller ve session linki (`?session_id=fc74e7a0c1f7`) render edildi.
-3. Bot mesajı + embed kartı (title/description/2 field/footer) doğru basıldı.
-4. Butonlar: `help:page:2` aktif, `help:page:0` **disabled** (doğrulandı: `disabled=true`).
-5. Mesaj kutusuna `f.help` yazıp Enter → kullanıcı mesajı + bot cevabı (yeni embed + `tur:next`
-   yeşil butonu) akışa düştü.
-6. `help:page:2` butonuna tıklandı → "Buton tiklandi: help:page:2" mesajı geldi.
-7. Select'ten `en` seçildi → "Select secildi: ['en']" mesajı geldi.
-8. Ekran görüntüsüyle layout kontrol edildi: sol panel / mesaj akışı / embed / composer
-   bozukluk olmadan oturdu.
+1. Page opened → persona picker card appeared. Start was pressed with `member` + `tr`.
+2. `POST /api/session` → 201, session opened; channel list (genel/yardim), guild name,
+   roles and session link (`?session_id=fc74e7a0c1f7`) were rendered.
+3. Bot message + embed card (title/description/2 fields/footer) rendered correctly.
+4. Buttons: `help:page:2` active, `help:page:0` **disabled** (verified: `disabled=true`).
+5. `f.help` typed into the message box and Enter → user message + bot reply (new embed + `tur:next`
+   green button) landed in the flow.
+6. `help:page:2` button clicked → "Buton tiklandi: help:page:2" message arrived.
+7. `en` selected from the select → "Select secildi: ['en']" message arrived.
+8. Layout was checked with a screenshot: left panel / message flow / embed / composer
+   settled without breakage.
 
-Not: Adım 5-7'deki metinler mock sunucunun ASCII cevaplarıdır; arayüzün kendi metinleri
-Türkçe karakterlidir. Mock doğrulama sonrası kapatıldı; repo'da mock/server kodu bırakılmadı.
+Note: The texts in steps 5-7 are the mock server's ASCII responses; the interface's own texts
+contain Turkish characters. The mock server was shut down after verification; no mock/server code was left in the repo.
 
-## EMU-CORE bağlanınca tekrar kontrol edilecekler
+## To re-check once EMU-CORE is connected
 
-- [ ] Gerçek persona id'leriyle açılış (datalist/çip id'leri gerekirse güncellenir)
-- [ ] Gerçek buton id'leri (tur-kararlı deterministik id'ler) ve disabled semantiği
-- [ ] 2 sn polling altında canlı çok-turlu akış + transcript çıktısı
-- [ ] Varsa modal_submit akışının gerçek modal tanımı şekli (STATE'e alan eklenirse UI uyarlanır)
+- [ ] Opening with real persona ids (datalist/chip ids updated if needed)
+- [ ] Real button ids (deterministic tour ids) and disabled semantics
+- [ ] Live multi-turn flow + transcript output under 2-second polling
+- [ ] Real modal definition shape for the modal_submit flow, if any (UI adapted if a field is added to STATE)

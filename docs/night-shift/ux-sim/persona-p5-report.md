@@ -1,228 +1,228 @@
-# P5 Persona Raporu — Etkinlik Yöneticisi (TR, güç kullanıcısı)
+# P5 Persona Report — Event Manager (TR, power user)
 
-Ben P5'im: çekiliş, özel ses odası, form ve seviye ödülü ayarlayan etkinlik yöneticisi.
-Adımları tek tek okumuyorum, tarıyorum. Bu rapor boyunca yalnız iki şeye baktım:
-`SURFACE-tr.md` (botun bana görünen yüzünün metinleri) ve görevlerim (`PERSONAS.md` P5 bölümü).
-Başka hiçbir şeye bakmadım; gördüğüm metinlerin hepsini alıntıladım.
+I am P5: an event manager who sets up giveaways, private voice rooms, forms, and level rewards.
+I don't read the steps one by one; I scan them. Throughout this report I looked at only two things:
+`SURFACE-tr.md` (the texts of the bot surface visible to me) and my tasks (the P5 section of `PERSONAS.md`).
+I looked at nothing else; I quoted all the texts I saw.
 
-## Ortak başlangıç varsayımlarım
+## My shared starting assumptions
 
-- Türkçe bir sunucudayım. Örnek sunucu şöyle anlatılıyor: "Örnek sunucu: kanallar #genel, #duyurular, #mod-log; roller Kurucu, Moderatör, Üye."
-- Etkinlik yöneticisi olarak komut yazma yetkim var; eğik çizgili komutları biliyorum ve yardımı tarayarak ilerliyorum.
-- Çekiliş için #duyurular kanalını, öneriler için bir #öneriler kanalı olduğunu varsayıyorum. Bunlar benim varsayımım, bot söylemiyor.
-- Önemli bir not: Önümdeki metinlerde çalıştırma sonuçları hiç yok. "başlatıldı / oluşturuldu / kaydedildi / kazanan" gibi onay ve sonuç metinlerini snapshot'ın tamamında aradım, bulamadım. Yani bir işi doğru komutla başlatabildiğim yerlerde bile "bittiğini göreyim" kısmını metinden doğrulayamıyorum. Puanlarım bunu yansıtıyor; gerçek kullanımda belki hepsi sorunsuzdur, ama elimdeki metinlerden bunu söyleyemem.
+- I am in a Turkish server. The example server is described as follows: "Örnek sunucu: kanallar #genel, #duyurular, #mod-log; roller Kurucu, Moderatör, Üye."
+- As an event manager, I have permission to write commands; I know slash commands and I proceed by scanning the help.
+- For the giveaway I assume the #duyurular channel, and for suggestions a #öneriler channel. These are my assumptions; the bot does not say them.
+- An important note: There are no execution results at all in the texts in front of me. I searched the whole snapshot for confirmation and result texts such as "başlatıldı / oluşturuldu / kaydedildi / kazanan" and did not find them. So even where I could start a task with the correct command, I cannot verify from the text the "bittiğini göreyim" part. My scores reflect this; in real use everything may work smoothly, but I cannot say that from the texts I have.
 
-Puanlama: Tamamlandı = 2, Kısmi = 1, Başarısız = 0 (RUBRIC). Toplamım yazının sonunda.
+Scoring: Completed = 2, Partial = 1, Failed = 0 (RUBRIC). My total is at the end of the text.
 
 ---
 
-## P5-1 Çekiliş başlatma
+## P5-1 Starting a giveaway
 
-**Görevim:** "Hafta sonu için bir çekiliş başlatmak istiyorum; ödülü ve süresini de belirlemek istiyorum."
+**My task:** "Hafta sonu için bir çekiliş başlatmak istiyorum; ödülü ve süresini de belirlemek istiyorum."
 
-**Başlangıç durumu varsayımı:** #duyurular kanalındayım, çekilişi oradan başlatmak istiyorum.
+**Starting-state assumption:** I am in the #duyurular channel and want to start the giveaway from there.
 
-**Adım adım izim:**
+**My step-by-step trace:**
 
-1. Yardım menüsünü açıp kategorilere baktım. Açılışta kategoriler şöyle sıralı: "🎉 Genel Araçlar — 11 commands in Genel Araçlar." Çekilişin formlarda değil genel araçlarda olduğunu gördüm.
-2. Genel Araçlar sayfasında şu satırı seçtim: "`f.[giveawaypanel|cekilispanel]`: Çekiliş başlatma panelini açar (buton -> form -> onay)." Seçme nedenim: "buton -> form -> onay" akışı, istediğim gibi önümde bir form açılacağını söylüyor.
-3. **Burada takıldım:** Paneli açsam içinin nasıl görüneceğini metinden bilmiyorum. Panelin iç ekranı, hangi alanların hangi sırada geleceği, ödül ve süre alanlarının etiketleri elimdeki metinlerde yok. Yardımın detay sayfasına döndüm.
-4. Detayda doğrudan yolu gördüm: "`giveaway start` - Starts a giveaway in the current channel." ve "`{prefix}giveaway start <duration> <prize>` • `/giveaway start duration:<10m> prize:<Prize>`". Süre ve ödül alanları burada açık yazdığı için bu yolu kullandım; kazanan sayısını da istersem ekleyebildiğimi gördüm: "`/giveaway start [duration] [prize] [winners_count]`".
-5. Komutu ödül ve süreyle yazdım. Çekilişin başladığını söyleyen bir onay metni ya da oluşan çekiliş mesajının örneği metinlerde yok; "başladı mı" kısmını doğrulayamadım.
+1. I opened the help menu and looked at the categories. On opening, the categories are ordered as follows: "🎉 Genel Araçlar — 11 commands in Genel Araçlar." I saw that the giveaway is in general tools, not in forms.
+2. On the General Tools page I selected this line: "`f.[giveawaypanel|cekilispanel]`: Çekiliş başlatma panelini açar (buton -> form -> onay)." My reason for selecting it: the "buton -> form -> onay" flow says that, as I want, a form will open in front of me.
+3. **I got stuck here:** Even if I opened the panel, I don't know from the text what its inside would look like. The panel's inner screen, which fields would come in which order, and the labels for the prize and duration fields are not in the texts I have. I returned to the help's detail page.
+4. In the detail I saw the direct path: "`giveaway start` - Starts a giveaway in the current channel." and "`{prefix}giveaway start <duration> <prize>` • `/giveaway start duration:<10m> prize:<Prize>`". Because the duration and prize fields are written explicitly here, I used this path; I also saw that I could add a winner count if I wanted: "`/giveaway start [duration] [prize] [winners_count]`".
+5. I wrote the command with prize and duration. There is no confirmation text saying the giveaway started, and no example of the resulting giveaway message, in the texts; I could not verify the "başladı mı" part.
 
-**Sonuç — Kısmi (1/2):**
-Görev kaydı: Adımlar: 4 (optimal: 2) — sapma: 2 | Yanlış yol: 1 (panel yolu; içi görünmediği için geri döndüm) | 0 bilgiyle: Kısmen — panelin içi ve bitiş onayı metinlerde yok, ama doğrudan komutun alanları açık yazıyor.
+**Result — Partial (1/2):**
+Task record: Steps: 4 (optimal: 2) — deviation: 2 | Wrong path: 1 (the panel path; I went back because its inside was not visible) | Zero-information: Partially — the panel's inside and the completion confirmation are not in the texts, but the direct command's fields are written explicitly.
 
-**Takılma noktalarım:**
+**My sticking points:**
 
 - "Burada takıldım: panelin içini göremiyorum, çünkü metin yalnız 'buton -> form -> onay' diyor ama hangi alanda ödülü, hangi alanda süreyi ne yazacağımı söylemiyor."
 - "Burada takıldım: komutu yazdım ama çekilişin başladığını söyleyen bir yazı göremiyorum; metinlerde böyle bir onay yok."
 
-**İyileştirme önerim:** Panel yolu kalacaksa form alanlarının etiketleri yardımda görünmeli: "Ödül: (örn. 1 ay Nitro) — Süre: (örn. 2 gün, 5 saat) — Kazanan sayısı:". Komut çalışınca da şöyle bir yazı beklerim: "🎉 Çekiliş başlatıldı! Ödül: ..., bitiş: ... Katılmak için mesajdaki 🎉 emojisine dokun." Çekiliş mesajının kendisinin örneği de yardımda dursa, ne oluşacağını bilirdim.
+**My improvement suggestion:** If the panel path remains, the form field labels should be visible in help: "Ödül: (örn. 1 ay Nitro) — Süre: (örn. 2 gün, 5 saat) — Kazanan sayısı:". When the command runs, I would also expect a text like this: "🎉 Çekiliş başlatıldı! Ödül: ..., bitiş: ... Katılmak için mesajdaki 🎉 emojisine dokun." If an example of the giveaway message itself were also in help, I would know what would be created.
 
 ---
 
-## P5-2 Özel ses odası kurma
+## P5-2 Setting up private voice rooms
 
-**Görevim:** "Herkesin girip kendine özel ses odası kurabildiği kalıcı özel ses odası düzenini kurmak istiyorum."
+**My task:** "Herkesin girip kendine özel ses odası kurabildiği kalıcı özel ses odası düzenini kurmak istiyorum."
 
-**Başlangıç durumu varsayımı:** Sunucuda henüz özel ses odası düzeni yok; üyelerin girip kendi odasını açacağı bir ana kanal istiyorum.
+**Starting-state assumption:** There is not yet a private voice room setup on the server; I want a hub channel that members can enter to open their own room.
 
-**Adım adım izim:**
+**My step-by-step trace:**
 
-1. Doğrudan kullanım satırını gördüğüm komutu yazdım: "`{prefix}room-setup` • `/oda-kurulum`". Seçme nedenim: yardımın "Özel Ses Odaları" kategorisinde tek komut var: "`f.[room-setup|oda|oda-kurulum]`: Set up the private voice room system." Ayrıca tur metninde de aynı komut "— Özel ses odası sistemini kurar" diye geçiyor.
-2. Detay açıklaması İngilizce: "Quick setup creates the category and hub channel; an existing voice channel can be configured too." Buradan "hızlı kurulum bir kategori ve ana kanal oluşturur" kısmını anlıyorum ama devamında ne yapacağım, hangi düğmeye basacağım, bir kanal seçmem gerekip gerekmediği metinde yok.
-3. **Burada takıldım:** Kurulum mu yapıyorum, yoksa hazır bir ses kanalını mı bu düzene bağlıyorum, ikisini ayıramıyorum. "an existing voice channel can be configured too" cümlesi ikinci bir yol olduğunu söylüyor ama hangisini ne zaman seçeceğimi söylemiyor.
-4. Kurulum ana menüsünde de aynı işi gördüm: "🎙️ Özel Ses Odaları — Kullanıcı ses odası oluşturma sistemi". Yani kurulumun birden çok kapısı var; metin hangisinin kalıcı düzen için doğru kapı olduğunu ayırmıyor.
-5. Bitiş onayı metinlerde yok. Düzenin kurulduğunu söyleyen bir yazı göremedim.
+1. I wrote the command whose usage line I saw directly: "`{prefix}room-setup` • `/oda-kurulum`". My reason for selecting it: there is a single command in help's "Özel Ses Odaları" category: "`f.[room-setup|oda|oda-kurulum]`: Set up the private voice room system." Also, in the tour text the same command appears as "— Özel ses odası sistemini kurar".
+2. The detail explanation is in English: "Quick setup creates the category and hub channel; an existing voice channel can be configured too." From this I understand the "hızlı kurulum bir kategori ve ana kanal oluşturur" part, but what I should do next, which button I should press, and whether I need to select a channel are not in the text.
+3. **I got stuck here:** I cannot distinguish whether I am doing a setup or connecting an existing voice channel to this setup. The "an existing voice channel can be configured too" sentence says there is a second path, but it does not say which one to choose when.
+4. I also saw the same job in the setup main menu: "🎙️ Özel Ses Odaları — Kullanıcı ses odası oluşturma sistemi". So setup has more than one door; the text does not distinguish which door is the right one for the permanent setup.
+5. There is no completion confirmation in the texts. I did not see a text saying the setup was created.
 
-**Sonuç — Kısmi (1/2):**
-Görev kaydı: Adımlar: 1 (optimal: 1) — sapma: 0 | Yanlış yol: 0 | 0 bilgiyle: Kısmen — komut ve "hızlı kurulum" fikri var, ama adımlar, kanal seçimi ve bitiş onayı yok.
+**Result — Partial (1/2):**
+Task record: Steps: 1 (optimal: 1) — deviation: 0 | Wrong path: 0 | Zero-information: Partially — the command and the "hızlı kurulum" idea are there, but the steps, channel selection, and completion confirmation are not.
 
-**Takılma noktalarım:**
+**My sticking points:**
 
 - "Burada takıldım: açıklama İngilizce ve neyin ne zaman seçileceğini söylemiyor; 'hızlı kurulum' mu yapmalıyım, yoksa bir ses kanalını mı seçmeliyim bilemiyorum."
 - "Burada takıldım: kurulumun bittiğini söyleyen bir yazı görmeyi beklerdim, metinlerde yok."
 
-**İyileştirme önerim:** Türkçe ve tek cümlelik açıklama beklerim: "Hızlı kurulum: bir kategori ve '🎙️ oda kur' kanalı açılır. Üye bu kanala girince kendine özel bir oda oluşur; işi bitince oda kapanır." Bitişte de: "✅ Özel ses odaları hazır! Üyeler <#oda-kur> kanalına girerek kendi odalarını açabilir." Hazır bir kanalı bağlama yolunun ne zaman kullanılacağı da bir cümleyle yazılmalı.
+**My improvement suggestion:** I expect a Turkish, single-sentence explanation: "Hızlı kurulum: bir kategori ve '🎙️ oda kur' kanalı açılır. Üye bu kanala girince kendine özel bir oda oluşur; işi bitince oda kapanır." At completion too: "✅ Özel ses odaları hazır! Üyeler <#oda-kur> kanalına girerek kendi odalarını açabilir." When to use the path for connecting an existing channel should also be written in one sentence.
 
 ---
 
-## P5-3 Form oluşturma
+## P5-3 Creating a form
 
-**Görevim:** "Üyelerin dolduracağı bir başvuru/katılım formu oluşturmak istiyorum; içine en az bir soru eklemek istiyorum."
+**My task:** "Üyelerin dolduracağı bir başvuru/katılım formu oluşturmak istiyorum; içine en az bir soru eklemek istiyorum."
 
-**Başlangıç durumu varsayımı:** Hafta sonu etkinliği için katılım formu istiyorum; sorularım hazır.
+**Starting-state assumption:** I want a participation form for the weekend event; my questions are ready.
 
-**Adım adım izim:**
+**My step-by-step trace:**
 
-1. Yardımda "📝 Başvuru ve Formlar — 5 commands in Başvuru ve Formlar" kategorisini seçtim.
-2. İlk satırı seçtim: "`f.[form|basvuru|app]`: Opens the form system setup panel." Nedeni: kurulum paneli arıyorum.
-3. **Burada takıldım:** Panelin giriş metinlerinde "Formu Doldur", "Onayla", "Reddet" düğmeleri var ama "form oluştur" ya da "soru ekle" diye bir düğme görmüyorum. Panel kapısından yeni form açılmıyor gibi görünüyor.
-4. Formun detayına baktım ve çelişkili iki yazıyla karşılaştım. Grup listesinde: "`form olustur` - Sunucuda yeni bir metin kanalı oluşturur". Detayında ise: "**📝 olustur 📝** Creates a new custom form." Biri "metin kanalı oluşturur", öbürü "yeni özel form oluşturur" diyor.
-5. Detaydaki kullanım satırını kullandım: "`/form olustur form_id:<id> baslik:<title> form_turu:<type> soru_1:<question>`" ve sıralama: "`/form olustur <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`".
-6. **Burada takıldım:** "form_id"ye ne yazacağım belli değil (kısa bir ad mı, sayı mı?) ve "form_turu"nun hangi değerleri alabildiği metinde yok. Soru_1 alanına sorumu yazdım; ikinci soruyu da ekleyebildiğimi gördüm ama eklediğimi doğrulayan bir geri bildirim metni yok.
-7. Formu bitirdiğimi söyleyen bir kapanış yazısı metinlerde yok. Formun üyelere nasıl sunulacağı (hangi kanala hangi mesajla) da adım adım yazmıyor; yalnız "Posts the form trigger message to the channel" gibi bir satır var.
+1. In help I selected the "📝 Başvuru ve Formlar — 5 commands in Başvuru ve Formlar" category.
+2. I selected the first line: "`f.[form|basvuru|app]`: Opens the form system setup panel." Reason: I am looking for the setup panel.
+3. **I got stuck here:** In the panel's entry texts there are the "Formu Doldur", "Onayla", "Reddet" buttons, but I don't see a button saying "form oluştur" or "soru ekle". From the panel door, it doesn't seem possible to open a new form.
+4. I looked at the form's detail and came across two contradictory texts. In the group list: "`form olustur` - Sunucuda yeni bir metin kanalı oluşturur". In its detail, however: "**📝 olustur 📝** Creates a new custom form." One says "metin kanalı oluşturur", the other says "yeni özel form oluşturur".
+5. I used the usage line in the detail: "`/form olustur form_id:<id> baslik:<title> form_turu:<type> soru_1:<question>`" and the ordering: "`/form olustur <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`".
+6. **I got stuck here:** It is not clear what I should write in "form_id" (a short name or a number?), and what values "form_turu" can take is not in the text. I wrote my question into the Soru_1 field; I saw I could also add a second question, but there is no feedback text confirming that I added it.
+7. There is no closing text in the texts saying I finished the form. How the form will be presented to members (to which channel, with which message) is also not written step by step; there is only a line such as "Posts the form trigger message to the channel".
 
-**Sonuç — Kısmi (1/2):**
-Görev kaydı: Adımlar: 4 (optimal: 2) — sapma: 2 | Yanlış yol: 1 (kurulum paneli kapısı; oluşturma düğmesi görünmediği için geri döndüm) | 0 bilgiyle: Kısmen — komut sözdizimi ve soru alanı var, ama form adı biçimi, form türü seçenekleri ve bitiş onayı yok.
+**Result — Partial (1/2):**
+Task record: Steps: 4 (optimal: 2) — deviation: 2 | Wrong path: 1 (the setup panel door; I went back because no create button was visible) | Zero-information: Partially — the command syntax and question field are there, but the form name format, form type options, and completion confirmation are not.
 
-**Takılma noktalarım:**
+**My sticking points:**
 
 - "Burada takıldım: aynı komut bir yerde 'metin kanalı oluşturur', öbür yerde 'özel form oluşturur' yazıyor; hangisine inanacağımı bilemedim."
 - "Burada takıldım: form_id ve form_turu alanlarını neyle dolduracağım yazmıyor."
 - "Burada takıldım: soruyu yazdım ama kaydedildiğini gösteren bir yazı görmedim; iki kere yazmak isteyebilirim."
 
-**İyileştirme önerim:** Çelişkili satır düzeltilmeli. Yardımda şöyle yazmasını beklerim: "form_id: formun kısa adı (örn. etkinlik-basvuru) — form_turu: başvuru / katılım / öneri — soru_1: ilk soru." Soru ekledikçe "✔ Soru eklendi: 'Kaç kişi geleceksiniz?'" geri bildirimi ve en sonda "Form hazır. Üyelerin görmesi için /form mesaj <form adı> komutuyla mesajı kanala gönderin." kapanışı beklerim.
+**My improvement suggestion:** The contradictory line must be corrected. In help I would expect it to be written as follows: "form_id: formun kısa adı (örn. etkinlik-basvuru) — form_turu: başvuru / katılım / öneri — soru_1: ilk soru." I expect feedback such as "✔ Soru eklendi: 'Kaç kişi geleceksiniz?'" as each question is added, and at the very end a closing such as "Form hazır. Üyelerin görmesi için /form mesaj <form adı> komutuyla mesajı kanala gönderin.".
 
 ---
 
-## P5-4 Seviye ödül rolü belirleme
+## P5-4 Setting a level reward role
 
-**Görevim:** "Belirli bir seviyeye ulaşan üyeye ödül olarak bir rol verilmesini ayarlamak istiyorum."
+**My task:** "Belirli bir seviyeye ulaşan üyeye ödül olarak bir rol verilmesini ayarlamak istiyorum."
 
-**Başlangıç durumu varsayımı:** 5. seviyeye Hediye Rolü gibi bir ödül rolü bağlamak istiyorum.
+**Starting-state assumption:** I want to attach a reward role such as Gift Role to level 5.
 
-**Adım adım izim:**
+**My step-by-step trace:**
 
-1. İki kapı gördüm. Kurulum ana menüsünde: "📈 Seviye Sistemi — XP ve rol ödül sistemi". Yardımın Gelişim ve Ekonomi sayfasında da: "`f.level`: Open the setup panel for admins; the member rank panel for regular members." Rol ödülü işinin seviye tarafında olduğunu anladım.
-2. Seviye grubunun detayında satırı gördüm: "`level reward_add` - Defines a role reward for a level." Seçme nedenim: tam istediğim işi söylüyor.
-3. Kullanım satırını kullandım: "`{prefix}level reward_add <seviye> <@rol>` • `/level reward_add seviye:<seviye> rol:<@rol>`". Seviye ve rol alanları açık yazıyor.
-4. **Burada takıldım:** Alt komut adı İngilizce ("reward_add", "Defines a role reward for a level") ama alan adları Türkçe ("seviye", "rol"). İkisini aynı satırda görünce komutu doğru mu yazıyorum diye bir duraksadım.
-5. Rol listesinde botun o rolü verip veremeyeceğine dair bir uyarı aradım; metinlerde böyle bir yazı görmedim. Botun rolü benim rollerimin altında kalırsa ne olur, yazmıyor.
-6. Kaydın alındığını gösteren bir onay metni metinlerde yok.
+1. I saw two doors. In the setup main menu: "📈 Seviye Sistemi — XP ve rol ödül sistemi". On help's Development and Economy page too: "`f.level`: Open the setup panel for admins; the member rank panel for regular members." I understood that the role-reward job is on the level side.
+2. In the detail of the level group I saw the line: "`level reward_add` - Defines a role reward for a level." My reason for selecting it: it says exactly the job I want.
+3. I used the usage line: "`{prefix}level reward_add <seviye> <@rol>` • `/level reward_add seviye:<seviye> rol:<@rol>`". The level and role fields are written explicitly.
+4. **I got stuck here:** The subcommand name is in English ("reward_add", "Defines a role reward for a level") but the field names are in Turkish ("seviye", "rol"). Seeing both on the same line made me hesitate over whether I was writing the command correctly.
+5. In the role list I looked for a warning about whether the bot can give that role; I saw no such text in the texts. What happens if the bot's role is below my roles is not written.
+6. There is no confirmation text in the texts showing that the record was taken.
 
-**Sonuç — Kısmi (1/2):**
-Görev kaydı: Adımlar: 2 (optimal: 2) — sapma: 0 | Yanlış yol: 0 | 0 bilgiyle: Kısmen — komut ve alanlar net, ama onay yazısı ve rol uyarısı yok.
+**Result — Partial (1/2):**
+Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | Zero-information: Partially — the command and fields are clear, but the confirmation text and role warning are not there.
 
-**Takılma noktalarım:**
+**My sticking points:**
 
 - "Burada takıldım: komut adı İngilizce, alan adları Türkçe; doğru mu yazıyorum emin olamadım."
 - "Burada takıldım: seçtiğim rol botun verebileceği bir rol mü, metinde bir uyarı ya da bilgi görmeyi beklerdim."
 - "Burada takıldım: kaydın alındığını gösteren bir yazı görmedim."
 
-**İyileştirme önerim:** Komut çalışınca şöyle bir onay beklerim: "✔ 5. seviyeye ulaşanlara @Hediye Rolü verilecek olarak kaydedildi." Rol botun veremeyeceği bir yerdeyse de aynı anda uyarmalı: "⚠️ @Rol, botun rolünden yukarıda; bu rol verilemez. Daha alttaki bir rol seçin." Açıklamanın da Türkçe "Bir seviyeye rol ödülü tanımlar" demesini beklerim.
+**My improvement suggestion:** When the command runs I would expect a confirmation such as: "✔ 5. seviyeye ulaşanlara @Hediye Rolü verilecek olarak kaydedildi." If the role is somewhere the bot cannot give, it should warn at the same time: "⚠️ @Rol, botun rolünden yukarıda; bu rol verilemez. Daha alttaki bir rol seçin." I would also expect the explanation to say "Bir seviyeye rol ödülü tanımlar" in Turkish.
 
 ---
 
-## P5-5 Çekilişi erken bitirme
+## P5-5 Ending a giveaway early
 
-**Görevim:** "Başlatılmış bir çekilişi süresinden önce bitirip kazananı açıklamak istiyorum."
+**My task:** "Başlatılmış bir çekilişi süresinden önce bitirip kazananı açıklamak istiyorum."
 
-**Başlangıç durumu varsayımı:** P5-1'de başlattığım çekiliş #duyurular kanalında yayında ve erken bitirmek istiyorum.
+**Starting-state assumption:** The giveaway I started in P5-1 is live in the #duyurular channel and I want to end it early.
 
-**Adım adım izim:**
+**My step-by-step trace:**
 
-1. Önce hangi çekilişlerin yayında olduğunu görmek istedim: "`giveaway list` - Lists the active giveaways on this server." ve "`{prefix}giveaway list` • `/giveaway list`". Komutu yazdım.
-2. **Burada takıldım:** Listenin çıktısının nasıl göründüğünü metinler söylemiyor. Çekilişin mesaj numarasını (id) listeden mi, çekiliş mesajının kendisinden mi alacağım belli değil.
-3. Bitirme komutuna baktım: "**🎉 end 🎉** Ends an active giveaway early." ve "`{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`". Adım adım okunuşu "message_id" zorunlu gösteriyor.
-4. **Burada takıldım:** Aynı komutun eğik çizgili özeti "`/giveaway end [message_id]`" diye köşeli parantezle yazıyor. Köşeli parantez genelde "istersen" demek; hangisi doğru bilemiyorum. Çekiliş mesajının üzerinde "Bitir" gibi bir düğme de aradım, metinlerde görmedim; erken bitirmenin mesajdan mı, komuttan mı yapılacağını metin söylemiyor.
-5. Mesaj numarasını çekiliş mesajından alıp bitirme komutunu yazdım. Onay adımı gerekip gerekmediği ve kazananın açıklandığını gösteren sonuç mesajı metinlerde yok.
+1. First I wanted to see which giveaways were live: "`giveaway list` - Lists the active giveaways on this server." and "`{prefix}giveaway list` • `/giveaway list`". I wrote the command.
+2. **I got stuck here:** The texts do not say what the list's output looks like. It is not clear whether I will get the giveaway's message number (id) from the list or from the giveaway message itself.
+3. I looked at the ending command: "**🎉 end 🎉** Ends an active giveaway early." and "`{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`". A step-by-step reading shows "message_id" as required.
+4. **I got stuck here:** The slash summary of the same command writes "`/giveaway end [message_id]`" with square brackets. Square brackets usually mean "istersen"; I don't know which is correct. I also looked for a button such as "Bitir" on the giveaway message and did not see one in the texts; the text does not say whether ending early is done from the message or from a command.
+5. I took the message number from the giveaway message and wrote the ending command. Whether a confirmation step is needed and the result message showing the winner was announced are not in the texts.
 
-**Sonuç — Kısmi (1/2):**
-Görev kaydı: Adımlar: 3 (optimal: 2) — sapma: 1 | Yanlış yol: 0 | 0 bilgiyle: Kısmen — bitirme komutu ve listeleme var, ama mesaj numarasının kaynağı, zorunlu/isteğe bağlı ayrımı ve sonuç mesajı belirsiz.
+**Result — Partial (1/2):**
+Task record: Steps: 3 (optimal: 2) — deviation: 1 | Wrong path: 0 | Zero-information: Partially — the ending command and listing are there, but the source of the message number, the required/optional distinction, and the result message are unclear.
 
-**Takılma noktalarım:**
+**My sticking points:**
 
 - "Burada takıldım: mesaj numarasını nereden alacağım yazmıyor; liste mi gösterecek, mesajın kendisinden mi bakacağım bilemedim."
 - "Burada takıldım: bir satırda mesaj numarası zorunlu görünüyor, öbüründe isteğe bağlı; hangisi doğru bilemedim."
 - "Burada takıldım: kazananın açıklandığını gösteren bir sonuç yazısı görmeyi beklerdim, metinlerde yok."
 
-**İyileştirme önerim:** Liste çıktısında çekilişin mesajına bağlantı ve numarası birlikte görünmeli: "1) Ödül: ... — Bitiş: ... — Mesaj: #duyurular (numara: ...)". Bitirme komutu numarasız da çalışacaksa metin "aktif çekilişi seçin" demeli. Sonuç olarak da: "🎉 Çekiliş bitirildi! Ödül: ... Kazanan: @... Tebrikler!" yazısıyla aynı mesajda kazananın ilan edilmesini beklerim.
+**My improvement suggestion:** In the list output, a link to the giveaway message and its number should be visible together: "1) Ödül: ... — Bitiş: ... — Mesaj: #duyurular (numara: ...)". If the ending command also works without a number, the text should say "aktif çekilişi seçin". As a result, I would expect the winner to be announced in the same message with a text such as: "🎉 Çekiliş bitirildi! Ödül: ... Kazanan: @... Tebrikler!".
 
 ---
 
-## P5-6 Öneri toplama düzenini kurma
+## P5-6 Setting up the suggestion-collection setup
 
-**Görevim:** "Üyelerin öneri bırakabildiği bir düzen kurmak istiyorum; önerilerin gideceği yeri belirlemek istiyorum."
+**My task:** "Üyelerin öneri bırakabildiği bir düzen kurmak istiyorum; önerilerin gideceği yeri belirlemek istiyorum."
 
-**Başlangıç durumu varsayımı:** #öneriler adında bir kanal açtığımı varsayıyorum; önerilerin oraya gitmesini istiyorum.
+**Starting-state assumption:** I assume I have opened a channel named #öneriler; I want suggestions to go there.
 
-**Adım adım izim:**
+**My step-by-step trace:**
 
-1. İki kapı gördüm. Kurulum ana menüsünde: "💡 Öneri Sistemi — Öneri alma ve oylama sistemi". Yardımda da: "`f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları".
-2. **Burada takıldım:** Aynı grubun detayı çıplak kullanım için iki iş söylüyor: "Submits a suggestion to the server (prefix) or opens the setup panel." Yani önekle yazarsam öneri gönderir, eğik çizgiyle yazarsam seçeneklerim "panel" açarmış gibi duruyor ama hangi durumda hangisi olacağını metin net ayırmıyor.
-3. İnceleme panelini kurulum sanmamak için etiketine baktım: "`f.[oneripanel|suggestpanel]`: Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar". Bu, kurulum değil gelen önerileri inceleme paneli; onu atladım.
-4. Kanal ayarı satırını seçtim: "`suggest channel` - Sets the server's suggestion channel." ve "`{prefix}suggest channel <#kanal>` • `/suggest channel channel:#kanal`". Kanal alanının açık yazması nedeniyle bu yolu kullandım.
-5. Düzenin aktif olduğunu söyleyen bir onay metni metinlerde yok.
+1. I saw two doors. In the setup main menu: "💡 Öneri Sistemi — Öneri alma ve oylama sistemi". In help too: "`f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları".
+2. **I got stuck here:** The detail of the same group says two jobs for the bare usage: "Submits a suggestion to the server (prefix) or opens the setup panel." That is, if I write it with the prefix it sends a suggestion, and if I write it with a slash its options seem to open a "panel", but the text does not clearly distinguish which happens in which case.
+3. So as not to mistake the review panel for setup, I looked at its label: "`f.[oneripanel|suggestpanel]`: Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar". This is not setup; it is the panel for reviewing incoming suggestions; I skipped it.
+4. I selected the channel-setting line: "`suggest channel` - Sets the server's suggestion channel." and "`{prefix}suggest channel <#kanal>` • `/suggest channel channel:#kanal`". Because the channel field is written explicitly, I used this path.
+5. There is no confirmation text in the texts saying the setup is active.
 
-**Sonuç — Kısmi (1/2):**
-Görev kaydı: Adımlar: 1 (optimal: 1) — sapma: 0 | Yanlış yol: 0 | 0 bilgiyle: Kısmen — kanal ayarı komutu net, ama çıplak komutun ne yaptığı belirsiz ve aktiflik onayı yok.
+**Result — Partial (1/2):**
+Task record: Steps: 1 (optimal: 1) — deviation: 0 | Wrong path: 0 | Zero-information: Partially — the channel-setting command is clear, but what the bare command does is unclear and there is no confirmation of being active.
 
-**Takılma noktalarım:**
+**My sticking points:**
 
 - "Burada takıldım: aynı komut bazen öneri gönderiyor, bazen panel açıyor gibi yazıyor; hangisinin ne zaman olduğunu metin net söylemiyor."
 - "Burada takıldım: kanal ayarını yaptım ama düzenin aktif olduğunu gösteren bir yazı görmedim."
 
-**İyileştirme önerim:** Grup açıklamasında tek cümleyle ayrım beklerim: "Öneri göndermek için /suggest send; kanal ayarlamak için /suggest channel <#kanal>." Ayar sonrası da: "✔ Öneriler artık <#öneriler> kanalına gönderilecek. Üyeler /suggest send ile öneri bırakabilir." İnceleme panelinin adında da "önerileri incele" demesi, kurulumla karışmasını önler.
+**My improvement suggestion:** In the group explanation I expect the distinction in a single sentence: "Öneri göndermek için /suggest send; kanal ayarlamak için /suggest channel <#kanal>." After the setting too: "✔ Öneriler artık <#öneriler> kanalına gönderilecek. Üyeler /suggest send ile öneri bırakabilir." If the review panel's name also said "önerileri incele", that would prevent it being confused with setup.
 
 ---
 
-## P5-7 En aktif üyeleri listeleme
+## P5-7 Listing the most active members
 
-**Görevim:** "Etkinlik ödülü için en aktif üyeleri listelemek istiyorum."
+**My task:** "Etkinlik ödülü için en aktif üyeleri listelemek istiyorum."
 
-**Başlangıç durumu varsayımı:** Ödül için bir sıralama istiyorum; "en aktif"ten kastımın seviye mi, seste geçirilen süre mi olduğunu kendim de netleştirmedim.
+**Starting-state assumption:** I want a ranking for the reward; I myself have not clarified whether by "en aktif" I mean level or time spent in voice.
 
-**Adım adım izim:**
+**My step-by-step trace:**
 
-1. Yardımın Gelişim ve Ekonomi sayfasında sıralama işini yapan satırı gördüm ve seçtim: "`f.leaderboard`: Sunucunun en zengin üyelerini listeler."
-2. **Burada takıldım:** Satır "en zengin üyeleri" diyor. Ben "en aktif" arıyorum, para sıralaması işime yaramaz. Aynı komut adının bir başka yerde ne dediğine baktım.
-3. Komutun detayında bambaşka bir şey yazıyor: "`leaderboard voice` - Show the voice-time leaderboard." ve "`leaderboard xp` - Show the XP leaderboard." Yani aynı ad bir yerde para tablosu, bir yerde ses süresi ve seviye (XP) tablosu.
-4. Tur metninde de üçüncü bir anlatım gördüm: "- `/leaderboard`: Sunucunun XP liderlik tablosu." Şimdi aynı komut için üç ayrı açıklama var: para, XP, ses süresi.
-5. "En aktif" için seviye tablosunu seçtim: "`/leaderboard xp`". Ama metinlerde tablonun kendisinin örneği yok — isimler, sıralar, puanlar hiç görünmüyor. Listedeki ilk üyeleri söyleyemiyorum çünkü önümde liste yok.
+1. On help's Development and Economy page I saw and selected the line that does the ranking job: "`f.leaderboard`: Sunucunun en zengin üyelerini listeler."
+2. **I got stuck here:** The line says "en zengin üyeleri". I am looking for "en aktif"; a money ranking does me no good. I looked at what the same command name says elsewhere.
+3. In the command's detail something completely different is written: "`leaderboard voice` - Show the voice-time leaderboard." and "`leaderboard xp` - Show the XP leaderboard." That is, the same name in one place is a money table, in another a voice-time and level (XP) table.
+4. In the tour text I also saw a third description: "- `/leaderboard`: Sunucunun XP liderlik tablosu." Now there are three separate explanations for the same command: money, XP, voice time.
+5. For "En aktif" I chose the level table: "`/leaderboard xp`". But there is no example of the table itself in the texts — names, ranks, and scores never appear. I cannot name the first members in the list because there is no list in front of me.
 
-**Sonuç — Başarısız (0/2):**
-Görev kaydı: Adımlar: 3 (optimal: 1) — sapma: 2 | Yanlış yol: 1 (para sıralaması satırı; "en aktif" için yanlış tabla) | 0 bilgiyle: Kısmen — `/leaderboard xp` komutu metinde var, ama hangi tablonun "en aktif" sayılacağı belirsiz ve tablo çıktısının örneği yok.
+**Result — Failed (0/2):**
+Task record: Steps: 3 (optimal: 1) — deviation: 2 | Wrong path: 1 (the money-ranking line; the wrong table for "en aktif") | Zero-information: Partially — the `/leaderboard xp` command is in the text, but which table counts as "en aktif" is unclear and there is no example of the table output.
 
-**Takılma noktalarım:**
+**My sticking points:**
 
 - "Burada takıldım: 'leaderboard' bir yerde en zenginleri, bir yerde XP tablosunu, bir yerde ses süresi tablosunu gösteriyor; en aktif için hangisi doğru bilemedim."
 - "Burada takıldım: tabloyu açsam bile ilk üyeleri söyleyebileceğim bir çıktı örneğini metinlerde hiç görmedim."
 
-**İyileştirme önerim:** Aynı ad üç işte kullanılmamalı ya da her yerde aynı etiketle anılmalı. Para tablosu "para sıralaması", seviye tablosu "seviye sıralaması (XP)", ses tablosu "ses süresi sıralaması" diye ayrı ayrı yazılmalı; turdaki satır da detay sayfasıyla aynı şeyi söylemeli. "En aktif" isteğine cevap olarak da botun önce sormasını beklerim: "Hangi sıralamayı istersiniz: seviye (XP) mi, ses süresi mi, mesaj sayısı mı?" Ve tablo çıktısında sıra numarası, isim ve puan birlikte görünmeli.
+**My improvement suggestion:** The same name should not be used for three jobs, or it should be referred to with the same label everywhere. The money table should be written separately as "para sıralaması", the level table as "seviye sıralaması (XP)", and the voice table as "ses süresi sıralaması"; the line in the tour should also say the same thing as the detail page. In response to an "En aktif" request, I would expect the bot to ask first: "Hangi sıralamayı istersiniz: seviye (XP) mi, ses süresi mi, mesaj sayısı mı?" And in the table output, rank number, name, and score should be visible together.
 
 ---
 
-## Toplu sonuç
+## Overall result
 
-| Görev | Puan | Adım (optimal) | Yanlış yol | 0 bilgiyle |
+| Task | Score | Steps (optimal) | Wrong path | Zero-information |
 |---|---|---|---|---|
-| P5-1 Çekiliş başlatma | 1 Kısmi | 4 (2) | 1 | Kısmen |
-| P5-2 Özel ses odası kurma | 1 Kısmi | 1 (1) | 0 | Kısmen |
-| P5-3 Form oluşturma | 1 Kısmi | 4 (2) | 1 | Kısmen |
-| P5-4 Seviye ödül rolü | 1 Kısmi | 2 (2) | 0 | Kısmen |
-| P5-5 Çekilişi erken bitirme | 1 Kısmi | 3 (2) | 0 | Kısmen |
-| P5-6 Öneri toplama düzeni | 1 Kısmi | 1 (1) | 0 | Kısmen |
-| P5-7 En aktif üyeler | 0 Başarısız | 3 (1) | 1 | Kısmen |
+| P5-1 Starting a giveaway | 1 Partial | 4 (2) | 1 | Partially |
+| P5-2 Setting up private voice rooms | 1 Partial | 1 (1) | 0 | Partially |
+| P5-3 Creating a form | 1 Partial | 4 (2) | 1 | Partially |
+| P5-4 Setting a level reward role | 1 Partial | 2 (2) | 0 | Partially |
+| P5-5 Ending a giveaway early | 1 Partial | 3 (2) | 0 | Partially |
+| P5-6 Setting up the suggestion-collection setup | 1 Partial | 1 (1) | 0 | Partially |
+| P5-7 Listing the most active members | 0 Failed | 3 (1) | 1 | Partially |
 
-Toplam: **6 / 14 = %43.** Rubriğin eşiklerine göre bu, "persona yüzeyi 0 bilgiyle kullanamıyor" bandında (< %60). Ama dürüst bir düzeltmeyle söyleyeyim: puanlarımın çoğu, işi başlatamamaktan değil, **bitişini metinden doğrulayamamaktan** kırıldı. Önümdeki metinlerde hiçbir çalıştırma sonucunun (onay yazısı, panel içi ekran, kazanan mesajı, tablo çıktısı) örneği yok. Gerçek botta bunlar kusursuz olabilir; elimdeki metinler bunu ne doğruluyor ne yalanlıyor. Bunu bir "yüzey eksikliği" olarak ayrıca işaretliyorum: görevlerin hiçbiri 0 bilgiyle tam doğrulanamadı.
+Total: **6 / 14 = %43.** According to the rubric's thresholds, this is in the "persona yüzeyi 0 bilgiyle kullanamıyor" band (< %60). But let me say, as an honest correction: most of my points were lost not because I could not start the job, but because **I could not verify its completion from the text**. In the texts in front of me there is no example of any execution result (confirmation text, panel inner screen, winner message, table output). In the real bot these may be flawless; the texts I have neither confirm nor deny this. I also flag this separately as a "yüzey eksikliği": none of the tasks could be fully verified with zero information.
 
-Bunun dışında, metinlerin kendisinden kaynaklanan takılmalarım şunlar:
+Apart from this, my sticking points arising from the texts themselves are these:
 
-1. **Çelişkili açıklamalar:** `form olustur` bir yerde metin kanalı, bir yerde form oluşturuyor yazıyor. `leaderboard` üç yerde üç ayrı sıralamayı anlatıyor. `giveaway end` mesaj numarasını bir yerde zorunlu, bir yerde köşeli parantezle (isteğe bağlı gibi) yazıyor.
-2. **İngilizce açıklamalar:** Türkçe sunucuda yardımın açılışı ve çekiliş, form, seviye, öneri, ses odası detaylarının çoğu İngilizce cümlelerle anlatılıyor ("Opens the giveaway start panel (button -> form -> confirm).", "Defines a role reward for a level."). Komut adlarını bile bu İngilizce satırlardan buluyorum.
-3. **Panel içleri görünmüyor:** "panel" denen yerlerin yalnız giriş yazıları var; içinde hangi düğme, hangi alan, hangi sırada hiçbirini göremiyorum. Güç kullanıcısı olarak tararken en çok burada duraksadım.
-4. **Bitiş yazısı beklentisi:** Her işte "bitti mi, kaydedildi mi, aktif mi" diye bakıyorum ve hiçbirinde karşılığını görmüyorum. Tek bir onay cümlesi kalıbı ("✔ ... olarak kaydedildi / hazır / başlatıldı") bütün bu görevleri tek seferde tamamlardı.
+1. **Contradictory explanations:** `form olustur` in one place says it creates a text channel, in another that it creates a form. `leaderboard` in three places describes three different rankings. `giveaway end` writes the message number in one place as required, in another with square brackets (as if optional).
+2. **English explanations:** On a Turkish server, the opening of help and most of the giveaway, form, level, suggestion, and voice-room details are described in English sentences ("Opens the giveaway start panel (button -> form -> confirm).", "Defines a role reward for a level."). I find even the command names from these English lines.
+3. **Panel interiors are not visible:** The places called "panel" have only entry texts; I cannot see which button, which field, in which order inside them. As a power user scanning, this is where I hesitated most.
+4. **Expectation of a completion text:** In every job I look for "bitti mi, kaydedildi mi, aktif mi" and in none of them do I see it. A single confirmation-sentence pattern ("✔ ... olarak kaydedildi / hazır / başlatıldı") would have completed all of these tasks at once.
 
-En çok takıldığım üç yer: P5-7'deki üç anlamlı sıralama adı, P5-3'teki çelişkili form açıklaması ve P5-1'deki içi görünmeyen panel. Öncelik sırası istersem: önce bu üç çelişki/belirsizlik düzeltilmeli, sonra her göreve tek cümlelik bitiş onayı eklenmeli.
+The three places I got stuck on most: the three-meaning ranking name in P5-7, the contradictory form explanation in P5-3, and the panel whose inside is not visible in P5-1. If I were to give a priority order: first these three contradictions/ambiguities should be fixed, then a single-sentence completion confirmation should be added to each task.

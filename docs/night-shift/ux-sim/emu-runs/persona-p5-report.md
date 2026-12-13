@@ -1,78 +1,78 @@
-# EMU-P5 Raporu — Etkinlik Yöneticisi, canlı emulator oturumu (sıfır bilgi)
+# EMU-P5 Report — Event Manager, live emulator session (zero prior knowledge)
 
-- Oturum: `emu-5`, persona_id=`p5`, locale=`tr`, sunucu `http://127.0.0.1:8799` (Example Community)
-- Başlangıç bilgim: yalnızca bir Discord sunucusunda `f.help` ve `f.tur` olduğunu ve botun Discord botu olduğunu biliyorum. Kaynak kod okumadım; kararlarımın hepsi STATE'te gördüğüm metin/buton/select id'lerinden.
-- Aksiyon sayısı: transcript'teki turlarla sayıldı (aşağıda EKLENTİ). 12 koşulu fazlasıyla aşıldı.
-- Atanan senaryolar (yönetici eşlemesi): G3, G4, G5, G6, G7, G8, G9, G14
+- Session: `emu-5`, persona_id=`p5`, locale=`tr`, server `http://127.0.0.1:8799` (Example Community)
+- Starting knowledge: I only know that `f.help` and `f.tur` exist on a Discord server and that the bot is a Discord bot. I did not read the source code; all my decisions come from the text/button/select ids I saw in STATE.
+- Action count: counted from the turns in the transcript (APPENDIX below). Well above the 12-turn requirement.
+- Assigned scenarios (manager mapping): G3, G4, G5, G6, G7, G8, G9, G14
 
-## Adım adım düşünce günlüğü (alıntılarla)
+## Step-by-step thought log (with quotes)
 
-1. **Açılış:** STATE hint'i `f.help, f.tur, f.ping, f.modpanel deneyin` diyor. Bildiğim iki komuttan önce `f.tur` seçtim: "Korkmana gerek yok: aşağıdaki butonlardan bir kategori seç... sonra **Örnekle Dene** ile güvenli bir örneğe bak."
-2. **G3 ekonomi:** Turda `Ekonomi` butonuna bastım. Tur bana `/daily`, `/wallet` diyor ama ben sadece `f.` biliyorum; yine de aynı adı `f.daily` / `f.wallet` olarak denedim — ikisi de çalıştı ama yanıtları yalnızca açıklama: `Günlük ödülünüzü alır.` / `Cüzdan ve banka bakiyesini gösterir.` (tutar/bakiye görmedim).
-3. **Dükkân keşfi:** `f.help` → select `Gelişim ve Ekonomi` → listede `f.[econpanel|marketpanel|pazar]` = "Butonlu ekonomi panelini açar (eşya al/sat)". `f.pazar` yazdım, panel açıldı: "Eşya almak için **Satın Al**... eşya seçimi, adedi ve onay adımı panelden yapılır."
-4. **Satın alma:** `Satın Al` → select'ten fiyatlar görünmediği için en ucuz olacağını tahmin ettiğim `Wheat Seeds 🌾=wheat_seeds` seçtim → onay: "**Wheat Seeds 🌾** — `50` coin karşılığında alınacak. Onaylıyor musunuz?" → `Onayla` bastım. Sonra `f.inv`: "Çanta boş." Transcript'te bu turun `act hatasi -> AttributeError("'NoneType' object has no attribute 'rowcount'")` olduğu sonradan göründü; ekranda bana hiçbir hata/onay mesajı gelmedi.
-5. **G4 para gönderme:** `f.help pay` → `f.[pay|give] [kullanici] [miktar]`. `f.pay` (parametresiz) → "❌ Eksik Parametre / Kullanım: `/pay kullanici:@üye miktar:<sayı>`". `f.pay @uye -5` → aynı genel hata. `f.pay uye 10` → yalnızca "Başka bir üyeye para gönderir." `f.pay uye abc` → yine aynı "Eksik Parametre".
-6. **G5 ses odası:** `f.help` kategorilerinde ses bulamadım (Genel Araçlar ve Yönetim sayfalarını gezdim). `f.help ses` → "Ses kanali komutlarini yonetir". `f.help oda` → "Özel ses odası sistemini kurar" `f.[room-setup|oda|oda-kurulum]`. `f.oda` paneli açtı: "💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır." `Hızlı Kurulum`a bastım → "Bu paneli kullanma yetkiniz yok."
-7. **G6 çekiliş:** `f.help cekilis` → yalnızca `giveaway list` alt komutu görünüyor. `f.giveaway list` ve `f.cekilis` ikisi de "Çekiliş Sistemi Kurulumu" panelini açtı (liste değil!): "Hızlı başlatmak için: `/giveaway start sure:<10m> odul:<Ödül>`". `🎉 Çekiliş Başlat` → "❌ Yetkisiz / Çekiliş başlatmak için yetkiniz yok." `f.giveaway start sure:10m odul:Nitro` → argümanlar yoksayılıp aynı panel tekrar açıldı.
-8. **G7 ticket:** `f.help ticket` → "Opens the support ticket setup panel." (İngilizce). `f.ticket` → kurulum paneli. `Destek Paneli Gönder` ve `Hızlı Kurulum` → ikisi de "Bu paneli kullanma yetkiniz yok."
-9. **Karşılaştırma (kazara keşif):** Hint'teki `f.modpanel`'i denedim → "Bu komutu kullanabilmek için şu yetki(ler) gerekiyor: `Üyeleri Zaman Aşımına Uğrat`. ... sunucu yöneticisinden isteyebilirsin." Yani bot gereken yetkiyi söyleyebiliyor; kurulum panelleri söylemiyor.
+1. **Opening:** The STATE hint says `f.help, f.tur, f.ping, f.modpanel deneyin`. Before the two commands I knew, I chose `f.tur`: "Korkmana gerek yok: aşağıdaki butonlardan bir kategori seç... sonra **Örnekle Dene** ile güvenli bir örneğe bak."
+2. **G3 economy:** On the tour I pressed the `Ekonomi` button. The tour tells me `/daily`, `/wallet`, but I only know `f.`; still I tried the same name as `f.daily` / `f.wallet` — both worked, but their replies were only a description: `Günlük ödülünüzü alır.` / `Cüzdan ve banka bakiyesini gösterir.` (I saw no amount/balance).
+3. **Shop discovery:** `f.help` → select `Gelişim ve Ekonomi` → in the list `f.[econpanel|marketpanel|pazar]` = "Butonlu ekonomi panelini açar (eşya al/sat)". I typed `f.pazar`, the panel opened: "Eşya almak için **Satın Al**... eşya seçimi, adedi ve onay adımı panelden yapılır."
+4. **Purchase:** `Satın Al` → because prices were not visible in the select, I chose `Wheat Seeds 🌾=wheat_seeds`, which I guessed would be the cheapest → confirmation: "**Wheat Seeds 🌾** — `50` coin karşılığında alınacak. Onaylıyor musunuz?" → I pressed `Onayla`. Then `f.inv`: "Çanta boş." In the transcript it later turned out that this turn was `act hatasi -> AttributeError("'NoneType' object has no attribute 'rowcount'")`; on screen I received no error/confirmation message at all.
+5. **G4 sending money:** `f.help pay` → `f.[pay|give] [kullanici] [miktar]`. `f.pay` (with no parameters) → "❌ Eksik Parametre / Kullanım: `/pay kullanici:@üye miktar:<sayı>`". `f.pay @uye -5` → the same generic error. `f.pay uye 10` → only "Başka bir üyeye para gönderir." `f.pay uye abc` → again the same "Eksik Parametre".
+6. **G5 voice room:** I could not find voice in the `f.help` categories (I browsed the Genel Araçlar and Yönetim pages). `f.help ses` → "Ses kanali komutlarini yonetir". `f.help oda` → "Özel ses odası sistemini kurar" `f.[room-setup|oda|oda-kurulum]`. `f.oda` opened a panel: "💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır." I pressed `Hızlı Kurulum` → "Bu paneli kullanma yetkiniz yok."
+7. **G6 giveaway:** `f.help cekilis` → only the `giveaway list` subcommand is visible. Both `f.giveaway list` and `f.cekilis` opened the "Çekiliş Sistemi Kurulumu" panel (not a list!): "Hızlı başlatmak için: `/giveaway start sure:<10m> odul:<Ödül>`". `🎉 Çekiliş Başlat` → "❌ Yetkisiz / Çekiliş başlatmak için yetkiniz yok." `f.giveaway start sure:10m odul:Nitro` → the arguments were ignored and the same panel opened again.
+8. **G7 ticket:** `f.help ticket` → "Opens the support ticket setup panel." (in English). `f.ticket` → setup panel. `Destek Paneli Gönder` and `Hızlı Kurulum` → both gave "Bu paneli kullanma yetkiniz yok."
+9. **Comparison (accidental discovery):** I tried the `f.modpanel` from the hint → "Bu komutu kullanabilmek için şu yetki(ler) gerekiyor: `Üyeleri Zaman Aşımına Uğrat`. ... sunucu yöneticisinden isteyebilirsin." So the bot can state the required permission; the setup panels do not.
 10. **G8 form:** `f.help form` → "Form sisteminin kurulum panelini açar." `f.form` → "✨ Hızlı Kurulum / 🛠️ Özel Form Oluştur". `Özel Form Oluştur` → "Bu paneli kullanma yetkiniz yok."
-11. **G9 öneri:** `f.help` Genel Araçlar listesinde: "`f.[suggest|oneri] [text]` = Öneri sistemi... Metinle yazarsan önerin gönderilir". `f.oneri Hafta sonu etkinlikleri artsin` → "Öneri göndermek için metni komutla birlikte yazın. Komut = `f.suggest <öneriniz>`". Talimatı aynen uyguladım: `f.suggest Hafta sonu etkinlikleri artsin` → aynı "Kullanım" mesajı. Kısır döngü.
-12. **G14 XP/ödül rolü:** `f.help rank` → "Bir üyenin seviye kartını gösterir"; `f.rank` → yalnızca aynı açıklama (kart/XP görmedim). `f.help seviye` → `No command called "seviye" found.` (İngilizce hata). `f.help setup` → setup paneli; `f.setup` → "şu yetki(ler) gerekiyor: `Yönetici`".
+11. **G9 suggestion:** In the `f.help` Genel Araçlar list: "`f.[suggest|oneri] [text]` = Öneri sistemi... Metinle yazarsan önerin gönderilir". `f.oneri Hafta sonu etkinlikleri artsin` → "Öneri göndermek için metni komutla birlikte yazın. Komut = `f.suggest <öneriniz>`". I followed the instruction exactly: `f.suggest Hafta sonu etkinlikleri artsin` → the same "Kullanım" message. Dead loop.
+12. **G14 XP/reward role:** `f.help rank` → "Bir üyenin seviye kartını gösterir"; `f.rank` → only the same description (I saw no card/XP). `f.help seviye` → `No command called "seviye" found.` (error in English). `f.help setup` → setup panel; `f.setup` → "şu yetki(ler) gerekiyor: `Yönetici`".
 
-## Senaryo sonuçları
+## Scenario results
 
-### G3 İlk para / dükkân — Kısmi
-- Akış: tur → `f.daily`, `f.wallet`, yardım → `f.pazar` → Satın Al → eşya select → Onayla.
-- Takılma (alıntı): onay sonrası sessizlik; `f.inv` → "Çanta boş. `/market` üzerinden eşya alabilirsiniz." Transcript: `act hatasi -> AttributeError("'NoneType' object has no attribute 'rowcount'")`. Ayrıca daily/wallet yanıtlarında tutar yok ("Günlük ödülünüzü alır." oktası bilgi vermiyor), eşya select'inde fiyat yok.
-- 0 bilgiyle çalışır mıydı? **Kısmen.** Panel yolu yardım üzerinden bulunabiliyor; ama satın alma bitti mi bilinmiyor, bakiye/tutar hiç görünmüyor.
-- Beklenen: Onay sonrası "X alındı, kalan bakiye Y" mesajı; günlükte "+Z coin" ve bakiyede gerçek tutar.
+### G3 First money / shop — Partial
+- Flow: tour → `f.daily`, `f.wallet`, help → `f.pazar` → Satın Al → item select → Onayla.
+- Sticking point (quote): silence after confirmation; `f.inv` → "Çanta boş. `/market` üzerinden eşya alabilirsiniz." Transcript: `act hatasi -> AttributeError("'NoneType' object has no attribute 'rowcount'")`. Also, the daily/wallet replies contain no amount ("Günlük ödülünüzü alır." gives no information), and the item select has no prices.
+- Would it work with zero prior knowledge? **Partially.** The panel path can be found via help; but whether the purchase completed is unknown, and balance/amount are never shown.
+- Expected: after confirmation, a message like "X purchased, remaining balance Y"; on daily, "+Z coin", and in the wallet the real amount.
 
-### G4 Para gönderme — Kısmi
-- Takılma (alıntı): yanlış her şeyde aynı hata: "❌ Eksik Parametre / Kullanım: `/pay kullanici:@üye miktar:<sayı>`" — `-5` de, `abc` de, `@uye` de aynı. Hangi alanın yanlış olduğunu söylemiyor; başarılı görünen `f.pay uye 10` sonrası da onay/bakiye mesajı yok, sadece açıklama embed'i.
-- 0 bilgiyle çalışır mıydı? **Kısmen.** Sözdizimi hatadan öğreniliyor ama düzeltme nedeni ve gönderimin gerçekleşip gerçekleşmediği belirsiz.
+### G4 Sending money — Partial
+- Sticking point (quote): the same error for everything wrong: "❌ Eksik Parametre / Kullanım: `/pay kullanici:@üye miktar:<sayı>`" — the same for `-5`, for `abc`, and for `@uye`. It does not say which field is wrong; after the apparently successful `f.pay uye 10` there is also no confirmation/balance message, only the description embed.
+- Would it work with zero prior knowledge? **Partially.** The syntax can be learned from the error, but the reason to fix and whether the send actually happened remain unclear.
 
-### G5 Ses odası tüm özellikler — Başarısız (yetki duvarı)
-- Takılma (alıntı): panel açılıyor ama `✨ Hızlı Kurulum` → "Bu paneli kullanma yetkiniz yok." Hangi yetki/rol gerektiği, kime sorulacağı yok. Select'lerin seçenekleri de boş görünüyordu.
-- 0 bilgiyle çalışır mıydı? **Hayır.** Kurulum yüzeyine ulaştım ama tek bir özellik (kilit/isim/davet) denemeden duvara çarptım; mesaj bana sonraki adımı vermiyor.
-- Beklenen: yetki reddinde `f.modpanel`/`f.setup`'taki gibi gereken yetki + "yöneticinden iste" yönlendirmesi. (Karşılaştırma alıntıları adımlar 9 ve 12'de.)
+### G5 Voice room, all features — Failed (permission wall)
+- Sticking point (quote): the panel opens but `✨ Hızlı Kurulum` → "Bu paneli kullanma yetkiniz yok." There is no word on which permission/role is required or who to ask. The selects' options also looked empty.
+- Would it work with zero prior knowledge? **No.** I reached the setup surface but hit a wall without trying a single feature (lock/name/invite); the message gives me no next step.
+- Expected: on a permission denial, like in `f.modpanel`/`f.setup`, the required permission + an "ask your administrator" direction. (Comparison quotes are in steps 9 and 12.)
 
-### G6 Çekiliş — Başarısız (yetki duvarı + yanıltıcı liste)
-- Takılma (alıntı): `f.giveaway list` liste yerine kurulum paneli açtı; yardım yalnızca `giveaway list` alt komutunu gösteriyor, başlatma yolu panelde gizli. Panelden başlat → "❌ Yetkisiz / Çekiliş başlatmak için yetkiniz yok." Prefixli hızlı başlatma argümanları (`sure:10m odul:Nitro`) yoksayılıp panel tekrar açılıyor.
-- 0 bilgiyle çalışır mıydı? **Hayır.** Katılım/tepkı adımına hiç ulaşamadım.
+### G6 Giveaway — Failed (permission wall + misleading list)
+- Sticking point (quote): `f.giveaway list` opened the setup panel instead of a list; help shows only the `giveaway list` subcommand, the start path is hidden in the panel. Start from the panel → "❌ Yetkisiz / Çekiliş başlatmak için yetkiniz yok." The prefixed quick-start arguments (`sure:10m odul:Nitro`) are ignored and the panel opens again.
+- Would it work with zero prior knowledge? **No.** I never reached the participation/reaction step.
 
-### G7 Ticket — Başarısız (yetki duvarı)
-- Takılma (alıntı): `f.ticket` açma paneli (kullanıcı paneli değil kurulum); `Destek Paneli Gönder` ve `Hızlı Kurulum` → "Bu paneli kullanma yetkiniz yok." Yardım metni İngilizce: "Opens the support ticket setup panel."
-- 0 bilgiyle çalışır mıydı? **Hayır.** Destek talebi açma akışına (panel butonu) hiç ulaşamadım.
+### G7 Ticket — Failed (permission wall)
+- Sticking point (quote): `f.ticket` opens a setup panel (not a user panel); `Destek Paneli Gönder` and `Hızlı Kurulum` → "Bu paneli kullanma yetkiniz yok." Help text in English: "Opens the support ticket setup panel."
+- Would it work with zero prior knowledge? **No.** I never reached the flow for opening a support request (the panel button).
 
-### G8 Form doldurma — Başarısız (yetki duvarı)
-- Takılma (alıntı): `🛠️ Özel Form Oluştur` → "Bu paneli kullanma yetkiniz yok." Form oluşturma/doldurma adımlarının hiçbiri açılmadı.
-- 0 bilgiyle çalışır mıydı? **Hayır.**
+### G8 Filling a form — Failed (permission wall)
+- Sticking point (quote): `🛠️ Özel Form Oluştur` → "Bu paneli kullanma yetkiniz yok." None of the form creation/filling steps opened.
+- Would it work with zero prior knowledge? **No.**
 
-### G9 Öneri — Başarısız (kısır döngü)
-- Takılma (alıntı): "Öneri göndermek için metni komutla birlikte yazın. Komut = `f.suggest <öneriniz>`" — metni komutla birlikte yazdığımda da aynı mesaj. Sebep (kanal kurulu değil vb.) söylenmiyor.
-- 0 bilgiyle çalışır mıydı? **Hayır**, tam tersi: talimatı birebir izlemek döngü üretiyor.
+### G9 Suggestion — Failed (dead loop)
+- Sticking point (quote): "Öneri göndermek için metni komutla birlikte yazın. Komut = `f.suggest <öneriniz>`" — the same message even when I wrote the text together with the command. The reason (channel not set up, etc.) is not stated.
+- Would it work with zero prior knowledge? **No**, the opposite: following the instruction literally produces a loop.
 
-### G14 XP ödül rolü — Başarısız/Kısmi (yüzey yok)
-- Takılma (alıntı): `f.rank` yalnızca "Bir üyenin seviye kartını gösterir." (XP/seviye bilgisi yok); `f.help seviye` → `No command called "seviye" found.`; ödül rolü ayarı `f.setup`'ta ama → "şu yetki(ler) gerekiyor: `Yönetici`".
-- 0 bilgiyle çalışır mıydı? **Hayır.** XP kazandığımı, rolün geldiğini gösteren hiçbir yüzey göremedim.
+### G14 XP reward role — Failed/Partial (no surface)
+- Sticking point (quote): `f.rank` is only "Bir üyenin seviye kartını gösterir." (no XP/level information); `f.help seviye` → `No command called "seviye" found.`; the reward-role setting is in `f.setup`, but → "şu yetki(ler) gerekiyor: `Yönetici`".
+- Would it work with zero prior knowledge? **No.** I saw no surface showing that I earned XP or that the role arrived.
 
-## Çapraz bulgular
+## Cross-cutting findings
 
-1. **Yetki duvarı dili tutarsız (en büyük tema):** Kurulum panelleri (oda/ticket/form) ve çekiliş başlatma yalnızca "Bu paneli kullanma yetkiniz yok." / "Çekiliş başlatmak için yetkiniz yok." diyor. `f.modpanel` ve `f.setup` ise gereken yetkiyi + kime sorulacağını söylüyor ("sunucu yöneticisinden isteyebilirsin"). Sıfır bilgiyle ikinci dil çalışıyor, birinci çalışmıyor.
-2. **Stub açıklaması = bilgi sanrısı:** `f.daily`, `f.wallet`, `f.pay uye 10`, `f.rank` yanıtları komutun tek satırlık açıklamasını basıyor; tutar/bakiye/kart/onay yok. Kullanıcı "oldu mu olmadı mı" bilemiyor.
-3. **Satın alma onayı sessiz çöküyor:** Onayla sonrası mesaj yok, envanter boş; hata yalnız transcript'te (`rowcount` AttributeError). Ekrandaki kullanıcıya geri bildirim şart.
-4. **Slash/prefix ikiliği:** Tur ve birçok mesaj `/komut` yazıyor; ben `f.` ile denedim, panel mesajındaki hızlı başlatma sözdizimi (`/giveaway start sure:<10m> odul:<Ödül>`) prefix'te argümanı yoksayıyor. İlk kez gelen kişi için hangi yazımın geçerli olduğu belirsiz.
-5. **Yardım alt komutları gizliyor:** `giveaway` yardımında yalnızca `list` görünüyor; `list` de liste yerine panel açıyor. "Aktif Liste = `/giveaway list`" panel alanında yazıyor ama davranış başka.
-6. **Öneri döngüsü:** Kullanım mesajı kendini tekrarlıyor; kurulu-değil durumu açıkça söylenmeli.
+1. **Permission-wall language is inconsistent (the biggest theme):** The setup panels (room/ticket/form) and giveaway start say only "Bu paneli kullanma yetkiniz yok." / "Çekiliş başlatmak için yetkiniz yok." `f.modpanel` and `f.setup`, however, state the required permission + who to ask ("sunucu yöneticisinden isteyebilirsin"). With zero prior knowledge the second wording works, the first does not.
+2. **Stub description = illusion of information:** The replies to `f.daily`, `f.wallet`, `f.pay uye 10`, `f.rank` print the command's one-line description; there is no amount/balance/card/confirmation. The user cannot tell "did it work or not".
+3. **Purchase confirmation fails silently:** No message after Onayla, inventory empty; the error is only in the transcript (`rowcount` AttributeError). Feedback to the user on screen is essential.
+4. **Slash/prefix duality:** The tour and many messages write `/komut`; I tried with `f.`, and the quick-start syntax in the panel message (`/giveaway start sure:<10m> odul:<Ödül>`) ignores the argument under the prefix. For a first-time person it is unclear which spelling is valid.
+5. **Help hides subcommands:** In the `giveaway` help only `list` is visible; `list` also opens a panel instead of a list. "Aktif Liste = `/giveaway list`" is written in the panel field, but the behavior is different.
+6. **Suggestion loop:** The usage message repeats itself; the not-set-up state should be stated clearly.
 
-## Genel karar
+## Overall verdict
 
-0 bilgiyle (**sadece `f.help` + `f.tur`**) ekonomi paneline ve yardım gezinmesine ulaşılabiliyor; ancak 8 senaryonun 6'sı yetki/kısır-döngü/sessiz-hata duvarına çarpıyor. Bu persona-fixture'da yönetici yetkisi yoksa bot, "kimden ne isteyeceğimi" söylemediği sürece etkinlik yöneticisi görevleri sıfır bilgiyle **çalışmıyor**. En ucuz düzeltme: tüm kurulum/yetki retlerinde `f.modpanel`/`f.setup` dilini (gereken yetki + kime sorulacağı) kullanmak.
+With zero prior knowledge (**only `f.help` + `f.tur`**), the economy panel and help navigation can be reached; but 6 of the 8 scenarios hit a permission/dead-loop/silent-error wall. In this persona fixture, if there is no administrator permission, event-manager tasks do **not** work with zero prior knowledge unless the bot says "who to ask for what". Cheapest fix: in all setup/permission denials, use the `f.modpanel`/`f.setup` wording (required permission + who to ask).
 
-- Aksiyon sayısı (transcript turları, oturum açılışı hariç): 47
+- Action count (transcript turns, excluding session opening): 47
 
-## EKLENTI — Transcript (emu-5)
+## APPENDIX — Transcript (emu-5)
 
 ```markdown
 # Emulator transcript — emu-5
