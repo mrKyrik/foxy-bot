@@ -222,11 +222,13 @@ def test_dm_guild_only_rank_pinned(emu):
 
 
 def test_dm_daily_pinned(emu):
-    # f.daily DM: economy cog_check "Sunucu Gerekli" basip reddeder,
-    # ardindan gercek hata handler'i ikinci embed'i basar (2 mesaj).
+    # f.daily DM (gercek dispatch pini): economy cog_check "Sunucu Gerekli"
+    # basip reddeder; ardindan dispatch_error zinciri cog'un kendi
+    # cog_command_error embed'ini VE merkezi on_command_error embed'ini
+    # basar (3 mesaj — gercek cift/uc hata davranisi, bkz. HE-1 notu).
     s = emu.create_session("uye", "tr")
     state = _act_dm(s, "f.daily")
-    assert _bot_titles(state) == ["❌ Sunucu Gerekli", "❌ İşlem yapılamadı"]
+    assert _bot_titles(state) == ["❌ Sunucu Gerekli", "❌ İşlem yapılamadı", "❌ İşlem yapılamadı"]
 
 
 def test_no_channel_id_guild_behavior_regression(emu):
