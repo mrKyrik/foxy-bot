@@ -120,7 +120,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
         if default_access == "owner":
             bot_owners = [o.strip() for o in OWNER_IDS_RAW.split(",") if o.strip()]
             if str(user.id) not in bot_owners:
-                raise CommandNotAllowed(key="errors.owner_only")
+                raise CommandNotAllowed(key="errors.admin_or_special_role_required_dm")
         return True
 
     # Bot sahibi (Süper admin) her zaman bypass eder
