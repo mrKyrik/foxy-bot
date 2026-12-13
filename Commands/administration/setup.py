@@ -2110,6 +2110,184 @@ class LanguageSetupView(_GuardedSetupView):
         await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
 
 
+class WelcomeChannelSelect(discord.ui.ChannelSelect):
+    def __init__(self, parent_view: "WelcomeSetupView"):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
+        super().__init__(
+            placeholder=t("setup.welcome.channel_placeholder", loc),
+            channel_types=[discord.ChannelType.text],
+            min_values=1, max_values=1, row=0,
+        )
+        self.parent_view = parent_view
+
+    async def callback(self, interaction: discord.Interaction):
+        self.parent_view.channel_id = str(self.values[0].id)
+        self.parent_view.dirty = True
+        await self.parent_view.refresh_panel(interaction)
+
+
+class WelcomeMessageModal(discord.ui.Modal):
+    """Özel karşılama metni girişi. Boş gönderilirse özel metin temizlenir
+    (varsayılan sabit metin). Yalnızca panel durumunu günceller; kalıcı
+    kayıt paneldeki Kaydet butonuyla olur (diğer setup görünümleri deseni)."""
+
+    def __init__(self, parent_view: "WelcomeSetupView", loc=None):
+        loc = _initial_loc(loc)
+        super().__init__(title=t("setup.welcome.modal_title", loc))
+        self.parent_view = parent_view
+        self.loc = loc
+        self.message_input = discord.ui.TextInput(
+            label=t("setup.welcome.modal_label", loc),
+            style=discord.TextStyle.paragraph,
+            placeholder=t("setup.welcome.modal_placeholder", loc),
+            required=False,
+            max_length=1000,
+            default=(parent_view.custom_message or "")[:1000],
+        )
+        self.add_item(self.message_input)
+
+    async def on_submit(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(getattr(self.parent_view, "bot", None), interaction)
+        self.parent_view.custom_message = self.message_input.value.strip() or None
+        self.parent_view.dirty = True
+        self.parent_view.update_save_button_state()
+        await interaction.response.send_message(
+            t("setup.welcome.text_ready", loc), ephemeral=True
+        )
+
+
+class WelcomeSetupView(_GuardedSetupView):
+    """11. sistem: Karşılama — kanal seçimi + özel metin (F9/E15).
+
+    Başlangıç durumu guild ayarından gelir (SetupDropdown'da okunur).
+    Kaydet, paneldeki mevcut seçimi yazar; Sıfırla satırı siler ve akış
+    varsayılan (sabit metin / otomatik kanal) davranışa döner.
+    """
+
+    def __init__(self, bot: commands.Bot, loc=None, channel_id=None, custom_message=None):
+        super().__init__(timeout=None)
+        self.bot = bot
+        self.loc = _initial_loc(loc)
+        self.channel_id = str(channel_id) if channel_id not in (None, "") else None
+        self.custom_message = (
+            str(custom_message).strip() if custom_message and str(custom_message).strip() else None
+        )
+        self.dirty = False
+
+        self.add_item(WelcomeChannelSelect(self))
+
+        self._edit_button = discord.ui.Button(
+            label=t("setup.welcome.edit_text_btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="✏️", row=1,
+        )
+        self._edit_button.callback = self.edit_text
+        self.add_item(self._edit_button)
+
+        self._auto_button = discord.ui.Button(
+            label=t("setup.welcome.auto_btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="🤖", row=1,
+        )
+        self._auto_button.callback = self.use_automatic_channel
+        self.add_item(self._auto_button)
+
+        self._save_button = discord.ui.Button(
+            label=t("setup.common.save", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="💾", row=2, disabled=True,
+        )
+        self._save_button.callback = self.save_setup
+        self.add_item(self._save_button)
+
+        self.reset_setup = discord.ui.Button(
+            label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=2,
+        )
+        self.reset_setup.callback = self._reset_setup_impl
+        self.add_item(self.reset_setup)
+
+    def build_embed(self) -> discord.Embed:
+        loc = self.loc
+        if self.channel_id:
+            channel_line = t("setup.welcome.channel_line", loc, channel=f"<#{self.channel_id}>")
+        else:
+            channel_line = t("setup.welcome.channel_auto", loc)
+        if self.custom_message:
+            message_line = t("setup.welcome.message_line", loc, message=self.custom_message[:500])
+        else:
+            message_line = t("setup.welcome.message_default", loc)
+        return discord.Embed(
+            title=t("setup.welcome.panel_title", loc),
+            description=(
+                f"{t('setup.welcome.panel_desc', loc)}\n\n"
+                f"{channel_line}\n{message_line}\n\n"
+                f"{t('setup.welcome.placeholder_hint', loc)}"
+            ),
+            color=discord.Color.blurple(),
+        )
+
+    def update_save_button_state(self) -> None:
+        if self.dirty:
+            self._save_button.disabled = False
+            self._save_button.style = discord.ButtonStyle.success
+
+    async def refresh_panel(self, interaction: discord.Interaction):
+        self.update_save_button_state()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    async def edit_text(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        await interaction.response.send_modal(WelcomeMessageModal(self, loc=loc))
+
+    async def use_automatic_channel(self, interaction: discord.Interaction):
+        self.channel_id = None
+        self.dirty = True
+        await self.refresh_panel(interaction)
+
+    async def save_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        await interaction.response.defer()
+        guild_id = str(interaction.guild.id)
+        setter = getattr(self.bot.db, "set_welcome_settings", None)
+        if callable(setter):
+            await setter(guild_id, self.channel_id, self.custom_message)
+        else:  # accessor'sız (eski/test) DB: diğer setup görünümleri deseni
+            await self.bot.db.execute(
+                "INSERT OR IGNORE INTO welcome_settings (guild_id) VALUES (?)", guild_id
+            )
+            await self.bot.db.execute(
+                "UPDATE welcome_settings SET welcome_channel_id=?, welcome_message=? WHERE guild_id=?",
+                self.channel_id, self.custom_message, guild_id,
+            )
+        self.dirty = False
+        embed = discord.Embed(
+            title=t("setup.welcome.saved_title", loc),
+            description=t("setup.welcome.saved_body", loc) + (
+                f"\n\n{t('setup.welcome.channel_line', loc, channel=f'<#{self.channel_id}>')}"
+                if self.channel_id else f"\n\n{t('setup.welcome.channel_auto', loc)}"
+            ),
+            color=discord.Color.green(),
+        )
+        await interaction.edit_original_response(embed=embed, view=None)
+
+    async def _reset_setup_impl(self, interaction: discord.Interaction):
+        guild_id = str(interaction.guild.id)
+
+        async def _do_reset(it):
+            loc = await _resolve_loc(self.bot, it)
+            await self.bot.db.execute(
+                "DELETE FROM welcome_settings WHERE guild_id=?", guild_id
+            )
+            embed = discord.Embed(
+                title=t("setup.welcome.reset_done_title", loc),
+                description=t("setup.welcome.reset_done_body", loc),
+                color=discord.Color.red(),
+            )
+            await it.edit_original_response(embed=embed, view=None)
+
+        await _ask_reset_confirm(
+            interaction, self, _do_reset,
+            "setup.welcome.reset_confirm_title",
+            "setup.welcome.reset_confirm_body")
+
+
 class SetupDropdown(discord.ui.Select):
     def __init__(self, bot: commands.Bot, loc=None):
         loc = _initial_loc(loc)
@@ -2124,6 +2302,7 @@ class SetupDropdown(discord.ui.Select):
             discord.SelectOption(label=t("setup.main.opt_forum_label", loc), description=t("setup.main.opt_forum_desc", loc), emoji="💬", value="forum"),
             discord.SelectOption(label=t("setup.main.opt_giveaway_label", loc), description=t("setup.main.opt_giveaway_desc", loc), emoji="🎉", value="giveaway"),
             discord.SelectOption(label=t("setup.main.opt_language_label", loc), description=t("setup.main.opt_language_desc", loc), emoji="🌐", value="language"),
+            discord.SelectOption(label=t("setup.main.opt_welcome_label", loc), description=t("setup.main.opt_welcome_desc", loc), emoji="👋", value="welcome"),
         ]
         super().__init__(placeholder=t("setup.main.placeholder", loc), min_values=1, max_values=1, options=options)
         self.bot = bot
@@ -2179,6 +2358,17 @@ class SetupDropdown(discord.ui.Select):
         elif sys_type == "language":
             active_locale = await _fetch_guild_locale(self.bot.db, str(interaction.guild.id))
             view = LanguageSetupView(self.bot, active_locale=active_locale, loc=loc)
+            await interaction.response.edit_message(embed=view.build_embed(), view=view)
+        elif sys_type == "welcome":
+            from core.onboarding import fetch_welcome_settings
+
+            existing_channel, existing_message = await fetch_welcome_settings(
+                self.bot.db, str(interaction.guild.id)
+            )
+            view = WelcomeSetupView(
+                self.bot, loc=loc,
+                channel_id=existing_channel, custom_message=existing_message,
+            )
             await interaction.response.edit_message(embed=view.build_embed(), view=view)
         else:
             await interaction.response.send_message(t("setup.common.module_not_loaded", loc, module=sys_type), ephemeral=True)
