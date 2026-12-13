@@ -4608,3 +4608,5 @@ this log.
 
 - [FIX-R6-P9 step 3] Tests: added `tests/test_tour_discoverability_r6p9.py` (6 tests) pinning the three new entries and their categories, TR/EN embed rendering from the locale keys, key existence/non-emptiness/full-sentence shape in tr/en/de/fr, the moderasyon `f.`-prefix rule with `f.automod` last, and that every pre-existing entry is unchanged and in order with no category added or removed. Related files passed: new test + `test_onboarding` + `test_ux_h_independent` (entry tokens resolve to registered command names, including `oda-kurulum`) + `test_emu_a5b_texts` + `test_i18n_surfaces` = 99 passed, 39 subtests passed.
 
+- [FIX-R6-P9 step 4] Snapshot regen: `tests/test_ux_surface_snapshot.py` passed (20 passed) and regenerated `SURFACE-tr/en/de.md`; the diff is exactly 9 added lines (the three new tour fields per locale), nothing else. The regenerated files are committed with this step so the snapshots match the tour again.
+

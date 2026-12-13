@@ -927,6 +927,7 @@ Safe information about the bot's status and your own profile.
 - `/avatar`: See your own avatar enlarged.
 - `/userinfo`: Your join date and roles.
 - `/owners`: Who are the bot owners?
+- `/oda-kurulum`: Admins set up private voice rooms with this command; every member then joins the create-a-room voice channel to get a personal room with an owner-only control panel.
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
@@ -951,6 +952,7 @@ Ask questions, get fortunes, see memes — all for fun.
 - `/meme`: See a random meme.
 - `/dog`: A random dog photo.
 - `/cat`: A random cat photo.
+- `/giveaway`: Admins start giveaways with this command; everyone else enters by reacting with 🎉 to the giveaway message (permission required to start one).
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
@@ -1030,6 +1032,7 @@ Only authorized members use this; if you don't have permission the bot will say 
 - `f.purge`: Bulk-delete messages (permission required).
 - `f.warn`: Warns a member; undo a mistaken warn with Undo (permission required).
 - `f.modlogs`: Shows moderation history; filter by period (last 7/30 days or all) (permission required).
+- `f.automod`: Automatic filters (anti-link, anti-spam, profanity and zalgo) plus a whitelist, toggled from one panel or with subcommands (permission required).
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
