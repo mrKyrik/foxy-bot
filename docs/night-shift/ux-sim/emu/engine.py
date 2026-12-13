@@ -13,6 +13,7 @@ import asyncio
 import inspect
 import math
 import os
+import re
 import sys
 import threading
 import time
@@ -39,6 +40,9 @@ SUPPORTED_LOCALES = ("tr", "en", "de", "fr")
 BOT_NAME = "Kumiho"
 BOT_MEMBER_ID = fx.BOT_MEMBER_ID
 BOT_MENTION = f"<@{BOT_MEMBER_ID}>"
+# FIX-R7-HE (H-R7-4): typed bot mention at message start, both the
+# plain (<@id>) and nickname (<@!id>) forms a real Discord client sends.
+_TYPED_BOT_MENTION_RE = re.compile(r"^<@!?(\d+)>")
 DM_CHANNEL_ID = "dm"
 DM_CHANNEL_NAME = "DM — Kumiho"
 
@@ -809,7 +813,12 @@ def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
             _bind_entries(entries, target["id"])
             summaries.append("mesaj guncellendi: " + _embed_title(target["embeds"]))
         else:
-            msg = _bot_message(session, out.get("content") or "", embeds)
+            # FIX-R7-HE (H-R7-6): a directed capture (member DM, log
+            # channel, ...) renders under its DESTINATION channel, not
+            # the act's active channel; its controls register there too.
+            dest_tag = _dest_channel_tag(session, out)
+            msg = _bot_message(session, out.get("content") or "", embeds,
+                               dest_tag=dest_tag or None)
             if out.get("ephemeral"):
                 msg["ephemeral"] = True
                 ephemeral_msg = msg
@@ -826,6 +835,9 @@ def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
                     session._capture_by_state = by_state
                 by_state[msg["id"]] = sent
             _bind_entries(entries, msg["id"])
+            if dest_tag:
+                for entry in entries:
+                    entry["channel_id"] = dest_tag["channel_id"]
             session.messages.append(msg)
             by_id[msg["id"]] = msg
             summaries.append("bot: " + _embed_title(embeds))
@@ -860,7 +872,32 @@ def _channel_tag(session: Session):
     return {"channel_id": str(ch.id), "channel_name": ch.name}
 
 
-def _bot_message(session: Session, content, embeds):
+def _dest_channel_tag(session: Session, out):
+    """Directed-send destination tag for one captured output (H-R7-6).
+
+    Returns the STATE channel tag when the capture's destination
+    (`dest_channel_id`, stamped by `_dest_tagged_send`) differs from
+    the act's effective channel — the explicitly active channel, or
+    the default general channel for channel-less acts. Otherwise {}
+    so the legacy shape is preserved exactly: default acts stay
+    tag-free, explicit-channel acts keep their active-channel tag from
+    `_channel_tag`, and untagged captures (ctx/interaction sends in
+    the act channel) inherit as before.
+    """
+    dest = out.get("dest_channel_id") if isinstance(out, dict) else None
+    if not dest:
+        return {}
+    active = getattr(session, "_active_channel_id", None)
+    if active is None:
+        genel = getattr(session.server, "kanal_genel", None)
+        active = str(genel.id) if genel is not None else None
+    if active is not None and str(dest) == str(active):
+        return {}
+    return {"channel_id": str(dest),
+            "channel_name": out.get("dest_channel_name") or ""}
+
+
+def _bot_message(session: Session, content, embeds, dest_tag=None):
     session._msg_seq += 1
     msg = {
         "id": f"m{session._msg_seq}",
@@ -869,7 +906,7 @@ def _bot_message(session: Session, content, embeds):
         "embeds": embeds,
         "timestamp": session.tick(),
     }
-    msg.update(_channel_tag(session))
+    msg.update(dest_tag if dest_tag else _channel_tag(session))
     return msg
 
 
@@ -943,6 +980,29 @@ async def _noop(*args, **kwargs):
     return None
 
 
+def _dest_tagged_send(outputs, raw_send, channel_id, channel_name):
+    """Wrap a capture send so every output it appends carries its destination.
+
+    FIX-R7-HE (H-R7-6): a member ``send`` is a DM and a channel ``send``
+    lands in that channel, whatever channel the act is running in — the
+    destination must survive into STATE rendering instead of every
+    capture inheriting the act's active channel. The tag rides on the
+    output dict (`dest_channel_id/name`); rendering decides whether it
+    differs from the act's effective channel (see
+    `_dest_channel_tag`) so legacy tag-free shapes are preserved.
+    """
+
+    async def _send(content=None, *args, **kwargs):
+        before = len(outputs)
+        result = await raw_send(content, *args, **kwargs)
+        for out in outputs[before:]:
+            out.setdefault("dest_channel_id", channel_id)
+            out.setdefault("dest_channel_name", channel_name)
+        return result
+
+    return _send
+
+
 def _install_capture(session: Session, outputs):
     """Act boyunca tum sahte kanal/uye send'lerini outputs'a yonlendir.
 
@@ -958,9 +1018,11 @@ def _install_capture(session: Session, outputs):
         if id(ch) in seen:
             continue
         seen.add(id(ch))
-        ch.send = make_capture_send(
+        raw_send = make_capture_send(
             outputs, sent_log=getattr(ch, "sent", None), channel=ch,
             author=bot_member)
+        ch.send = _dest_tagged_send(
+            outputs, raw_send, str(getattr(ch, "id", "")), getattr(ch, "name", ""))
         ch.typing = lambda: _TypingCM()
         ch.trigger_typing = _noop
         patched_channels.append(ch)
@@ -968,8 +1030,12 @@ def _install_capture(session: Session, outputs):
         if id(m) in seen:
             continue
         seen.add(id(m))
-        m.send = make_capture_send(
+        # FIX-R7-HE (H-R7-6): Member.send is always a DM, never the
+        # act's guild channel. (FIX-R7-H1: still register in the DM channel.)
+        raw_send = make_capture_send(
             outputs, channel=session.dm_channel, author=bot_member)
+        m.send = _dest_tagged_send(
+            outputs, raw_send, DM_CHANNEL_ID, DM_CHANNEL_NAME)
         patched_members.append(m)
     return patched_channels, patched_members
 
@@ -1206,7 +1272,24 @@ async def _handle_message_inner(session: Session, content: str, *,
                                 reply_to=None, mentions=None,
                                 dispatch_anyway=False, silent_note=None):
     outputs: list = []
-    if not content.startswith("f.") and not dispatch_anyway:
+    # FIX-R7-HE (H-R7-4): a typed bot mention at the start of the
+    # message (`<@BOT_ID>` / `<@!BOT_ID>`) is the same message on real
+    # Discord as the mention act — the product prefix is
+    # `when_mentioned_or("f.")`, so discord.py builds the mention list
+    # from the content itself. Route it through the identical
+    # `_dispatch_and_render` path with `mentions=[bot_member]` instead
+    # of the plain-message short-circuit below; a mention of any other
+    # user (or a mention mid-text) stays a plain message.
+    typed_bot_mention = False
+    if mentions is None and not content.startswith("f."):
+        match = _TYPED_BOT_MENTION_RE.match(content)
+        if match and int(match.group(1)) == int(BOT_MEMBER_ID):
+            typed_bot_mention = True
+            bot_member = (getattr(session.server, "bot_uye", None)
+                          or session.server.guild.me)
+            mentions = [bot_member] if bot_member else None
+    if not content.startswith("f.") and not dispatch_anyway \
+            and not typed_bot_mention:
         msg = _user_message(session, content)
         if reply_to is not None:
             msg["reply_to"] = str(reply_to)
@@ -1228,6 +1311,10 @@ async def _handle_message_inner(session: Session, content: str, *,
     session.messages.append(msg)
     if content.startswith("f.") and not content[2:].strip().split():
         return "bos prefix"
+    if typed_bot_mention and not silent_note:
+        # Bare typed mention: same note the mention act carries.
+        silent_note = ("bot mention with no command word: "
+                       "no prefix matched, nothing dispatched")
     return await _dispatch_and_render(
         session, outputs, content,
         reference=_reply_reference(reply_to), mentions=mentions,
