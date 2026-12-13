@@ -6,6 +6,7 @@ ornek), sahip-disi erisim reddi, DM kapaliysa kanal fallback, bot uyeyi
 atma ve kapatma anahtari.
 """
 import os
+import re
 import sys
 import unittest
 from types import SimpleNamespace
@@ -16,8 +17,11 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 import discord  # noqa: E402
+from discord.ext import commands as discord_commands  # noqa: E402
 
 import core.onboarding as ob  # noqa: E402
+from core.i18n import t as i18n_t  # noqa: E402
+from core.i18n_store import invalidate_user_locale  # noqa: E402
 import Commands.onboarding as cmd_ob  # noqa: E402
 import Events.onboarding as ev_ob  # noqa: E402
 
@@ -257,6 +261,102 @@ class TestTurCommand(unittest.IsolatedAsyncioTestCase):
         # 100 global slash limiti: tur yalnizca prefix komutudur.
         app_cmds = getattr(cmd_ob.Onboarding, "__cog_app_commands__", [])
         self.assertEqual(list(app_cmds), [])
+
+
+class _FakeLocaleDB:
+    """Minimal DB stub for resolve_locale: fixed user locale."""
+
+    def __init__(self, locale="en"):
+        self.locale = locale
+
+    async def get_user_locale(self, user_id):
+        return (self.locale, "explicit")
+
+    async def get_guild_locale(self, guild_id):
+        return None
+
+
+def _cooldown_ctx(user_id, guild):
+    ctx = SimpleNamespace(
+        author=SimpleNamespace(id=user_id),
+        guild=guild,
+        command=SimpleNamespace(name="tur"),
+    )
+    ctx.send = AsyncMock()
+    return ctx
+
+
+def _sent_text(ctx):
+    return ctx.send.call_args.args[0]
+
+
+def _make_cooldown_error(cooldown, retry_after):
+    return discord_commands.CommandOnCooldown(
+        cooldown, retry_after=retry_after, type=discord_commands.BucketType.user
+    )
+
+
+class TestTurCooldownLocalization(unittest.IsolatedAsyncioTestCase):
+    """FIX-R2-A1: EN DM retry renders English; controlled-clock retries
+    show a decreasing remaining time (never a fresh constant 10.0)."""
+
+    async def test_en_dm_is_english_without_panel_hint(self):
+        invalidate_user_locale("8801")
+        cog = cmd_ob.Onboarding(SimpleNamespace(db=_FakeLocaleDB("en")))
+        ctx = _cooldown_ctx(8801, guild=None)
+        cd = discord_commands.Cooldown(1, 10.0)
+        await cog.cog_command_error(ctx, _make_cooldown_error(cd, 6.2))
+        text = _sent_text(ctx)
+        self.assertEqual(text, i18n_t("tour.cooldown_body", "en", seconds=7))
+        self.assertIn("seconds", text)
+        self.assertNotIn("saniye", text)
+        self.assertNotIn(i18n_t("tour.cooldown_panel_hint", "en"), text)
+        self.assertTrue(ctx.error_already_rendered)
+
+    async def test_guild_context_keeps_panel_hint(self):
+        invalidate_user_locale("8802")
+        cog = cmd_ob.Onboarding(SimpleNamespace(db=_FakeLocaleDB("en")))
+        ctx = _cooldown_ctx(8802, guild=SimpleNamespace(id=999))
+        cd = discord_commands.Cooldown(1, 10.0)
+        await cog.cog_command_error(ctx, _make_cooldown_error(cd, 6.2))
+        text = _sent_text(ctx)
+        self.assertIn(i18n_t("tour.cooldown_panel_hint", "en"), text)
+
+    async def test_controlled_clock_second_message_decreases(self):
+        invalidate_user_locale("8803")
+        cog = cmd_ob.Onboarding(SimpleNamespace(db=_FakeLocaleDB("en")))
+        ctx = _cooldown_ctx(8803, guild=None)
+        cd = discord_commands.Cooldown(1, 10.0)
+        cd.update_rate_limit(current=1000.0)  # consume the single token
+        for now in (1000.0, 1003.0, 1006.5):
+            err = _make_cooldown_error(cd, cd.get_retry_after(current=now))
+            await cog.cog_command_error(ctx, err)
+        texts = [c.args[0] for c in ctx.send.call_args_list]
+        shown = [int(re.search(r"\*\*(\d+)", t).group(1)) for t in texts]
+        # retry_after 10.0 -> 7.0 -> 3.5 (ceil) 4: strictly decreasing,
+        # and never the old fixed "10.0" float rendering.
+        self.assertEqual(shown, [10, 7, 4])
+        self.assertTrue(all(a > b for a, b in zip(shown, shown[1:])))
+        for t in texts:
+            self.assertNotIn(".0", t)
+
+    async def test_no_db_falls_back_to_turkish_without_hint_in_dm(self):
+        cog = cmd_ob.Onboarding(SimpleNamespace(db=None))
+        ctx = _cooldown_ctx(8804, guild=None)
+        cd = discord_commands.Cooldown(1, 10.0)
+        await cog.cog_command_error(ctx, _make_cooldown_error(cd, 2.1))
+        self.assertEqual(_sent_text(ctx), i18n_t("tour.cooldown_body", "tr", seconds=3))
+
+    def test_cooldown_keys_exist_x4_with_seconds_param(self):
+        import json
+
+        for loc in ("tr", "en", "de", "fr"):
+            with open(
+                os.path.join(PROJECT_ROOT, "locales", f"{loc}.json"), encoding="utf-8"
+            ) as f:
+                tour = json.load(f)["tour"]
+            self.assertIn("{seconds}", tour["cooldown_body"], loc)
+            self.assertTrue(tour["cooldown_panel_hint"].strip(), loc)
 
 
 if __name__ == "__main__":
