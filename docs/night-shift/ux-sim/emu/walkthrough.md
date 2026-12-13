@@ -223,3 +223,8 @@ __str__; pins + README snowflake note last. No push.
 - Full `pytest -q` = **1848 passed, 7 skipped, 0 failed** (merged HA+HB+main baseline 1841 = 1848 - 7 new HC pins; no new failures).
 - No push. No locale keys added (no product text changed).
 
+
+## EMU-R7-P3 step 1 (N7 opening: help/log discovery, session emu-5) — 2026-12-13
+- Session created (persona p3, locale tr). First bot message is the member_join welcome DM (`channel_id=dm`, "Example Community sunucusuna hos geldin, deniz!") — FIX-R6-HB lifecycle dispatch visible at session open, where R6 had no event leg at all.
+- `f.help` opens the help center; `f.help log` shows the LOG group page (subcommands app/invite/mod/role/...). `f.log` opens the setup panel with quick-setup/reset buttons and a type select (text/voice/mod/server/warn/ticket/app/invite/role).
+- Why: N7 starts from discoverability — can a moderator find the log toggles and the log-channel setting from help alone, as in R6?
