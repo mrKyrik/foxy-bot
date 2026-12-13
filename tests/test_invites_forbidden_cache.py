@@ -1,9 +1,10 @@
-"""invites Forbidden cache koruma testi.
+"""invites Forbidden cache protection test.
 
-on_member_join'de guild.invites() Forbidden verirse eski cache bosaltılmamali
-(eskiden new_invites=[] ile kosulsuz yazim cachei siliyordu); update_invites_cache
-Forbidden dalı da sessiz pass yerine log.warning uretmeli. Basari yolu ayni kalir.
-Gercek Discord/DB yok: guild/member/bot sahte nesneler.
+If guild.invites() raises Forbidden in on_member_join, the old cache must
+not be emptied (previously the unconditional write with new_invites=[]
+wiped the cache); the Forbidden branch of update_invites_cache must also
+emit log.warning instead of a silent pass. The success path stays the same.
+No real Discord/DB: fake guild/member/bot objects.
 """
 import asyncio
 import copy
@@ -24,7 +25,7 @@ def _forbidden():
 
 
 def _cog():
-    # bot'ta db yok -> on_member_join DB log dalina girmez; log kanali mocklanir
+    # bot has no db -> on_member_join does not enter the DB log branch; the log channel is mocked
     cog = InviteEvents(SimpleNamespace())
     cog.get_log_channel = AsyncMock(return_value=None)
     return cog

@@ -1,10 +1,10 @@
-"""Discord tarafında kullanıcıya dönen hata metinlerinde secret/stack
-sızıntısı testleri (UX-G t_b91e1683).
+"""Tests for secret/stack leakage in error texts returned to users on the
+Discord side (UX-G t_b91e1683).
 
-Kapsam: private_voice lock/hide butonları, ModPanel onay akışı ve ticket
-kanal oluşturma. Exception metni (Oracle hostları, tokenlar, dosya yolları,
-tip adları) kullanıcıya gitmemeli; detay yalnızca log'a (log.exception)
-yazılmalı. 429 özel mesajı korunur.
+Scope: private_voice lock/hide buttons, the ModPanel confirmation flow, and
+ticket channel creation. Exception text (Oracle hosts, tokens, file paths,
+type names) must not reach the user; details go only to the log
+(log.exception). The special 429 message is preserved.
 """
 import os
 import sys
@@ -73,7 +73,7 @@ class TestPrivateVoiceLeak(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("ORA-12170", sent)
         self.assertNotIn("db.internal", sent)
         self.assertNotIn("RuntimeError", sent)
-        # detay log'da kalmali
+        # details stay in the log
         self.assertIn("SECRET_ORACLE", "\n".join(cm.output))
 
     async def test_hide_room_error_generic_and_logged(self):
@@ -159,7 +159,7 @@ class TestTicketCreateLeak(unittest.IsolatedAsyncioTestCase):
 
 
 class TestNoRawExceptionEchoStatic(unittest.TestCase):
-    """Kaynak taraması: eski ham-echo desenleri geri gelmemeli."""
+    """Source scan: the old raw-echo patterns must not return."""
 
     def _src(self, rel):
         with open(os.path.join(PROJECT_ROOT, rel), encoding="utf-8") as f:

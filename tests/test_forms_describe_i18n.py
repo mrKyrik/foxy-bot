@@ -1,6 +1,7 @@
-"""E24: /form olustur|sil|mesaj parametre açıklamaları ve form_turu seçim
-adları locale_str olmalı (EN literal sızıntısı yok); anahtarlar 3 dilde var.
-Discord'a bağlanılmaz; cog Bot'a yüklenip slash ağacı incelenir.
+"""E24: /form olustur|sil|mesaj parameter descriptions and form_turu choice
+names must be locale_str (no EN literal leak); keys exist in all 3 languages.
+No connection to Discord; the cog is loaded onto a Bot and the slash tree
+is inspected.
 """
 import asyncio
 import os
@@ -34,7 +35,7 @@ EXPECTED_CHOICE_KEYS = {
 
 
 def _key_of(value):
-    """LocaleStr ise .key, translator çözmüşse düz anahtar metni, yoksa None."""
+    """If a LocaleStr, .key; if the translator resolved it, the plain key text; otherwise None."""
     key = getattr(value, "key", None)
     if key:
         return key
@@ -69,10 +70,10 @@ class TestFormsDescribeLocaleStr(unittest.TestCase):
                 self.assertIn(pname, by_name, f"{sub_name}.{pname}")
                 desc = by_name[pname].description
                 key = _key_of(desc)
-                self.assertTrue(key, f"{sub_name}.{pname} describe locale_str değil: {desc!r}")
+                self.assertTrue(key, f"{sub_name}.{pname} describe is not a locale_str: {desc!r}")
                 self.assertTrue(key.startswith("forms.create.param_"), key)
                 for loc in ("en", "tr", "de"):
-                    self.assertTrue(has_key(key, loc), f"{key} eksik: {loc}")
+                    self.assertTrue(has_key(key, loc), f"{key} missing: {loc}")
 
     def test_form_turu_choices_are_locale_str(self):
         by_name = {p.name: p for p in self.subs["olustur"].parameters}
@@ -81,7 +82,7 @@ class TestFormsDescribeLocaleStr(unittest.TestCase):
         self.assertEqual(choices, EXPECTED_CHOICE_KEYS)
         for key in EXPECTED_CHOICE_KEYS:
             for loc in ("en", "tr", "de"):
-                self.assertTrue(has_key(key, loc), f"{key} eksik: {loc}")
+                self.assertTrue(has_key(key, loc), f"{key} missing: {loc}")
 
 
 if __name__ == "__main__":

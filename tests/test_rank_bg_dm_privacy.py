@@ -1,10 +1,10 @@
-"""level rank_bg onboarding DM gizlilik testleri (UX-G t_b91e1683).
+"""level rank_bg onboarding DM privacy tests (UX-G t_b91e1683).
 
-Tek kullanımlık upload linki (15 dk geçerli bearer token) yalnizca
-kullanicinin DM'inde veya slash ephemeral yanitinda gorunmeli. DM kapaliysa
- (Forbidden) prefix yolunda linkin kanala dusmesi token sizintisidir:
-_level_send prefix'te ephemeral'i dusurur, delete_after da token'i geri
-almaz.
+The one-time upload link (15-min-valid bearer token) must appear only
+in the user's DM or in a slash ephemeral reply. If the DM is closed
+ (Forbidden), the link landing in the channel on the prefix path is a token leak:
+_level_send drops ephemeral on the prefix path, and delete_after does not retrieve the token either.
+
 """
 import os
 import sys
@@ -44,7 +44,7 @@ def _callback(cog):
     for cmd in cog.__cog_commands__:
         if cmd.qualified_name == "level rank_bg":
             return cmd.callback
-    raise AssertionError("level rank_bg bulunamadı")
+    raise AssertionError("level rank_bg not found")
 
 
 def _make_ctx(author_send, interaction=None):
@@ -85,7 +85,7 @@ class TestRankBgDMPrivacy(unittest.IsolatedAsyncioTestCase):
         self.assertIn("DM Gönderilemedi", sent)
         self.assertNotIn(TOKEN, sent)
         self.assertNotIn("kyrik.duckdns.org/upload", sent)
-        # kanala giden cagrida view/embed-link/delete_after olmamali
+        # the channel-bound call must not carry view/embed-link/delete_after
         _, kwargs = ctx.send.call_args
         self.assertNotIn("view", kwargs)
         self.assertNotIn("delete_after", kwargs)
@@ -99,7 +99,7 @@ class TestRankBgDMPrivacy(unittest.IsolatedAsyncioTestCase):
         followup_send.assert_called_once()
         _, kwargs = followup_send.call_args
         self.assertTrue(kwargs.get("ephemeral"))
-        self.assertIn("view", kwargs)  # link yalnizca ephemeral: kullanicinin kendisi
+        self.assertIn("view", kwargs)  # link is ephemeral only: the user themselves
 
     async def test_dm_success_link_only_in_dm(self):
         dm_send = AsyncMock()
@@ -110,15 +110,15 @@ class TestRankBgDMPrivacy(unittest.IsolatedAsyncioTestCase):
         view = dm_kwargs.get("view")
         urls = [c.url for c in view.children if getattr(c, "url", None)]
         self.assertTrue(urls and TOKEN in urls[0])
-        # kanal bildirimi token icermemeli
+        # the channel notice must not contain the token
         sent = _all_sent_text(ctx)
         self.assertIn("Link Gönderildi", sent)
         self.assertNotIn(TOKEN, sent)
 
 
 class TestOtherDMSurfacesStatic(unittest.TestCase):
-    """Diger DM yuzeyleri: forms karari (yalnizca baslik+sebep), ticket
-    transkripti (yalnizca bilet sahibi), PV DM (genel metin)."""
+    """Other DM surfaces: forms decision (title+reason only), ticket
+    transcript (ticket owner only), PV DM (generic text)."""
 
     def _src(self, rel):
         with open(os.path.join(PROJECT_ROOT, rel), encoding="utf-8") as f:
@@ -126,7 +126,7 @@ class TestOtherDMSurfacesStatic(unittest.TestCase):
 
     def test_rank_bg_no_public_fallback_with_link(self):
         src = self._src("Commands/leveling.py")
-        # eski desen: mention + embed + view + delete_after ayni cagrida
+        # old pattern: mention + embed + view + delete_after in the same call
         self.assertNotIn("content=ctx.author.mention, embed=embed, view=view, delete_after=60", src)
 
 

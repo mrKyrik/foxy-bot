@@ -1,11 +1,11 @@
-"""DynamicFormModal.on_submit defer sirasi regresyon testi.
+"""DynamicFormModal.on_submit defer order regression test.
 
-Discord'un ~3 sn ilk yanit penceresi dolmadan
-``interaction.response.defer(ephemeral=True)`` cagrilmali; on-submit
-icindeki ``add_roles`` / ``publish_channel.send`` / ``bot_db.execute``
-gibi ag cagrilari bu onayi geciktiremez. Cooldown yaniti (senkron,
-defer'den once) response.send_message ile kalir; sonraki tum yanitlar
-``interaction.followup.send(ephemeral=True)`` olur.
+``interaction.response.defer(ephemeral=True)`` must be called before
+Discord's ~3s initial response window expires; network calls inside
+on-submit such as ``add_roles`` / ``publish_channel.send`` / ``bot_db.execute``
+must not delay this acknowledgement. The cooldown response (synchronous,
+before defer) stays via response.send_message; all subsequent responses use
+``interaction.followup.send(ephemeral=True)``.
 """
 import itertools
 import os

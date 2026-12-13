@@ -1,9 +1,9 @@
-"""GET /api/roles search_roles fallback hata loglama testleri.
+"""GET /api/roles search_roles fallback error-logging tests.
 
-Discord API hata dalı DB fallback'e dusup hata loglamali; DB hata
-dali {"roles": []} donup hata loglamali. Donus davranisi
-night/discord-live-tests'da pinlenmistir; burada yalniz caplog
-boyutu dogrulanir, davranis tekrar pinlenmez.
+The Discord API error branch must fall through to the DB fallback and log the error; the DB error
+branch must return {"roles": []} and log the error. The return behaviour
+is pinned in night/discord-live-tests; here only the caplog
+size is verified; the behaviour is not pinned again.
 """
 import asyncio
 import logging

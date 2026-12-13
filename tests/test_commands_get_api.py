@@ -1,29 +1,33 @@
-"""GET /api/commands/{guild_id} davranis testleri (web/api/main.py:1796-1822).
+"""GET /api/commands/{guild_id} behavior tests (web/api/main.py:1796-1822).
 
-Kapsam (urun kodu degismez, mevcut sozlesme pinlenir):
-- DB baglantisi yoksa (``conn`` None veya ``conn.conn`` None) -> 200 ile
-  bos sema ``{"permissions": [], "categories": {}}`` (:1799-1800);
-  POST kardeslerinden farkli olarak 500 firlatmaz.
-- Normal yol: ``command_permissions`` satirlari oldugu gibi doner
-  (:1802-1803); ``bot_commands_registry`` satirlari kategoriye gore
-  gruplanir, her oge ``{name, desc, default_access}`` seklindedir
-  (:1808-1818). ``default_access`` anahtari yoksa ``'public'`` fallback'i
-  (:1817) vardir; acikca yazilan deger (orn. ``'owner'``, ``None``) korunur.
-- Registry sorgusu/cevrim hatasi -> ``categories = {}`` ama permissions
-  yine doner (:1819-1820); yarim islenmis kategoriler de dusurulur.
-- Yetki: tokensiz -> 401, ``allowed_guilds`` disi guild -> 403
-  (``verify_guild_access`` :300-304). GET, ``verify_write_access``
-  gerektirmez; read yetkili uye de 200 alir (yazma kapisindan farki).
+Scope (product code unchanged, the existing contract is pinned):
+- If there is no DB connection (``conn`` is None or ``conn.conn`` is
+  None) -> 200 with the empty schema
+  ``{"permissions": [], "categories": {}}`` (:1799-1800); unlike its
+  POST siblings, it does not raise a 500.
+- Normal path: ``command_permissions`` rows are returned as-is
+  (:1802-1803); ``bot_commands_registry`` rows are grouped by
+  category, each item shaped as ``{name, desc, default_access}``
+  (:1808-1818). If the ``default_access`` key is missing there is a
+  ``'public'`` fallback (:1817); an explicitly written value (e.g.
+  ``'owner'``, ``None``) is preserved.
+- A registry query/conversion error -> ``categories = {}`` but the
+  permissions are still returned (:1819-1820); partially processed
+  categories are dropped too.
+- Authorization: no token -> 401, a guild outside ``allowed_guilds``
+  -> 403 (``verify_guild_access`` :300-304). GET does not require
+  ``verify_write_access``; a read-level member also gets 200 (unlike
+  the write gate).
 
-Not: Bot tarafindaki ``bot.tree.get_commands()`` (discord.py komut agaci)
-bu HTTP endpointi degildir; bu dosya yalniz web GET yolunu kapsar.
+Note: the bot-side ``bot.tree.get_commands()`` (the discord.py command
+tree) is not this HTTP endpoint; this file covers only the web GET path.
 
-Desen: tests/test_commands_write_api.py / tests/test_panel_auth_api.py
-(gercek JWT + fake DB patch). Canli DB'ye dokunulmaz;
-``get_db_connection`` fake fabrika ile patch'lenir.
-Dashboard tuketicisi: web/dashboard/src/pages/CommandManagementPage.jsx:143
-(``data.permissions``, ``data.categories`` ve ogelerdeki
-``name/desc/default_access`` alanlarini bekler).
+Pattern: tests/test_commands_write_api.py / tests/test_panel_auth_api.py
+(real JWT + fake DB patch). The live DB is not touched;
+``get_db_connection`` is patched with a fake factory.
+Dashboard consumer: web/dashboard/src/pages/CommandManagementPage.jsx:143
+(expects ``data.permissions``, ``data.categories`` and the
+``name/desc/default_access`` fields on the items).
 """
 
 import os
@@ -40,7 +44,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayilanini web.api.main import'undan once kurar)
+import dbtools  # noqa: E402  (sets the test JWT_SECRET default before importing web.api.main)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import JWT_SECRET, app  # noqa: E402
 
@@ -74,12 +78,12 @@ def _owner_headers() -> dict:
 
 
 def _member_headers() -> dict:
-    """Owner olmayan uye; seviyeyi fake DB'deki user_permission belirler."""
+    """A non-owner member; the level is determined by user_permission in the fake DB."""
     return {"Authorization": f"Bearer {_make_token()}"}
 
 
 class _FakeCursor:
-    """verify_guild_access + get_commands sorgularini SQL'e gore yanitlar."""
+    """Answers the verify_guild_access + get_commands queries based on the SQL."""
 
     def __init__(self, db):
         self._db = db
@@ -95,9 +99,9 @@ class _FakeCursor:
             self._kind = "registry"
         elif ("from panel_access_controls" in lowered
               and "target_type = 'user'" in lowered):
-            self._kind = "user_perm"  # verify_guild_access'in 1. sorgusu
+            self._kind = "user_perm"  # verify_guild_access's 1st query
         elif "from user_current_roles" in lowered:
-            self._kind = "roles"  # verify_guild_access'in 2. sorgusu
+            self._kind = "roles"  # verify_guild_access's 2nd query
         elif "from panel_access_controls" in lowered:
             self._kind = "role_perms"
         elif "from command_permissions" in lowered:
@@ -121,10 +125,10 @@ class _FakeCursor:
 
 
 class _FakeDb:
-    """``conn`` False ise baglantisiz DB taklidi (``conn.conn`` None).
+    """Fake of a connectionless DB when ``conn`` is False (``conn.conn`` is None).
 
-    ``yield_none`` True ise baglam ``None`` verir (handler'daki
-    ``not conn`` operandini pinlemek icin).
+    If ``yield_none`` is True, the context yields ``None`` (to pin the
+    ``not conn`` operand in the handler).
     """
 
     def __init__(self, *, conn=True, yield_none=False, perms=(),
@@ -193,36 +197,36 @@ class TestCommandsGetAPI(unittest.IsolatedAsyncioTestCase):
                 headers=headers if headers is not None else _owner_headers())
         return res, calls
 
-    # ------------------------------------------------------------- yetki
+    # ------------------------------------------------------------- authorization
 
     async def test_missing_token_returns_401(self):
         res, calls = await self._get(_FakeDb(), headers={})
         self.assertEqual(res.status_code, 401)
-        self.assertEqual(calls, [])  # handler govdesine hic inilmedi
+        self.assertEqual(calls, [])  # the handler body was never entered
 
     async def test_wrong_guild_returns_403(self):
         db = _FakeDb()
         headers = {"Authorization": f"Bearer {_make_token(allowed_guilds=(OTHER_GUILD_ID,))}"}
         res, calls = await self._get(db, headers=headers)
         self.assertEqual(res.status_code, 403)
-        # Red, DB sorgusundan once (verify_guild_access allowed_guilds kontrolu).
+        # Rejection happens before the DB query (the verify_guild_access allowed_guilds check).
         self.assertEqual(calls, [])
 
     async def test_read_member_can_get(self):
-        """GET yalniz verify_guild_access ister; write kapisi yoktur.
+        """GET only requires verify_guild_access; there is no write gate.
 
-        POST kardesleri read uyeye 403 verirken (verify_write_access)
-        GET read uye icin 200 donmelidir.
+        While the POST siblings give a read member 403
+        (verify_write_access), GET must return 200 for a read member.
         """
         db = _FakeDb(user_permission="read", perms=[PERM_ROW])
         res, _ = await self._get(db, headers=_member_headers())
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["permissions"], [PERM_ROW])
 
-    # ------------------------------------------------------- baglanti yok
+    # ------------------------------------------------------- no connection
 
     async def test_no_connection_returns_empty_schema(self):
-        """conn.conn None -> 200 + bos sema (POST'lardaki 500'un aksine)."""
+        """conn.conn is None -> 200 + empty schema (unlike the 500 in the POSTs)."""
         db = _FakeDb(conn=False, perms=[PERM_ROW], registry_rows=[
             {"command_name": "ping", "category": "Genel",
              "description": "", "default_access": "public"},
@@ -230,16 +234,16 @@ class TestCommandsGetAPI(unittest.IsolatedAsyncioTestCase):
         res, _ = await self._get(db)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {"permissions": [], "categories": {}})
-        self.assertEqual(db.executed, [])  # erken donus, hic sorgu yok
+        self.assertEqual(db.executed, [])  # early return, no queries at all
 
     async def test_none_connection_object_returns_empty_schema(self):
-        """Baglamin kendisi None ise de ayni bos sema doner (``not conn``)."""
+        """If the context itself is None, the same empty schema is returned (``not conn``)."""
         db = _FakeDb(yield_none=True, perms=[PERM_ROW])
         res, _ = await self._get(db)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {"permissions": [], "categories": {}})
 
-    # --------------------------------------------------------- normal yol
+    # --------------------------------------------------------- normal path
 
     async def test_category_grouping_and_fields(self):
         registry_rows = [
@@ -255,10 +259,10 @@ class TestCommandsGetAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 200)
         data = res.json()
 
-        # permissions oldugu gibi gecer (dashboard :174/:188 eslestirmesi).
+        # permissions pass through as-is (the dashboard :174/:188 matching).
         self.assertEqual(data["permissions"], [PERM_ROW])
 
-        # Kategori gruplama: ilk gorulen kategori sirasi korunur.
+        # Category grouping: the first-seen category order is preserved.
         self.assertEqual(list(data["categories"].keys()),
                          ["Genel", "Moderasyon"])
         self.assertEqual(data["categories"]["Genel"], [
@@ -271,7 +275,7 @@ class TestCommandsGetAPI(unittest.IsolatedAsyncioTestCase):
             {"name": "kick", "desc": "Uyeyi at", "default_access": "owner"},
         ])
 
-        # Sorgular dogru parametrelerle: perms guild'e filtreli, registry tumu.
+        # Queries with the right parameters: perms filtered by guild, registry all.
         perm_queries = _executed(db, "from command_permissions")
         self.assertEqual(len(perm_queries), 1)
         self.assertEqual(perm_queries[0][1], (GUILD_ID,))
@@ -292,10 +296,10 @@ class TestCommandsGetAPI(unittest.IsolatedAsyncioTestCase):
     # -------------------------------------------------- default_access
 
     async def test_default_access_fallback_public_when_key_missing(self):
-        """Satirda default_access anahtari yoksa 'public' (:1817)."""
+        """If the row has no default_access key, 'public' (:1817)."""
         db = _FakeDb(registry_rows=[
             {"command_name": "ping", "category": "Genel",
-             "description": "Pong yaniti"},  # default_access yok
+             "description": "Pong yaniti"},  # no default_access
         ])
         res, _ = await self._get(db)
         self.assertEqual(res.status_code, 200)
@@ -305,10 +309,10 @@ class TestCommandsGetAPI(unittest.IsolatedAsyncioTestCase):
         })
 
     async def test_default_access_explicit_values_preserved(self):
-        """Anahtar varsa .get fallback'i calismaz: owner ve None korunur.
+        """If the key is present the .get fallback does not apply: owner and None are preserved.
 
-        None durumu ayrica pinlenir: DB'de NULL ise 'public'e cevrilmez
-        (sadece eksik anahtar fallback alir).
+        The None case is pinned separately: if it is NULL in the DB it
+        is not converted to 'public' (only a missing key gets the fallback).
         """
         db = _FakeDb(registry_rows=[
             {"command_name": "kick", "category": "Moderasyon",
@@ -322,10 +326,10 @@ class TestCommandsGetAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cats[0]["default_access"], "owner")
         self.assertIsNone(cats[1]["default_access"])
 
-    # ---------------------------------------------------- registry hatasi
+    # ---------------------------------------------------- registry error
 
     async def test_registry_error_returns_only_permissions(self):
-        """Registry sorgusu patlarsa 500 yok: yalniz permissions (:1819-1820)."""
+        """If the registry query blows up there is no 500: only permissions (:1819-1820)."""
         db = _FakeDb(perms=[PERM_ROW], registry_error=True, registry_rows=[
             {"command_name": "ping", "category": "Genel",
              "description": "Pong yaniti", "default_access": "public"},
@@ -334,15 +338,16 @@ class TestCommandsGetAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(),
                          {"permissions": [PERM_ROW], "categories": {}})
-        # Iki sorgu da denenmis: once permissions, sonra registry.
+        # Both queries were attempted: first permissions, then registry.
         self.assertEqual(len(_executed(db, "from command_permissions")), 1)
         self.assertEqual(len(_executed(db, "from bot_commands_registry")), 1)
 
     async def test_malformed_registry_row_discards_all_categories(self):
-        """Cevrim ortasinda hata olursa yarim kategoriler de atilir.
+        """If an error occurs mid-conversion, partial categories are dropped too.
 
-        Ikinci satirda 'category' eksik -> KeyError try bloguna duser ve
-        o noktaya kadar islenen ilk kategori de dahil {} doner.
+        The second row is missing 'category' -> KeyError falls into the
+        try block and {} is returned, including dropping the first
+        category processed up to that point.
         """
         db = _FakeDb(perms=[PERM_ROW], registry_rows=[
             {"command_name": "ping", "category": "Genel",

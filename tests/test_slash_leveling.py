@@ -1,13 +1,14 @@
-"""SLASH leveling+role_sync regresyon testleri (t_47a1ec8f).
+"""SLASH leveling+role_sync regression tests (t_47a1ec8f).
 
-1. Kayıt: Leveling + RoleSync gerçek Bot'a yüklenir; her düğüm slash ağacına
-   Türkçe açıklamayla, her parametre açıklamayla düşmeli; prefix ad/alias'lar korunmalı.
-2. Defer/Embed (AST): her handler'da ilk çalıştırılabilir satır ctx.defer(...);
-   handler'larda doğrudan discord.Embed kullanılmamalı (EmbedBuilder fabrikaları).
-3. Davranış: sahte ctx/db ile hata yolları (geçersiz çarpan/XP/hex) DB yazımı yapmadan
-   hata embed'i göndermeli; geçerli yol yazım yapmalı; sync_roles şalter kapalıyken
-   tarama yapmamalı.
-Discord'a bağlanılmaz; ağ/DB çağrısı yapılmaz.
+1. Registration: Leveling + RoleSync load onto a real Bot; every node must land in
+   the slash tree with a Turkish description, every parameter with a description;
+   prefix names/aliases must be preserved.
+2. Defer/Embed (AST): the first executable line in every handler is ctx.defer(...);
+   handlers must not use discord.Embed directly (EmbedBuilder factories).
+3. Behavior: with a fake ctx/db, error paths (invalid multiplier/XP/hex) must send
+   an error embed without writing to the DB; the valid path must write; sync_roles
+   must not scan while the switch is off.
+No connection to Discord; no network/DB calls are made.
 """
 import ast
 import asyncio
@@ -79,7 +80,7 @@ EXPECTED_PREFIX_SUBS = {
 
 
 class _StubDB:
-    """cog_load cache'leri için boş sonuçlar; yazımlar kaydedilir."""
+    """Empty results for the cog_load caches; writes are recorded."""
 
     def __init__(self):
         self.executed = []
@@ -109,48 +110,48 @@ class TestSlashRegistration(unittest.TestCase):
         tree = {c.name: c for c in bot.tree.get_commands()}
 
         for name, desc in EXPECTED_DESCRIPTIONS.items():
-            self.assertIn(name, tree, f"/{name} slash ağacında yok")
+            self.assertIn(name, tree, f"/{name} missing from the slash tree")
             self.assertEqual(tree[name].description, desc)
 
         lvl = tree["level"]
         subs = {c.name: c for c in lvl.commands}
         for name, desc in EXPECTED_LEVEL_SUBS.items():
-            self.assertIn(name, subs, f"/level {name} yok")
+            self.assertIn(name, subs, f"/level {name} missing")
             self.assertEqual(subs[name].description, desc, name)
 
         lb_subs = {c.name: c for c in tree["leaderboard"].commands}
         for name, desc in EXPECTED_LEADERBOARD_SUBS.items():
-            self.assertIn(name, lb_subs, f"/leaderboard {name} yok")
+            self.assertIn(name, lb_subs, f"/leaderboard {name} missing")
             self.assertEqual(lb_subs[name].description, desc, name)
 
         for name in ADMIN_SUBS:
             perms = subs[name].default_permissions
-            self.assertIsNotNone(perms, f"/level {name} default_permissions yok")
+            self.assertIsNotNone(perms, f"/level {name} missing default_permissions")
             self.assertTrue(perms.administrator, name)
         # FINAL5-G3: sync_roles is prefix-only now (no slash slot).
         self.assertNotIn("sync_roles", tree)
 
-        # Parametre açıklamaları dolu olmalı
+        # Parameter descriptions must be non-empty
         def _check_params(cmd, path):
             for p in getattr(cmd, "parameters", []):
                 self.assertTrue(p.description and p.description.strip(),
-                                  f"{path} parametresi {p.name} açıklamasız")
+                                  f"{path} parameter {p.name} has no description")
             for sub in getattr(cmd, "commands", []):
                 _check_params(sub, f"{path} {sub.name}")
 
         for cmd in tree.values():
             _check_params(cmd, f"/{cmd.name}")
 
-        # Prefix geriye dönük uyumluluk
+        # Prefix backward compatibility
         for name in EXPECTED_PREFIX:
-            self.assertIsNotNone(bot.get_command(name), f"prefix komutu yok: {name}")
+            self.assertIsNotNone(bot.get_command(name), f"prefix command missing: {name}")
         for name in EXPECTED_PREFIX_SUBS:
-            self.assertIsNotNone(bot.get_command(f"level {name}"), f"prefix alt komutu yok: {name}")
+            self.assertIsNotNone(bot.get_command(f"level {name}"), f"prefix subcommand missing: {name}")
         self.assertIsNotNone(bot.get_command("level channel_set"))
         self.assertIsNotNone(bot.get_command("level xp_rate_set"))
 
 
-# ── AST: defer ilk satır + embed standardı ─────────────────────────────────────
+# ── AST: defer first line + embed standard ─────────────────────────────────────
 
 HANDLERS = {
     "Commands/leveling.py": ("Leveling", [
@@ -183,26 +184,26 @@ class TestDeferAndEmbedStandard(unittest.TestCase):
                 tree = ast.parse(fh.read())
             for name in funcs:
                 node = _find_func(tree, name, class_name)
-                self.assertIsNotNone(node, f"{rel}:{name} bulunamadı")
+                self.assertIsNotNone(node, f"{rel}:{name} not found")
                 first = next(
                     (s for s in node.body
                      if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant)
                              and isinstance(s.value.value, str))),
                     None,
                 )
-                self.assertIsInstance(first, ast.Expr, f"{name}: ilk satır defer değil")
+                self.assertIsInstance(first, ast.Expr, f"{name}: first statement is not defer")
                 call = first.value
-                self.assertIsInstance(call, ast.Await, f"{name}: defer await olmalı")
+                self.assertIsInstance(call, ast.Await, f"{name}: defer must be awaited")
                 func = call.value.func
-                self.assertEqual(getattr(func, "attr", None), "defer", f"{name}: ilk çağrı defer olmalı")
+                self.assertEqual(getattr(func, "attr", None), "defer", f"{name}: first call must be defer")
                 for sub in ast.walk(node):
                     if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Attribute):
                         if sub.func.attr == "Embed" and isinstance(sub.func.value, ast.Name) \
                                 and sub.func.value.id == "discord":
-                            self.fail(f"{name}: doğrudan discord.Embed kullanılmış (EmbedBuilder/fabrika kullan)")
+                            self.fail(f"{name}: discord.Embed used directly (use EmbedBuilder/a factory)")
 
 
-# ── Davranış: sahte ctx ────────────────────────────────────────────────────────
+# ── Behavior: fake ctx ────────────────────────────────────────────────────────
 
 class _FakeMsg:
     def __init__(self):
@@ -254,8 +255,8 @@ class TestHandlerBehavior(unittest.TestCase):
         self.bot = commands.Bot(command_prefix="f.", intents=discord.Intents.all())
         self.bot.db = _StubDB()
         self.cog = Leveling(self.bot)
-        # cog_load çalıştırmadan komutları bot'a kaydetmek yerine callback'i doğrudan alıyoruz;
-        # callback'ler bot bağımsız çağrılabilir.
+        # Instead of registering commands on the bot without running cog_load, we take the callback directly;
+        # callbacks can be called independently of the bot.
         self.ctx = _FakeCtx(self.cog)
 
     def _run(self, coro):
@@ -305,17 +306,17 @@ class TestHandlerBehavior(unittest.TestCase):
 
 
 def _get_callback_for_cog(cog, qualified):
-    """Bot'a kayıtlı komutun callback'i; kayıt yoksa cog sınıfından çöz."""
+    """Callback of the command registered on the Bot; if not registered, resolve it from the cog class."""
     bot = getattr(cog, "bot", None)
     if bot is not None:
         cmd = bot.get_command(qualified)
         if cmd is not None:
             return cmd.callback
-    # Bot kayıtsız: cog'un komut listesinden bul
+    # Bot not registered: find it in the cog's command list
     for cmd in cog.__cog_commands__:
         if cmd.qualified_name == qualified:
             return cmd.callback
-    raise AssertionError(f"komut bulunamadı: {qualified}")
+    raise AssertionError(f"command not found: {qualified}")
 
 
 class TestRoleSyncBehavior(unittest.TestCase):
@@ -326,7 +327,7 @@ class TestRoleSyncBehavior(unittest.TestCase):
             async def fetchone(self, *a, **k):
                 return {"mod_role_on": 0}
             async def update_user_cache(self, *a, **k):
-                raise AssertionError("şalter kapalıyken tarama yapılmamalı")
+                raise AssertionError("must not scan while the switch is off")
 
         bot.db = _DB()
         cog = RoleSync(bot)
@@ -334,14 +335,14 @@ class TestRoleSyncBehavior(unittest.TestCase):
         cb = _get_callback_for_cog(cog, "sync_roles")
         asyncio.run(cb(cog, ctx))
         self.assertEqual(ctx.deferred, [True])
-        # ilk gönderim ilerleme, edit kapatma bildirimi olmalı
+        # the first send should be progress, the edit should be the closing notice
         self.assertEqual(len(ctx.sent), 1)
         msg = ctx.sent[0]
         self.assertIn("Senkronize Ediliyor", msg[1]["embed"].title)
 
 
 class TestRankLocalizedUsage(unittest.TestCase):
-    """E31: rank kullanımında TR parametre adı EN yüzeye sızmamalı."""
+    """E31: in rank usage, the TR parameter name must not leak into the EN surface."""
 
     def test_docstring_uses_param_name_not_turkish_placeholder(self):
         doc = Leveling.rank.callback.__doc__ or ""
@@ -358,8 +359,8 @@ class TestRankLocalizedUsage(unittest.TestCase):
 
 
 class TestRewardMultiplierDescribeLocaleStr(unittest.TestCase):
-    """E4-2 (R4FIX2): reward/multiplier parametre açıklamaları locale_str olmalı;
-    EN yüzeyde sabit Türkçe basmamalı, anahtarlar 3 dilde bulunmalı."""
+    """E4-2 (R4FIX2): reward/multiplier parameter descriptions must be locale_str;
+    fixed Turkish text must not be printed on the EN surface, keys must exist in 3 languages."""
 
     EXPECTED = {
         "reward_add": {
@@ -403,12 +404,12 @@ class TestRewardMultiplierDescribeLocaleStr(unittest.TestCase):
             for pname, expected_key in params.items():
                 self.assertIn(pname, by_name, f"{sub_name}.{pname}")
                 desc = by_name[pname].description
-                # LocaleStr ise .key; translator çözmüşse düz anahtar metni döner.
+                # If it is a LocaleStr, use .key; if the translator resolved it, the plain key text is returned.
                 key = getattr(desc, "key", None) or (desc if isinstance(desc, str) else None)
                 self.assertEqual(key, expected_key, f"{sub_name}.{pname}: {desc!r}")
                 for loc in ("tr", "en", "de"):
-                    self.assertTrue(has_key(expected_key, loc), f"{expected_key} eksik: {loc}")
-                # EN yüzeyde Türkçe literal basmamalı
+                    self.assertTrue(has_key(expected_key, loc), f"{expected_key} missing: {loc}")
+                # Must not print a Turkish literal on the EN surface
                 self.assertNotEqual(t(expected_key, "en"), t(expected_key, "tr"))
 
 

@@ -1,8 +1,9 @@
-"""Settings-write hata dallari: print yerine logger.error(exc_info=True) pinleri.
+"""Settings-write error branches: pins for logger.error(exc_info=True) instead of print.
 
-Ticket settings / Settings yazma / Kanal yazma handler'lari DB hatasinda
-jenerik 500 donmeli (hata metni govdeye sizmamali) ve hatayi
-``web.api.main`` logger'ina ERROR + exc_info ile yazmalidir.
+The Ticket settings / Settings write / Channel write handlers must return
+a generic 500 on a DB error (the error text must not leak into the body)
+and must log the error to the ``web.api.main`` logger at ERROR level with
+exc_info.
 """
 
 import asyncio
@@ -24,7 +25,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
 os.environ.setdefault(
     "JWT_SECRET", "kumiho-test-jwt-secret-not-for-production-0123456789abcdef"
 )
-import dbtools  # noqa: E402,F401  JWT_SECRET varsayilani api importundan once
+import dbtools  # noqa: E402,F401  JWT_SECRET default must be set before the api import
 
 from web.api import main as api_main  # noqa: E402
 
@@ -66,8 +67,8 @@ class _Cursor:
 
 
 class _FakeDb:
-    """Handler'lar dogrudan cursor()/commit()/close() cagirir; verify_* ise
-    ``async with await get_db_connection()`` kullanir — ikisini de destekle."""
+    """Handlers call cursor()/commit()/close() directly; verify_* use
+    ``async with await get_db_connection()`` -- support both."""
 
     def __init__(self, raising):
         self.raising = raising
@@ -138,14 +139,14 @@ def test_write_db_error_logs_error_with_exc_info_and_generic_500(
         with caplog.at_level(logging.ERROR, logger=api_main.logger.name):
             res = asyncio.run(_post(path, body, db))
 
-    # Jenerik 500 kontrati aynen korunur; hata metni govdeye sizmaz.
+    # The generic 500 contract is preserved as-is; the error text does not leak into the body.
     assert res.status_code == 500
     assert res.json().get("detail") == detail
     assert SECRET not in res.text
     assert db.committed is False
     assert db.closed is True
 
-    # Hata print() yerine logger.error(..., exc_info=True) ile loglanir.
+    # The error is logged with logger.error(..., exc_info=True) instead of print().
     assert prefix not in capsys.readouterr().out
     errors = [r for r in caplog.records if r.levelno == logging.ERROR]
     assert len(errors) == 1

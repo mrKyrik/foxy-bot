@@ -1,18 +1,18 @@
-"""SLASH DÜZELTME-1 (K-01..K-04) statik regresyon testleri.
+"""SLASH FIX-1 (K-01..K-04) static regression tests.
 
-Kaynak: docs/slash-migration/test-raporu.md bulguları.
-- K-01: main.py on_ready içinde, yapılandırma anahtarıyla kapatılabilen global tree sync.
-- K-02: Commands/owner.py f.sync üzerinde explicit yetki kontrolü.
-- K-03: app komutlarında commands.check tabanlı @kumiho_check kullanılmaz;
-  onun yerine app_commands.check tabanlı @kumiho_app_check kullanılır.
-  INT-2 güncellemesi: FINAL5-G1 permissions'i slash-only'den hibrit
-  `/yetki` grubuna çevirdi. Hibrit yapraklarda @kumiho_check hem prefix
-  yolunda hem slash yolunda çalışır (discord.py HybridCommand._check_can_run
-  wrapped commands-check'lerini de koşar); bu yüzden K-03'ün "saf
-  app_commands'da prefix-check no-op" öncülü hibrit yapraklar için geçersiz.
-  Testler hibrit gerçeğine çekildi: 8 yetki yaprağı @kumiho_check("owner")
-  taşımalı ve runtime checks listesi dolu olmalı.
-- K-04: slash hata handler'ı @bot.event değil @bot.tree.error ile bağlıdır.
+Source: findings in docs/slash-migration/test-raporu.md.
+- K-01: in main.py on_ready, global tree sync that can be disabled with a config key.
+- K-02: explicit permission check on Commands/owner.py f.sync.
+- K-03: @kumiho_check based on commands.check is not used in app commands;
+  instead @kumiho_app_check based on app_commands.check is used.
+  INT-2 update: FINAL5-G1 changed permissions from slash-only to a hybrid
+  `/yetki` group. In hybrid leaves @kumiho_check works on both the prefix
+  path and the slash path (discord.py HybridCommand._check_can_run
+  also runs wrapped commands-checks); therefore K-03's "pure
+  app_commands prefix-check no-op" premise is invalid for hybrid leaves.
+  Tests were pulled to the hybrid reality: 8 permission leaves must carry
+  @kumiho_check("owner") and the runtime checks list must be non-empty.
+- K-04: the slash error handler is bound with @bot.tree.error, not @bot.event.
 """
 
 import re
@@ -28,11 +28,11 @@ def _read(rel: str) -> str:
 # --- K-03 --------------------------------------------------------------------
 
 def test_permissions_app_commands_use_app_check_not_prefix_check():
-    # FINAL5-G1 hibrit dönüşümü: saf app_commands yerine hibrit /yetki grubu.
-    # Hibrit yapraklarda @kumiho_check("owner") slash yolunda da çalışır
-    # (HybridCommand._check_can_run wrapped checks'i koşar) — K-03'ün
-    # no-op öncülü burada geçersiz. 8 yetki yaprağının tamamı
-    # @kumiho_check("owner") taşımalı (AST ile, dekoratör sırasından bağımsız).
+    # FINAL5-G1 hybrid conversion: hybrid /yetki group instead of pure app_commands.
+    # In hybrid leaves @kumiho_check("owner") also works on the slash path
+    # (HybridCommand._check_can_run runs wrapped checks) — K-03's
+    # no-op premise is invalid here. All 8 permission leaves must carry
+    # @kumiho_check("owner") (via AST, independent of decorator order).
     import ast
 
     src = _read("Commands/administration/permissions.py")
@@ -55,31 +55,31 @@ def test_permissions_app_commands_use_app_check_not_prefix_check():
                 ):
                     found[node.name] = True
     assert found == {name: True for name in leaf_funcs}, (
-        f"yetki yapraklarında @kumiho_check('owner') eksik: {sorted(leaf_funcs - set(found))}"
+        f"missing @kumiho_check('owner') in permission leaves: {sorted(leaf_funcs - set(found))}"
     )
 
 
 def test_permissions_no_unused_prefix_check_import():
-    # Hibrit dönüşüm sonrası kumiho_check importu canlı kullanılıyor
-    # (hibrit yapraklar + prefix-only komutlar); kullanılmayan import olmamalı.
+    # After the hybrid conversion the kumiho_check import is used live
+    # (hybrid leaves + prefix-only commands); there must be no unused import.
     src = _read("Commands/administration/permissions.py")
     import_lines = [line for line in src.splitlines() if "from core.checks import" in line]
-    assert import_lines, "core.checks import satırı bulunamadı"
+    assert import_lines, "core.checks import line not found"
     assert any("kumiho_check" in line for line in import_lines), (
-        "kumiho_check importu kayboldu (hibrit/prefix yapraklar kullanıyor)"
+        "kumiho_check import disappeared (used by hybrid/prefix leaves)"
     )
     uses = len(re.findall(r"@kumiho_check\(", src))
-    assert uses >= 8, f"kumiho_check kullanımı importtan fazla olmalı, bulunan: {uses}"
+    assert uses >= 8, f"kumiho_check usage should exceed the import, found: {uses}"
 
 
 def test_permissions_app_commands_have_runtime_checks():
-    """Runtime: /yetki hibrit grubunun 8 yaprağının her birinde check olmalı.
+    """Runtime: each of the 8 leaves of the /yetki hybrid group must have a check.
 
-    Hibrit komutlarda commands-check listesi (.checks) slash yolunda da
-    koşar (HybridCommand._check_can_run wrapped.checks). Eski test saf
-    app_commands ağacını (get_app_commands) yürüyordu; hibrit grupta
-    get_app_commands boş döner, bu yüzden __cog_commands__ üzerinden
-    yetki grubu yaprakları doğrulanır."""
+    In hybrid commands the commands-check list (.checks) also runs on the slash path
+    (HybridCommand._check_can_run wrapped.checks). The old test walked the pure
+    app_commands tree (get_app_commands); in a hybrid group
+    get_app_commands returns empty, so the permission group leaves are verified
+    via __cog_commands__."""
     from Commands.administration.permissions import Permissions
     from discord.ext import commands as ext_commands
 
@@ -89,60 +89,60 @@ def test_permissions_app_commands_have_runtime_checks():
         for c in cog.__cog_commands__
         if isinstance(c, ext_commands.HybridGroup)
     }
-    assert "yetki" in groups, "hibrit /yetki grubu bulunamadı"
+    assert "yetki" in groups, "hybrid /yetki group not found"
     leaves = list(groups["yetki"].commands)
-    assert len(leaves) == 8, f"beklenen 8 yetki yaprağı, bulunan: {len(leaves)}"
+    assert len(leaves) == 8, f"expected 8 permission leaves, found: {len(leaves)}"
     for leaf in leaves:
-        assert len(leaf.checks) >= 1, f"yetki {leaf.name} komutunda runtime check yok (K-03 hibrit)"
-    # CATPERM: /category-permissions yaprakları da owner-check'li olmalı.
-    assert "category-permissions" in groups, "hibrit /category-permissions grubu bulunamadı"
+        assert len(leaf.checks) >= 1, f"no runtime check on permission {leaf.name} command (K-03 hybrid)"
+    # CATPERM: /category-permissions leaves must also have an owner-check.
+    assert "category-permissions" in groups, "hybrid /category-permissions group not found"
     for leaf in groups["category-permissions"].commands:
-        assert len(leaf.checks) >= 1, f"category-permissions {leaf.name} komutunda runtime check yok"
+        assert len(leaf.checks) >= 1, f"no runtime check on category-permissions {leaf.name} command"
 
 
 # --- K-04 --------------------------------------------------------------------
 
 def test_tree_error_handler_bound_via_tree_error():
     src = _read("main.py")
-    assert "@bot.tree.error" in src, "main.py'de @bot.tree.error handler'ı yok (K-04)"
-    # Ölü kod: @bot.event ile tanımlı on_app_command_error olmamalı.
+    assert "@bot.tree.error" in src, "no @bot.tree.error handler in main.py (K-04)"
+    # Dead code: there must be no on_app_command_error defined with @bot.event.
     assert not re.search(
         r"@bot\.event\s*\nasync def on_app_command_error", src
-    ), "on_app_command_error hâlâ @bot.event ile tanımlı (discord.py'de böyle event yok)"
+    ), "on_app_command_error is still defined with @bot.event (no such event in discord.py)"
     handler = re.search(
         r"@bot\.tree\.error\s*\nasync def on_app_command_error\(.*?(?=\n@bot\.event|\Z)",
         src,
         re.DOTALL,
     )
-    assert handler, "@bot.tree.error altındaki on_app_command_error bulunamadı"
+    assert handler, "on_app_command_error under @bot.tree.error not found"
     body = handler.group(0)
-    # UX-B: dallar merkezî formatlayıcıya taşındı; handler build_error_message'a
-    # delege eder, CommandDisabled/CommandNotAllowed/CheckFailure sınıflandırması
-    # core/command_errors.classify_error içinde yaşar (davranış testleri:
+    # UX-B: branches moved to the central formatter; the handler delegates to build_error_message,
+    # CommandDisabled/CommandNotAllowed/CheckFailure classification
+    # lives in core/command_errors.classify_error (behaviour tests:
     # tests/test_command_error_main.py + tests/test_command_errors.py).
-    assert "build_error_message" in body, "tree error handler merkezî formatlayıcıya delege etmeli (UX-B)"
+    assert "build_error_message" in body, "tree error handler must delegate to the central formatter (UX-B)"
     helper_src = _read("core/command_errors.py")
     for exc_name in ("CommandDisabled", "CommandNotAllowed", "CheckFailure"):
-        assert exc_name in helper_src, f"formatlayıcı {exc_name} dalını içermiyor"
-    assert "interaction.response.is_done()" in body, "is_done() kontrolü korunmalı"
-    assert "ephemeral=True" in body, "kullanıcı mesajları ephemeral olmalı"
+        assert exc_name in helper_src, f"formatter does not contain the {exc_name} branch"
+    assert "interaction.response.is_done()" in body, "the is_done() check must be preserved"
+    assert "ephemeral=True" in body, "user messages must be ephemeral"
 
 
 # --- K-01 --------------------------------------------------------------------
 
 def test_on_ready_has_configurable_global_sync():
     src = _read("main.py")
-    assert "AUTO_SYNC_SLASH_COMMANDS" in src, "kapatılabilir sync anahtarı yok (K-01)"
-    # UX-B (a0ab226) on_ready sonrasindaki `from core.checks import` satirini
-    # kaldirdi; govde sonraki bolum basligina kadar alinir.
+    assert "AUTO_SYNC_SLASH_COMMANDS" in src, "no disableable sync key (K-01)"
+    # UX-B (a0ab226) removed the `from core.checks import` line after on_ready;
+    # the body is taken up to the next section heading.
     on_ready = re.search(
         r"async def on_ready\(\):(.*?)(?=\n@bot\.event|\nasync def on_command_error|\Z)", src, re.DOTALL
     )
-    assert on_ready, "on_ready gövdesi bulunamadı"
+    assert on_ready, "on_ready body not found"
     body = on_ready.group(1)
-    assert "await bot.tree.sync()" in body, "on_ready içinde global bot.tree.sync() yok (K-01)"
-    assert "AUTO_SYNC_SLASH_COMMANDS" in body, "sync, yapılandırma anahtarına bağlı olmalı"
-    assert "log.exception" in body, "sync hatası loglanmalı"
+    assert "await bot.tree.sync()" in body, "no global bot.tree.sync() in on_ready (K-01)"
+    assert "AUTO_SYNC_SLASH_COMMANDS" in body, "sync must be tied to the config key"
+    assert "log.exception" in body, "sync error must be logged"
 
 
 # --- K-02 --------------------------------------------------------------------
@@ -153,8 +153,8 @@ def test_owner_sync_command_requires_owner():
         r'@commands\.(?:command|hybrid_command)\(name="sync"(?:[^()]|\([^()]*\))*\)\s*\n\s*(@[^\n]*\n\s*)*\s*async def sync_tree',
         src,
     )
-    assert m, "sync_tree komutu bulunamadı"
+    assert m, "sync_tree command not found"
     decorator_block = m.group(0)
     assert re.search(r"@commands\.is_owner\(\)|@kumiho_check\(", decorator_block), (
-        "f.sync üzerinde @commands.is_owner() / @kumiho_check('owner') yok (K-02)"
+        "no @commands.is_owner() / @kumiho_check('owner') on f.sync (K-02)"
     )

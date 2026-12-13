@@ -1,24 +1,24 @@
-"""verify_guild_access yetki çözümleme matrisi testleri (web/api/main.py:300-351).
+"""Tests for the verify_guild_access permission-resolution matrix (web/api/main.py:300-351).
 
-Kapsam: owner kısa devresi ile ``panel_access_controls`` user->role çözümlemesinin
-rol yolu. ``tests/test_panel_auth_api.py`` rol yolunu hiç çalıştırmaz
-(``user_roles``/``role_permissions`` orada hiç set edilmez); bu dosya o boşluğu
-doldurur ve MEVCUT davranışı pinler — üretim davranışı değiştirilmez:
+Scope: the owner short-circuit and the role path of the ``panel_access_controls``
+user->role resolution. ``tests/test_panel_auth_api.py`` never exercises the role
+path (``user_roles``/``role_permissions`` are never set there); this file fills
+that gap and pins the CURRENT behavior — production behavior is not changed:
 
-- owner (``owned_guilds``) -> ``"owner"``, DB factory hiç çağrılmaz.
-- user perm ``write`` + rol perm ``read`` -> ``"write"``.
-- user perm ``read`` + rol perm ``write`` -> ``"read"`` (main.py:339-342 ``elif``
-  precedence'i: user satırı varsa rol hiç dikkate alınmaz; bu kasıtlı olarak
-  pinlenir, "en yüksek yetki" iyileştirmesi ayrı bir iştir).
-- roller {read, write} (user perm yok) -> ``"write"``.
-- rol perm ``read`` (user perm yok) -> ``"read"``.
-- hiç perm/rol yok -> ``"read"`` (varsayılan).
-- bağlantısız DB -> ``"read"``.
-- 2. sorguda (``user_current_roles``) DB hatası -> ``"read"``
-  (1. sorguda bulunmuş ``write`` bile fallback'te düşer).
+- owner (``owned_guilds``) -> ``"owner"``, the DB factory is never called.
+- user perm ``write`` + role perm ``read`` -> ``"write"``.
+- user perm ``read`` + role perm ``write`` -> ``"read"`` (main.py:339-342 ``elif``
+  precedence: if a user row exists, the role is not considered at all; this is
+  pinned deliberately, a "highest permission" improvement is separate work).
+- roles {read, write} (no user perm) -> ``"write"``.
+- role perm ``read`` (no user perm) -> ``"read"``.
+- no perm/role at all -> ``"read"`` (the default).
+- disconnected DB -> ``"read"``.
+- DB error on the 2nd query (``user_current_roles``) -> ``"read"``
+  (even a ``write`` found by the 1st query falls away in the fallback).
 
-Desen: ``tests/test_panel_auth_api.py`` (_FakeDb/_FakeCursor + patch.object ile
-``get_db_connection``). Canlı DB'ye dokunulmaz; fonksiyon doğrudan çağrılır.
+Pattern: ``tests/test_panel_auth_api.py`` (_FakeDb/_FakeCursor + patch.object
+for ``get_db_connection``). No live DB is touched; the function is called directly.
 """
 
 import os
@@ -31,7 +31,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+import dbtools  # noqa: E402  (sets the test JWT_SECRET default before importing web.api.main)
 from web.api import main as api_main  # noqa: E402
 
 GUILD_ID = "999888777666555444"
@@ -49,7 +49,7 @@ def _payload(*, owned=False) -> dict:
 
 
 class _FakeCursor:
-    """verify_guild_access'in üç sorgusunu SQL'e göre yanıtlar."""
+    """Answers verify_guild_access's three queries based on the SQL."""
 
     def __init__(self, db):
         self._db = db
@@ -59,11 +59,11 @@ class _FakeCursor:
         self._db.executed.append((sql, params))
         lowered = " ".join(str(sql).lower().split())
         if "from panel_access_controls" in lowered and "target_type = 'user'" in lowered:
-            self._kind = "user_perm"  # 1. sorgu (main.py:319)
+            self._kind = "user_perm"  # 1st query (main.py:319)
         elif "from user_current_roles" in lowered:
-            self._kind = "roles"  # 2. sorgu (main.py:323)
+            self._kind = "roles"  # 2nd query (main.py:323)
         elif "from panel_access_controls" in lowered and "target_type = 'role'" in lowered:
-            self._kind = "role_perms"  # 3. sorgu (main.py:329)
+            self._kind = "role_perms"  # 3rd query (main.py:329)
         else:
             self._kind = "other"
         if self._kind == self._db.fail_on:
@@ -83,9 +83,9 @@ class _FakeCursor:
 
 
 class _FakeDb:
-    """conn=None ise bağlantısız DB taklidi (main.py:314 ``conn.conn`` kontrolü).
+    """If conn=None, a fake of a disconnected DB (main.py:314 ``conn.conn`` check).
 
-    ``fail_on``: hangi sorgu türünde execute hata fırlatır ("user_perm" /
+    ``fail_on``: which query kind execute raises an error on ("user_perm" /
     "roles" / "role_perms").
     """
 
@@ -114,7 +114,7 @@ class _FakeDbCtx:
 
 
 def _fake_connection_factory(db, calls):
-    """``await get_db_connection()`` -> async context manager dönen fabrika."""
+    """Factory returning an async context manager from ``await get_db_connection()``."""
 
     async def _get_db_connection(*a, **kw):
         calls.append(1)
@@ -152,18 +152,18 @@ class TestVerifyGuildAccessMatrix(unittest.IsolatedAsyncioTestCase):
         result, calls = await self._resolve(db, _payload())
         self.assertEqual(result["guild_permission"], "write")
         self.assertEqual(len(calls), 1)
-        # Rol sorgusu da çalışır (çözümleme sırası main.py:319-335); ancak
-        # sonuç için user perm kazanır (main.py:339-342).
+        # The role query also runs (resolution order main.py:319-335); but
+        # for the result the user perm wins (main.py:339-342).
         self.assertEqual(len(db.executed), 3)
         role_sql, role_params = db.executed[2]
         self.assertIn("target_type = 'role'", _norm(role_sql))
         self.assertEqual(list(role_params), [GUILD_ID, ROLE_READ])
 
     async def test_user_read_pins_elif_precedence_over_role_write(self):
-        """PIN: user satırı 'read' ise roldeki 'write' dikkate alınmaz (elif, main.py:341).
+        """PIN: if the user row is 'read', the role's 'write' is not considered (elif, main.py:341).
 
-        Bu, "en yüksek yetki kazanır" beklentisinin aksine mevcut davranıştır;
-        davranış değişikliği ayrı bir iş olarak ele alınmalıdır.
+        Contrary to the "highest permission wins" expectation, this is the
+        current behavior; a behavior change must be handled as separate work.
         """
         db = _FakeDb(user_permission="read", user_roles=(ROLE_WRITE,),
                      role_permissions=("write",))
@@ -183,8 +183,8 @@ class TestVerifyGuildAccessMatrix(unittest.IsolatedAsyncioTestCase):
         db = _FakeDb(user_roles=(ROLE_READ,), role_permissions=("read",))
         result, _calls = await self._resolve(db, _payload())
         self.assertEqual(result["guild_permission"], "read")
-        # 'read' varsayılanla da aynı değer; rol sorgusunun gerçekten
-        # çalıştığını ayrıca pinle (yoksa test yanlışlıkla da geçerdi).
+        # 'read' has the same value as the default; also pin that the role
+        # query really runs (otherwise the test would pass accidentally too).
         self.assertEqual(len(db.executed), 3)
         self.assertIn("target_type = 'role'", _norm(db.executed[2][0]))
 
@@ -192,7 +192,7 @@ class TestVerifyGuildAccessMatrix(unittest.IsolatedAsyncioTestCase):
         db = _FakeDb()
         result, _calls = await self._resolve(db, _payload())
         self.assertEqual(result["guild_permission"], "read")  # main.py:338
-        # Rol yoksa 3. sorgu atlanır (main.py:327 `if user_roles:`).
+        # If there are no roles, the 3rd query is skipped (main.py:327 `if user_roles:`).
         self.assertEqual(len(db.executed), 2)
         self.assertIn("from user_current_roles", _norm(db.executed[1][0]))
 
@@ -205,12 +205,12 @@ class TestVerifyGuildAccessMatrix(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.executed, [])
 
     async def test_second_query_db_error_falls_back_to_read(self):
-        """2. sorgu (user_current_roles) patlarsa 1. sorgudaki 'write' bile düşer."""
+        """If the 2nd query (user_current_roles) blows up, even the 'write' from the 1st query falls away."""
         db = _FakeDb(user_permission="write", user_roles=(ROLE_WRITE,),
                      role_permissions=("write",), fail_on="roles")
         result, _calls = await self._resolve(db, _payload())
         self.assertEqual(result["guild_permission"], "read")  # main.py:345-347
-        # 1. sorgu başarılı, 2. sorguda hata; rol-perm sorgusuna ulaşılmaz.
+        # 1st query succeeds, error on the 2nd query; the role-perm query is never reached.
         self.assertEqual(len(db.executed), 2)
         self.assertIn("from user_current_roles", _norm(db.executed[1][0]))
 

@@ -1,8 +1,9 @@
-"""UX-R2FIX3 (F5-R2/F6-R2) metin demeti pinleri.
+"""UX-R2FIX3 (F5-R2/F6-R2) text bundle pins.
 
-Kucuk metin duzeltmelerinin regresyonu: ticket buton adi govde ile ayni,
-ozel-rol hatasinda ipucu, cooldown'da tek **, rank usage TR [@member],
-xp_value'da kalan, timeout sure-dili cumlesi, syntax legend 3 dilde.
+Regression for small text fixes: ticket button name same as in the body,
+hint on special-role error, single ** in cooldown, rank usage TR [@member],
+remaining in xp_value, timeout duration-language sentence, syntax legend
+in 3 locales. Expected Turkish literals below are kept unchanged.
 """
 import json
 import os
@@ -35,8 +36,8 @@ def test_special_role_required_has_admin_hint():
 
 
 def test_duration_family_has_no_bold_wrapper():
-    # cooldown_body zaten **{wait}** sarmalar; sure bicimleri sade olmali
-    # (aksi halde **** ham cikti, E2-12).
+    # cooldown_body already wraps in **{wait}**; duration formats must be plain
+    # (otherwise **** raw output, E2-12).
     for loc in ("tr", "en", "de"):
         data = _loc_data(loc)
         for key in ("duration_seconds", "duration_minutes", "duration_minutes_seconds"):

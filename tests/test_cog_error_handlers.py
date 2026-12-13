@@ -121,10 +121,11 @@ class TestEconomyCog(unittest.TestCase):
 
 
 class TestNoRawLeakSourceScan(unittest.TestCase):
-    """Ürün kodunda kullanıcıya giden satırlarda ham hata metni taraması.
+    """Scan of user-facing lines in product code for raw error text.
 
-    Davranış testlerinin (yukarıda) kapsayamadığı etkileşim callback'leri
-    (private_voice/moderation/tickets) için kaynak düzeyi regresyon kilidi.
+    Source-level regression lock for the interaction callbacks
+    (private_voice/moderation/tickets) that the behavioural tests (above)
+    cannot cover.
     """
 
     FILES = [
@@ -162,7 +163,7 @@ class TestNoRawLeakSourceScan(unittest.TestCase):
         for rel in self.FILES:
             text = open(os.path.join(root, rel), encoding="utf-8").read()
             for s in banned:
-                self.assertNotIn(s, text, f"{s!r} hâlâ {rel} içinde")
+                self.assertNotIn(s, text, f"{s!r} still in {rel}")
 
 
 if __name__ == "__main__":

@@ -1,14 +1,14 @@
-"""tickets.py transcript sessiz except'leri loglama testleri (riskli alan).
+"""Tests for logging the silent excepts in tickets.py transcript handling (risky area).
 
-1. ``generate_html_transcript``: ``channel.history`` raise ederse fonksiyon
-   akışı sürdürmeli (kısmi HTML + kapanış etiketiyle dönmeli) ve kanal id
-   bağlamıyla ``log.exception`` yazmalı — eski ``except: pass`` davranışı
-   (swallow) korunur, yalnızca görünürlük eklenir.
-2. ``TicketConfirmCloseView.confirm_close``: sahibin DM gönderimi raise
-   ederse akış sürmeli (DB kapatma + kanal bildirimi/delete yine çalışmalı)
-   ve ``ticket_id`` bağlamıyla ``log.warning`` yazmalı.
+1. ``generate_html_transcript``: if ``channel.history`` raises, the function
+   must continue the flow (return partial HTML with the closing tag) and log
+   ``log.exception`` with the channel id context — the old ``except: pass``
+   behaviour (swallow) is preserved, only visibility is added.
+2. ``TicketConfirmCloseView.confirm_close``: if sending the owner a DM
+   raises, the flow must continue (DB close + channel notification/delete
+   must still run) and log ``log.warning`` with the ``ticket_id`` context.
 
-Testler Discord'a bağlanmaz; ağ/DB çağrısı yapılmaz.
+The tests do not connect to Discord; no network/DB calls are made.
 """
 import asyncio
 import logging
@@ -44,7 +44,7 @@ def test_transcript_history_failure_logs_and_continues(caplog):
     with caplog.at_level(logging.ERROR, logger="Commands.tickets"):
         html = asyncio.run(generate_html_transcript(_FailingChannel(), None))
 
-    # Swallow davranışı aynı: kısmi HTML kapanış etiketiyle dönüyor.
+    # Swallowing behaviour unchanged: partial HTML returns with the closing tag.
     assert "Ticket Transcript: ticket-42" in html
     assert html.rstrip().endswith("</body></html>")
 
@@ -66,7 +66,7 @@ def test_transcript_dm_failure_logs_warning_and_continues(caplog):
     db.fetchone = AsyncMock(
         side_effect=[
             {"owner_id": "111", "ticket_id": "T-42"},  # active_ticket
-            None,  # log_channel_id sorgusu
+            None,  # log_channel_id query
         ]
     )
     db.execute = AsyncMock()
@@ -107,7 +107,7 @@ def test_transcript_dm_failure_logs_warning_and_continues(caplog):
         with patch("Commands.tickets.asyncio.sleep", AsyncMock()):
             asyncio.run(view.confirm_close.callback(interaction))
 
-    # DM hatası akışı durdurmamalı: ticket kapatma + kanal akışı sürdü.
+    # A DM error must not stop the flow: ticket close + channel flow continued.
     db.execute.assert_awaited_once()
     channel.send.assert_awaited_once()
     channel.delete.assert_awaited_once()

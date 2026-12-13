@@ -15,7 +15,7 @@ def _norm(sql: str) -> str:
 
 
 class TestTranslateMergeValues(unittest.TestCase):
-    """INSERT OR REPLACE -> MERGE cevirisi: dengeli parantez + literal farkindaligi."""
+    """INSERT OR REPLACE -> MERGE translation: balanced parentheses + literal awareness."""
 
     def setUp(self):
         self.db = Database()
@@ -40,7 +40,7 @@ class TestTranslateMergeValues(unittest.TestCase):
         )
 
     def test_nested_function_value(self):
-        # Eski regex ilk ')'de kesiyordu: f(1, 2 as user_id ...
+        # The old regex cut at the first ')': f(1, 2 as user_id ...
         q = self.translate(
             "INSERT OR REPLACE INTO levels (user_id, guild_id, xp) "
             "VALUES (f(1,2), ?, ?)"
@@ -80,7 +80,7 @@ class TestTranslateMergeValues(unittest.TestCase):
         )
 
     def test_literal_with_closing_paren(self):
-        # Literal icindeki ')' VALUES grubunu bitirmemeli
+        # A ')' inside a literal must not end the VALUES group
         q = self.translate(
             "INSERT OR REPLACE INTO levels (user_id, guild_id, xp) "
             "VALUES (?, 'x)y', ?)"
@@ -90,7 +90,7 @@ class TestTranslateMergeValues(unittest.TestCase):
         )
 
     def test_literal_with_open_paren_comma_and_question(self):
-        # Literal icindeki parantez/virgul bolmez, '?' sayac tuketmez
+        # Parentheses/commas inside a literal do not split; '?' does not consume the counter
         q = self.translate(
             "INSERT OR REPLACE INTO levels (user_id, guild_id, xp) "
             "VALUES (?, '(?,x)', ?)"
@@ -134,7 +134,7 @@ class TestTranslateMergeValues(unittest.TestCase):
         )
         q = self.translate(src)
         self.assertNotIn("MERGE INTO", q)
-        # Dal uygulanmaz; sonraki ? -> :n donusumu yine calisir
+        # The branch is not applied; the later ? -> :n conversion still works
         self.assertIn("VALUES (f(1,2), :1", q)
 
     def test_trigger_inside_literal_ignored(self):

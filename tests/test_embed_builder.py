@@ -1,7 +1,7 @@
-"""core/embed.py EmbedBuilder doğrudan birim testleri.
+"""Direct unit tests for core/embed.py EmbedBuilder.
 
-Gerçek discord.py Embed nesnesi kullanılır (mock yok); mevcut test
-desenine uygun unittest tabanlıdır.
+A real discord.py Embed object is used (no mock); unittest-based, following
+the existing test pattern.
 """
 
 import datetime

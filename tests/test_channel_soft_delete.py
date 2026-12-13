@@ -1,8 +1,8 @@
-"""channel_cache soft-delete regresyon testleri (DB bağlantısız).
+"""channel_cache soft-delete regression tests (no DB connection).
 
-Kapsam: main.py:on_guild_channel_delete hard-delete yerine soft-delete
-yapmalı; core/database.py:mark_channel_deleted aynı UPDATE'i kullanmalı;
-update_channel_cache MERGE'i deleted_at'i NULL'a döndürmeli (resurrection).
+Scope: main.py:on_guild_channel_delete must soft-delete instead of
+hard-delete; core/database.py:mark_channel_deleted must use the same UPDATE;
+the update_channel_cache MERGE must return deleted_at to NULL (resurrection).
 """
 import ast
 import asyncio
@@ -21,13 +21,13 @@ SOFT_DELETE_SQL = (
 
 
 def _handler_source() -> str:
-    """main.py içindeki on_guild_channel_delete fonksiyonunun kaynak kodu."""
+    """Source code of the on_guild_channel_delete function in main.py."""
     path = os.path.join(PROJECT_ROOT, "main.py")
     tree = ast.parse(open(path, encoding="utf-8").read())
     for node in ast.walk(tree):
         if isinstance(node, ast.AsyncFunctionDef) and node.name == "on_guild_channel_delete":
             return ast.get_source_segment(open(path, encoding="utf-8").read(), node) or ""
-    raise AssertionError("on_guild_channel_delete bulunamadı")
+    raise AssertionError("on_guild_channel_delete not found")
 
 
 class TestChannelSoftDelete(unittest.TestCase):
@@ -43,7 +43,7 @@ class TestChannelSoftDelete(unittest.TestCase):
                 self.assertNotIn(
                     "DELETE FROM channel_cache",
                     open(path, encoding="utf-8").read(),
-                    f"{rel} kanal satırını hard-delete ediyor",
+                    f"{rel} hard-deletes the channel row",
                 )
 
     def test_mark_channel_deleted_sql_matches(self):
@@ -62,13 +62,13 @@ class TestChannelSoftDelete(unittest.TestCase):
         self.assertEqual(captured["args"], ("123",))
 
     def test_update_channel_cache_resurrects_deleted_at_null(self):
-        """Aynı kanal tekrar eklenince MERGE deleted_at'i NULL yapmalı."""
+        """When the same channel is added again, the MERGE must set deleted_at to NULL."""
         path = os.path.join(PROJECT_ROOT, "core", "database.py")
         src = open(path, encoding="utf-8").read()
         self.assertIn("t.deleted_at = NULL", src)
 
     def test_active_channel_listing_filters_deleted(self):
-        """Panelin aktif kanal listesi soft-deleted satırları gizlemeli."""
+        """The panel's active channel list must hide soft-deleted rows."""
         path = os.path.join(PROJECT_ROOT, "web", "api", "main.py")
         src = open(path, encoding="utf-8").read()
         self.assertIn("WHERE guild_id = ? AND deleted_at IS NULL", src)

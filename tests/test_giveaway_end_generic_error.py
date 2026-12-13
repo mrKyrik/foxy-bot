@@ -1,11 +1,11 @@
-"""Giveaways._end_giveaway sessiz veri kaybi duzeltmesi testleri.
+"""Tests for the silent data loss fix in Giveaways._end_giveaway.
 
-Kapsam: fetch_message genel `except Exception` dali (eski davranis: log yok,
-history append yok -> cekilis active'den dusup tamamen kayboluyordu).
-Duzeltme: log.exception + data["history"].append(gw) (NotFound deseni).
+Scope: the generic `except Exception` branch in fetch_message (old behavior: no log,
+no history append -> the giveaway fell out of active and was lost entirely).
+Fix: log.exception + data["history"].append(gw) (NotFound pattern).
 
-Diger dallar (NotFound / guild yok / kanal yok) davranisinin degismedigi de
-burada sabitlenir.
+It is also pinned here that the behavior of the other branches
+(NotFound / no guild / no channel) is unchanged.
 """
 
 import asyncio
@@ -31,7 +31,7 @@ class _FakeChannel:
         self.fetched.append(message_id)
         if self._exc is not None:
             raise self._exc
-        raise AssertionError("fetch_message cagrilmamaliydi")
+        raise AssertionError("fetch_message should not have been called")
 
 
 class _FakeGuild:
@@ -96,22 +96,22 @@ class TestEndGiveawayGenericError(unittest.TestCase):
             gw_module.log.removeHandler(handler)
             gw_module.log.setLevel(old_level)
 
-        # history append: cekilis kaybolmuyor, gecmise tasiniyor
+        # history append: the giveaway is not lost, it moves to history
         self.assertEqual(data["history"], [gw])
-        # log.exception: ERROR seviyesi + exc_info tasiyan en az bir kayit
+        # log.exception: at least one record at ERROR level carrying exc_info
         error_records = [
             r for r in handler.records
             if r.levelno >= logging.ERROR and r.exc_info is not None
         ]
         self.assertTrue(
             error_records,
-            f"log.exception kaydi yok; kayitlar: "
+            f"no log.exception record; records: "
             f"{[(r.levelname, r.getMessage()) for r in handler.records]}",
         )
         self.assertIs(error_records[0].exc_info[0], RuntimeError)
 
     def test_02_generic_http_exception_appends_history(self):
-        # discord.HTTPException/Forbidden gibi HTTP hatalari da genel dali yakalar
+        # discord.HTTPException/Forbidden and other HTTP errors also hit the generic branch
         channel = _FakeChannel(
             exc=discord.Forbidden(_FakeResponse(), "yetki yok")
         )
@@ -119,7 +119,7 @@ class TestEndGiveawayGenericError(unittest.TestCase):
         gw = _make_gw()
         data = {"active": [gw], "history": []}
 
-        # log.exception ciktisi test kosusunda gurultu yapmasin diye yakala
+        # swallow the log.exception output so it does not add noise during the test run
         handler = _CaptureHandler()
         gw_module.log.addHandler(handler)
         try:
@@ -128,7 +128,7 @@ class TestEndGiveawayGenericError(unittest.TestCase):
             gw_module.log.removeHandler(handler)
 
         self.assertEqual(data["history"], [gw])
-        self.assertTrue(handler.records, "log.exception kaydi yok")
+        self.assertTrue(handler.records, "no log.exception record")
 
     def test_03_notfound_appends_history_unchanged(self):
         channel = _FakeChannel(

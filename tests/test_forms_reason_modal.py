@@ -1,6 +1,6 @@
-"""ReasonModal DM Forbidden regresyonu: DM kapaliysa on_submit raise etmemeli,
-kullaniciya ham hata gitmemeli, ama log.warning dusmeli (forms.py:118).
-Canli Discord baglantisi yok: interaction/DM uzerinde AsyncMock kullanilir.
+"""ReasonModal DM Forbidden regression: if DMs are closed, on_submit must not raise,
+no raw error must reach the user, but a log.warning must be logged (forms.py:118).
+No live Discord connection: AsyncMock is used for interaction/DM.
 """
 import os
 import sys
@@ -48,14 +48,14 @@ class TestReasonModalDMForbidden(unittest.IsolatedAsyncioTestCase):
         interaction, dm = make_interaction(AsyncMock(side_effect=forbidden))
 
         with self.assertLogs(forms.log, level="WARNING") as cm:
-            await modal.on_submit(interaction)  # raise etmemeli
+            await modal.on_submit(interaction)  # must not raise
 
         joined = "\n".join(cm.output)
         self.assertIn("DM", joined)
-        self.assertIn("222", joined)  # submitter_id baglami
+        self.assertIn("222", joined)  # submitter_id context
         dm.send.assert_awaited_once()
         msg.edit.assert_awaited_once()
-        interaction.followup.send.assert_not_called()  # kullaniciya ham hata yok
+        interaction.followup.send.assert_not_called()  # no raw error to the user
         interaction.response.send_message.assert_not_called()
 
     async def test_dm_success_no_warning(self):

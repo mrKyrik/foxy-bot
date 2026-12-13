@@ -1,14 +1,14 @@
-"""slash_slap cikti testi — F541 format-guvenli duzeltme regresyonu.
+"""slash_slap output test — F541 format-safe fix regression.
 
-Kapsam: Commands/fun.py slash_slap'in 5 tokat sablonu; eski hali
+Scope: the 5 slap templates of Commands/fun.py slash_slap; its old form was
 ``f"**{{author}}** ..."`` + trailing ``.format(author=..., target=...)``
-idi. Naif ``f`` kaldirma ``{{author}}`` literalini basardi (bug); dogru
-duzeltme ``f`` kaldir + ``{{author}}`` -> ``{author}`` (ayni sekilde target).
-Bu test her sablonu sirasiyla secer ve ciktida display_name + mention
-oldugunu, ``{author}``/``{target}``/``{{`` literallerinin kalmadigini dogrular.
+Naively removing the ``f`` printed the ``{{author}}`` literal (bug); the correct
+fix removes the ``f`` and turns ``{{author}}`` into ``{author}`` (likewise for target).
+This test selects each template in turn and verifies that the output contains display_name + mention
+and that no ``{author}``/``{target}``/``{{`` literals remain.
 
-Desen: tests/test_slash_eglence.py (sahte Bot + _FakeInteraction +
-command.callback). Ag yok: get_reaction_gif instance'da mock'lanir.
+Pattern: tests/test_slash_eglence.py (fake Bot + _FakeInteraction +
+command.callback). No network: get_reaction_gif is mocked on the instance.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ FUN_PATH = REPO_ROOT / "Commands" / "fun.py"
 
 GIF_URL = "https://example.invalid/slap.gif"
 
-# Sablon sirasiyla ayirt edici anahtar kelimeler (fun.py:1743-1747).
+# Distinctive keywords distinguishing the templates in order (fun.py:1743-1747).
 TEMPLATE_KEYWORDS = (
     "dev kokulu ıslak alabalıkla",
     "gıcırdayan lastik tavukla",
@@ -57,7 +57,7 @@ class _FakeUser:
 
 
 class _FakeInteraction:
-    """Gercek Discord baglantisi olmadan callback calistirmak icin asgari sahte."""
+    """Minimal fake for running the callback without a real Discord connection."""
 
     def __init__(self) -> None:
         self.user = _FakeUser()
@@ -86,7 +86,7 @@ class TestSlashSlapOutput(unittest.TestCase):
         asyncio.run(cls.bot.close())
 
     async def _invoke(self, index: int, uye, sebep=None):
-        """slash_slap'i random.choice sabitlenmis olarak cagirir; (interaction, seen) doner."""
+        """Calls slash_slap with random.choice pinned; returns (interaction, seen)."""
         seen = {}
 
         def pick(seq):
@@ -118,7 +118,7 @@ class TestSlashSlapOutput(unittest.TestCase):
                 self.assertEqual(target.mention, "<@2>")
                 self.assertIn(keyword, desc)
                 self.assertIn("\nSebep: *spam*", desc)
-                # Format-guvenli duzeltmenin kabul kriteri: literal kalintı yok.
+                # Acceptance criterion of the format-safe fix: no literal remnants.
                 self.assertNotIn("{author}", desc)
                 self.assertNotIn("{target}", desc)
                 self.assertNotIn("{{", desc)
@@ -134,8 +134,8 @@ class TestSlashSlapOutput(unittest.TestCase):
         self.assertIn(TEMPLATE_KEYWORDS[0], embed.description)
 
     def test_templates_are_plain_strings_not_fstrings(self):
-        """F541 guard: slash_slap msgs ogeleri JoinedStr (f-string) olamaz,
-        her biri .format anahtarlarini tasiyan duz str Constant olmali."""
+        """F541 guard: slash_slap msgs items must not be JoinedStr (f-string),
+        each must be a plain str Constant carrying the .format keys."""
         tree = ast.parse(FUN_PATH.read_text(encoding="utf-8"))
         fn = next(
             node for node in ast.walk(tree)
@@ -150,7 +150,7 @@ class TestSlashSlapOutput(unittest.TestCase):
         elts = msgs_assign.value.elts
         self.assertEqual(len(elts), len(TEMPLATE_KEYWORDS))
         for elt in elts:
-            self.assertIsInstance(elt, ast.Constant, "msgs ogesi f-string olmamali (F541)")
+            self.assertIsInstance(elt, ast.Constant, "msgs item must not be an f-string (F541)")
             self.assertIsInstance(elt.value, str)
             self.assertIn("{author}", elt.value)
             self.assertIn("{target}", elt.value)

@@ -4837,6 +4837,7 @@ this log.
 
 ## EMU-R8-P2 (t_0220b932) — Scenario N6 full-loop verification: panel grant flow via buttons
 
+<<<<<<< HEAD
 - Step 0 (merge + server check): `git merge main` fast-forwarded the worktree to local main 91665bf (carrying FIX-R7-H1/HF/HE). Emu server confirmed live at `http://127.0.0.1:8799` (health endpoint returned `{"ok": true}`). Zero-information protocol kept: discovery only through `f.help` / `f.tur`; no product source read; sessions driven solely with `emu/client.py` (40+ acts across three sessions: p3 baseline `emu-2`, OWNER p2 `emu-3`, fresh p3 `emu-4`). Report: `docs/night-shift/ux-sim/emu-runs/persona-p2-report-r8.md`; transcripts: `persona-p2-transcript-r8-{p3ring1,owner,p3ring4}.md`.
 - Ring 1 (moderator-less baseline) — EXPECTED denial, OBSERVED access: in a fresh p3 session `f.modpanel` opened the full moderator panel and `f.purge` answered with its usage embed; the `modpanel:purge` button opened the "Mesajları Temizle" modal. Root cause proven in Ring 3: a fresh session DB is seeded with command grants for role 4002 (`/modpanel`, `/purge`, `/warn`, `/kayit`, `/modlogs`), so the "no moderator" baseline cannot be observed under the default seed. Marked as a fixture finding, not a product defect.
 - Ring 2 (OWNER grants purge permission via setup-panel BUTTONS) — STUCK RING, marked separately: `f.setup` offers 11 systems (log, ticket, voice, level, form, suggestion, automod, forum, giveaway, language, welcome) and every submenu was opened — none contains a command-permission grant control (closest are the automod whitelist-role and ticket staff-role selectors, which are not purge grants). The permission surfaces `f.yetki`/`f.permission` and `f.panel-yetki`/`f.panel-permission` print button-less usage text in both prefix and slash form; the only grant path help teaches is the subcommand syntax (`/yetki rol-ekle`, `/yetki panel-ekle`), which the scenario explicitly forbids for this ring ("panel flow, no prefix command"), so it was deliberately not used. Also probed: `f.kategori-izinleri`, `f.db`, `f.log`, owner `f.modpanel`, and help leaves for purge/modpanel/yetki — no grant button anywhere. Conclusion: the button-based grant flow the scenario presumes does not exist on the product surface; fixback candidate is a button flow on the yetki panel (role select → command select → save).
@@ -4891,3 +4892,53 @@ this log.
 - Step 2 (keys + setup wiring): added 28 keys per locale to all four `locales/*.json` files (112 insertions, alphabetical within each `setup.<system>` section, verified sorted): `setup.log.category_name` + `channel_{msg,ses,mod,sunucu,uyari,ticket,basvuru,davet,rol}_{name,topic}` (19), `setup.ticket.{category_name,log_channel_name}`, `setup.level.channel_name`, `setup.form.{category_name,log_channel_name,quick_form_title}`, `setup.suggestion.channel_name`, `setup.forum.channel_name`, `setup.giveaway.channel_name`. TR values are byte-identical to the previous hardcoded strings (verified programmatically against the legacy list); EN/DE/FR carry full translations. `Commands/administration/setup.py`: every quick-setup creation site now resolves the locale first (`_resolve_loc`) and passes it to `t()` — log category + 9 channel names/topics (the log view previously resolved the locale only after creating the channels; it now resolves once at the top and reuses it for the done embed), ticket category/log channel, level channel, form category/log channel + the stored quick-form title (`Yetkili Alım Formu`), suggestion channel, forum channel, giveaway channel. The form_id `yetkili-alim-1` stays: it is a stored identifier, not display text. `_giveaway_status` now accepts the giveaway channel name in any supported locale (`SUPPORTED_LOCALES` set), so legacy TR-named channels and new EN/DE/FR-named ones all count as installed. Post-change scan: no hardcoded created name remains in setup.py outside the audit-kept category literals and the form identifier.
 - Step 3 (pin tests): added `tests/test_setup_created_names_locale.py` (all 28 new keys present in tr/en/de/fr; TR values byte-identical to the 28 legacy hardcoded strings; EN values localized and different from TR except the three language-neutral slugs `channel_mod_name`/`channel_ticket_name`/`ticket.log_channel_name`; source scan proving no legacy created-name literal remains in `setup.py` and every creation site resolves a `setup.*` key; `_giveaway_status` accepts the giveaway channel name in each of tr/en/de/fr and rejects unrelated names) plus one emulator pin in `tests/test_ux_emulator.py` (`test_lang4_en_log_quick_setup_creates_english_names`: EN session creates `Kumiho Logs`/`📝-message-log`/`⚠️-warn-log` and none of the TR names; the pre-existing TR emulator pins for log/ticket quick setup stay green). Results: new pin file + setup status/logging suites 26 passed; emulator subset (LANG-4 pin + TR p2 pins + fakeguild surface) 3 passed.
 - Step 4 (final verification): full suite `pytest -q` — 2003 passed, 7 skipped, 0 failed (636 subtests passed; warnings are pre-existing discord/starlette deprecation noise), working tree clean afterwards (no SURFACE/store pollution). `compileall` over the touched Python files is clean. Dashboard note: no dashboard code changed — the panel resolves channels by ID via `channel_cache`, so there is nothing to build/lint for this card; the locale JSON files are loaded by the bot's `core.i18n` (covered by the pin tests above plus the existing i18n suites inside the full run). Post-change impact scan (re-run of the Step 1 checks): created names are matched nowhere else in product code except `_giveaway_status`, which now accepts all four locale variants; TR guilds keep the exact legacy names/topics/form title, EN (and DE/FR) guilds get localized names. No push.
+=======
+
+## LANG-5 (t_d97e1acd): tests TR docstring/comment/message cleanup — step 1: merge + baseline + impact scan
+
+- `git merge main` done (fast-forward to 33e09f1).
+- Baseline: full pytest 1990 passed, 7 skipped, 636 subtests passed.
+- Impact scan (before): 165 test files; 1587 lines contain Turkish characters in 109 files.
+  AST/tokenize classification: 592 docstring lines, 296 comment lines, 699 string-literal lines.
+- Rule applied throughout: translate docstrings/comments and test-authored assert/failure
+  messages to English; keep function/class/method names unchanged (node-id stability);
+  keep test semantics unchanged; keep Turkish string literals that are inputs or expected
+  production values (locale surfaces, seeded names, regexes over production text) — these
+  remain and are classified in the final report.
+
+## LANG-5 step 2: translation waves (132 test files changed)
+
+- Wave 1 (diacritic Turkish): all docstrings/comments in the 109 files with
+  Turkish-character lines translated to English; pure test-authored messages
+  (assert `msg` args, `msg=` kwargs, test-raised `AssertionError`/`fail`/`skipTest`
+  texts, incl. the `dbtools.py` oracle-skip message) translated too.
+- Wave 2 (ASCII-only Turkish, found by a word-pattern heuristic over
+  docstring/comment text): 56 more files whose docstrings/comments were Turkish
+  without diacritics (e.g. test_core_utils, test_guild_stats_api,
+  test_i18n_surfaces, test_web_sessions) translated the same way.
+- No class/function/method was renamed (node-ids unchanged). No production code
+  changed, so no dashboard build/lint/test applies; API `detail` strings that the
+  dashboard displays are pinned by the kept expected-value literals (below).
+- AST proof (impact gate, after): docstring-stripped ASTs are identical to HEAD
+  for 88 of 132 files; the other 44 differ only in 257 string constants — every
+  one a test-authored assert/skip/failure message (spot-verified, incl. one
+  f-string assert message whose interpolation part count changed).
+
+## LANG-5 step 3: final scan + verification
+
+- Turkish-character scan after: 582 lines remain (was 1587), classified:
+  - 565 string-literal lines — kept on purpose: expected production values
+    (API `detail` constants, expected embed/label/description texts, locale
+    strings such as TR `Bilinmeyen aciklama`-style entries, command/group names
+    like `kanal`/`olustur`, banned-string scan lists, source-read needles),
+    seeded/input literals (channel/guild/user names, payload values, visibility
+    inputs like `AÇ`/`aç`, broken-JSON inputs), roughly 221 in assert-expected
+    positions and 132+ in input/payload positions (heuristic counts).
+  - 6 docstring lines — English docstrings quoting a production literal verbatim
+    (e.g. `"Not bulunamadı."`, `"Yetkisiz işlem."`).
+  - 11 comment lines — English comments on code lines whose TR chars sit in the
+    code's input literal, or quoting a production literal.
+- ASCII-Turkish heuristic re-scan over all docstring/comment text: 0 files.
+- Full pytest: 1990 passed, 7 skipped, 636 subtests passed — identical to the
+  baseline (no new failures, no new skips). No push.
+>>>>>>> kumiho/t_d97e1acd-lang-5-testlerdeki-tr-docstring-yorum-me
