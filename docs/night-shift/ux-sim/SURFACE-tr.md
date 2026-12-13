@@ -935,7 +935,7 @@ Soru sor, fal baktır, meme gör — hepsi eğlencelik.
 - `/meme`: Rastgele meme görseli.
 - `/dog`: Rastgele köpek fotoğrafı.
 - `/cat`: Rastgele kedi fotoğrafı.
-- `/giveaway`: Yöneticiler çekilişi bu komutla başlatır; diğer herkes çekiliş mesajına 🎉 tepkisi vererek katılır (başlatmak için yetki gerekir).
+- `/giveaway`: Yöneticiler çekilişi bu komutla başlatır; diğer herkes çekiliş mesajına 🎉 tepkisi vererek katılır. Bir yönetici, etkinlik rolüne `f.permission add giveaway <rol>` yetkisini vererek çekiliş başlatmasını sağlayabilir (bu komut yetkisi web paneli `panel-permission` yetkisinden ayrıdır).
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
 - ▶️ Örnekle Dene
@@ -2341,6 +2341,9 @@ f.[giveaway|gway|cekilis] ```
 **🎉 giveaway edit 🎉**
 Edits an active giveaway before it ends.
 
+Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
+
+
 The message ID is required — copy it from the start confirmation's
 'Message ID' field or from `/giveaway list`. At least one of duration,
 winners_count or prize must be given. `duration` is the new TOTAL
@@ -2382,8 +2385,6 @@ f.giveaway end <message_id>```
 #### `f.giveaway list`
 **🎉 giveaway list 🎉**
 Bu sunucudaki aktif çekilişleri listeler.
-
-🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.giveaway list ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
