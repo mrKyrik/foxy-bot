@@ -17,7 +17,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.checks import CommandDisabled, CommandNotAllowed
-from core.i18n import has_key, normalize_locale, t as _t
+from core.i18n import has_key, normalize_locale, plural, t as _t
 
 # Legacy default: direct callers (and the pre-i18n test suite) expect the
 # Turkish texts this module always produced. The bot's error handlers
@@ -92,11 +92,18 @@ def format_retry_after(seconds, locale=None) -> str:
     if total < 1:
         return _t("errors.duration_less_than_second", loc)
     if total < 60:
-        return _t("errors.duration_seconds", loc, count=total)
+        return plural("errors.duration_seconds", total, loc)
     minutes, secs = divmod(total, 60)
     if secs:
-        return _t("errors.duration_minutes_seconds", loc, minutes=minutes, seconds=secs)
-    return _t("errors.duration_minutes", loc, minutes=minutes)
+        # Compose from the two pluralized fragments: the combined
+        # duration_minutes_seconds template cannot pick a singular/plural
+        # form per fragment (e.g. EN "1 minute 1 second"). All four
+        # locales use minutes-then-seconds order, so joining is safe.
+        return (
+            f"{plural('errors.duration_minutes', minutes, loc, minutes=minutes)} "
+            f"{plural('errors.duration_seconds', secs, loc)}"
+        )
+    return plural("errors.duration_minutes", minutes, loc, minutes=minutes)
 
 
 class HelpButtonView(discord.ui.View):
@@ -250,6 +257,38 @@ def _keyed_title(err, loc, fallback_key):
     return _t(fallback_key, loc)
 
 
+def _converter_type_names(err) -> list:
+    """Readable converter type names for a conversion failure (Role, Member, ...)."""
+    raw = getattr(err, "converters", None)
+    if not raw:
+        converter = getattr(err, "converter", None)
+        raw = [converter] if converter is not None else []
+    names = []
+    for converter in raw or []:
+        name = getattr(converter, "__name__", None) or str(converter)
+        if name.endswith("Converter"):
+            name = name[: -len("Converter")]
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def _bad_argument_body(err, loc) -> str:
+    """bad_argument body plus an argument hint when the failed parameter is known.
+
+    The hint names the parameter and the converter types that were tried
+    (e.g. a Role|Member|User union); raw error text is never included.
+    """
+    body = _t("errors.bad_argument_body", loc)
+    param = getattr(err, "param", None)
+    pname = getattr(param, "name", None)
+    expected = _converter_type_names(err)
+    if pname and expected:
+        joined = ", ".join(f"`{name}`" for name in expected)
+        body += f"\n{_t('errors.bad_argument_hint', loc, param=pname, expected=joined)}"
+    return body
+
+
 def classify_error(ctx, error, locale=None):
     """(kind, title, description) — description'a ham hata metni ASLA girmez."""
     loc = _loc(locale)
@@ -339,11 +378,24 @@ def classify_error(ctx, error, locale=None):
             + usage_line
             + hint_line,
         )
+    # Converter failures are user input errors, not unexpected faults:
+    # BadUnionArgument is a UserInputError sibling (not a BadArgument) and
+    # ConversionError wraps the failing converter plus its root cause.
+    # Both classify as bad_argument (already in EXPECTED_KINDS, so the
+    # handlers do not log them at ERROR level).
+    if isinstance(err, (commands.BadUnionArgument, commands.ConversionError)):
+        return (
+            "bad_argument",
+            _t("errors.bad_argument_title", loc),
+            _bad_argument_body(err, loc)
+            + usage_line
+            + hint_line,
+        )
     if isinstance(err, commands.BadArgument):
         return (
             "bad_argument",
             _t("errors.bad_argument_title", loc),
-            _t("errors.bad_argument_body", loc)
+            _bad_argument_body(err, loc)
             + usage_line
             + hint_line,
         )

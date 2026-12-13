@@ -4,12 +4,15 @@ Garanti: kullanıcıya giden embed/view metninde ham exception metni
 (sentinel) asla bulunmaz; her tür Türkçe + örnek kullanım + Yardım
 butonu üretir. Gerçek Discord/DB yok.
 """
+import json
+import typing
 import unittest
 from types import SimpleNamespace
 
 import discord
 from discord import app_commands
 from discord.ext import commands
+from discord.ext.commands.converter import MemberConverter, RoleConverter, UserConverter
 
 from core.checks import CommandDisabled, CommandNotAllowed
 from core.command_errors import (
@@ -205,6 +208,111 @@ class TestKindsAndUsage(unittest.TestCase):
             _ctx(), CommandNotAllowed(key="economy.no_such_key_body")
         )
         self.assertEqual((kind, title), ("not_allowed", "❌ Yetki reddedildi"))
+
+
+async def _grant_cb(
+    ctx,
+    hedef: typing.Union[discord.Role, discord.Member, discord.User],
+    seviye: str = "read",
+):
+    raise NotImplementedError
+
+
+class TestConverterTaxonomy(unittest.TestCase):
+    """FIX-R6-P14 (RC-2): union/conversion failures are user errors."""
+
+    def _union_error(self):
+        cmd = commands.Command(_grant_cb, name="panel-permission")
+        param = cmd.params["hedef"]
+        return cmd, commands.BadUnionArgument(
+            param,
+            (RoleConverter, MemberConverter, UserConverter),
+            [commands.BadArgument(SECRET)],
+        )
+
+    def test_bad_union_argument_is_bad_argument_with_hint(self):
+        cmd, err = self._union_error()
+        ctx = SimpleNamespace(prefix="f.", command=cmd)
+        for loc in ("tr", "en"):
+            with self.subTest(locale=loc):
+                embed, view, kind = build_error_message(ctx, err, locale=loc)
+                self.assertEqual(kind, "bad_argument")
+                # EXPECTED_KINDS membership is what keeps the main.py
+                # handlers from logging this at ERROR level.
+                from core.command_errors import EXPECTED_KINDS
+
+                self.assertIn(kind, EXPECTED_KINDS)
+                self.assertIn("hedef", embed.description)
+                self.assertIn("`Role`", embed.description)
+                self.assertIn("`Member`", embed.description)
+                self.assertIn("`User`", embed.description)
+                self.assertIn("f.panel-permission <hedef>", embed.description)
+                user_text = f"{embed.title}\n{embed.description}\n{view.help_text}"
+                self.assertNotIn(SECRET, user_text)
+
+    def test_bad_union_argument_wrapped_in_invoke_error(self):
+        cmd, err = self._union_error()
+        ctx = SimpleNamespace(prefix="f.", command=cmd)
+        _e, _v, kind = build_error_message(
+            ctx, commands.CommandInvokeError(err), locale="en"
+        )
+        self.assertEqual(kind, "bad_argument")
+
+    def test_conversion_error_is_bad_argument_with_usage(self):
+        cmd, _err = self._union_error()
+        ctx = SimpleNamespace(prefix="f.", command=cmd)
+        conv_err = commands.ConversionError(MemberConverter, ValueError(SECRET))
+        for candidate in (conv_err, commands.CommandInvokeError(conv_err)):
+            with self.subTest(wrapped=isinstance(candidate, commands.CommandInvokeError)):
+                embed, view, kind = build_error_message(ctx, candidate, locale="en")
+                self.assertEqual(kind, "bad_argument")
+                self.assertIn("f.panel-permission <hedef>", embed.description)
+                user_text = f"{embed.title}\n{embed.description}\n{view.help_text}"
+                self.assertNotIn(SECRET, user_text)
+
+
+class TestDurationPlural(unittest.TestCase):
+    """FIX-R6-P14 (N3): retry-after durations pluralize in every locale."""
+
+    def test_one_second_singular_in_all_locales(self):
+        self.assertEqual(format_retry_after(1, locale="en"), "1 second")
+        self.assertEqual(format_retry_after(1, locale="de"), "1 Sekunde")
+        self.assertEqual(format_retry_after(1, locale="fr"), "1 seconde")
+        self.assertEqual(format_retry_after(1, locale="tr"), "1 saniye")
+
+    def test_many_seconds_stay_plural(self):
+        self.assertEqual(format_retry_after(5, locale="en"), "5 seconds")
+        self.assertEqual(format_retry_after(5, locale="de"), "5 Sekunden")
+        self.assertEqual(format_retry_after(5, locale="fr"), "5 secondes")
+        self.assertEqual(format_retry_after(5, locale="tr"), "5 saniye")
+
+    def test_minutes_pluralize_too(self):
+        self.assertEqual(format_retry_after(60, locale="en"), "1 minute")
+        self.assertEqual(format_retry_after(61, locale="en"), "1 minute 1 second")
+        self.assertEqual(format_retry_after(61, locale="de"), "1 Minute 1 Sekunde")
+        self.assertEqual(format_retry_after(61, locale="fr"), "1 minute 1 seconde")
+        self.assertEqual(format_retry_after(125, locale="tr"), "2 dakika 5 saniye")
+        self.assertEqual(format_retry_after(120, locale="en"), "2 minutes")
+
+
+class TestFrenchVousRegister(unittest.TestCase):
+    """FIX-R6-P14 (N13c): FR language-panel strings use the vous register."""
+
+    def test_fr_lang_panel_uses_vous(self):
+        import os
+
+        path = os.path.join(os.path.dirname(__file__), "..", "locales", "fr.json")
+        with open(path, encoding="utf-8") as fh:
+            lang = json.load(fh)["lang"]
+        self.assertEqual(lang["panel_title"], "🌐 Votre langue")
+        self.assertIn("Choisissez", lang["panel_pick"])
+        self.assertIn("votre préférence", lang["panel_current_preference"])
+        self.assertTrue(lang["guild_no_permission"].startswith("Vous "))
+        self.assertTrue(lang["only_owner"].startswith("Vous "))
+        self.assertTrue(lang["reset_notice"].startswith("Votre "))
+        joined = " ".join(lang.values())
+        for tu_form in ("Ta langue", "Choisis une", "ta préférence", "Tu n'as", "Tu es le seul"):
+            self.assertNotIn(tu_form, joined)
 
 
 if __name__ == "__main__":
