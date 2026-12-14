@@ -297,7 +297,7 @@ class TestSetupPanel(unittest.IsolatedAsyncioTestCase):
 
         values = [o.value for o in SetupDropdown(MagicMock()).options]
         self.assertIn("roles", values)
-        self.assertEqual(len(values), 13)
+        self.assertEqual(len(values), 14)  # GAP-B2: 14th category (verify)
 
     def test_panel_embed_shows_defaults(self):
         view, _bot = self.make_view()

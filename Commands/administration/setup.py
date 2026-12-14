@@ -3048,6 +3048,185 @@ class RoleMenuSetupView(_GuardedSetupView):
         await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
 
 
+class JoinVerifySetupView(_GuardedSetupView):
+    """Join verification panel (G2 second slice, guarded like every
+    setup view): pick the gate channel and the verified role, choose
+    how long new members may wait, then Save. Saving with a channel
+    enables verification on the existing join gate; saving without a
+    channel stores the settings disabled (the gate fails open)."""
+
+    _HOLD_PRESETS = ("3600", "21600", "86400", "259200", "0")
+
+    def __init__(self, bot: commands.Bot, loc=None):
+        super().__init__(timeout=None)
+        self.bot = bot
+        self.loc = _initial_loc(loc)
+        self.channel = None
+        self.role = None
+        self.hold_seconds = "86400"
+
+        self._channel_select = discord.ui.ChannelSelect(
+            placeholder=t("setup.verify.channel_placeholder", self.loc),
+            channel_types=[discord.ChannelType.text],
+            min_values=0, max_values=1, row=0,
+        )
+        self._channel_select.callback = self._channel_callback
+        self.add_item(self._channel_select)
+
+        self._role_select = discord.ui.RoleSelect(
+            placeholder=t("setup.verify.role_placeholder", self.loc),
+            min_values=0, max_values=1, row=1,
+        )
+        self._role_select.callback = self._role_callback
+        self.add_item(self._role_select)
+
+        self._hold_select = discord.ui.Select(
+            placeholder=t("setup.verify.hold_placeholder", self.loc),
+            min_values=1, max_values=1, row=2,
+            options=[
+                discord.SelectOption(label=t("setup.verify.hold_opt_1h", self.loc), value="3600"),
+                discord.SelectOption(label=t("setup.verify.hold_opt_6h", self.loc), value="21600"),
+                discord.SelectOption(label=t("setup.verify.hold_opt_24h", self.loc), value="86400"),
+                discord.SelectOption(label=t("setup.verify.hold_opt_3d", self.loc), value="259200"),
+                discord.SelectOption(label=t("setup.verify.hold_opt_never", self.loc), value="0"),
+            ],
+        )
+        self._hold_select.callback = self._hold_callback
+        self.add_item(self._hold_select)
+
+        self._save_button = discord.ui.Button(
+            label=t("setup.verify.save_btn", self.loc),
+            style=discord.ButtonStyle.success, emoji="💾", row=3,
+        )
+        self._save_button.callback = self.save_callback
+        self.add_item(self._save_button)
+
+        self._back_button = discord.ui.Button(
+            label=t("setup.common.back_main", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="↩️", row=3,
+        )
+        self._back_button.callback = self.back_callback
+        self.add_item(self._back_button)
+
+    async def load_current(self, guild_id) -> None:
+        """Pre-fill the panel from the stored join gate settings."""
+        import inspect as _inspect
+
+        from core.join_gate import JoinGateSettings
+
+        db = getattr(self.bot, "db", None)
+        getter = getattr(db, "get_join_gate_settings", None) if db is not None else None
+        settings = None
+        if getter is not None and _inspect.iscoroutinefunction(getter):
+            try:
+                settings = await getter(str(guild_id))
+            except Exception:
+                log.warning("setup join verify: settings load failed guild_id=%s", guild_id, exc_info=True)
+        if settings is None:
+            return
+        self.hold_seconds = str(int(getattr(settings, "verify_hold_seconds", 86400) or 0))
+        if self.hold_seconds not in self._HOLD_PRESETS:
+            self.hold_seconds = "86400"
+
+    def _hold_text(self) -> str:
+        if self.hold_seconds == "0":
+            return t("setup.verify.hold_never", self.loc)
+        return t("setup.verify.hold_value", self.loc, seconds=int(self.hold_seconds))
+
+    def build_embed(self) -> discord.Embed:
+        loc = self.loc
+        channel_line = (
+            t("setup.verify.channel_line", loc, channel=self.channel.mention)
+            if self.channel is not None
+            else t("setup.verify.channel_line", loc, channel=t("setup.verify.channel_none", loc))
+        )
+        role_line = (
+            t("setup.verify.role_line", loc, role=self.role.mention)
+            if self.role is not None
+            else t("setup.verify.role_line", loc, role=t("setup.verify.role_none", loc))
+        )
+        hold_line = t("setup.verify.hold_line", loc, hold=self._hold_text())
+        description = "\n\n".join([
+            t("setup.verify.panel_desc", loc),
+            channel_line,
+            role_line,
+            hold_line,
+        ])
+        return discord.Embed(
+            title=t("setup.verify.panel_title", loc),
+            description=description,
+            color=discord.Color.blurple(),
+        )
+
+    async def _refresh_embed(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer()
+        await interaction.edit_original_response(embed=self.build_embed(), view=self)
+
+    async def _channel_callback(self, interaction: discord.Interaction):
+        values = list(getattr(self._channel_select, "values", []) or [])
+        self.channel = values[0] if values else None
+        await self._refresh_embed(interaction)
+
+    async def _role_callback(self, interaction: discord.Interaction):
+        values = list(getattr(self._role_select, "values", []) or [])
+        self.role = values[0] if values else None
+        await self._refresh_embed(interaction)
+
+    async def _hold_callback(self, interaction: discord.Interaction):
+        values = list(getattr(self._hold_select, "values", []) or [])
+        if values:
+            self.hold_seconds = str(values[0])
+        await self._refresh_embed(interaction)
+
+    async def save_callback(self, interaction: discord.Interaction):
+        import inspect as _inspect
+
+        from core.join_gate import JoinGateSettings
+
+        loc = await _resolve_loc(self.bot, interaction)
+        guild_id = str(interaction.guild.id)
+        await interaction.response.defer()
+        db = getattr(self.bot, "db", None)
+        getter = getattr(db, "get_join_gate_settings", None) if db is not None else None
+        setter = getattr(db, "set_join_gate_settings", None) if db is not None else None
+        if setter is None or not _inspect.iscoroutinefunction(setter):
+            await interaction.followup.send(t("joingate.verify_unavailable", loc), ephemeral=True)
+            return
+        settings = None
+        if getter is not None and _inspect.iscoroutinefunction(getter):
+            try:
+                settings = await getter(guild_id)
+            except Exception:
+                settings = None
+        if settings is None:
+            settings = JoinGateSettings(guild_id=guild_id)
+        settings.verify_channel_id = str(self.channel.id) if self.channel is not None else None
+        settings.verified_role_id = str(self.role.id) if self.role is not None else None
+        settings.verify_hold_seconds = int(self.hold_seconds)
+        settings.verify_enabled = self.channel is not None
+        try:
+            await setter(guild_id, settings)
+        except Exception:
+            log.warning("setup join verify: save failed guild_id=%s", guild_id, exc_info=True)
+            await interaction.followup.send(t("joingate.verify_unavailable", loc), ephemeral=True)
+            return
+        channel_text = self.channel.mention if self.channel is not None else t("setup.verify.channel_none", loc)
+        role_text = self.role.mention if self.role is not None else t("setup.verify.role_none", loc)
+        embed = discord.Embed(
+            title=t("setup.verify.panel_title", loc),
+            description=t("setup.verify.saved_body", loc, channel=channel_text, role=role_text, hold=self._hold_text()),
+            color=discord.Color.green(),
+        )
+        await interaction.edit_original_response(embed=embed, view=self)
+
+    async def back_callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        embed = await _build_main_menu_embed(
+            self.bot, loc, getattr(interaction.guild, "id", None), guild=interaction.guild
+        )
+        await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
+
+
 class SetupDropdown(discord.ui.Select):
     def __init__(self, bot: commands.Bot, loc=None):
         loc = _initial_loc(loc)
@@ -3065,6 +3244,7 @@ class SetupDropdown(discord.ui.Select):
             discord.SelectOption(label=t("setup.main.opt_welcome_label", loc), description=t("setup.main.opt_welcome_desc", loc), emoji="👋", value="welcome"),
             discord.SelectOption(label=t("setup.main.opt_permissions_label", loc), description=t("setup.main.opt_permissions_desc", loc), emoji="🔑", value="permissions"),
             discord.SelectOption(label=t("setup.main.opt_roles_label", loc), description=t("setup.main.opt_roles_desc", loc), emoji="🎭", value="roles"),
+            discord.SelectOption(label=t("setup.main.opt_verify_label", loc), description=t("setup.main.opt_verify_desc", loc), emoji="✅", value="verify"),
         ]
         super().__init__(placeholder=t("setup.main.placeholder", loc), min_values=1, max_values=1, options=options)
         self.bot = bot
@@ -3147,6 +3327,10 @@ class SetupDropdown(discord.ui.Select):
             await interaction.response.edit_message(embed=view.build_embed(), view=view)
         elif sys_type == "roles":
             view = RoleMenuSetupView(self.bot, loc=loc)
+            await interaction.response.edit_message(embed=view.build_embed(), view=view)
+        elif sys_type == "verify":
+            view = JoinVerifySetupView(self.bot, loc=loc)
+            await view.load_current(str(interaction.guild.id))
             await interaction.response.edit_message(embed=view.build_embed(), view=view)
         elif sys_type == "permissions":
             grants = await _fetch_command_grants(getattr(self.bot, "db", None), str(interaction.guild.id))
