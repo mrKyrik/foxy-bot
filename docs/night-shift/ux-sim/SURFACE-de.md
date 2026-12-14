@@ -15,7 +15,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Steuerung:**
 - Wähle eine Kategorie, um Befehle anzusehen...
   - ⚙️ Verwaltung & Einstellungen — 19 Befehle in Verwaltung & Einstellungen.
-  - 🔨 Moderation — 28 Befehle in Moderation.
+  - 🔨 Moderation — 31 Befehle in Moderation.
   - 🛡️ Berechtigungen — 5 Befehle in Berechtigungen.
   - 💰 Wachstum & Wirtschaft — 17 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
@@ -77,57 +77,66 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.anti-nuke `: Anti-Nuke-Paniksperre: Auto-Sperre bei Aktions-Bursts, Status, Schwellen.
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
 - `f.ban [user] [reason]`: Bannt ein Mitglied dauerhaft vom Server
 - `f.clearwarn <warn_id>`: Legacy-Prefix-Alias für `/kayit uyari-sil` (gleiche Funktion).
 - `f.create_channel <channel_name>`: Legacy-Prefix-Alias für `/kanal olustur` (gleiche Funktion).
 - `f.delete_channel <channel>`: Legacy-Prefix-Alias für `/kanal sil` (gleiche Funktion).
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 2
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
 - `f.kanal `: Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
 - `f.kayit `: Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
 - `f.kick [user] [reason]`: Wirft ein Mitglied vom Server
 - `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy-Prefix-Alias für `/kayit liste` (gleiche Funktion).
 - `f.[modpanel|mod_panel] `: Öffnet das Moderator-Steuerungspanel mit Schaltflächen
-- `f.nuke [channel]`: Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 3
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.nuke [channel]`: Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
+- `f.panic-lock `: Sperrt diesen Server sofort panik (nur Besitzer).
+- `f.panic-unlock `: Hebt die Panik-Sperre auf (nur Besitzer).
 - `f.purge [amount]`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
 - `f.ses `: Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)
 - `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Stellt die Slowmode-Verzögerung des Kanals ein
-- `f.softban [user] [days=7] [reason]`: Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
-- `f.timeout [user] [minutes] [reason]`: Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
-- `f.unban <user_id> [reason]`: Hebt die Sperre eines gebannten Benutzers auf
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 4
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.softban [user] [days=7] [reason]`: Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
+- `f.timeout [user] [minutes] [reason]`: Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
+- `f.unban <user_id> [reason]`: Hebt die Sperre eines gebannten Benutzers auf
 - `f.untimeout [user] [reason]`: Hebt die Auszeit eines Mitglieds auf
 - `f.vdeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses deafen` (gleiche Funktion).
 - `f.vdisconnect <user> [reason]`: Legacy-Prefix-Alias für `/ses disconnect` (gleiche Funktion).
-- `f.vmove <user> <channel> [reason]`: Legacy-Prefix-Alias für `/ses move` (gleiche Funktion).
-- `f.vmute <user> [reason]`: Legacy-Prefix-Alias für `/ses mute` (gleiche Funktion).
-- `f.vundeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses undeafen` (gleiche Funktion).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 5
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.vmove <user> <channel> [reason]`: Legacy-Prefix-Alias für `/ses move` (gleiche Funktion).
+- `f.vmute <user> [reason]`: Legacy-Prefix-Alias für `/ses mute` (gleiche Funktion).
+- `f.vundeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses undeafen` (gleiche Funktion).
 - `f.vunmute <user> [reason]`: Legacy-Prefix-Alias für `/ses unmute` (gleiche Funktion).
 - `f.warn <user> [reason]`: Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
 - `f.[warns|warnlist] [user]`: Legacy-Prefix-Alias für `/kayit uyarilar` (gleiche Funktion).
+*Nutze f.help [command] für genaue Argumentregeln.*
+#### Moderation — Seite 6
+**🔨 Moderation 🔨**
+**Moderation Befehle.**
+
+**Befehlsliste:**
 - `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Berechtigungen — Seite 1
@@ -320,6 +329,12 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.[help|h] [command]`: Öffnet das Hilfe-Panel.
 *Nutze f.help [command] für genaue Argumentregeln.*
 ### Detailseiten der Kategorien
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.anti-nuke `: Anti-Nuke-Paniksperre: Auto-Sperre bei Aktions-Bursts, Status, Schwellen.
+- `f.panic-lock `: Sperrt diesen Server sofort panik (nur Besitzer).
+- `f.panic-unlock `: Hebt die Panik-Sperre auf (nur Besitzer).
+
 
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -533,6 +548,19 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 
 ### Gruppenseiten
+#### `f.anti-nuke`
+**🛡️ ANTI-NUKE 🛡️**
+Anti-Nuke-Paniksperre: Auto-Sperre bei Aktions-Bursts, Status, Schwellen.
+- Basissignatur der Gruppe: ```json
+f.anti-nuke ```
+- Verfügbare Unterbefehle: `anti-nuke disable` - Schaltet die automatische Anti-Nuke-Sperre aus.
+`anti-nuke enable` - Schaltet die automatische Anti-Nuke-Sperre ein.
+`anti-nuke mode` - Wählt, was eine Panik-Sperre tut (Aktionen stoppen oder Administrator entziehen).
+`anti-nuke status` - Zeigt die Anti-Nuke-Paniksperren-Einstellungen für diesen Server.
+`anti-nuke thresholds` - Stellt Erkennungsfenster und Schwellenwerte pro Aktion ein.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
 #### `f.automod`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -1141,6 +1169,74 @@ f.[about|botinfo|stats] ```
 - **Beispielergebnis (statische Fixture):**
   - **🤖 Kumiho**
   - - Versions- und Systeminfo angezeigt.
+
+#### `f.anti-nuke`
+**🛡️ ANTI-NUKE 🛡️**
+Anti-Nuke-Paniksperre: Auto-Sperre bei Aktions-Bursts, Status, Schwellen.
+- Basissignatur der Gruppe: ```json
+f.anti-nuke ```
+- Verfügbare Unterbefehle: `anti-nuke disable` - Schaltet die automatische Anti-Nuke-Sperre aus.
+`anti-nuke enable` - Schaltet die automatische Anti-Nuke-Sperre ein.
+`anti-nuke mode` - Wählt, was eine Panik-Sperre tut (Aktionen stoppen oder Administrator entziehen).
+`anti-nuke status` - Zeigt die Anti-Nuke-Paniksperren-Einstellungen für diesen Server.
+`anti-nuke thresholds` - Stellt Erkennungsfenster und Schwellenwerte pro Aktion ein.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+- Slash-Verwendung: `/anti-nuke`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `anti-nuke` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.anti-nuke disable`
+**🛡️ anti-nuke disable 🛡️**
+Schaltet die automatische Anti-Nuke-Sperre aus.
+- Syntaxformat: ```
+f.anti-nuke disable ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/anti-nuke disable`
+
+#### `f.anti-nuke enable`
+**🛡️ anti-nuke enable 🛡️**
+Schaltet die automatische Anti-Nuke-Sperre ein.
+- Syntaxformat: ```
+f.anti-nuke enable ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/anti-nuke enable`
+
+#### `f.anti-nuke mode`
+**🛡️ anti-nuke mode 🛡️**
+Wählt, was eine Panik-Sperre tut (Aktionen stoppen oder Administrator entziehen).
+- Syntaxformat: ```
+f.anti-nuke mode [mode]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/anti-nuke mode [mode: Moderationsaktionen stoppen|Administrator-Berechtigung entziehen]` (leer → Panel/Verwendung öffnet sich)
+  - `mode`: Was eine Panik-Sperre tut
+
+#### `f.anti-nuke status`
+**🛡️ anti-nuke status 🛡️**
+Zeigt die Anti-Nuke-Paniksperren-Einstellungen für diesen Server.
+- Syntaxformat: ```
+f.anti-nuke status ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/anti-nuke status`
+
+#### `f.anti-nuke thresholds`
+**🛡️ anti-nuke thresholds 🛡️**
+Stellt Erkennungsfenster und Schwellenwerte pro Aktion ein.
+- Syntaxformat: ```
+f.anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]` (leer → Panel/Verwendung öffnet sich)
+  - `window`: Erkennungsfenster in Sekunden
+  - `ban`: Bann-Schwellenwert im Fenster (0 schaltet Banns aus)
+  - `kick`: Kick-Schwellenwert im Fenster (0 schaltet Kicks aus)
+  - `role`: Schwellenwert für Rollenänderungen im Fenster (0 schaltet aus)
+  - `channel_delete`: Schwellenwert für Kanal-Löschungen im Fenster (0 schaltet aus)
 
 #### `f.automod`
 **🛡️ Moderation 🛡️**
@@ -3877,6 +3973,30 @@ f.panel-permission [remove|sil] <hedef>```
 - Kurzform-Aliase: `sil`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
+#### `f.panic-lock`
+**🛡️ panic-lock 🛡️**
+Sperrt diesen Server sofort panik (nur Besitzer).
+- Syntaxformat: ```
+f.panic-lock ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/panic-lock`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `panic-lock` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.panic-unlock`
+**🛡️ panic-unlock 🛡️**
+Hebt die Panik-Sperre auf (nur Besitzer).
+- Syntaxformat: ```
+f.panic-unlock ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/panic-unlock`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `panic-unlock` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
 #### `f.pat`
 **🎮 pat 🎮**
 Tätschelt jemanden.
@@ -5536,6 +5656,7 @@ No special command permission has been granted yet.
   - /level
   - /setup
   - /8ball
+  - /anti-nuke
   - /bot
   - /cat
   - /category-permissions
@@ -5545,7 +5666,6 @@ No special command permission has been granted yet.
   - /dog
   - /earn
   - /etkilesim
-  - /farm
 - 💾 Speichern [disabled]
 - 🔙 Zurück zum Hauptmenü
 **🎭 Rollenmenüs**
