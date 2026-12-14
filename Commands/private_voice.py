@@ -41,6 +41,26 @@ def _pv_action_on_cooldown(channel_id: int, user_id: int) -> bool:
 _PRIVATE_VOICE_COLOR = discord.Color(0x009688)
 
 
+def _parse_snowflake(value) -> int | None:
+    """Return ``value`` as an int only if it is a plain Discord snowflake.
+
+    DB id columns are stored as text, and a legacy/manual row can hold a
+    non-numeric value (the live ``'channel123'`` poison row). Digits must
+    never be extracted from such a string — ``'channel123'`` is not channel
+    123 — so anything that is not a pure digit string (or an int) yields
+    ``None`` and the caller treats the row as unresolvable dead state.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if text and text.isascii() and text.isdigit():
+            return int(text)
+    return None
+
+
 async def _pv_loc(db, user_id=None, guild_id=None) -> str:
     """Resolve the effective locale for a private-voice surface.
 
@@ -148,7 +168,8 @@ class AdminVoicePanelView(discord.ui.View):
         if not row:
             return await interaction.response.send_message(t("voice.panel_db_not_found", loc), ephemeral=True)
             
-        channel = interaction.guild.get_channel(int(row[0]))
+        _room_channel_id = _parse_snowflake(row[0])
+        channel = interaction.guild.get_channel(_room_channel_id) if _room_channel_id is not None else None
         if not channel:
             return await interaction.response.send_message(t("voice.panel_room_gone", loc), ephemeral=True)
             
@@ -539,7 +560,9 @@ class PrivateVoice(commands.Cog):
             if not row or not row[0]: return
             
             try:
-                msg = await log_channel.fetch_message(int(row[0]))
+                _log_msg_id = _parse_snowflake(row[0])
+                if _log_msg_id is None: return
+                msg = await log_channel.fetch_message(_log_msg_id)
                 embed = msg.embeds[0] if msg.embeds else None
                 if not embed or len(embed.fields) < 2: return
                 
@@ -567,48 +590,72 @@ class PrivateVoice(commands.Cog):
             # 1. Check rooms tracked in the DB
             rooms = await self.bot.db.fetchall("SELECT channel_id FROM private_voice_rooms")
             for row in rooms:
-                channel_id = int(row[0])
-                channel = self.bot.get_channel(channel_id)
-                if channel:
-                    if len(channel.members) == 0:
-                        try:
-                            loc = await _pv_loc(self.bot.db, guild_id=channel.guild.id)
-                            await channel.delete(reason=t("voice.cleanup_delete_reason", loc))
-                            await self.bot.db.execute("DELETE FROM private_voice_rooms WHERE channel_id=?", str(channel_id))
-                        except discord.Forbidden:
-                            log_channel, _ = await self.get_log_settings(channel.guild)
-                            if log_channel:
-                                try:
-                                    loc = await _pv_loc(self.bot.db, guild_id=channel.guild.id)
-                                    await log_channel.send(t("voice.cleanup_critical_perm", loc, channel=channel.name, id=channel.id))
-                                except (discord.NotFound, discord.Forbidden, discord.HTTPException): pass
-                        except Exception:
-                            pass
-                else:
-                    await self.bot.db.execute("DELETE FROM private_voice_rooms WHERE channel_id=?", str(channel_id))
+                try:
+                    channel_id = _parse_snowflake(row[0])
+                    if channel_id is None:
+                        # Dead state: a non-snowflake id can never resolve to
+                        # a Discord channel. Purge the row so one poison row
+                        # (live: 'channel123') cannot abort every future
+                        # sweep and repeat the error forever.
+                        log.warning("private_voice cleanup: purging malformed room row channel_id=%r", row[0])
+                        await self.bot.db.execute("DELETE FROM private_voice_rooms WHERE channel_id=?", str(row[0]))
+                        continue
+                    channel = self.bot.get_channel(channel_id)
+                    if channel:
+                        if len(channel.members) == 0:
+                            try:
+                                loc = await _pv_loc(self.bot.db, guild_id=channel.guild.id)
+                                await channel.delete(reason=t("voice.cleanup_delete_reason", loc))
+                                await self.bot.db.execute("DELETE FROM private_voice_rooms WHERE channel_id=?", str(channel_id))
+                            except discord.Forbidden:
+                                log_channel, _ = await self.get_log_settings(channel.guild)
+                                if log_channel:
+                                    try:
+                                        loc = await _pv_loc(self.bot.db, guild_id=channel.guild.id)
+                                        await log_channel.send(t("voice.cleanup_critical_perm", loc, channel=channel.name, id=channel.id))
+                                    except (discord.NotFound, discord.Forbidden, discord.HTTPException): pass
+                            except Exception:
+                                pass
+                    else:
+                        await self.bot.db.execute("DELETE FROM private_voice_rooms WHERE channel_id=?", str(channel_id))
+                except Exception as e:
+                    log.warning(f"private_voice cleanup: room row {row[0]!r} skipped after error: {e}")
             
             # 2. Clean up orphan rooms (in the category but not in the DB)
-            hubs = await self.bot.db.fetchall("SELECT category_id, hub_id FROM private_voice_hubs")
+            hubs = await self.bot.db.fetchall("SELECT category_id, hub_id, guild_id FROM private_voice_hubs")
             for row in hubs:
-                category_id, hub_id = str(row[0]), str(row[1])
-                category = self.bot.get_channel(int(category_id))
-                if category:
-                    for channel in category.voice_channels:
-                        if str(channel.id) != hub_id:
-                            if len(channel.members) == 0:
-                                try:
-                                    loc = await _pv_loc(self.bot.db, guild_id=channel.guild.id)
-                                    await channel.delete(reason=t("voice.cleanup_delete_reason_orphan", loc))
-                                    await self.bot.db.execute("DELETE FROM private_voice_rooms WHERE channel_id=?", str(channel.id))
-                                except discord.Forbidden:
-                                    log_channel, _ = await self.get_log_settings(channel.guild)
-                                    if log_channel:
-                                        try:
-                                            loc = await _pv_loc(self.bot.db, guild_id=channel.guild.id)
-                                            await log_channel.send(t("voice.cleanup_critical_orphan", loc, channel=channel.name, id=channel.id))
-                                        except (discord.NotFound, discord.Forbidden, discord.HTTPException): pass
-                                except Exception as e:
-                                    log.warning(f"Room could not be deleted: {e}")
+                try:
+                    category_id = _parse_snowflake(row[0])
+                    hub_id = _parse_snowflake(row[1])
+                    if category_id is None or hub_id is None:
+                        # Dead state (same poison-row class as the rooms
+                        # table): a hub row whose ids are not snowflakes can
+                        # never match a Discord channel. Purge it by guild
+                        # so the orphan sweep proceeds for the valid hubs.
+                        log.warning("private_voice cleanup: purging malformed hub row category_id=%r hub_id=%r guild_id=%r", row[0], row[1], row[2] if len(row) > 2 else None)
+                        if len(row) > 2 and row[2] is not None:
+                            await self.bot.db.execute("DELETE FROM private_voice_hubs WHERE guild_id=?", str(row[2]))
+                        continue
+                    category = self.bot.get_channel(category_id)
+                    if category:
+                        for channel in category.voice_channels:
+                            if channel.id != hub_id:
+                                if len(channel.members) == 0:
+                                    try:
+                                        loc = await _pv_loc(self.bot.db, guild_id=channel.guild.id)
+                                        await channel.delete(reason=t("voice.cleanup_delete_reason_orphan", loc))
+                                        await self.bot.db.execute("DELETE FROM private_voice_rooms WHERE channel_id=?", str(channel.id))
+                                    except discord.Forbidden:
+                                        log_channel, _ = await self.get_log_settings(channel.guild)
+                                        if log_channel:
+                                            try:
+                                                loc = await _pv_loc(self.bot.db, guild_id=channel.guild.id)
+                                                await log_channel.send(t("voice.cleanup_critical_orphan", loc, channel=channel.name, id=channel.id))
+                                            except (discord.NotFound, discord.Forbidden, discord.HTTPException): pass
+                                    except Exception as e:
+                                        log.warning(f"Room could not be deleted: {e}")
+                except Exception as e:
+                    log.warning(f"private_voice cleanup: hub row skipped after error: {e}")
         except Exception as e:
             log.error(f"Error during empty-room cleanup: {e}")
 
@@ -699,7 +746,9 @@ Quick setup creates the category and hub channel; an existing voice channel can 
         if not log_channel: return
         
         try:
-            msg = await log_channel.fetch_message(int(row[0]))
+            _log_msg_id = _parse_snowflake(row[0])
+            if _log_msg_id is None: return
+            msg = await log_channel.fetch_message(_log_msg_id)
             embed = msg.embeds[0] if msg.embeds else None
             if not embed or len(embed.fields) < 2: return
             
@@ -892,8 +941,17 @@ Quick setup creates the category and hub channel; an existing voice channel can 
                         # Check whether the user already has a room
                         old_room_row = await self.bot.db.fetchone("SELECT channel_id FROM private_voice_rooms WHERE owner_id=?", str(member.id))
                         if old_room_row:
-                            old_room_id = int(old_room_row.get("channel_id") if isinstance(old_room_row, dict) else old_room_row[0])
-                            old_room = member.guild.get_channel(old_room_id)
+                            _old_room_raw = old_room_row.get("channel_id") if isinstance(old_room_row, dict) else old_room_row[0]
+                            old_room_id = _parse_snowflake(_old_room_raw)
+                            if old_room_id is None:
+                                # Poison row: purge it and fall through to
+                                # normal room creation instead of crashing
+                                # the join handler on int('channel123').
+                                log.warning("private_voice: purging malformed old-room row channel_id=%r", _old_room_raw)
+                                await self.bot.db.execute("DELETE FROM private_voice_rooms WHERE channel_id=?", str(_old_room_raw))
+                                old_room = None
+                            else:
+                                old_room = member.guild.get_channel(old_room_id)
                             if old_room:
                                 try:
                                     await member.move_to(old_room)
@@ -921,7 +979,8 @@ Quick setup creates the category and hub channel; an existing voice channel can 
                             is_hidden = bool(settings.get("is_hidden") if isinstance(settings, dict) else settings[5])
                             
                         try:
-                            category = member.guild.get_channel(int(category_id))
+                            _category_id = _parse_snowflake(category_id)
+                            category = member.guild.get_channel(_category_id) if _category_id is not None else None
                             
                             # Take the category overwrites as the base so bot/role permissions are preserved
                             overwrites = dict(category.overwrites) if category else {}
