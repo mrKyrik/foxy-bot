@@ -5635,3 +5635,7 @@ this log.
 - Section 1 translated to real Spanish: `analytics.*` (25 keys: activity roles, channels, distribution, member stats) plus `errors.permissions.stream` ("Video" -> "Vídeo"). Placeholders `{param}`, markdown, emoji and backticked command literals preserved verbatim; a placeholder-parity check runs inside the apply script and aborts on mismatch.
 - Left identical deliberately (language-neutral, no English words to translate): `analytics.distribution_line` / `analytics.status_body` (placeholders/symbols only), `antinuke.field_actor` and `help.category_general` ("Actor"/"General" are also the Spanish words), `forms.appeal.field_template` and `joingate.group_subcommands_field` (command literals), `perm.error_title`/`perm.failure_line` ("Error" is the Spanish word; the other is placeholders only), `nsfw.footer` / `role_sync.footer` (brand + command). These are inventoried again at final verification.
 - Remaining `es==en` after this section: 384 leaves. No push.
+
+## ES-FILL (t_ef2d5d59) — step 2: automod
+
+- Translated 37 `automod.*` keys to Spanish (exemptions, punishment ladder, params, titles). Accepted literal values (`delete`/`warn`/`timeout`/`kick`, filter names) stay in English inside translated sentences; pure command-syntax lines (`toggle_usage_line`, `usage_*_line`, `whitelist_*`) and `filter_zalgo` remain identical as command literals / proper names. Remaining `es==en` after this section: 347. No push.
