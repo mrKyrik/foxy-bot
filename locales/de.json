@@ -1,4 +1,51 @@
 {
+  "antinuke": {
+    "action_ban": "Banns",
+    "action_channel_delete": "Kanal-Löschungen",
+    "action_kick": "Kicks",
+    "action_manual": "Manuelle Panik-Sperre",
+    "action_role": "Rollenänderungen",
+    "already_locked_body": "Dieser Server ist bereits panik-gesperrt. Moderationsbefehle bleiben verweigert, bis der Besitzer entsperrt.",
+    "disable_body": "Die automatische Anti-Nuke-Sperre ist jetzt aus. Manuelles /panic-lock funktioniert weiterhin.",
+    "enable_body": "Die automatische Anti-Nuke-Sperre ist jetzt an.",
+    "field_action": "Gefährliche Aktion",
+    "field_actor": "Akteur",
+    "field_enabled": "Automatische Sperre",
+    "field_locked": "Panik-Sperre",
+    "field_mode": "Sperrmodus",
+    "field_mode_setting": "Sperrmodus",
+    "field_server": "Server",
+    "field_thresholds": "Schwellenwerte",
+    "field_window": "Zeitfenster",
+    "group_body": "Zeigt den Anti-Nuke-Paniksperren-Status für diesen Server.",
+    "group_title": "Anti-Nuke-Paniksperre",
+    "lock_body": "Die Anti-Nuke-Wache hat diesen Server panik-gesperrt ({guild}). Moderationsbefehle werden verweigert, bis der Besitzer /panic-unlock ausführt.",
+    "lock_dm_body": "Anti-Nuke-Paniksperre wurde auf deinem Server ausgelöst: {count}x {action} innerhalb von {window} Sekunden. Moderationsbefehle werden verweigert, bis du dort /panic-unlock ausführst.",
+    "lock_title": "Anti-Nuke-Paniksperre",
+    "locked_body": "Dieser Server ist von der Anti-Nuke-Wache panik-gesperrt. Moderationsbefehle werden verweigert, bis der Serverbesitzer /panic-unlock ausführt.",
+    "locked_now_body": "Die Panik-Sperre ist jetzt AN. Moderationsbefehle werden verweigert, bis der Besitzer /panic-unlock ausführt.",
+    "locked_value": "Gesperrt von {by}",
+    "mode_body": "Der Panik-Sperrmodus ist jetzt {mode}.",
+    "mode_stop_actions_label": "Moderationsaktionen stoppen",
+    "mode_strip_admin_label": "Administrator-Berechtigung entziehen",
+    "not_locked_body": "Dieser Server ist gerade nicht panik-gesperrt.",
+    "owner_only_body": "Nur der Serverbesitzer kann diesen Befehl verwenden.",
+    "param_ban": "Bann-Schwellenwert im Fenster (0 schaltet Banns aus)",
+    "param_channel_delete": "Schwellenwert für Kanal-Löschungen im Fenster (0 schaltet aus)",
+    "param_kick": "Kick-Schwellenwert im Fenster (0 schaltet Kicks aus)",
+    "param_mode": "Was eine Panik-Sperre tut",
+    "param_role": "Schwellenwert für Rollenänderungen im Fenster (0 schaltet aus)",
+    "param_window": "Erkennungsfenster in Sekunden",
+    "saved_title": "Anti-Nuke-Einstellungen aktualisiert",
+    "seconds_value": "{seconds} Sekunden",
+    "thresholds_body": "Fenster {window}s - Banns {ban}, Kicks {kick}, Rollenänderungen {role}, Kanal-Löschungen {channel_delete}. Der Wert 0 schaltet diesen Aktionstyp aus.",
+    "thresholds_value": "Banns/Kicks/Rollen/Kanal-Löschungen: {ban}/{kick}/{role}/{channel_delete}",
+    "unlock_title": "Panik-Sperre aufgehoben",
+    "unlocked_now_body": "Die Panik-Sperre ist jetzt AUS. Moderationsbefehle funktionieren wieder.",
+    "usage_body": "Prüfe die Werte: Fenster 10-3600 Sekunden, Schwellenwerte 0-100 (0 schaltet einen Aktionstyp aus). Verwendung: /anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete].",
+    "value_off": "Aus",
+    "value_on": "An"
+  },
   "automod": {
     "btn_add": "Hinzufügen",
     "btn_cancel": "Abbrechen",
@@ -104,6 +151,25 @@
     },
     "about": {
       "help": "Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots."
+    },
+    "anti-nuke": {
+      "desc": "Anti-Nuke-Paniksperre: Einstellungen und Status.",
+      "help": "Anti-Nuke-Paniksperre: Auto-Sperre bei Aktions-Bursts, Status, Schwellen."
+    },
+    "anti-nuke-disable": {
+      "help": "Schaltet die automatische Anti-Nuke-Sperre aus."
+    },
+    "anti-nuke-enable": {
+      "help": "Schaltet die automatische Anti-Nuke-Sperre ein."
+    },
+    "anti-nuke-mode": {
+      "help": "Wählt, was eine Panik-Sperre tut (Aktionen stoppen oder Administrator entziehen)."
+    },
+    "anti-nuke-status": {
+      "help": "Zeigt die Anti-Nuke-Paniksperren-Einstellungen für diesen Server."
+    },
+    "anti-nuke-thresholds": {
+      "help": "Stellt Erkennungsfenster und Schwellenwerte pro Aktion ein."
     },
     "anticaps": {
       "help": "Schaltet den Großschreibungs-Filter ein oder aus."
@@ -850,6 +916,12 @@
     },
     "panel-sil": {
       "help": "Entzieht einer Rolle oder einem Mitglied den Zugriff aufs Webpanel."
+    },
+    "panic-lock": {
+      "help": "Sperrt diesen Server sofort panik (nur Besitzer)."
+    },
+    "panic-unlock": {
+      "help": "Hebt die Panik-Sperre auf (nur Besitzer)."
     },
     "pat": {
       "help": "Tätschelt jemanden."
