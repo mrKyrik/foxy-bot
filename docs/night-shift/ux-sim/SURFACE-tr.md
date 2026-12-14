@@ -15,7 +15,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **Kontroller:**
 - Komutları görmek için bir kategori seç...
   - ⚙️ Yönetim ve Ayarlar — Yönetim ve Ayarlar kategorisinde 19 komut.
-  - 🔨 Moderasyon — Moderasyon kategorisinde 28 komut.
+  - 🔨 Moderasyon — Moderasyon kategorisinde 31 komut.
   - 🛡️ Yetkilendirme — Yetkilendirme kategorisinde 5 komut.
   - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 17 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
@@ -77,57 +77,66 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.anti-nuke `: Anti-nuke panik kilidi: tehlikeli aksiyon patlamasında otomatik kilit, durum ve eşikler.
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
 - `f.ban [user] [reason]`: Bir üyeyi sunucudan kalıcı olarak banlar
 - `f.clearwarn <warn_id>`: `/kayit uyari-sil` için eski prefix takma adı (aynı işlev).
 - `f.create_channel <channel_name>`: `/kanal olustur` için eski prefix takma adı (aynı işlev).
 - `f.delete_channel <channel>`: `/kanal sil` için eski prefix takma adı (aynı işlev).
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 2
 **🔨 Moderasyon 🔨**
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
 - `f.kanal `: Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)
 - `f.kayit `: Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)
 - `f.kick [user] [reason]`: Bir üyeyi sunucudan atar (kick)
 - `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: `/kayit liste` için eski prefix takma adı (aynı işlev).
 - `f.[modpanel|mod_panel] `: Butonlu moderatör kontrol panelini açar
-- `f.nuke [channel]`: Kanalı klonlayıp eski kanalı silerek sıfırlar
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 3
 **🔨 Moderasyon 🔨**
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.nuke [channel]`: Kanalı klonlayıp eski kanalı silerek sıfırlar
+- `f.panic-lock `: Bu sunucuyu hemen panik kilitler (yalnızca sahibi).
+- `f.panic-unlock `: Panik kilidini kaldırır (yalnızca sahibi).
 - `f.purge [amount]`: Kanaldan belirtilen sayıda mesajı toplu olarak siler
 - `f.ses `: Ses kanali komutlarini yonetir (mute, deafen, move vb.)
 - `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Kanalın yavaş mod (slowmode) süresini ayarlar
-- `f.softban [user] [days=7] [reason]`: Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
-- `f.timeout [user] [minutes] [reason]`: Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
-- `f.unban <user_id> [reason]`: Banlı bir kullanıcının sunucu banını kaldırır
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 4
 **🔨 Moderasyon 🔨**
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.softban [user] [days=7] [reason]`: Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
+- `f.timeout [user] [minutes] [reason]`: Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
+- `f.unban <user_id> [reason]`: Banlı bir kullanıcının sunucu banını kaldırır
 - `f.untimeout [user] [reason]`: Bir üyenin susturmasını (timeout) kaldırır
 - `f.vdeafen <user> [reason]`: `/ses deafen` için eski prefix takma adı (aynı işlev).
 - `f.vdisconnect <user> [reason]`: `/ses disconnect` için eski prefix takma adı (aynı işlev).
-- `f.vmove <user> <channel> [reason]`: `/ses move` için eski prefix takma adı (aynı işlev).
-- `f.vmute <user> [reason]`: `/ses mute` için eski prefix takma adı (aynı işlev).
-- `f.vundeafen <user> [reason]`: `/ses undeafen` için eski prefix takma adı (aynı işlev).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 5
 **🔨 Moderasyon 🔨**
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.vmove <user> <channel> [reason]`: `/ses move` için eski prefix takma adı (aynı işlev).
+- `f.vmute <user> [reason]`: `/ses mute` için eski prefix takma adı (aynı işlev).
+- `f.vundeafen <user> [reason]`: `/ses undeafen` için eski prefix takma adı (aynı işlev).
 - `f.vunmute <user> [reason]`: `/ses unmute` için eski prefix takma adı (aynı işlev).
 - `f.warn <user> [reason]`: Bir üyeye uyarı verir ve veritabanına kaydeder
 - `f.[warns|warnlist] [user]`: `/kayit uyarilar` için eski prefix takma adı (aynı işlev).
+*Kesin argüman kuralları için f.help [command] kullan.*
+#### Moderasyon — Sayfa 6
+**🔨 Moderasyon 🔨**
+**Moderasyon komutları.**
+
+**Komut Listesi:**
 - `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Yetkilendirme — Sayfa 1
@@ -320,6 +329,12 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.[help|h] [command]`: Yardım panelini açar.
 *Kesin argüman kuralları için f.help [command] kullan.*
 ### Kategori detay sayfaları
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.anti-nuke `: Anti-nuke panik kilidi: tehlikeli aksiyon patlamasında otomatik kilit, durum ve eşikler.
+- `f.panic-lock `: Bu sunucuyu hemen panik kilitler (yalnızca sahibi).
+- `f.panic-unlock `: Panik kilidini kaldırır (yalnızca sahibi).
+
 
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
@@ -533,6 +548,19 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 
 ### Grup sayfaları
+#### `f.anti-nuke`
+**🛡️ ANTI-NUKE 🛡️**
+Anti-nuke panik kilidi: tehlikeli aksiyon patlamasında otomatik kilit, durum ve eşikler.
+- Grup Temel İmzası: ```json
+f.anti-nuke ```
+- Kullanılabilir Alt Komutlar: `anti-nuke disable` - Otomatik anti-nuke kilidini kapatır.
+`anti-nuke enable` - Otomatik anti-nuke kilidini açar.
+`anti-nuke mode` - Panik kilidinin ne yapacağını seçer (aksiyon durdur veya Yönetici yetkisini geri al).
+`anti-nuke status` - Bu sunucunun anti-nuke panik kilidi ayarlarını gösterir.
+`anti-nuke thresholds` - Tespit penceresi ve aksiyon bazlı eşikleri ayarlar.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
 #### `f.automod`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
@@ -1141,6 +1169,74 @@ f.[about|botinfo|stats] ```
 - **Örnek sonuç (statik fixture):**
   - **🤖 Kumiho**
   - - Sürüm ve sistem bilgisi gösterildi.
+
+#### `f.anti-nuke`
+**🛡️ ANTI-NUKE 🛡️**
+Anti-nuke panik kilidi: tehlikeli aksiyon patlamasında otomatik kilit, durum ve eşikler.
+- Grup Temel İmzası: ```json
+f.anti-nuke ```
+- Kullanılabilir Alt Komutlar: `anti-nuke disable` - Otomatik anti-nuke kilidini kapatır.
+`anti-nuke enable` - Otomatik anti-nuke kilidini açar.
+`anti-nuke mode` - Panik kilidinin ne yapacağını seçer (aksiyon durdur veya Yönetici yetkisini geri al).
+`anti-nuke status` - Bu sunucunun anti-nuke panik kilidi ayarlarını gösterir.
+`anti-nuke thresholds` - Tespit penceresi ve aksiyon bazlı eşikleri ayarlar.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+- Eğik çizgili kullanım: `/anti-nuke`
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `anti-nuke` çalıştırıldı; sonuç gösterildi.
+
+#### `f.anti-nuke disable`
+**🛡️ anti-nuke disable 🛡️**
+Otomatik anti-nuke kilidini kapatır.
+- Sözdizimi Biçimi: ```
+f.anti-nuke disable ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/anti-nuke disable`
+
+#### `f.anti-nuke enable`
+**🛡️ anti-nuke enable 🛡️**
+Otomatik anti-nuke kilidini açar.
+- Sözdizimi Biçimi: ```
+f.anti-nuke enable ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/anti-nuke enable`
+
+#### `f.anti-nuke mode`
+**🛡️ anti-nuke mode 🛡️**
+Panik kilidinin ne yapacağını seçer (aksiyon durdur veya Yönetici yetkisini geri al).
+- Sözdizimi Biçimi: ```
+f.anti-nuke mode [mode]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/anti-nuke mode [mode: Moderasyon aksiyonlarını durdur|Yönetici yetkisini geri al]` (boş → panel/kullanım açılır)
+  - `mode`: Panik kilidinin yapacağı şey
+
+#### `f.anti-nuke status`
+**🛡️ anti-nuke status 🛡️**
+Bu sunucunun anti-nuke panik kilidi ayarlarını gösterir.
+- Sözdizimi Biçimi: ```
+f.anti-nuke status ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/anti-nuke status`
+
+#### `f.anti-nuke thresholds`
+**🛡️ anti-nuke thresholds 🛡️**
+Tespit penceresi ve aksiyon bazlı eşikleri ayarlar.
+- Sözdizimi Biçimi: ```
+f.anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]` (boş → panel/kullanım açılır)
+  - `window`: Tespit penceresi (saniye)
+  - `ban`: Pencere içindeki ban eşiği (0 banları kapatır)
+  - `kick`: Pencere içindeki atma eşiği (0 atmayı kapatır)
+  - `role`: Pencere içindeki rol-değişikliği eşiği (0 kapatır)
+  - `channel_delete`: Pencere içindeki kanal-silme eşiği (0 kapatır)
 
 #### `f.automod`
 **🛡️ Moderasyon 🛡️**
@@ -3877,6 +3973,30 @@ f.panel-permission [remove|sil] <hedef>```
 - Kısayol Takma Adları: `sil`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 
+#### `f.panic-lock`
+**🛡️ panic-lock 🛡️**
+Bu sunucuyu hemen panik kilitler (yalnızca sahibi).
+- Sözdizimi Biçimi: ```
+f.panic-lock ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/panic-lock`
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `panic-lock` çalıştırıldı; sonuç gösterildi.
+
+#### `f.panic-unlock`
+**🛡️ panic-unlock 🛡️**
+Panik kilidini kaldırır (yalnızca sahibi).
+- Sözdizimi Biçimi: ```
+f.panic-unlock ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/panic-unlock`
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `panic-unlock` çalıştırıldı; sonuç gösterildi.
+
 #### `f.pat`
 **🎮 pat 🎮**
 Birini okşar.
@@ -5536,6 +5656,7 @@ Henüz özel komut yetkisi verilmemiş.
   - /level
   - /setup
   - /8ball
+  - /anti-nuke
   - /bot
   - /cat
   - /category-permissions
@@ -5545,7 +5666,6 @@ Henüz özel komut yetkisi verilmemiş.
   - /dog
   - /earn
   - /etkilesim
-  - /farm
 - 💾 Kaydet [disabled]
 - 🔙 Ana Menüye Dön
 **🎭 Rol Menüleri**

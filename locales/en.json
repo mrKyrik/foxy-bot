@@ -137,6 +137,7 @@
       "help": "Shows the bot's version, latency and system usage info."
     },
     "anti-nuke": {
+      "desc": "Anti-nuke panic lock settings and status.",
       "help": "Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds."
     },
     "anti-nuke-disable": {

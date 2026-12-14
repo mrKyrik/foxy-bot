@@ -137,6 +137,7 @@
       "help": "Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir"
     },
     "anti-nuke": {
+      "desc": "Anti-nuke panik kilidi ayarları ve durumu.",
       "help": "Anti-nuke panik kilidi: tehlikeli aksiyon patlamasında otomatik kilit, durum ve eşikler."
     },
     "anti-nuke-disable": {

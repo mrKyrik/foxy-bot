@@ -15,7 +15,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **Controls:**
 - Select a category to view commands...
   - ⚙️ Management & Settings — 19 commands in Management & Settings.
-  - 🔨 Moderation — 28 commands in Moderation.
+  - 🔨 Moderation — 31 commands in Moderation.
   - 🛡️ Permissions — 5 commands in Permissions.
   - 💰 Growth & Economy — 17 commands in Growth & Economy.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
@@ -77,57 +77,66 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **Moderation commands.**
 
 **Command List:**
+- `f.anti-nuke `: Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds.
 - `f.automod `: Manages the auto-moderation filters.
 - `f.ban [user] [reason]`: Permanently ban a member from the server
 - `f.clearwarn <warn_id>`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
 - `f.create_channel <channel_name>`: Legacy prefix alias for `/kanal olustur` (same leaf body).
 - `f.delete_channel <channel>`: Legacy prefix alias for `/kanal sil` (same leaf body).
-- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 2
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
 - `f.kanal `: Manages channel commands (create, delete, nuke, slowmode)
 - `f.kayit `: Manages record commands (list, warnings, delete-warning)
 - `f.kick [user] [reason]`: Kick a member from the server
 - `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
 - `f.[modpanel|mod_panel] `: Opens the button moderator control panel
-- `f.nuke [channel]`: Resets a channel by cloning it and deleting the old one
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 3
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
+- `f.nuke [channel]`: Resets a channel by cloning it and deleting the old one
+- `f.panic-lock `: Immediately panic-locks this server (owner only).
+- `f.panic-unlock `: Releases the panic lock (owner only).
 - `f.purge [amount]`: Bulk-deletes the given number of messages from the channel
 - `f.ses `: Manages voice channel commands (mute, deafen, move, etc.)
 - `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Sets the channel slowmode delay
-- `f.softban [user] [days=7] [reason]`: Bans a member, deletes their recent messages, then instantly unbans
-- `f.timeout [user] [minutes] [reason]`: Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
-- `f.unban <user_id> [reason]`: Removes a banned user's server ban
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 4
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
+- `f.softban [user] [days=7] [reason]`: Bans a member, deletes their recent messages, then instantly unbans
+- `f.timeout [user] [minutes] [reason]`: Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
+- `f.unban <user_id> [reason]`: Removes a banned user's server ban
 - `f.untimeout [user] [reason]`: Removes a member's timeout
 - `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
 - `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
-- `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
-- `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
-- `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 5
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
+- `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
+- `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
+- `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
 - `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
 - `f.warn <user> [reason]`: Warns a member and records it in the database
 - `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
+*Use f.help [command] for precise argument rules.*
+#### Moderation — Page 6
+**🔨 Moderation 🔨**
+**Moderation commands.**
+
+**Command List:**
 - `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 *Use f.help [command] for precise argument rules.*
 #### Permissions — Page 1
@@ -320,6 +329,12 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.[help|h] [command]`: Opens the help panel.
 *Use f.help [command] for precise argument rules.*
 ### Category detail pages
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.anti-nuke `: Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds.
+- `f.panic-lock `: Immediately panic-locks this server (owner only).
+- `f.panic-unlock `: Releases the panic lock (owner only).
+
 
 **🛡️ Moderation 🛡️**
 *No category description specified.*
@@ -533,6 +548,19 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 
 
 ### Group pages
+#### `f.anti-nuke`
+**🛡️ ANTI-NUKE 🛡️**
+Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds.
+- Base Group Signature: ```json
+f.anti-nuke ```
+- Available Subcommands: `anti-nuke disable` - Turns automatic anti-nuke locking off.
+`anti-nuke enable` - Turns automatic anti-nuke locking on.
+`anti-nuke mode` - Chooses what a panic lock does (stop actions or strip Administrator).
+`anti-nuke status` - Shows the anti-nuke panic-lock settings for this server.
+`anti-nuke thresholds` - Tunes the detection window and per-action thresholds.
+
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+
 #### `f.automod`
 **🛡️ Moderation 🛡️**
 *No category description specified.*
@@ -1141,6 +1169,74 @@ f.[about|botinfo|stats] ```
 - **Example result (static fixture):**
   - **🤖 Kumiho**
   - - Version and system info shown.
+
+#### `f.anti-nuke`
+**🛡️ ANTI-NUKE 🛡️**
+Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds.
+- Base Group Signature: ```json
+f.anti-nuke ```
+- Available Subcommands: `anti-nuke disable` - Turns automatic anti-nuke locking off.
+`anti-nuke enable` - Turns automatic anti-nuke locking on.
+`anti-nuke mode` - Chooses what a panic lock does (stop actions or strip Administrator).
+`anti-nuke status` - Shows the anti-nuke panic-lock settings for this server.
+`anti-nuke thresholds` - Tunes the detection window and per-action thresholds.
+
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Slash usage: `/anti-nuke`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `anti-nuke` ran; the result was shown.
+
+#### `f.anti-nuke disable`
+**🛡️ anti-nuke disable 🛡️**
+Turns automatic anti-nuke locking off.
+- Syntax Format: ```
+f.anti-nuke disable ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/anti-nuke disable`
+
+#### `f.anti-nuke enable`
+**🛡️ anti-nuke enable 🛡️**
+Turns automatic anti-nuke locking on.
+- Syntax Format: ```
+f.anti-nuke enable ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/anti-nuke enable`
+
+#### `f.anti-nuke mode`
+**🛡️ anti-nuke mode 🛡️**
+Chooses what a panic lock does (stop actions or strip Administrator).
+- Syntax Format: ```
+f.anti-nuke mode [mode]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/anti-nuke mode [mode: Stop moderation actions|Strip Administrator permission]` (empty → panel/usage opens)
+  - `mode`: What a panic lock does
+
+#### `f.anti-nuke status`
+**🛡️ anti-nuke status 🛡️**
+Shows the anti-nuke panic-lock settings for this server.
+- Syntax Format: ```
+f.anti-nuke status ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/anti-nuke status`
+
+#### `f.anti-nuke thresholds`
+**🛡️ anti-nuke thresholds 🛡️**
+Tunes the detection window and per-action thresholds.
+- Syntax Format: ```
+f.anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]` (empty → panel/usage opens)
+  - `window`: Detection window in seconds
+  - `ban`: Ban threshold in the window (0 turns bans off)
+  - `kick`: Kick threshold in the window (0 turns kicks off)
+  - `role`: Role-change threshold in the window (0 turns it off)
+  - `channel_delete`: Channel-deletion threshold in the window (0 turns it off)
 
 #### `f.automod`
 **🛡️ Moderation 🛡️**
@@ -3877,6 +3973,30 @@ f.panel-permission [remove|sil] <hedef>```
 - Shortcut Aliases: `sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.panic-lock`
+**🛡️ panic-lock 🛡️**
+Immediately panic-locks this server (owner only).
+- Syntax Format: ```
+f.panic-lock ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/panic-lock`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `panic-lock` ran; the result was shown.
+
+#### `f.panic-unlock`
+**🛡️ panic-unlock 🛡️**
+Releases the panic lock (owner only).
+- Syntax Format: ```
+f.panic-unlock ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/panic-unlock`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `panic-unlock` ran; the result was shown.
+
 #### `f.pat`
 **🎮 pat 🎮**
 Pat someone.
@@ -5536,6 +5656,7 @@ No special command permission has been granted yet.
   - /level
   - /setup
   - /8ball
+  - /anti-nuke
   - /bot
   - /cat
   - /category-permissions
@@ -5545,7 +5666,6 @@ No special command permission has been granted yet.
   - /dog
   - /earn
   - /etkilesim
-  - /farm
 - 💾 Save [disabled]
 - 🔙 Back to Main Menu
 **🎭 Role Menus**

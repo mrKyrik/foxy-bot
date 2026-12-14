@@ -137,7 +137,8 @@
       "help": "Affiche la version du bot, sa latence et les infos d'utilisation du système."
     },
     "anti-nuke": {
-      "help": "Verrou d'urgence anti-nuke : verrouillage automatique en cas de rafale d'actions dangereuses, plus état et seuils."
+      "desc": "Verrou d'urgence anti-nuke : paramètres et état.",
+      "help": "Verrou anti-nuke : blocage auto en cas de rafale d'actions dangereuses."
     },
     "anti-nuke-disable": {
       "help": "Désactive le verrouillage anti-nuke automatique."

@@ -137,7 +137,8 @@
       "help": "Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots."
     },
     "anti-nuke": {
-      "help": "Anti-Nuke-Paniksperre: automatische Sperre bei gefährlichen Aktions-Bursts, plus Status und Schwellenwerte."
+      "desc": "Anti-Nuke-Paniksperre: Einstellungen und Status.",
+      "help": "Anti-Nuke-Paniksperre: Auto-Sperre bei Aktions-Bursts, Status, Schwellen."
     },
     "anti-nuke-disable": {
       "help": "Schaltet die automatische Anti-Nuke-Sperre aus."

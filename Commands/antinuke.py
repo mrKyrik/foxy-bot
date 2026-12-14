@@ -48,8 +48,8 @@ log = logging.getLogger(__name__)
 _COLOR = discord.Color.red()
 
 _MODE_CHOICES = [
-    app_commands.Choice(name=app_commands.locale_str("antinuke.mode_stop_label"), value=MODE_STOP_ACTIONS),
-    app_commands.Choice(name=app_commands.locale_str("antinuke.mode_strip_label"), value=MODE_STRIP_ADMIN),
+    app_commands.Choice(name=app_commands.locale_str("antinuke.mode_stop_actions_label"), value=MODE_STOP_ACTIONS),
+    app_commands.Choice(name=app_commands.locale_str("antinuke.mode_strip_admin_label"), value=MODE_STRIP_ADMIN),
 ]
 
 
