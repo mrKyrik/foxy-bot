@@ -5672,3 +5672,10 @@ this log.
 | `invoke_command` parser probe | Blocked at parse + validation | — pinned |
 
 - Verification: `tests/test_flow_redteam.py` + `tests/test_flows_impl1.py` 74 passed. No user-visible text changed (no locale updates needed). No push.
+
+## FLOW-NIGHT-2 (t_e16f0853) — step 3: verification
+
+- `python -m compileall -q core Commands Events main.py` -> COMPILE_OK.
+- Targeted suites: `tests/test_flow_redteam.py` (26 probes) + `tests/test_flows_impl1.py` (48 pins) = 74 passed.
+- Full `pytest -q`: 2705 passed, 7 skipped, 668 subtests passed, 0 failed (baseline 2679 + 26 new = 2705, no new failures).
+- Known accepted residuals, not attacked successfully: in-memory limiter/breaker state resets on bot restart (daily DB cap in `flow_executions` remains the backstop); suppressed bot-origin decisions still write one audit row per event (executed side is always zero); `bot_initiated` voice-leave detection stays False in Phase 1 (catalog E6), mitigated by the 1h timeout floor plus the new hierarchy/bot-owner gates. No push.
