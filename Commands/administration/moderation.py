@@ -179,6 +179,25 @@ class Moderation(commands.Cog):
             log.warning("anti-nuke: panic-lock check failed; allowing command", exc_info=True)
             return False
 
+    async def _panic_refusal(self, ctx, loc, footer_key="") -> bool:
+        """Send the localized panic-lock refusal; True when the guild is locked.
+
+        Body-level enforcement for warn/kick/ban/timeout: the cog-level
+        gate covers normal dispatch, but direct callback invocation
+        (confirm views, panel delegation, emulator surfaces) bypasses
+        cog checks, so the four destructive bodies re-check here.
+        """
+        guild = getattr(ctx, "guild", None)
+        if guild is None or not await self._panic_locked(getattr(guild, "id", None)):
+            return False
+        await ctx.send(embed=error_embed(
+            _t("antinuke.lock_title", loc),
+            _t("antinuke.locked_body", loc),
+            thumbnail_url=bot_thumbnail(getattr(ctx, "bot", None)),
+            footer=_footer(footer_key or "antinuke"),
+        ), ephemeral=True)
+        return True
+
     async def cog_check(self, ctx: commands.Context) -> bool:
         """Refuse prefix moderation commands while panic-locked."""
         guild = getattr(ctx, "guild", None)
@@ -341,6 +360,8 @@ class Moderation(commands.Cog):
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
+        if await self._panic_refusal(ctx, loc, "kick"):
+            return
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
@@ -433,6 +454,8 @@ Legacy prefix `f.ban <@member> [reason]` also works (group callback delegates he
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
+        if await self._panic_refusal(ctx, loc, "ban ban"):
+            return
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
@@ -701,6 +724,8 @@ Legacy prefix `f.timeout <@member> [minutes] [reason]` also works (group callbac
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
+        if await self._panic_refusal(ctx, loc, "timeout timeout"):
+            return
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
@@ -1101,6 +1126,8 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
+        if await self._panic_refusal(ctx, loc, "warn"):
+            return
         reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author:
             return await ctx.send(embed=error_embed(
@@ -2457,6 +2484,18 @@ class ModConfirmView(discord.ui.View):
             return await interaction.followup.send(_t("mod.only_owner_confirm", loc), ephemeral=True)
         if self.done:
             return await interaction.followup.send(_t("mod.confirm_already_used", loc), ephemeral=True)
+        # Panic lock tripped after the confirm was opened (or is active
+        # now): refuse with the localized lock text instead of the
+        # generic panel-permission denial, and never execute.
+        _panic_check = getattr(self.moderation_cog, "_panic_locked", None)
+        if _panic_check is not None:
+            _guild = getattr(interaction, "guild", None)
+            try:
+                _locked = _guild is not None and await _panic_check(getattr(_guild, "id", None))
+            except Exception:
+                _locked = False
+            if _locked:
+                return await interaction.followup.send(_t("antinuke.locked_body", loc), ephemeral=True)
         if not await self._reauthorized(interaction):
             return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         # Build the execution ctx BEFORE claiming the view (R3-07): a

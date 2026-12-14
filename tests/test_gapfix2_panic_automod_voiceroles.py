@@ -113,7 +113,7 @@ class PanicLockBodyTest(unittest.TestCase):
         with patch.object(cog, "can_moderate", new=AsyncMock(return_value=True)):
             run(cog.warn.callback(cog, ctx, target, reason="spam"))
         text = _sent_text(ctx)
-        self.assertIn("panik kilitli", text)  # localized tr lock body
+        self.assertIn("panik kilit", text)  # localized tr lock body
         db.execute.assert_not_awaited()  # no warn row inserted
         db.log_admin_event.assert_not_awaited()
 
@@ -127,21 +127,21 @@ class PanicLockBodyTest(unittest.TestCase):
         with patch.object(cog, "can_moderate", new=AsyncMock(return_value=True)):
             run(cog.kick.callback(cog, ctx, target, reason="x"))
         target.kick.assert_not_awaited()
-        self.assertIn("panik kilitli", _sent_text(ctx))
+        self.assertIn("panik kilit", _sent_text(ctx))
 
         ctx, _ = _mod_ctx(db, author_id=OWNER_ID)
         ctx._kumiho_confirmed = True
         with patch.object(cog, "can_moderate", new=AsyncMock(return_value=True)):
             run(cog.ban.callback(cog, ctx, target, reason="x"))
         target.ban.assert_not_awaited()
-        self.assertIn("panik kilitli", _sent_text(ctx))
+        self.assertIn("panik kilit", _sent_text(ctx))
 
         ctx, _ = _mod_ctx(db, author_id=OWNER_ID)
         ctx._kumiho_confirmed = True
         with patch.object(cog, "can_moderate", new=AsyncMock(return_value=True)):
             run(cog.timeout.callback(cog, ctx, target, 10, reason="x"))
         target.timeout.assert_not_awaited()
-        self.assertIn("panik kilitli", _sent_text(ctx))
+        self.assertIn("panik kilit", _sent_text(ctx))
 
     def test_warn_works_again_after_unlock(self):
         db = PanicDB(locked=True)
@@ -157,7 +157,7 @@ class PanicLockBodyTest(unittest.TestCase):
         with patch.object(cog, "can_moderate", new=AsyncMock(return_value=True)):
             run(cog.warn.callback(cog, ctx2, target, reason="spam"))
         db.execute.assert_awaited()
-        self.assertNotIn("panik kilitli", _sent_text(ctx2))
+        self.assertNotIn("panik kilit", _sent_text(ctx2))
 
     def test_non_owner_unlock_still_refused(self):
         # Existing pin shape: the owner-only check guards panic-unlock.
@@ -196,11 +196,11 @@ class PanicLockBodyTest(unittest.TestCase):
         interaction.response.defer = AsyncMock()
         interaction.followup.send = AsyncMock()
         with patch.object(cog, "_panel_ctx", new=AsyncMock()) as panel_ctx:
-            run(view.btn_confirm.callback(view, interaction, MagicMock()))
+            run(view.btn_confirm.callback(interaction))
         panel_ctx.assert_not_awaited()
         member.kick.assert_not_awaited()
         sent = str(interaction.followup.send.call_args)
-        self.assertIn("panik kilitli", sent)
+        self.assertIn("panik kilit", sent)
 
 
 # ---------------------------------------------------------------------------
