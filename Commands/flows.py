@@ -864,6 +864,20 @@ def _synthetic_event(record, ctx):
     """Build a synthetic event that satisfies the rule's own conditions."""
     guild = ctx.guild
     member = ctx.author
+    # Dry-run target shape: when the command author is the guild owner,
+    # grant/timeout rules always deny (target_guild_owner) against
+    # themselves, so the rule could never record a successful dry-run
+    # and could never be enabled (blind audit F6). Use another ordinary
+    # member as the synthetic actor in that case; the permission ceiling
+    # still evaluates the rule owner, not this actor.
+    if member is not None and str(getattr(member, "id", "")) == str(getattr(guild, "owner_id", "")):
+        for candidate in getattr(guild, "members", None) or ():
+            if getattr(candidate, "bot", False):
+                continue
+            if str(getattr(candidate, "id", "")) == str(guild.owner_id):
+                continue
+            member = candidate
+            break
     level_value = 15
     old_level = 14
     channel = _event_channel(ctx)

@@ -28,7 +28,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 os.environ.setdefault("TOKEN", "dummy-token-for-tests")
 
-from Commands.flows import Flows, parse_add_rest  # noqa: E402
+from Commands.flows import Flows, parse_add_rest, _synthetic_event  # noqa: E402
 
 GUILD_ID = "3001"
 ROLE_ID = "4003"
@@ -267,6 +267,30 @@ class TestCogTextsAndGuards(unittest.TestCase):
         self.assertEqual(len(sent), 1)
         self.assertIn("bilmedigim", sent[-1])
         self.assertIn(load_locale("tr")["help"].split("`")[0].strip()[:20], sent[-1])
+
+
+class TestSyntheticActor(unittest.TestCase):
+    def _ctx(self, author_id, members):
+        author = SimpleNamespace(id=author_id, bot=False, display_name="A", roles=[], voice=None)
+        guild = SimpleNamespace(
+            id=int(GUILD_ID), name="S", owner_id=9999, members=members)
+        channel = SimpleNamespace(id=int(CHANNEL_ID), name="genel")
+        return SimpleNamespace(guild=guild, author=author, channel=channel)
+
+    def test_owner_author_uses_non_owner_synthetic_actor(self):
+        owner = SimpleNamespace(id=9999, bot=False, display_name="Owner", roles=[])
+        botmember = SimpleNamespace(id=1009, bot=True, display_name="Bot", roles=[])
+        ordinary = SimpleNamespace(id=1005, bot=False, display_name="ÜyeUser", roles=[])
+        ctx = self._ctx(9999, [owner, botmember, ordinary])
+        event = _synthetic_event({"event_type": "level_up", "conditions": []}, ctx)
+        self.assertEqual(event["actor_id"], "1005")
+
+    def test_non_owner_author_unchanged(self):
+        author = SimpleNamespace(id=1005, bot=False, display_name="Mod", roles=[])
+        ctx = self._ctx(1005, [author])
+        ctx.author = author
+        event = _synthetic_event({"event_type": "level_up", "conditions": []}, ctx)
+        self.assertEqual(event["actor_id"], "1005")
 
 
 class TestEmuFakeDBFlowStore(unittest.TestCase):
