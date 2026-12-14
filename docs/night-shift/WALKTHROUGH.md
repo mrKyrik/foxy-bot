@@ -5196,3 +5196,7 @@ this log.
 ## GAP-B3-LogDepth (G21) — step 2: behavior pin tests
 - New `tests/test_message_log_depth.py` (16 tests): cap constant = 1000 and truncation flags; attachment name cap; diff summary +/- lines and empty-for-identical; rate gate (10/window per guild+author+kind, suppressed coalesced on next window, per-author/kind independence); delete embeds attachments in embed + DB; attachment-only delete logged; empty message skipped; bot author never logged (delete/edit); toggle-off sends no Discord embed; 3000-char content capped in both layers; edit old/new + diff field; 12 rapid deletes produce exactly 10 embeds; bulk delete excludes bot authors.
 - Targeted run: test_message_log_depth + test_events_messages_i18n = 37 passed.
+
+## GAP-B3-LogDepth (G21) — step 3: verification
+- Targeted: 37 passed. Full `pytest -q`: 2315 passed, 7 skipped, 0 failed (no new failures). `compileall` clean on touched files.
+- Acceptance: delete/edit events pinned by tests; toggle-off produces no Discord log (DB layer already gated by `log_db_event`/`db_log_settings`); bot-authored messages never logged (single + bulk); spam coalesced by the rate gate (suppressed-count footer note); content cap 1000 documented in code (`MESSAGE_LOG_CONTENT_CAP`) and applied to both layers. No push.
