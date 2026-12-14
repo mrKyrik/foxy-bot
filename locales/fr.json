@@ -3644,6 +3644,47 @@
     "vote_recorded_title": "🗳️ Vote enregistré",
     "winner_line": "🏆 Gagnant : {options}"
   },
+  "rep": {
+    "bot_rejected": "Les bots ne peuvent pas recevoir de rep. {member} n'en a reçu aucun.",
+    "count": {
+      "body": "{name} a reçu {total} rep au total sur ce serveur.\nProchaine récompense : {next}",
+      "next_reward": "Encore {remaining} rep débloquent {role}.",
+      "no_next": "Il n'y a plus de récompense de rep supérieure à atteindre.",
+      "role_id_text": "le rôle (ID {role_id})",
+      "title": "🏅 Rep"
+    },
+    "daily_limit_reached": "🏅 Tu as atteint ta limite quotidienne de {limit} rep. {member} n'a reçu aucun rep cette fois.",
+    "given_ok": "🏅 {giver} a donné +1 rep à {target}. {target} a désormais {total} rep.",
+    "guild_only": "Le rep ne peut être utilisé que sur un serveur.",
+    "leaderboard": {
+      "empty_body": "Aucun rep n'a encore été donné sur ce serveur.",
+      "empty_title": "🏅 Classement des rep",
+      "row": "{rank}. {name} — {total} rep",
+      "title": "🏅 Classement des rep",
+      "unknown_member": "Membre inconnu ({user_id})"
+    },
+    "member_not_found": "Je n'ai pas trouvé le membre {user_id} sur ce serveur, aucun rep n'a donc été donné.",
+    "no_permission": "Tu as besoin de la permission Gérer le serveur pour configurer les récompenses de rep.",
+    "reward": {
+      "added_ok": "🏅 Récompense de rep définie : les membres avec {threshold} rep reçoivent {role}. {granted} membre(s) l'avait déjà atteint et reçoit le rôle maintenant.",
+      "invalid": "Le seuil doit être d'au moins 1 rep.",
+      "list_row": "{threshold} rep → {role}",
+      "list_title": "🏅 Récompenses de rôle de rep",
+      "missing": "Veuillez indiquer à la fois un seuil et un rôle. Utilisation : rep reward_add <threshold> <@role>.",
+      "none": "Aucune récompense de rôle de rep n'est encore définie.",
+      "not_defined": "Aucune récompense de rep n'est définie pour {threshold} rep.",
+      "removed_ok": "🏅 Récompense de rep retirée : le rôle pour {threshold} rep n'est plus accordé. Les rôles déjà donnés restent à leurs membres.",
+      "role_everyone": "Le rôle @everyone ne peut pas être une récompense de rep.",
+      "role_hierarchy": "Ce rôle est au niveau ou au-dessus de mon rôle le plus élevé, je ne pourrais jamais l'accorder. Il a été rejeté.",
+      "role_id_text": "le rôle (ID {role_id})",
+      "role_managed": "Les rôles gérés (par exemple les rôles de bot ou d'intégration) ne peuvent pas être des récompenses de rep.",
+      "role_wrong_guild": "Ce rôle appartient à un autre serveur, il a donc été rejeté."
+    },
+    "reward_earned": "🏅 {roles} gagné(s) à ce total de rep.",
+    "same_target_cooldown": "Tu as déjà donné du rep à {member} récemment. Tu pourras lui redonner du rep dans environ {hours} heure(s).",
+    "self_rejected": "Tu ne peux pas te donner du rep à toi-même. {member} n'en a reçu aucun.",
+    "usage": "Donne du rep avec {prefix} <@membre>, par exemple : {prefix} <@123456789>."
+  },
   "role_menu": {
     "applied": "✅ Vos rôles ont été mis à jour. Ajoutés : {added}. Retirés : {removed}.",
     "apply_reason": "Sélection du menu de rôles",

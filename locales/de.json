@@ -3644,6 +3644,47 @@
     "vote_recorded_title": "🗳️ Stimme erfasst",
     "winner_line": "🏆 Gewinner: {options}"
   },
+  "rep": {
+    "bot_rejected": "Bots können kein Rep erhalten. {member} hat keins erhalten.",
+    "count": {
+      "body": "{name} hat in diesem Server insgesamt {total} Rep erhalten.\nNächste Belohnung: {next}",
+      "next_reward": "Weitere {remaining} Rep schalten {role} frei.",
+      "no_next": "Es gibt keine höhere Rep-Belohnung mehr zu erreichen.",
+      "role_id_text": "die Rolle (ID {role_id})",
+      "title": "🏅 Rep"
+    },
+    "daily_limit_reached": "🏅 Du hast dein Tageslimit von {limit} Rep erreicht. {member} hat diesmal kein Rep erhalten.",
+    "given_ok": "🏅 {giver} hat {target} +1 Rep gegeben. {target} hat jetzt {total} Rep.",
+    "guild_only": "Rep kann nur innerhalb eines Servers verwendet werden.",
+    "leaderboard": {
+      "empty_body": "In diesem Server wurde noch kein Rep vergeben.",
+      "empty_title": "🏅 Rep-Bestenliste",
+      "row": "{rank}. {name} — {total} Rep",
+      "title": "🏅 Rep-Bestenliste",
+      "unknown_member": "Unbekanntes Mitglied ({user_id})"
+    },
+    "member_not_found": "Ich konnte Mitglied {user_id} in diesem Server nicht finden, daher wurde kein Rep vergeben.",
+    "no_permission": "Du brauchst die Berechtigung „Server verwalten“, um Rep-Belohnungen einzurichten.",
+    "reward": {
+      "added_ok": "🏅 Rep-Belohnung festgelegt: Mitglieder mit {threshold} Rep erhalten {role}. {granted} Mitglied(er) hatten sie bereits erreicht und haben die Rolle jetzt erhalten.",
+      "invalid": "Die Schwelle muss mindestens 1 Rep betragen.",
+      "list_row": "{threshold} Rep → {role}",
+      "list_title": "🏅 Rep-Rollenbelohnungen",
+      "missing": "Bitte gib sowohl eine Schwelle als auch eine Rolle an. Verwendung: rep reward_add <threshold> <@role>.",
+      "none": "Noch keine Rep-Rollenbelohnungen festgelegt.",
+      "not_defined": "Für {threshold} Rep ist keine Rep-Belohnung festgelegt.",
+      "removed_ok": "🏅 Rep-Belohnung entfernt: Die Rolle für {threshold} Rep wird nicht mehr vergeben. Bereits vergebene Rollen bleiben bei ihren Mitgliedern.",
+      "role_everyone": "Die Rolle @everyone kann keine Rep-Belohnung sein.",
+      "role_hierarchy": "Diese Rolle liegt auf oder über meiner höchsten Rolle, daher könnte ich sie nie vergeben. Sie wurde abgelehnt.",
+      "role_id_text": "die Rolle (ID {role_id})",
+      "role_managed": "Verwaltete Rollen (zum Beispiel Bot- oder Integrationsrollen) können keine Rep-Belohnungen sein.",
+      "role_wrong_guild": "Diese Rolle gehört zu einem anderen Server, daher wurde sie abgelehnt."
+    },
+    "reward_earned": "🏅 {roles} bei dieser Rep-Gesamtzahl verdient.",
+    "same_target_cooldown": "Du hast {member} kürzlich bereits Rep gegeben. Du kannst dieser Person in etwa {hours} Stunde(n) erneut Rep geben.",
+    "self_rejected": "Du kannst dir selbst kein Rep geben. {member} hat keins erhalten.",
+    "usage": "Vergib Rep mit {prefix} <@Mitglied>, zum Beispiel: {prefix} <@123456789>."
+  },
   "role_menu": {
     "applied": "✅ Deine Rollen wurden aktualisiert. Hinzugefügt: {added}. Entfernt: {removed}.",
     "apply_reason": "Rollenmenü-Auswahl",

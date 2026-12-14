@@ -117,6 +117,8 @@ TABLE_PRIMARY_KEYS = {
     "guild_preferences": ["guild_id"],
     "voice_role_settings": ["guild_id"],
     "voice_roles": ["guild_id", "channel_id", "role_id"],
+    "rep_events": ["guild_id", "giver_id", "target_id", "given_at_epoch"],
+    "rep_rewards": ["guild_id", "min_rep"],
 }
 
 def _split_sql_segments(query: str):
@@ -312,6 +314,7 @@ class Database:
                 await self._ensure_suggestion_log_column()
                 await self._ensure_ticket_depth_tables()
                 await self._ensure_voice_role_tables()
+                await self._ensure_rep_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -1983,4 +1986,159 @@ class Database:
                 {"channel_id": str(channel_val), "role_id": str(role_val)}
             )
         return mappings
+
+    async def _ensure_rep_tables(self) -> None:
+        """Create the reputation ledger/reward tables when missing.
+
+        Idempotent, copies ``_ensure_invite_tables``: each CREATE TABLE
+        is attempted and ORA-00955 ("name already used") swallowed; any
+        other error is logged and never raised -- a missing table must
+        not block startup (rep stays inert until the tables exist).
+        ``rep_rewards`` is deliberately separate from ``level_rewards``
+        and ``invite_rewards``: reputation thresholds use their own
+        keys and never overwrite the other systems' role mappings.
+        ``given_at_epoch`` (seconds since the epoch) keeps the rolling
+        cooldown windows portable and testable.
+        """
+        ddl_statements = (
+            (
+                "rep_events",
+                "CREATE TABLE rep_events "
+                "(guild_id VARCHAR2(20) NOT NULL, giver_id VARCHAR2(20) NOT NULL, "
+                "target_id VARCHAR2(20) NOT NULL, given_at_epoch NUMBER(19) NOT NULL, "
+                "created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (guild_id, giver_id, target_id, given_at_epoch))",
+            ),
+            (
+                "rep_rewards",
+                "CREATE TABLE rep_rewards "
+                "(guild_id VARCHAR2(20) NOT NULL, min_rep NUMBER(10) NOT NULL, "
+                "role_id VARCHAR2(20) NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (guild_id, min_rep))",
+            ),
+        )
+        for table, ddl in ddl_statements:
+            try:
+                await self.execute(ddl)
+                log.info("%s table created by _ensure_rep_tables.", table)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("%s table could not be created: %s", table, e)
+
+    async def record_rep(self, guild_id, giver_id, target_id, given_at_epoch) -> None:
+        """Append one rep gift to the ledger at ``given_at_epoch``."""
+        await self.execute(
+            "INSERT INTO rep_events "
+            "(guild_id, giver_id, target_id, given_at_epoch) VALUES (?, ?, ?, ?)",
+            str(guild_id), str(giver_id), str(target_id), int(given_at_epoch),
+        )
+
+    async def get_rep_total(self, guild_id, user_id) -> int:
+        """Return the total rep a member has received in a guild."""
+        row = await self.fetchone(
+            "SELECT COUNT(*) AS rep_total FROM rep_events "
+            "WHERE guild_id = ? AND target_id = ?",
+            str(guild_id), str(user_id),
+        )
+        if row is None:
+            return 0
+        try:
+            value = row["rep_total"]
+        except (KeyError, IndexError, TypeError):
+            value = row[0]
+        return int(value or 0)
+
+    async def get_rep_given_count(self, guild_id, giver_id, since_epoch) -> int:
+        """Return how much rep a giver gave at/after ``since_epoch``."""
+        row = await self.fetchone(
+            "SELECT COUNT(*) AS given_count FROM rep_events "
+            "WHERE guild_id = ? AND giver_id = ? AND given_at_epoch >= ?",
+            str(guild_id), str(giver_id), int(since_epoch),
+        )
+        if row is None:
+            return 0
+        try:
+            value = row["given_count"]
+        except (KeyError, IndexError, TypeError):
+            value = row[0]
+        return int(value or 0)
+
+    async def get_last_rep_at(self, guild_id, giver_id, target_id):
+        """Return the epoch of the last giver->target rep, or None."""
+        row = await self.fetchone(
+            "SELECT MAX(given_at_epoch) AS last_at FROM rep_events "
+            "WHERE guild_id = ? AND giver_id = ? AND target_id = ?",
+            str(guild_id), str(giver_id), str(target_id),
+        )
+        if row is None:
+            return None
+        try:
+            value = row["last_at"]
+        except (KeyError, IndexError, TypeError):
+            value = row[0]
+        return int(value) if value is not None else None
+
+    async def get_rep_leaderboard(self, guild_id, limit: int = 10) -> list:
+        """Return ``[(user_id, rep_total), ...]`` best first.
+
+        Ties break by user id ascending so the order is deterministic
+        for equal totals (the pure ``sort_leaderboard`` in core.rep
+        pins the same ordering for in-memory rows).
+        """
+        try:
+            limit = max(1, min(int(limit), 100))
+        except (TypeError, ValueError):
+            limit = 10
+        rows = await self.fetchall(
+            "SELECT target_id, COUNT(*) AS rep_total FROM rep_events "
+            "WHERE guild_id = ? GROUP BY target_id "
+            "ORDER BY rep_total DESC, target_id ASC "
+            f"LIMIT {limit}",
+            str(guild_id),
+        )
+        entries = []
+        for row in rows or []:
+            try:
+                user_id, total = row["target_id"], row["rep_total"]
+            except (KeyError, IndexError, TypeError):
+                user_id, total = row[0], row[1]
+            entries.append((str(user_id), int(total or 0)))
+        return entries
+
+    async def set_rep_reward(self, guild_id, min_rep: int, role_id) -> None:
+        """Upsert one reputation threshold -> role mapping."""
+        await self.execute(
+            "INSERT OR REPLACE INTO rep_rewards (guild_id, min_rep, role_id, updated_at) "
+            "VALUES (?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), int(min_rep), str(role_id),
+        )
+
+    async def remove_rep_reward(self, guild_id, min_rep: int) -> bool:
+        """Delete one reputation threshold mapping; True when a row went."""
+        result = await self.execute(
+            "DELETE FROM rep_rewards WHERE guild_id = ? AND min_rep = ?",
+            str(guild_id), int(min_rep),
+        )
+        return getattr(result, "rowcount", 0) == 1
+
+    async def get_rep_rewards(self, guild_id) -> list:
+        """Return ``[(min_rep, role_id), ...]`` ascending by threshold."""
+        rows = await self.fetchall(
+            "SELECT min_rep, role_id FROM rep_rewards WHERE guild_id = ? "
+            "ORDER BY min_rep ASC",
+            str(guild_id),
+        )
+        entries = []
+        for row in rows or []:
+            try:
+                threshold, role_id = row["min_rep"], row["role_id"]
+            except (KeyError, IndexError, TypeError):
+                threshold, role_id = row[0], row[1]
+            entries.append((int(threshold), str(role_id)))
+        return entries
+
 
