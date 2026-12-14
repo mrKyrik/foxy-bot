@@ -38,7 +38,7 @@ function App() {
       {/* PANEL 1: Hero */}
       <Hero />
 
-      {/* Komut şeridi — kaydıran keşif işareti */}
+      {/* Command strip — the scrolling discovery cue */}
       <CommandTicker />
 
       {/* PANEL 2: Features */}

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
 
-/* Daktilo komutu — Anime.js timeline ilkesinin (önce komut yazılır,
-   sonra yanıt gelir) hafif hali. Görünüme girince tek sefer yazar;
-   reduced-motion altında metin anında tam görünür. */
+/* Typed command — a light take on the Anime.js timeline principle (type the
+   command first, then the reply arrives). Types once when scrolled into view;
+   under reduced-motion the full text appears instantly. */
 const TypedCommand = ({ command, responseClass, children }) => {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, amount: 0.6 })

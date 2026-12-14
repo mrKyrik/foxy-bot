@@ -1,5 +1,5 @@
 
-/* Navbar — düz navy bar, hap/glass yok; aktif durumda 2px lime alt çizgi */
+/* Navbar — flat navy bar, no pill/glass; 2px lime underline when active */
 .navbar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 clamp(1rem, 3vw, 2.5rem); height: 60px;
@@ -26,7 +26,7 @@
 .login-btn { background: var(--lime); color: var(--lime-on) !important; border-radius: var(--r-control); margin-left: 0.25rem; }
 .login-btn:hover { background: var(--color-cyan-hover); }
 
-/* Hero — editoryal: mono etiket, Oswald başlık, Garamond italik vurgu, kare logo çerçevesi */
+/* Hero — editorial: mono label, Oswald headline, Garamond italic accent, square logo frame */
 .hero-content { display: flex; align-items: center; justify-content: space-between; gap: 4rem; min-height: 100vh; padding: 9rem 0 5rem; }
 .hero-left { display: flex; justify-content: center; flex-shrink: 0; }
 .hero-frame { position: relative; border: 1px solid var(--line-light-strong); padding: 10px; background: var(--paper); }
@@ -39,7 +39,7 @@
 .link-action { color: var(--ink); text-decoration: none; font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; border-bottom: 2px solid var(--lime); padding-bottom: 2px; }
 .link-action:hover { color: var(--lime-ink); }
 
-/* Features — yüzen kart yok: 1px hairline ile bölünmüş hücre ızgarası, mono numaralar */
+/* Features — no floating cards: a 1px-hairline cell grid with mono numbers */
 .features-content { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 100vh; padding: 7rem 0; text-align: left; }
 .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line-dark); border: 1px solid var(--line-dark); margin-top: 3rem; width: 100%; }
 .feature-card { background: var(--navy-panel); padding: 1.8rem; display: flex; flex-direction: column; gap: 1rem; transition: background-color var(--motion-fast) var(--ease); }
@@ -49,7 +49,7 @@
 .feature-title { font-family: var(--font-display); font-weight: 500; font-size: 1.15rem; letter-spacing: 0.02em; text-transform: uppercase; margin-bottom: 0.4rem; color: var(--on-dark); }
 .feature-desc { color: var(--on-dark-72); font-size: 0.92rem; line-height: 1.6; }
 
-/* Commands — kare terminal, lime prefix, trafik ışığı yerine mono durum şeridi */
+/* Commands — square terminal, lime prefix, mono status strip instead of traffic lights */
 .commands-section-inner { padding: 7rem 0; }
 .commands-showcase { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line-light); border: 1px solid var(--line-light); margin-top: 2rem; }
 .command-box { background: var(--paper-soft); padding: 1.8rem; display: flex; flex-direction: column; gap: 1.2rem; }
@@ -75,14 +75,14 @@
 .rank-fill { height: 100%; background: var(--lime); }
 .rank-level { font-size: 0.72rem; color: var(--on-dark-72); letter-spacing: 0.06em; }
 
-/* FAQ — satır satır hairline levha */
+/* FAQ — row-by-row hairline ledger */
 .faq-list { border: 1px solid var(--line-dark); }
 .faq-card { background: var(--navy-panel); padding: 1.4rem 1.6rem; display: flex; gap: 1.1rem; border-bottom: 1px solid var(--line-dark); transition: background-color var(--motion-fast) var(--ease); }
 .faq-card:last-child { border-bottom: none; }
 .faq-card:hover { background: var(--navy-raised); }
 .faq-index { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; color: var(--lime); padding-top: 0.25rem; flex-shrink: 0; }
 
-/* Footer / CTA — lime blok, navy Oswald başlık, kare birincil buton */
+/* Footer / CTA — lime block, navy Oswald headline, square primary button */
 .footer-panel { justify-content: center; }
 .cta-area { text-align: left; padding: clamp(2.5rem, 6vw, 4.5rem); background: var(--lime); color: var(--lime-on); border-radius: 0; margin: 5rem 0 4rem; }
 .cta-area .section-title { color: var(--lime-on); }
@@ -97,7 +97,7 @@
 .footer-links a:hover { color: var(--lime-ink); }
 .footer-copyright { text-align: left; color: var(--ink-60); padding-top: 1.5rem; border-top: 1px solid var(--line-light); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; }
 
-/* Features istatistik şeridi — hairline hücreler, Oswald sayılar, mono etiketler */
+/* Features stats strip — hairline cells, Oswald numbers, mono labels */
 .features-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line-dark); border: 1px solid var(--line-dark); margin-top: 1px; width: 100%; }
 .stat-cell { background: var(--navy); padding: 1.4rem 1.8rem; display: flex; flex-direction: column; gap: 0.35rem; }
 .stat-value { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.9rem, 3.5vw, 2.6rem); line-height: 1; letter-spacing: -0.01em; color: var(--lime); font-variant-numeric: tabular-nums; }
@@ -119,22 +119,22 @@
   .footer-brand { grid-column: span 1; }
 }
 
-/* Keşif kancaları — Watermelon (scroll progress / marquee) + Anime.js
-   (stagger from center / scroll-sync) desenlerinin Hermes hali.
-   Hepsi transform/opacity; reduced-motion altında kapanır. */
+/* Discovery cues — Hermes takes on the Watermelon (scroll progress / marquee) and
+   Anime.js (stagger from center / scroll-sync) patterns.
+   All transform/opacity only; disabled under reduced-motion. */
 .scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; background: var(--lime); transform-origin: 0 50%; z-index: 200; }
 
-/* Hero satırları maskeden yükselir (Watermelon reveal-copy'nin blur'suz hali) */
+/* Hero lines rise out of their mask (the blur-free take on Watermelon reveal-copy) */
 .hero-line { display: block; overflow: hidden; }
 .hero-line > span { display: block; will-change: transform; }
 
-/* Kaydırma işareti: hero'nun altında nabız atan dikey çizgi */
+/* Scroll cue: pulsing vertical line at the bottom of the hero */
 .scroll-cue { position: absolute; left: 50%; bottom: 1.6rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.6rem; color: var(--ink-60); text-decoration: none; font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 .scroll-cue:hover { color: var(--lime-ink); }
 .scroll-cue-line { width: 1px; height: 44px; background: var(--lime-ink); transform-origin: 50% 0; animation: cue-grow 2.2s var(--ease) infinite; }
 @keyframes cue-grow { 0% { transform: scaleY(0.25); opacity: 0.35; } 55% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(0.25); opacity: 0.35; } }
 
-/* Komut şeridi: sonsuz kayan mono bant, hover'da durur */
+/* Command strip: endless scrolling mono band, pauses on hover */
 .ticker { background: var(--navy); border-top: 1px solid var(--line-dark); border-bottom: 1px solid var(--line-dark); overflow: hidden; padding: 0.85rem 0; }
 .ticker-track { display: flex; width: max-content; animation: ticker-scroll 30s linear infinite; }
 .ticker:hover .ticker-track { animation-play-state: paused; }
@@ -143,11 +143,11 @@
 .ticker-square { width: 6px; height: 6px; background: var(--lime); flex-shrink: 0; }
 @keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-/* Terminal daktilosu: yanıp sönen kare imleç */
+/* Terminal typewriter: blinking square caret */
 .caret { display: inline-block; width: 8px; height: 1em; margin-left: 3px; vertical-align: -0.12em; background: var(--lime); animation: caret-blink 0.9s steps(1) infinite; }
 @keyframes caret-blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
 
-/* Özellik ikonu: hover'da lime ile dolar */
+/* Feature icon: fills with lime on hover */
 .feature-card:hover .feature-icon { background: var(--lime); color: var(--lime-on); border-color: var(--lime); }
 
 @media (prefers-reduced-motion: reduce) {
