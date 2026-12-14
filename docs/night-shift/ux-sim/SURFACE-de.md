@@ -1323,6 +1323,72 @@ f.anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]```
 - Slash-Verwendung: `/automod antizalgo [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
+#### `f.automod exemptchannel`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+- Slash-Verwendung: `/automod exemptchannel [rule] [mode] [channel]` (leer → Panel/Verwendung öffnet sich)
+  - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `mode`: Modus: add oder remove
+  - `channel`: Von diesem Filter auszunehmender Kanal
+
+#### `f.automod exemptrole`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+- Slash-Verwendung: `/automod exemptrole [rule] [mode] [role]` (leer → Panel/Verwendung öffnet sich)
+  - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `mode`: Modus: add oder remove
+  - `role`: Von diesem Filter auszunehmende Rolle
+
+#### `f.automod ladder`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+- Slash-Verwendung: `/automod ladder`
+
+#### `f.automod ladder add`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+- Slash-Verwendung: `/automod ladder add [rule] [count] [action] [timeout_minutes]` (leer → Panel/Verwendung öffnet sich)
+  - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `count`: Verstoßzahl, ab der diese Stufe gilt
+  - `action`: Strafe: delete, warn, timeout oder kick
+  - `timeout_minutes`: Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)
+
+#### `f.automod ladder remove`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+- Slash-Verwendung: `/automod ladder remove [rule] [count]` (leer → Panel/Verwendung öffnet sich)
+  - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `count`: Verstoßzahl, ab der diese Stufe gilt
+
+#### `f.automod ladder reset`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+- Slash-Verwendung: `/automod ladder reset [rule] [user]` (leer → Panel/Verwendung öffnet sich)
+  - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `user`: Mitglied, dessen Zähler zurückgesetzt wird
+
+#### `f.automod punishment`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+- Slash-Verwendung: `/automod punishment [rule] [action] [timeout_minutes]` (leer → Panel/Verwendung öffnet sich)
+  - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `action`: Strafe: delete, warn, timeout oder kick
+  - `timeout_minutes`: Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)
+
 #### `f.automod whitelist`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
