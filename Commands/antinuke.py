@@ -37,6 +37,7 @@ from core.anti_nuke import (
     apply_panic_lock,
     fetch_anti_nuke_settings,
     release_panic_lock,
+    save_anti_nuke_settings,
     validate_thresholds,
 )
 from core.checks import CommandNotAllowed
@@ -162,15 +163,9 @@ class AntiNuke(commands.Cog):
         return AntiNukeSettings(guild_id=str(guild_id))
 
     async def _save_settings(self, guild_id, settings: AntiNukeSettings) -> bool:
-        setter = getattr(self.bot.db, "set_anti_nuke_settings", None)
-        if setter is None or not inspect.iscoroutinefunction(setter):
-            return False
-        try:
-            await setter(str(guild_id), settings)
-            return True
-        except Exception:
-            log.warning("anti-nuke: settings save failed guild_id=%s", guild_id, exc_info=True)
-            return False
+        return await save_anti_nuke_settings(
+            getattr(self.bot, "db", None), guild_id, settings
+        )
 
     async def _saved(self, ctx, loc, body_key, **fmt) -> None:
         embed = standard_embed(

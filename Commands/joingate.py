@@ -35,6 +35,8 @@ from core.join_gate import (
     ACTION_HOLD,
     ACTION_KICK,
     JoinGateSettings,
+    fetch_join_gate_settings,
+    save_join_gate_settings,
     validate_name_pattern,
 )
 
@@ -109,27 +111,15 @@ class JoinGate(commands.Cog):
 
     async def _load_settings(self, guild_id) -> JoinGateSettings:
         """Return the guild settings, or defaults when no row exists yet."""
-        getter = getattr(self.bot.db, "get_join_gate_settings", None)
-        if getter is not None and inspect.iscoroutinefunction(getter):
-            try:
-                existing = await getter(str(guild_id))
-            except Exception:
-                log.warning("join gate: settings load failed guild_id=%s", guild_id, exc_info=True)
-                existing = None
-            if existing is not None:
-                return existing
+        existing = await fetch_join_gate_settings(getattr(self.bot, "db", None), guild_id)
+        if existing is not None:
+            return existing
         return JoinGateSettings(guild_id=str(guild_id))
 
     async def _save_settings(self, ctx, settings: JoinGateSettings) -> bool:
-        setter = getattr(self.bot.db, "set_join_gate_settings", None)
-        if setter is None or not inspect.iscoroutinefunction(setter):
-            return False
-        try:
-            await setter(str(ctx.guild.id), settings)
-            return True
-        except Exception:
-            log.warning("join gate: settings save failed guild_id=%s", ctx.guild.id, exc_info=True)
-            return False
+        return await save_join_gate_settings(
+            getattr(self.bot, "db", None), ctx.guild.id, settings
+        )
 
     async def _saved(self, ctx, loc, body_key, **fmt) -> None:
         embed = standard_embed(

@@ -164,6 +164,52 @@ _FAKE_COLUMN_DEFAULTS = {
         "message_count": "0",
         "voice_time": "0",
     },
+    # GAPFIX-1: join-gate / anti-nuke / voice-role settings tables.
+    # The status-first flow (SELECT * before any INSERT) lazily creates
+    # these tables; without the full column registry the follow-up
+    # INSERT OR REPLACE exhausts the one-column-per-retry budget and
+    # the write silently vanishes (stale-status root cause on emu).
+    # Defaults mirror the real DDL in core/database.py.
+    "join_gate_settings": {
+        "enabled": "0",
+        "min_account_age_days": "0",
+        "block_default_avatar": "0",
+        "name_patterns": None,
+        "action": "'hold'",
+        "spike_enabled": "0",
+        "spike_threshold": "5",
+        "spike_window_seconds": "60",
+        "spike_pause_seconds": "300",
+        "hold_role_id": None,
+        "paused_until_epoch": "0",
+        "verify_enabled": "0",
+        "verify_channel_id": None,
+        "verified_role_id": None,
+        "verify_hold_seconds": "86400",
+        "verify_remind_seconds": "3600",
+        "updated_at": None,
+    },
+    "anti_nuke_settings": {
+        "enabled": "1",
+        "mode": "'stop_actions'",
+        "window_seconds": "60",
+        "ban_threshold": "5",
+        "kick_threshold": "5",
+        "role_threshold": "10",
+        "channel_delete_threshold": "3",
+        "locked": "0",
+        "locked_at_epoch": "0",
+        "locked_by": None,
+        "strip_role_id": None,
+        "updated_at": None,
+    },
+    "voice_role_settings": {
+        "enabled": "1",
+        "updated_at": None,
+    },
+    "voice_roles": {
+        "updated_at": None,
+    },
 }
 
 

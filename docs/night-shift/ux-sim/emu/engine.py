@@ -1602,6 +1602,22 @@ def _resolve_control(session: Session, cid: str, kind: str, message_id=None):
     return live[-1], None
 
 
+def _bound_sent_message_id(session: Session, entry):
+    """Numeric id of the captured sent message bound to this control.
+
+    Product vote handlers key their records by the id returned from
+    ``channel.send`` at creation time; the interaction message must
+    carry that same id or ``_find_active`` reports a live poll as
+    closed. Falls back to a freshly allocated capture id when the
+    STATE row has no bound sent message (GAPFIX-1).
+    """
+    by_state = getattr(session, "_capture_by_state", None) or {}
+    sent = by_state.get(entry.get("message_id"))
+    if sent is not None and getattr(sent, "id", None) is not None:
+        return sent.id
+    return 99001  # FakeMessage's historical default id
+
+
 def _interaction_for(session: Session, entry, outputs, data):
     guild, channel = _interaction_context(session, entry["channel_id"])
     # FIX-R3-H1 (R3-01): populate the interaction message to
@@ -1627,6 +1643,7 @@ def _interaction_for(session: Session, entry, outputs, data):
         bot=_HANDLE.bot, locale=session.locale, outputs=outputs, data=data,
         message=FakeMessage(
             outputs, state_message_id=entry.get("message_id"),
+            message_id=_bound_sent_message_id(session, entry),
             content=content, author=session.member, channel=channel,
             guild=guild, mentions=mentions),
     )

@@ -107,8 +107,20 @@ def parse_mapping_rows(rows) -> list:
 
 
 def _coroutine_accessor(db, name):
-    """Return the bound accessor only when it is a real coroutine."""
-    accessor = getattr(db, name, None) if db is not None else None
+    """Return the bound accessor only when it is a real coroutine.
+
+    ``inspect.getattr_static`` does not trigger ``__getattr__``, so a
+    DB double answering every attribute with a generic no-op
+    coroutine (the emulator FakeDB) is seen as accessor-less and the
+    plain-SQL fallback below takes over (GAPFIX-1 root cause).
+    """
+    if db is None:
+        return None
+    try:
+        inspect.getattr_static(db, name)
+    except AttributeError:
+        return None
+    accessor = getattr(db, name, None)
     if accessor is not None and inspect.iscoroutinefunction(accessor):
         return accessor
     return None
@@ -117,23 +129,44 @@ def _coroutine_accessor(db, name):
 async def fetch_channel_role_ids(db, guild_id, channel_id):
     """Return mapped role ids for a channel, or None when inert.
 
-    None means "no real DB accessor" (legacy fakes): the caller must
+    None means "no real DB surface" (legacy fakes): the caller must
     stay inert instead of guessing. An empty list means the feature
     is live but nothing is mapped to this channel.
     """
     accessor = _coroutine_accessor(db, "get_voice_roles")
-    if accessor is None:
+    if accessor is not None:
+        rows = await accessor(guild_id, channel_id)
+        return [m["role_id"] for m in parse_mapping_rows(rows)]
+    fetchall = _coroutine_accessor(db, "fetchall")
+    if fetchall is None:
         return None
-    rows = await accessor(guild_id, channel_id)
+    rows = await fetchall(
+        "SELECT channel_id, role_id FROM voice_roles "
+        "WHERE guild_id = ? AND channel_id = ?",
+        str(guild_id), str(channel_id),
+    )
     return [m["role_id"] for m in parse_mapping_rows(rows)]
 
 
 async def fetch_guild_enabled(db, guild_id):
     """Return the guild toggle (default True), or None when inert."""
     accessor = _coroutine_accessor(db, "get_voice_role_settings")
-    if accessor is None:
+    if accessor is not None:
+        settings = await accessor(guild_id)
+        if not settings:
+            return True
+        return bool(settings.get("enabled", True))
+    fetchone = _coroutine_accessor(db, "fetchone")
+    if fetchone is None:
         return None
-    settings = await accessor(guild_id)
-    if not settings:
+    row = await fetchone(
+        "SELECT enabled FROM voice_role_settings WHERE guild_id = ?",
+        str(guild_id),
+    )
+    if row is None:
         return True
-    return bool(settings.get("enabled", True))
+    try:
+        enabled = row["enabled"]
+    except (KeyError, IndexError, TypeError):
+        enabled = row[0]
+    return bool(int(enabled)) if enabled is not None else True

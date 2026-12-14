@@ -347,17 +347,111 @@ async def fetch_join_gate_settings(db, guild_id) -> JoinGateSettings | None:
     legacy fake DBs without a coroutine accessor — the same guard the
     onboarding welcome flow uses, so tests with MagicMock DBs never
     accidentally enable the gate.
+
+    SQL-only DB surfaces (execute/fetchone/fetchall, no typed accessor)
+    are read through the same ``join_gate_settings`` table: probing
+    with plain ``getattr`` mistakes a ``__getattr__`` no-op coroutine
+    for a real accessor, which silently discarded every write — the
+    GAPFIX-1 stale-status root cause.
     """
     if db is None:
         return None
-    getter = getattr(db, "get_join_gate_settings", None)
-    if getter is None or not inspect.iscoroutinefunction(getter):
+    getter = _real_coroutine_accessor(db, "get_join_gate_settings")
+    if getter is not None:
+        try:
+            return await getter(str(guild_id))
+        except Exception:
+            log.warning("join gate: settings read failed guild_id=%s; treating gate as disabled", guild_id, exc_info=True)
+            return None
+    fetchone = _real_coroutine_accessor(db, "fetchone")
+    if fetchone is None:
         return None
     try:
-        return await getter(str(guild_id))
+        row = await fetchone(
+            "SELECT * FROM join_gate_settings WHERE guild_id = ?",
+            str(guild_id),
+        )
     except Exception:
         log.warning("join gate: settings read failed guild_id=%s; treating gate as disabled", guild_id, exc_info=True)
         return None
+    if row is None:
+        return None
+    settings = JoinGateSettings.from_row(row)
+    settings.guild_id = str(guild_id)
+    return settings
+
+
+def _real_coroutine_accessor(db, name):
+    """Return the bound coroutine accessor only when it really exists.
+
+    ``inspect.getattr_static`` does not trigger ``__getattr__``, so a
+    DB double that answers every attribute with a generic no-op
+    coroutine (the emulator FakeDB) is correctly seen as having no
+    typed accessor and the plain-SQL fallback takes over.
+    """
+    if db is None:
+        return None
+    try:
+        inspect.getattr_static(db, name)
+    except AttributeError:
+        return None
+    accessor = getattr(db, name, None)
+    if accessor is not None and inspect.iscoroutinefunction(accessor):
+        return accessor
+    return None
+
+
+async def save_join_gate_settings(db, guild_id, settings: JoinGateSettings) -> bool:
+    """Persist the full settings row; False when no DB surface writes.
+
+    Uses the typed accessor when one really exists, else the same
+    INSERT OR REPLACE the production accessor runs. Returning False
+    (instead of a vacuous no-op success) keeps callers from reporting
+    a save that never happened.
+    """
+    setter = _real_coroutine_accessor(db, "set_join_gate_settings")
+    if setter is not None:
+        try:
+            await setter(str(guild_id), settings)
+            return True
+        except Exception:
+            log.warning("join gate: settings save failed guild_id=%s", guild_id, exc_info=True)
+            return False
+    execute = _real_coroutine_accessor(db, "execute")
+    if execute is None:
+        return False
+    try:
+        await execute(
+            "INSERT OR REPLACE INTO join_gate_settings "
+            "(guild_id, enabled, min_account_age_days, block_default_avatar, "
+            "name_patterns, action, spike_enabled, spike_threshold, "
+            "spike_window_seconds, spike_pause_seconds, hold_role_id, "
+            "paused_until_epoch, verify_enabled, verify_channel_id, "
+            "verified_role_id, verify_hold_seconds, verify_remind_seconds, "
+            "updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id),
+            1 if settings.enabled else 0,
+            int(settings.min_account_age_days),
+            1 if settings.block_default_avatar else 0,
+            json.dumps(list(settings.name_patterns), ensure_ascii=False),
+            str(settings.action),
+            1 if settings.spike_enabled else 0,
+            int(settings.spike_threshold),
+            int(settings.spike_window_seconds),
+            int(settings.spike_pause_seconds),
+            str(settings.hold_role_id) if settings.hold_role_id else None,
+            int(settings.paused_until_epoch or 0),
+            1 if getattr(settings, "verify_enabled", False) else 0,
+            str(settings.verify_channel_id) if getattr(settings, "verify_channel_id", None) else None,
+            str(settings.verified_role_id) if getattr(settings, "verified_role_id", None) else None,
+            int(getattr(settings, "verify_hold_seconds", 86400) or 0),
+            int(getattr(settings, "verify_remind_seconds", 3600) or 0),
+        )
+        return True
+    except Exception:
+        log.warning("join gate: settings save failed guild_id=%s", guild_id, exc_info=True)
+        return False
 
 
 _MISSING = object()
