@@ -17,7 +17,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
   - ⚙️ Yönetim ve Ayarlar — Yönetim ve Ayarlar kategorisinde 19 komut.
   - 🔨 Moderasyon — Moderasyon kategorisinde 31 komut.
   - 🛡️ Yetkilendirme — Yetkilendirme kategorisinde 5 komut.
-  - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 17 komut.
+  - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 18 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
   - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 38 komut.
   - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 14 komut.
@@ -181,6 +181,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **Komut Listesi:**
 - `f.perk `: Satın alınan ekonomik ayrıcalıkları yönetir.
 - `f.rank [member]`: Bir üyenin seviye kartını gösterir.
+- `f.rep [member]`: Reputation: give +rep to helpful members.
 - `f.social `: Sosyal ekonomi komutları: soygun ve evlilik.
 - `f.[wallet|balance|bal] [kullanici]`: Cüzdan ve banka bakiyesini gösterir.
 - `f.work `: Çalışarak para kazanır.
@@ -510,6 +511,10 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **🎙️ Özel Ses Odaları 🎙️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.[room-setup|oda|oda-kurulum] `: Özel ses odası sistemini kurar.
+
+**🏅 Gelişim ve Ekonomi 🏅**
+*Kategori açıklaması belirtilmemiş.*
+- `f.rep [member]`: Reputation: give +rep to helpful members.
 
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
@@ -862,6 +867,19 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 `rage set` - Bir üyenin rage puanını belirtilen değere ayarlar.
 
 - Kısayol Takma Adları: `ragebait` `rb`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
+#### `f.rep`
+**🏅 REP 🏅**
+Give rep to a member, or show your own total. Usage: `{prefix}rep <@member>` • `{prefix}rep` • `+rep <@member>`
+- Grup Temel İmzası: ```json
+f.rep [member]```
+- Kullanılabilir Alt Komutlar: `rep count` - Show a member's rep total.
+`rep leaderboard` - Show the rep leaderboard.
+`rep reward_add` - Set a rep threshold role reward (Manage Server).
+`rep reward_list` - List rep threshold role rewards (Manage Server).
+`rep reward_remove` - Remove a rep threshold role reward (Manage Server).
+
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.ses`
@@ -4267,6 +4285,72 @@ f.rank [member]```
   - **⭐ Seviye kartı**
   - - alex — Seviye 4
   - - XP İlerlemesi: `320 / 500 XP — 180 kaldı`
+
+#### `f.rep`
+**🏅 REP 🏅**
+Give rep to a member, or show your own total. Usage: `{prefix}rep <@member>` • `{prefix}rep` • `+rep <@member>`
+- Grup Temel İmzası: ```json
+f.rep [member]```
+- Kullanılabilir Alt Komutlar: `rep count` - Show a member's rep total.
+`rep leaderboard` - Show the rep leaderboard.
+`rep reward_add` - Set a rep threshold role reward (Manage Server).
+`rep reward_list` - List rep threshold role rewards (Manage Server).
+`rep reward_remove` - Remove a rep threshold role reward (Manage Server).
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+- Eğik çizgili kullanım: `/rep [member]` (boş → panel/kullanım açılır)
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `rep` çalıştırıldı; sonuç gösterildi.
+
+#### `f.rep count`
+**🏅 rep count 🏅**
+Show a member's rep total. Usage: `{prefix}rep count [@member]`
+- Sözdizimi Biçimi: ```
+f.rep count [member]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/rep count [member]` (boş → panel/kullanım açılır)
+  - `member`: …
+
+#### `f.rep leaderboard`
+**🏅 rep leaderboard 🏅**
+Show the rep leaderboard. Usage: `{prefix}rep leaderboard`
+- Sözdizimi Biçimi: ```
+f.rep leaderboard ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/rep leaderboard`
+
+#### `f.rep reward_add`
+**🏅 rep reward_add 🏅**
+Set a rep threshold role reward. Usage: `{prefix}rep reward_add <threshold> <@role>`
+- Sözdizimi Biçimi: ```
+f.rep reward_add [threshold] [role]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/rep reward_add [threshold] [role]` (boş → panel/kullanım açılır)
+  - `threshold`: …
+  - `role`: …
+
+#### `f.rep reward_list`
+**🏅 rep reward_list 🏅**
+List the rep threshold role rewards. Usage: `{prefix}rep reward_list`
+- Sözdizimi Biçimi: ```
+f.rep reward_list ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/rep reward_list`
+
+#### `f.rep reward_remove`
+**🏅 rep reward_remove 🏅**
+Remove a rep threshold role reward. Usage: `{prefix}rep reward_remove <threshold>`
+- Sözdizimi Biçimi: ```
+f.rep reward_remove [threshold]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/rep reward_remove [threshold]` (boş → panel/kullanım açılır)
+  - `threshold`: …
 
 #### `f.roll`
 **🎮 roll 🎮**

@@ -17,7 +17,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
   - ⚙️ Verwaltung & Einstellungen — 19 Befehle in Verwaltung & Einstellungen.
   - 🔨 Moderation — 31 Befehle in Moderation.
   - 🛡️ Berechtigungen — 5 Befehle in Berechtigungen.
-  - 💰 Wachstum & Wirtschaft — 17 Befehle in Wachstum & Wirtschaft.
+  - 💰 Wachstum & Wirtschaft — 18 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
   - 🎮 Spaß & Tools — 38 Befehle in Spaß & Tools.
   - 🎉 Allgemeine Tools — 14 Befehle in Allgemeine Tools.
@@ -181,6 +181,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Befehlsliste:**
 - `f.perk `: Verwaltet deine gekauften Wirtschafts-Vorteile.
 - `f.rank [member]`: Zeigt die Level-Karte eines Mitglieds.
+- `f.rep [member]`: Reputation: give +rep to helpful members.
 - `f.social `: Soziale Wirtschafts-Befehle: Raub und Heirat.
 - `f.[wallet|balance|bal] [kullanici]`: Zeigt dein Brieftaschen- und Bankguthaben.
 - `f.work `: Verdient Geld durch Arbeit.
@@ -510,6 +511,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **🎙️ Private Voice-Räume 🎙️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.[room-setup|oda|oda-kurulum] `: Richtet das System für private Sprachräume ein.
+
+**🏅 Wachstum & Wirtschaft 🏅**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.rep [member]`: Reputation: give +rep to helpful members.
 
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
@@ -862,6 +867,19 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 `rage set` - Setzt die Ragepunkte eines Mitglieds auf den angegebenen Wert.
 
 - Kurzform-Aliase: `ragebait` `rb`
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
+#### `f.rep`
+**🏅 REP 🏅**
+Give rep to a member, or show your own total. Usage: `{prefix}rep <@member>` • `{prefix}rep` • `+rep <@member>`
+- Basissignatur der Gruppe: ```json
+f.rep [member]```
+- Verfügbare Unterbefehle: `rep count` - Show a member's rep total.
+`rep leaderboard` - Show the rep leaderboard.
+`rep reward_add` - Set a rep threshold role reward (Manage Server).
+`rep reward_list` - List rep threshold role rewards (Manage Server).
+`rep reward_remove` - Remove a rep threshold role reward (Manage Server).
+
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.ses`
@@ -4267,6 +4285,72 @@ f.rank [member]```
   - **⭐ Level-Karte**
   - - alex — Level 4
   - - XP-Fortschritt: `320 / 500 XP — 180 übrig`
+
+#### `f.rep`
+**🏅 REP 🏅**
+Give rep to a member, or show your own total. Usage: `{prefix}rep <@member>` • `{prefix}rep` • `+rep <@member>`
+- Basissignatur der Gruppe: ```json
+f.rep [member]```
+- Verfügbare Unterbefehle: `rep count` - Show a member's rep total.
+`rep leaderboard` - Show the rep leaderboard.
+`rep reward_add` - Set a rep threshold role reward (Manage Server).
+`rep reward_list` - List rep threshold role rewards (Manage Server).
+`rep reward_remove` - Remove a rep threshold role reward (Manage Server).
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+- Slash-Verwendung: `/rep [member]` (leer → Panel/Verwendung öffnet sich)
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `rep` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.rep count`
+**🏅 rep count 🏅**
+Show a member's rep total. Usage: `{prefix}rep count [@member]`
+- Syntaxformat: ```
+f.rep count [member]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/rep count [member]` (leer → Panel/Verwendung öffnet sich)
+  - `member`: …
+
+#### `f.rep leaderboard`
+**🏅 rep leaderboard 🏅**
+Show the rep leaderboard. Usage: `{prefix}rep leaderboard`
+- Syntaxformat: ```
+f.rep leaderboard ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/rep leaderboard`
+
+#### `f.rep reward_add`
+**🏅 rep reward_add 🏅**
+Set a rep threshold role reward. Usage: `{prefix}rep reward_add <threshold> <@role>`
+- Syntaxformat: ```
+f.rep reward_add [threshold] [role]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/rep reward_add [threshold] [role]` (leer → Panel/Verwendung öffnet sich)
+  - `threshold`: …
+  - `role`: …
+
+#### `f.rep reward_list`
+**🏅 rep reward_list 🏅**
+List the rep threshold role rewards. Usage: `{prefix}rep reward_list`
+- Syntaxformat: ```
+f.rep reward_list ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/rep reward_list`
+
+#### `f.rep reward_remove`
+**🏅 rep reward_remove 🏅**
+Remove a rep threshold role reward. Usage: `{prefix}rep reward_remove <threshold>`
+- Syntaxformat: ```
+f.rep reward_remove [threshold]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/rep reward_remove [threshold]` (leer → Panel/Verwendung öffnet sich)
+  - `threshold`: …
 
 #### `f.roll`
 **🎮 roll 🎮**

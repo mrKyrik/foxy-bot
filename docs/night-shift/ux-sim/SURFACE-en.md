@@ -17,7 +17,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
   - ⚙️ Management & Settings — 19 commands in Management & Settings.
   - 🔨 Moderation — 31 commands in Moderation.
   - 🛡️ Permissions — 5 commands in Permissions.
-  - 💰 Growth & Economy — 17 commands in Growth & Economy.
+  - 💰 Growth & Economy — 18 commands in Growth & Economy.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
   - 🎮 Fun & Tools — 38 commands in Fun & Tools.
   - 🎉 General Tools — 14 commands in General Tools.
@@ -181,6 +181,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **Command List:**
 - `f.perk `: Manages your purchased economy perks.
 - `f.rank [member]`: Shows a member's level card.
+- `f.rep [member]`: Reputation: give +rep to helpful members.
 - `f.social `: Social economy commands: robbery and marriage.
 - `f.[wallet|balance|bal] [kullanici]`: Shows your wallet and bank balance.
 - `f.work `: Earns money by working.
@@ -510,6 +511,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **🎙️ Private Voice Rooms 🎙️**
 *No category description specified.*
 - `f.[room-setup|oda|oda-kurulum] `: Set up the private voice room system.
+
+**🏅 Growth & Economy 🏅**
+*No category description specified.*
+- `f.rep [member]`: Reputation: give +rep to helpful members.
 
 
 **⚙️ Management & Settings ⚙️**
@@ -862,6 +867,19 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 `rage set` - Sets a member's rage points to the specified value.
 
 - Shortcut Aliases: `ragebait` `rb`
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+
+#### `f.rep`
+**🏅 REP 🏅**
+Give rep to a member, or show your own total. Usage: `{prefix}rep <@member>` • `{prefix}rep` • `+rep <@member>`
+- Base Group Signature: ```json
+f.rep [member]```
+- Available Subcommands: `rep count` - Show a member's rep total.
+`rep leaderboard` - Show the rep leaderboard.
+`rep reward_add` - Set a rep threshold role reward (Manage Server).
+`rep reward_list` - List rep threshold role rewards (Manage Server).
+`rep reward_remove` - Remove a rep threshold role reward (Manage Server).
+
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.ses`
@@ -4267,6 +4285,72 @@ f.rank [member]```
   - **⭐ Level card**
   - - alex — Level 4
   - - XP Progress: `320 / 500 XP — 180 left`
+
+#### `f.rep`
+**🏅 REP 🏅**
+Give rep to a member, or show your own total. Usage: `{prefix}rep <@member>` • `{prefix}rep` • `+rep <@member>`
+- Base Group Signature: ```json
+f.rep [member]```
+- Available Subcommands: `rep count` - Show a member's rep total.
+`rep leaderboard` - Show the rep leaderboard.
+`rep reward_add` - Set a rep threshold role reward (Manage Server).
+`rep reward_list` - List rep threshold role rewards (Manage Server).
+`rep reward_remove` - Remove a rep threshold role reward (Manage Server).
+
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Slash usage: `/rep [member]` (empty → panel/usage opens)
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `rep` ran; the result was shown.
+
+#### `f.rep count`
+**🏅 rep count 🏅**
+Show a member's rep total. Usage: `{prefix}rep count [@member]`
+- Syntax Format: ```
+f.rep count [member]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/rep count [member]` (empty → panel/usage opens)
+  - `member`: …
+
+#### `f.rep leaderboard`
+**🏅 rep leaderboard 🏅**
+Show the rep leaderboard. Usage: `{prefix}rep leaderboard`
+- Syntax Format: ```
+f.rep leaderboard ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/rep leaderboard`
+
+#### `f.rep reward_add`
+**🏅 rep reward_add 🏅**
+Set a rep threshold role reward. Usage: `{prefix}rep reward_add <threshold> <@role>`
+- Syntax Format: ```
+f.rep reward_add [threshold] [role]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/rep reward_add [threshold] [role]` (empty → panel/usage opens)
+  - `threshold`: …
+  - `role`: …
+
+#### `f.rep reward_list`
+**🏅 rep reward_list 🏅**
+List the rep threshold role rewards. Usage: `{prefix}rep reward_list`
+- Syntax Format: ```
+f.rep reward_list ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/rep reward_list`
+
+#### `f.rep reward_remove`
+**🏅 rep reward_remove 🏅**
+Remove a rep threshold role reward. Usage: `{prefix}rep reward_remove <threshold>`
+- Syntax Format: ```
+f.rep reward_remove [threshold]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/rep reward_remove [threshold]` (empty → panel/usage opens)
+  - `threshold`: …
 
 #### `f.roll`
 **🎮 roll 🎮**
