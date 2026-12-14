@@ -1,0 +1,35 @@
+{
+    "antilink": {},
+    "antispam": {
+        "3001": true
+    },
+    "antiprofanity": {},
+    "antizalgo": {},
+    "antimention": {
+        "3001": {
+            "enabled": true,
+            "threshold": 3,
+            "window": 10,
+            "timeout_minutes": 0
+        }
+    },
+    "anticaps": {
+        "3001": {
+            "enabled": true,
+            "threshold": 50,
+            "window": 10,
+            "timeout_minutes": 0
+        }
+    },
+    "antiduplicate": {
+        "3001": {
+            "enabled": true,
+            "threshold": 3,
+            "window": 30,
+            "timeout_minutes": 0
+        }
+    },
+    "whitelist": {},
+    "log_channels": {},
+    "ignored_roles": {}
+}

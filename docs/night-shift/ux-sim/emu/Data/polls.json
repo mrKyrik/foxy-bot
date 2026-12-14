@@ -1,0 +1,58 @@
+{
+    "active": [
+        {
+            "guild_id": 3001,
+            "channel_id": 2001,
+            "message_id": 99039,
+            "author_id": 1003,
+            "question": "Bu hafta film gecesi yapalim mi?",
+            "options": [
+                "Evet",
+                "Hayir"
+            ],
+            "votes": {},
+            "created_at": 1797163234.0,
+            "end_time": 1797249634.0,
+            "duration_secs": 86400,
+            "locale": "tr",
+            "status": "active"
+        },
+        {
+            "guild_id": 3001,
+            "channel_id": 2001,
+            "message_id": 99072,
+            "author_id": 1003,
+            "question": "72saat Uzun anket?",
+            "options": [
+                "Evet",
+                "Hayir"
+            ],
+            "votes": {},
+            "created_at": 1797163276.0,
+            "end_time": 1797249676.0,
+            "duration_secs": 86400,
+            "locale": "tr",
+            "status": "active"
+        }
+    ],
+    "history": [
+        {
+            "guild_id": 3001,
+            "channel_id": 2001,
+            "message_id": 99053,
+            "author_id": 1003,
+            "question": "Ikinci anket mi?",
+            "options": [
+                "Evet",
+                "Hayir"
+            ],
+            "votes": {},
+            "created_at": 1797163259.0,
+            "end_time": 1797166859.0,
+            "duration_secs": 3600,
+            "locale": "tr",
+            "status": "ended",
+            "finished_at": 1797163271.0
+        }
+    ]
+}
