@@ -319,10 +319,10 @@ async def _try_strip_admin(guild):
     if role is None:
         return None
     try:
-        permissions = role.permissions
         import discord as _discord
 
-        new_permissions = permissions - _discord.Permissions(administrator=True)
+        new_permissions = _discord.Permissions(role.permissions.value)
+        new_permissions.administrator = False
         await role.edit(permissions=new_permissions, reason="Anti-nuke panic lock")
     except Exception:
         log.warning(
@@ -359,7 +359,8 @@ async def _restore_admin(guild, strip_role_id) -> bool:
     try:
         import discord as _discord
 
-        new_permissions = role.permissions + _discord.Permissions(administrator=True)
+        new_permissions = _discord.Permissions(role.permissions.value)
+        new_permissions.administrator = True
         await role.edit(permissions=new_permissions, reason="Anti-nuke panic unlock")
     except Exception:
         log.warning("anti-nuke: could not restore Administrator on role %s", strip_role_id, exc_info=True)
