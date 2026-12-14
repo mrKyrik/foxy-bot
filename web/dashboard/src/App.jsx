@@ -11,6 +11,7 @@ import OverviewPage from './pages/OverviewPage';
 import CommandManagementPage from './pages/CommandManagementPage';
 import FormManagementPage from './pages/FormManagementPage';
 import CustomCommandsPage from './pages/CustomCommandsPage';
+import FlowsPage from './pages/FlowsPage';
 import PanelAuthPage from './pages/PanelAuthPage';
 
 import CallbackPage from './pages/CallbackPage';
@@ -42,6 +43,7 @@ function App() {
           <Route path="commands" element={<CommandManagementPage />} />
           <Route path="forms" element={<FormManagementPage />} />
           <Route path="custom-commands" element={<CustomCommandsPage />} />
+          <Route path="flows" element={<FlowsPage />} />
           <Route path="auth" element={<PanelAuthPage />} />
         </Route>
 

@@ -69,8 +69,12 @@ axios.interceptors.response.use(
       }
     }
 
-    // Refresh yoksa veya 403 yetkisizlik hatasıysa
+    // Refresh yoksa veya 403 yetkisizlik hatasıysa (sayfa bazlı opt-out'u olan
+    // istekler kendi reddini yerinde gösterir; örn. akışlar kill-switch 403'ü)
     if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+      if (error.response.status === 403 && originalRequest?.skipForbiddenLogout) {
+        return Promise.reject(error);
+      }
       localStorage.removeItem('kumiho_token');
       localStorage.removeItem('kumiho_active_guild');
       window.location.href = '/';
