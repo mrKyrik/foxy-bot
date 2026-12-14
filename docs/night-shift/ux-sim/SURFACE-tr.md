@@ -17,7 +17,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
   - ⚙️ Yönetim ve Ayarlar — Yönetim ve Ayarlar kategorisinde 19 komut.
   - 🔨 Moderasyon — Moderasyon kategorisinde 33 komut.
   - 🛡️ Yetkilendirme — Yetkilendirme kategorisinde 5 komut.
-  - 📊 Genel Araçlar — Genel Araçlar kategorisinde 16 komut.
+  - 📊 Genel Araçlar — Genel Araçlar kategorisinde 17 komut.
   - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 18 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
   - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 38 komut.
@@ -158,29 +158,30 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 **Komut Listesi:**
 - `f.[about|botinfo|stats] `: Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir
+- `f.[akıs|akis|flow|flows] [rest]`: Logic flows: event -> condition -> action automations.
 - `f.analytics `: Community analytics and activity roles.
 - `f.[avatar|pfp|profile picture] [member]`: Bir kullanıcının avatarını gösterir
 - `f.banner [member]`: Bir kullanıcının profil banner görselini gösterir
 - `f.[giveaway|gway|cekilis] `: Çekilişleri başlatır ve yönetir
-- `f.[giveawaypanel|cekilispanel] `: Çekiliş başlatma panelini açar (buton -> form -> onay).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Genel Araçlar — Sayfa 2
 **📊 Genel Araçlar 📊**
 **Genel Araçlar komutları.**
 
 **Komut Listesi:**
+- `f.[giveawaypanel|cekilispanel] `: Çekiliş başlatma panelini açar (buton -> form -> onay).
 - `f.[oneripanel|suggestpanel] `: Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar.
 - `f.owners `: Botun sahiplerini listeler
 - `f.ozelkomut `: Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet.
 - `f.ping `: Botun yanıt gecikmesini ölçer.
 - `f.[poll|anket] [text]`: Düğmeyle oy kullanılan anket: soru | seçenek1 | seçenek2 (başta isteğe bağlı süre).
-- `f.starboard `: Starboard settings (Manage Server).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Genel Araçlar — Sayfa 3
 **📊 Genel Araçlar 📊**
 **Genel Araçlar komutları.**
 
 **Komut Listesi:**
+- `f.starboard `: Starboard settings (Manage Server).
 - `f.[suggest|oneri] [text]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
 - `f.[tur|yardim-panel|rehber|baslangic] `: Yeni üyeler için butonlu hızlı yardım turunu açar.
 - `f.[userinfo|ui|whois] [member]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
@@ -374,6 +375,10 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.social `: Sosyal ekonomi komutları: soygun ve evlilik.
 - `f.[wallet|balance|bal] [kullanici]`: Cüzdan ve banka bakiyesini gösterir.
 - `f.work `: Çalışarak para kazanır.
+
+**🔀 Genel Araçlar 🔀**
+**Logic flows: rule management commands and the live executor.**
+- `f.[akıs|akis|flow|flows] [rest]`: Logic flows: event -> condition -> action automations.
 
 **📝 Başvuru ve Formlar 📝**
 *Kategori açıklaması belirtilmemiş.*
@@ -575,6 +580,21 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
 
 ### Grup sayfaları
+#### `f.akıs`
+**🔀 AKIS 🔀**
+Logic flows: event -> condition -> action automations.
+- Grup Temel İmzası: ```json
+f.[akıs|akis|flow|flows] [rest]```
+- Kullanılabilir Alt Komutlar: `akıs disable` - Disable a flow rule (preserved, never fires).
+`akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
+`akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
+`akıs liste` - List this guild's flow rules.
+`akıs sil` - Delete a flow rule by name.
+`akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
+
+- Kısayol Takma Adları: `akis` `flow` `flows`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
 #### `f.analytics`
 **📊 Genel Araçlar 📊**
 *Kategori açıklaması belirtilmemiş.*
@@ -1235,6 +1255,78 @@ f.[about|botinfo|stats] ```
 - **Örnek sonuç (statik fixture):**
   - **🤖 Kumiho**
   - - Sürüm ve sistem bilgisi gösterildi.
+
+#### `f.akıs`
+**🔀 AKIS 🔀**
+Logic flows: event -> condition -> action automations.
+- Grup Temel İmzası: ```json
+f.[akıs|akis|flow|flows] [rest]```
+- Kullanılabilir Alt Komutlar: `akıs disable` - Disable a flow rule (preserved, never fires).
+`akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
+`akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
+`akıs liste` - List this guild's flow rules.
+`akıs sil` - Delete a flow rule by name.
+`akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
+
+- Kısayol Takma Adları: `akis` `flow` `flows`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `akıs` çalıştırıldı; sonuç gösterildi.
+
+#### `f.akıs disable`
+**🔀 akıs disable 🔀**
+Disable a flow rule (preserved, never fires).
+- Sözdizimi Biçimi: ```
+f.akıs [disable|kapat|pasif] [name]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `kapat` `pasif`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.akıs ekle`
+**🔀 akıs ekle 🔀**
+Create a draft rule: f.akıs ekle <name> | on=... | action=...
+- Sözdizimi Biçimi: ```
+f.akıs [ekle|add|create|kur] [rest]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `add` `create` `kur`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.akıs enable`
+**🔀 akıs enable 🔀**
+Enable a tested rule (snapshot ceiling + graph re-check).
+- Sözdizimi Biçimi: ```
+f.akıs [enable|ac|etkinlestir] [rest]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `ac` `etkinlestir`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.akıs liste`
+**🔀 akıs liste 🔀**
+List this guild's flow rules.
+- Sözdizimi Biçimi: ```
+f.akıs [liste|list] ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `list`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.akıs sil`
+**🔀 akıs sil 🔀**
+Delete a flow rule by name.
+- Sözdizimi Biçimi: ```
+f.akıs [sil|delete|remove] [name]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `delete` `remove`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.akıs test`
+**🔀 akıs test 🔀**
+Dry-run a rule with a synthetic event (no Discord mutation).
+- Sözdizimi Biçimi: ```
+f.akıs [test|dryrun|deneme] [name]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `dryrun` `deneme`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 
 #### `f.analytics`
 **📊 Genel Araçlar 📊**
