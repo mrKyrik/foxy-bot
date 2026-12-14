@@ -297,6 +297,7 @@ class Database:
                 await self._ensure_welcome_settings()
                 await self._ensure_role_menu_tables()
                 await self._ensure_join_gate_tables()
+                await self._ensure_starboard_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -625,6 +626,117 @@ class Database:
             int(settings.spike_pause_seconds),
             str(settings.hold_role_id) if settings.hold_role_id else None,
             int(settings.paused_until_epoch or 0),
+        )
+
+    async def _ensure_starboard_tables(self) -> None:
+        """Create the per-guild starboard settings/entry tables when missing.
+
+        Idempotent, copies ``_ensure_welcome_settings``: each CREATE TABLE
+        is attempted and ORA-00955 ("name already used") swallowed; any
+        other error is logged and never raised -- a missing table must
+        not block startup (starboard stays inert until the tables exist).
+        """
+        ddl_statements = (
+            (
+                "starboard_settings",
+                "CREATE TABLE starboard_settings "
+                "(guild_id VARCHAR2(20) PRIMARY KEY, "
+                "channel_id VARCHAR2(20) NULL, "
+                "threshold NUMBER DEFAULT 3 NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)",
+            ),
+            (
+                "starboard_entries",
+                "CREATE TABLE starboard_entries "
+                "(guild_id VARCHAR2(20) NOT NULL, "
+                "message_id VARCHAR2(20) NOT NULL, "
+                "channel_id VARCHAR2(20) NOT NULL, "
+                "starboard_message_id VARCHAR2(20) NOT NULL, "
+                "star_count NUMBER DEFAULT 0 NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (guild_id, message_id))",
+            ),
+        )
+        for table, ddl in ddl_statements:
+            try:
+                await self.execute(ddl)
+                log.info("%s table created by _ensure_starboard_tables.", table)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("%s table could not be created: %s", table, e)
+    async def get_starboard_settings(self, guild_id) -> dict | None:
+        """Return ``{"channel_id": str|None, "threshold": int}`` or None."""
+        row = await self.fetchone(
+            "SELECT channel_id, threshold FROM starboard_settings WHERE guild_id = ?",
+            str(guild_id),
+        )
+        if row is None:
+            return None
+        try:
+            channel_id = row["channel_id"]
+            threshold = row["threshold"]
+        except (KeyError, IndexError, TypeError):
+            channel_id = row[0]
+            threshold = row[1]
+        return {
+            "channel_id": str(channel_id) if channel_id is not None else None,
+            "threshold": int(threshold) if threshold is not None else 3,
+        }
+    async def set_starboard_settings(self, guild_id, channel_id=_UNSET, threshold=_UNSET) -> None:
+        """Upsert starboard settings; fields left as ``_UNSET`` keep their
+        stored value (defaults: no channel, threshold 3)."""
+        existing = await self.get_starboard_settings(guild_id) or {
+            "channel_id": None,
+            "threshold": 3,
+        }
+        new_channel = existing["channel_id"] if channel_id is _UNSET else (
+            str(channel_id) if channel_id not in (None, "") else None
+        )
+        new_threshold = existing["threshold"] if threshold is _UNSET else int(threshold)  # type: ignore[arg-type]
+        await self.execute(
+            "INSERT OR REPLACE INTO starboard_settings "
+            "(guild_id, channel_id, threshold, updated_at) "
+            "VALUES (?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), new_channel, new_threshold,
+        )
+    async def get_starboard_entry(self, guild_id, message_id) -> dict | None:
+        """Return the starboard entry row for a message, or None."""
+        row = await self.fetchone(
+            "SELECT channel_id, starboard_message_id, star_count FROM starboard_entries "
+            "WHERE guild_id = ? AND message_id = ?",
+            str(guild_id), str(message_id),
+        )
+        if row is None:
+            return None
+        try:
+            channel_id = row["channel_id"]
+            sb_message_id = row["starboard_message_id"]
+            star_count = row["star_count"]
+        except (KeyError, IndexError, TypeError):
+            channel_id, sb_message_id, star_count = row[0], row[1], row[2]
+        return {
+            "channel_id": str(channel_id),
+            "starboard_message_id": str(sb_message_id),
+            "star_count": int(star_count) if star_count is not None else 0,
+        }
+    async def upsert_starboard_entry(self, guild_id, message_id, channel_id,
+                                     starboard_message_id, star_count) -> None:
+        """Insert or replace the starboard entry of a message."""
+        await self.execute(
+            "INSERT OR REPLACE INTO starboard_entries "
+            "(guild_id, message_id, channel_id, starboard_message_id, star_count, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), str(message_id), str(channel_id),
+            str(starboard_message_id), int(star_count),
+        )
+    async def delete_starboard_entry(self, guild_id, message_id) -> None:
+        """Delete the starboard entry of a message (no-op when absent)."""
+        await self.execute(
+            "DELETE FROM starboard_entries WHERE guild_id = ? AND message_id = ?",
+            str(guild_id), str(message_id),
         )
 
     async def set_join_gate_paused_until(self, guild_id, epoch: float) -> None:

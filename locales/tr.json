@@ -3596,6 +3596,27 @@
     "setup_field_post": "Foruma Post At",
     "setup_title": "💬 Forum Sistemi Kurulumu"
   },
+  "starboard": {
+    "title": "⭐ {count} yıldız",
+    "no_content": "*(metin içeriği yok)*",
+    "field_channel": "Kanal",
+    "field_jump": "Mesaj",
+    "jump_label": "Mesaja git",
+    "footer": "{count} ⭐ yıldız panosunda",
+    "guild_only": "Yıldız pano yalnızca sunucu içinde yapılandırılabilir.",
+    "no_permission": "Yıldız panosunu yapılandırmak için Sunucuyu Yönet yetkisi gerekir.",
+    "not_set": "ayarlanmadı",
+    "title_status": "⭐ Yıldız Pano Ayarları",
+    "status_body": "Kanal: {channel}\nEşik: {threshold} ⭐",
+    "field_behavior": "Davranış",
+    "below_behavior": "Eşiğe ulaşmak bir kez gönderir; daha fazla yıldız sayacı günceller. Eşiğin altına düşmek gönderiyi kaldırır.",
+    "channel_wrong_guild": "Bu kanal başka bir sunucuya ait, reddedildi.",
+    "channel_no_permission": "Bu kanala mesaj gönderip bağlantı gömemiyorum, reddedildi.",
+    "channel_ok": "⭐ Yıldız pano kanalı {channel} olarak ayarlandı.",
+    "invalid_threshold": "Eşik {min} ile {max} arasında olmalıdır.",
+    "threshold_ok": "⭐ Yıldız pano eşiği {threshold} olarak ayarlandı.",
+    "disabled_ok": "⭐ Yıldız pano kapatıldı. Mevcut gönderiler yerinde kalır."
+  },
   "suggestions": {
     "author_dm_body": "Önerin #{id} artık **{status}** olarak işaretlendi.",
     "author_dm_title": "💡 Öneri Durumun Güncellendi",

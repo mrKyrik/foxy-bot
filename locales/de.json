@@ -2639,6 +2639,27 @@
     "unauthorized_start_body": "Du hast keine Berechtigung, eine Verlosung zu starten.",
     "unauthorized_title": "❌ Nicht berechtigt"
   },
+  "starboard": {
+    "title": "⭐ {count} Sterne",
+    "no_content": "*(kein Textinhalt)*",
+    "field_channel": "Kanal",
+    "field_jump": "Nachricht",
+    "jump_label": "Zur Nachricht springen",
+    "footer": "{count} ⭐ auf dem Starboard",
+    "guild_only": "Das Starboard kann nur auf einem Server eingerichtet werden.",
+    "no_permission": "Du brauchst die Berechtigung „Server verwalten“, um das Starboard einzurichten.",
+    "not_set": "nicht gesetzt",
+    "title_status": "⭐ Starboard-Einstellungen",
+    "status_body": "Kanal: {channel}\nSchwelle: {threshold} ⭐",
+    "field_behavior": "Verhalten",
+    "below_behavior": "Das Erreichen der Schwelle postet einmal; weitere Sterne aktualisieren die Zahl. Fällt die Zahl unter die Schwelle, wird der Beitrag entfernt.",
+    "channel_wrong_guild": "Dieser Kanal gehört zu einem anderen Server und wurde abgelehnt.",
+    "channel_no_permission": "Ich kann in diesem Kanal keine Nachrichten senden oder Links einbetten, daher wurde er abgelehnt.",
+    "channel_ok": "⭐ Starboard-Kanal auf {channel} gesetzt.",
+    "invalid_threshold": "Die Schwelle muss zwischen {min} und {max} liegen.",
+    "threshold_ok": "⭐ Starboard-Schwelle auf {threshold} gesetzt.",
+    "disabled_ok": "⭐ Starboard deaktiviert. Vorhandene Beiträge bleiben bestehen."
+  },
   "suggestions": {
     "author_dm_body": "Dein Vorschlag #{id} ist jetzt als **{status}** gekennzeichnet.",
     "author_dm_title": "💡 Der Status deines Vorschlags wurde aktualisiert",
