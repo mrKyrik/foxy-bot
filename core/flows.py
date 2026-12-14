@@ -53,7 +53,13 @@ log = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 EVENTS = ("level_up", "voice_join", "voice_leave", "member_join")
-ACTIONS = ("send_message", "grant_role", "revoke_role", "timeout_member")
+ACTIONS = (
+    "send_message", "grant_role", "revoke_role", "timeout_member",
+    # Phase 2 (FLOW-P2): reaction / nickname / capped rewards plus the
+    # timeout undo path. Every kind stays closed and typed.
+    "add_reaction", "set_nickname", "grant_xp", "grant_coins",
+    "untimeout_member",
+)
 ACTION_TIERS = {
     "send_message": "L0",
     "grant_role": "L1",
@@ -62,6 +68,18 @@ ACTION_TIERS = {
     # Phase 1 (see catalog §5): <=60 min, >=1h per-(rule,user)
     # cooldown, bot-initiated-leave suppression, panic fail-closed.
     "timeout_member": "L2",
+    # Phase 2 L1 actions (RES-1 §4.4): bounded below the intersection
+    # ceiling (manage_nicknames / add_reactions for the bot and the
+    # rule owner), per-fire/per-day caps for rewards, dry-run required
+    # before first enable via the generic L1 lifecycle.
+    "add_reaction": "L1",
+    "set_nickname": "L1",
+    "grant_xp": "L1",
+    "grant_coins": "L1",
+    # Undo path for a flow timeout (mod-panel untimeout parity): same
+    # L2 gate as timeout_member and blocked while panic-locked, so a
+    # flow can never lift an anti-nuke timeout mid-lock.
+    "untimeout_member": "L2",
 }
 CONDITION_KINDS = ("level_at_least", "actor_has_role", "actor_lacks_role", "channel_is")
 RULE_STATES = ("draft", "testing", "enabled", "suspended", "disabled")
@@ -81,6 +99,19 @@ MAX_TEMPLATE_CHARS = 2000
 MAX_NAME_CHARS = 100
 TIMEOUT_MAX_MINUTES = 60
 TIMEOUT_MIN_USER_COOLDOWN = 3600
+# Phase 2 caps (catalog §6.7 defaults + task daily/weekly ceilings).
+# Code-only constants: tightening a cap is a code change, never a
+# rule-row edit, so a rule can never widen its own reward budget.
+NICKNAME_MAX_CHARS = 32
+NICKNAME_MAX_TEMPLATE_CHARS = 128
+REACTION_MAX_CHARS = 32
+XP_MAX_PER_FIRE = 1000
+XP_DAILY_CAP_PER_USER = 5000
+XP_WEEKLY_CAP_PER_USER = 20000
+COINS_MAX_PER_FIRE = 10000
+COINS_DAILY_CAP_PER_USER = 50000
+COINS_WEEKLY_CAP_PER_USER = 200000
+COINS_DAILY_CAP_GUILD = 1000000
 DEPTH_CAP = 3
 RULE_ACTOR_MIN_INTERVAL = 5
 RULE_RATE_PER_MIN = 10
@@ -106,9 +137,21 @@ _TEMPLATE_VAR_RE = re.compile(r"\{([^{}]*)\}")
 _MASS_MENTION_RE = re.compile(r"@(everyone|here)", re.IGNORECASE)
 _MD_SPECIALS = ("\\", "`", "*", "_", "~", "|", ">")
 
-# Gate: a punitive-class action (timeout) is blocked while the guild
-# is panic-locked; unknown lock state fails closed (catalog §6.2).
-PUNITIVE_ACTIONS = frozenset({"timeout_member"})
+# Gate: a punitive-class action (timeout, and untimeout so a flow can
+# never lift an anti-nuke timeout mid-lock) is blocked while the
+# guild is panic-locked; unknown lock state fails closed (§6.2).
+PUNITIVE_ACTIONS = frozenset({"timeout_member", "untimeout_member"})
+
+# Actions whose concrete target is the event actor member. Target-side
+# hierarchy/self checks apply to these at fire time (RES-1 §4.1.3,
+# extended Phase 2 for timeout/nickname).
+MEMBER_TARGET_ACTIONS = frozenset({
+    "grant_role", "revoke_role", "timeout_member", "untimeout_member",
+    "set_nickname", "grant_xp", "grant_coins",
+})
+
+# Custom-emoji reference: <:name:id> / <a:name:id> with a snowflake id.
+_CUSTOM_EMOJI_RE = re.compile(r"^<a?:[A-Za-z0-9_]{2,32}:\d{5,32}>$")
 
 # Reference action -> events-it-can-emit table for the static cycle
 # check (RES-1 §4.2 Layer 2). Phase-1 triggers are user-originated
@@ -119,6 +162,14 @@ ACTION_EMITTED_EVENTS = {
     "grant_role": (),
     "revoke_role": (),
     "timeout_member": (),
+    "add_reaction": (),
+    "set_nickname": (),
+    # grant_xp can level the target up inside leveling.add_xp, but the
+    # cog suppresses flow-caused re-entry (in-flight guard), so no
+    # emitted-event edge exists for the static graph check.
+    "grant_xp": (),
+    "grant_coins": (),
+    "untimeout_member": (),
 }
 
 
@@ -225,11 +276,73 @@ def _validate_action(kind, raw) -> tuple:
         if not _is_snowflake(role_id):
             return None, "bad_action_params"
         return {"kind": kind, "role_id": str(role_id)}, "ok"
-    # timeout_member
+    if kind == "timeout_member":
+        minutes = _coerce_int(raw.get("minutes"), 0)
+        if minutes < 1 or minutes > TIMEOUT_MAX_MINUTES:
+            return None, "bad_action_params"
+        return {"kind": kind, "minutes": minutes}, "ok"
+    if kind == "untimeout_member":
+        # Undo path for a flow timeout; no parameters (the event actor
+        # is the subject, exactly like timeout_member).
+        return {"kind": kind}, "ok"
+    if kind == "set_nickname":
+        template = raw.get("template")
+        if not isinstance(template, str) or not template.strip():
+            return None, "bad_action_params"
+        if len(template) > NICKNAME_MAX_TEMPLATE_CHARS:
+            return None, "template_too_long"
+        ok, reason = validate_template(template)
+        if not ok:
+            return None, reason
+        return {"kind": kind, "template": template}, "ok"
+    if kind == "add_reaction":
+        emoji = raw.get("emoji")
+        if not isinstance(emoji, str) or not _valid_emoji(emoji):
+            return None, "bad_action_params"
+        channel_id = raw.get("channel_id")
+        if channel_id is not None and not _is_snowflake(channel_id):
+            return None, "bad_action_params"
+        action = {"kind": kind, "emoji": emoji.strip()}
+        if channel_id:
+            action["channel_id"] = str(channel_id)
+        return action, "ok"
+    if kind in ("grant_xp", "grant_coins"):
+        amount = _coerce_int(raw.get("amount"), 0)
+        cap = XP_MAX_PER_FIRE if kind == "grant_xp" else COINS_MAX_PER_FIRE
+        if amount < 1 or amount > cap:
+            return None, "bad_action_params"
+        return {"kind": kind, "amount": amount}, "ok"
+    # timeout_member fall-through kept unreachable: every allowlisted
+    # kind is handled above and unknown kinds never reach here.
     minutes = _coerce_int(raw.get("minutes"), 0)
     if minutes < 1 or minutes > TIMEOUT_MAX_MINUTES:
         return None, "bad_action_params"
     return {"kind": kind, "minutes": minutes}, "ok"
+
+
+def _valid_emoji(emoji) -> bool:
+    """Bounded emoji reference: a custom-emoji mention or a short
+    non-ASCII unicode emoji (no whitespace / control / mention text)."""
+    text = str(emoji or "").strip()
+    if not text or len(text) > REACTION_MAX_CHARS:
+        return False
+    if _CUSTOM_EMOJI_RE.match(text):
+        return True
+    if any(ord(c) < 33 or ord(c) == 127 for c in text):
+        return False
+    if any(c in "@#<>" for c in text):
+        return False
+    return any(ord(c) > 127 for c in text)
+
+
+def sanitise_nickname(rendered) -> str:
+    """Nickname-safe rendering outcome: single line, no controls, no
+    mass mentions. Template literals are neutralised too (unlike a
+    message template, a nickname is a displayed name, not markup)."""
+    text = str(rendered or "")
+    text = "".join(" " if (ord(c) < 32 or ord(c) == 127) else c for c in text)
+    text = _MASS_MENTION_RE.sub(lambda m: "@\u200b" + m.group(1), text)
+    return text.strip()
 
 
 def _validate_condition(raw) -> tuple:
@@ -364,6 +477,35 @@ def conditions_match(conditions, event) -> bool:
 ELEVATED = ELEVATED_ROLE_PERMISSIONS
 
 
+def _target_hierarchy_denial(ctx, owner_is_owner, owner_top, bot_top):
+    """Target-side hierarchy gate for member-targeting punitive/naming
+    actions (RES-1 §6.2 timeout gate, R19): a flow may never act on a
+    bot, on a member at/above the bot's top role, or on a member
+    at/above the rule owner's top role (guild owners exempt from the
+    owner side only — Discord still binds the bot side).
+
+    Only evaluated when the caller resolved a concrete target
+    (``target_member_present``); enable-time pre-checks have no
+    target yet and skip this layer. When a target is present, every
+    unknown fact fails closed.
+    """
+    if not ctx.get("target_member_present"):
+        return None
+    if ctx.get("target_is_bot"):
+        return "target_bot"
+    target_top = ctx.get("target_top_position")
+    if target_top is None or bot_top is None:
+        return "target_above_bot"
+    if not (int(target_top) < int(bot_top)):
+        return "target_above_bot"
+    if not owner_is_owner:
+        if owner_top is None:
+            return "target_above_owner"
+        if not (int(target_top) < int(owner_top)):
+            return "target_above_owner"
+    return None
+
+
 def ceiling_denial(rule, action, ctx):
     """Return a stable denial reason, or ``None`` when the ceiling passes.
 
@@ -408,12 +550,39 @@ def ceiling_denial(rule, action, ctx):
                 return "ceiling_owner_lost"
         return None
 
-    if kind == "timeout_member":
+    if kind in ("timeout_member", "untimeout_member"):
         if "moderate_members" not in bot_perms:
             return "ceiling_bot_lost"
         if not owner_is_owner and "moderate_members" not in owner_perms \
                 and "administrator" not in owner_perms:
             return "ceiling_owner_lost"
+        denial = _target_hierarchy_denial(ctx, owner_is_owner, owner_top, bot_top)
+        if denial:
+            return denial
+        return None
+
+    if kind == "set_nickname":
+        if "manage_nicknames" not in bot_perms:
+            return "ceiling_bot_lost"
+        if not owner_is_owner and "manage_nicknames" not in owner_perms \
+                and "administrator" not in owner_perms:
+            return "ceiling_owner_lost"
+        denial = _target_hierarchy_denial(ctx, owner_is_owner, owner_top, bot_top)
+        if denial:
+            return denial
+        return None
+
+    if kind == "add_reaction":
+        if "add_reactions" not in bot_perms:
+            return "ceiling_bot_lost"
+        return None
+
+    if kind in ("grant_xp", "grant_coins"):
+        # Rewards write through the bot's own economy/level ledgers: no
+        # extra Discord permission is needed, and the generic owner
+        # membership + snapshot checks above still bind the rule to
+        # the human who vouched for it. Amount caps are code constants
+        # re-checked in the dispatcher.
         return None
 
     if kind == "send_message":
@@ -727,9 +896,24 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
     ctx = ctx_for(rule, action, event) or {}
     if ctx.get("target_is_guild_owner"):
         return _decision(rule, action, "denied_target", "target_guild_owner", dry_run, None)
+    # Self-target guard (Phase 2): a punitive/naming flow may never aim
+    # at the rule owner themselves (equal hierarchy would also deny
+    # non-guild-owners in the ceiling layer; guild-owner authors are
+    # denied here explicitly so the self-punish vector stays closed).
+    if kind in ("timeout_member", "untimeout_member", "set_nickname") \
+            and ctx.get("target_member_id") is not None \
+            and str(ctx.get("target_member_id")) == str(rule.get("created_by") or "") \
+            and str(rule.get("created_by") or ""):
+        return _decision(rule, action, "denied_target", "target_rule_owner", dry_run, None)
     # Bot-initiated voice leave never triggers a timeout (catalog §5).
     if kind == "timeout_member" and event.get("bot_initiated"):
         return _decision(rule, action, "denied_target", "bot_initiated_leave", dry_run, None)
+    # Duration cap re-checked at fire time (a tampered row must not be
+    # able to widen the <=60 min bound the validator enforced).
+    if kind == "timeout_member":
+        minutes = _coerce_int(action.get("minutes"), 0)
+        if minutes < 1 or minutes > TIMEOUT_MAX_MINUTES:
+            return _decision(rule, action, "denied_target", "bad_action_params", dry_run, None)
     if kind in PUNITIVE_ACTIONS:
         ctx.setdefault("panic_locked", panic_locked)
     # Permission ceiling (§4.1): bot ∩ owner ∩ snapshot at fire time.
@@ -751,8 +935,70 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
         if rendered_too_long(rendered):
             return _decision(rule, action, "denied_target", "rendered_too_long",
                              dry_run, None)
+    if kind == "set_nickname":
+        values = dict(event.get("values") or {})
+        rendered = sanitise_nickname(render_template(action.get("template"), values))
+        if not rendered:
+            return _decision(rule, action, "denied_target", "bad_rendered_nickname",
+                             dry_run, None)
+        if len(rendered) > NICKNAME_MAX_CHARS:
+            return _decision(rule, action, "denied_target", "rendered_too_long",
+                             dry_run, None)
+    if kind == "add_reaction":
+        # The reaction lands on the triggering message: the event must
+        # carry a concrete message reference (payload) or the caller
+        # must have resolved the message object into the context.
+        if not _is_snowflake(event.get("message_id")) \
+                and not ctx.get("message_present"):
+            return _decision(rule, action, "denied_target", "missing_message_ref",
+                             dry_run, None)
+        if not _valid_emoji(action.get("emoji") or ""):
+            return _decision(rule, action, "denied_target", "bad_action_params",
+                             dry_run, None)
+    if kind in ("grant_xp", "grant_coins"):
+        outcome, reason = _reward_cap_denial(action, ctx)
+        if reason:
+            return _decision(rule, action, outcome, reason, dry_run, None)
+        if ctx.get("reward_already_paid"):
+            return _decision(rule, action, "denied_target", "already_paid",
+                             dry_run, None)
     return _decision(rule, action, "dry_run" if dry_run else "executed", "ok",
                      dry_run, rendered)
+
+
+def _reward_cap_denial(action, ctx):
+    """Per-fire + daily/weekly reward caps (Phase 2). Returns
+    ``(outcome, reason)`` or ``(None, None)`` when the grant fits.
+
+    ``ctx`` carries ledger totals prefetched by the cog
+    (``reward_daily_total`` / ``reward_weekly_total`` per target and,
+    for coins, ``reward_guild_daily_total``). A missing total fails
+    closed: an uncapped grant is never the fallback.
+    """
+    kind = action.get("kind")
+    amount = _coerce_int(action.get("amount"), 0)
+    if kind == "grant_xp":
+        if amount < 1 or amount > XP_MAX_PER_FIRE:
+            return "denied_target", "bad_action_params"
+        caps = (
+            ("reward_daily_total", XP_DAILY_CAP_PER_USER, "reward_cap_daily"),
+            ("reward_weekly_total", XP_WEEKLY_CAP_PER_USER, "reward_cap_weekly"),
+        )
+    else:
+        if amount < 1 or amount > COINS_MAX_PER_FIRE:
+            return "denied_target", "bad_action_params"
+        caps = (
+            ("reward_daily_total", COINS_DAILY_CAP_PER_USER, "reward_cap_daily"),
+            ("reward_weekly_total", COINS_WEEKLY_CAP_PER_USER, "reward_cap_weekly"),
+            ("reward_guild_daily_total", COINS_DAILY_CAP_GUILD, "reward_cap_guild_daily"),
+        )
+    for key, cap, reason in caps:
+        total = ctx.get(key)
+        if total is None:
+            return "denied_target", "reward_cap_unknown"
+        if _coerce_int(total, 0) + amount > cap:
+            return "denied_rate", reason
+    return None, None
 
 
 class BreakerTracker:
