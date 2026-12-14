@@ -1052,6 +1052,9 @@
     "reroll": {
       "help": "Picks a new winner for a finished giveaway."
     },
+    "restore": {
+      "help": "Recreates deleted roles, categories and channels from the snapshot (owner only)."
+    },
     "reward_add": {
       "help": "Defines a role reward for a level."
     },
@@ -1122,6 +1125,9 @@
     },
     "slowmode": {
       "help": "Sets the channel slowmode delay"
+    },
+    "snapshot": {
+      "help": "Stores a recovery image of this server's structure (owner only)."
     },
     "social": {
       "help": "Social economy commands: robbery and marriage."
@@ -3705,6 +3711,23 @@
     "vote_recorded_body": "Your vote for **{option}** was recorded.",
     "vote_recorded_title": "🗳️ Vote Recorded",
     "winner_line": "🏆 Winner: {options}"
+  },
+  "restore": {
+    "counts_value": "{roles} roles, {categories} categories and {channels} channels created. {unchanged} entries already existed and were left untouched.",
+    "done_body": "Restore finished. Only missing entries were recreated; nothing was deleted.",
+    "field_counts": "Created",
+    "field_errors": "Failures",
+    "field_skipped": "Skipped roles (at/above the bot or managed)",
+    "field_summary": "Snapshot contents",
+    "field_truncated": "Not stored (documented caps)",
+    "no_snapshot_body": "No snapshot exists for this server yet. Run /snapshot first (owner only) — the automatic six-hour snapshot may not have run yet.",
+    "nothing_body": "Nothing is missing: every entry in the snapshot still exists, so nothing was created.",
+    "snapshot_body": "Snapshot stored. This is now the single active recovery image for this server; a later snapshot overwrites it.",
+    "summary_value": "{roles} roles, {categories} categories, {channels} channels.",
+    "title": "Server snapshot / restore",
+    "truncated_note": "Some entries exceeded the documented caps (500 channels / 250 roles / 50 categories) and were not stored.",
+    "truncated_value": "{roles} roles, {categories} categories, {channels} channels were not stored.",
+    "unavailable_body": "Snapshot storage is unavailable right now (database not ready). Try again in a moment."
   },
   "role_menu": {
     "applied": "✅ Your roles were updated. Added: {added}. Removed: {removed}.",
