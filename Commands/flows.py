@@ -696,7 +696,13 @@ class Flows(commands.Cog):
         loc = await self._loc(ctx)
         data, reason_key = parse_add_rest(rest, guild_id=ctx.guild.id)
         if data is None:
-            await ctx.send(t(f"flows.invalid_{reason_key}", loc))
+            # Parser reason keys have no dedicated locales yet; fall
+            # back to the generic rejection line instead of echoing
+            # the raw key (t() returns the key itself when missing).
+            message = t(f"flows.invalid_{reason_key}", loc)
+            if message.startswith("flows."):
+                message = t("flows.invalid_rule", loc, reason=reason_key)
+            await ctx.send(message)
             return
         ok, reason, normalised = flow_core.validate_rule(data)
         if not ok:
