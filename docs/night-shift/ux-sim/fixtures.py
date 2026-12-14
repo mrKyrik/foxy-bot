@@ -341,6 +341,10 @@ class FakeDB:
         self.users = {}
         self.guilds = {}
         self.errors = []
+        # Flow store (FLOW-NIGHT-1): dict-backed mirror of the real
+        # Database flow surface so rule lifecycle is auditable in emu.
+        self.flow_rules = {}
+        self.flow_executions = []
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(":memory:", check_same_thread=False)
 
@@ -368,6 +372,61 @@ class FakeDB:
     async def set_guild_locale(self, guild_id, locale):
         self.guilds[str(guild_id)] = locale
 
+    # -- flow surface (dict-backed; mirrors core.database.Database) -------
+    async def get_flow_rules(self, guild_id, states=None):
+        rows = [r for r in self.flow_rules.values()
+                if str(r.get("guild_id")) == str(guild_id)]
+        if states:
+            rows = [r for r in rows if r.get("state") in states]
+        return [dict(r) for r in rows]
+
+    async def get_flow_rule(self, guild_id, rule_id):
+        row = self.flow_rules.get(str(rule_id))
+        return dict(row) if row and str(row.get("guild_id")) == str(guild_id) else None
+
+    async def get_flow_rule_by_name(self, guild_id, name):
+        for row in self.flow_rules.values():
+            if str(row.get("guild_id")) == str(guild_id) and row.get("name") == name:
+                return dict(row)
+        return None
+
+    async def create_flow_rule(self, guild_id, record):
+        row = dict(record)
+        row["guild_id"] = str(guild_id)
+        self.flow_rules[str(row["id"])] = row
+
+    async def update_flow_rule(self, guild_id, rule_id, record):
+        row = dict(record)
+        row["guild_id"] = str(guild_id)
+        self.flow_rules[str(rule_id)] = row
+
+    async def delete_flow_rule(self, guild_id, rule_id):
+        row = self.flow_rules.get(str(rule_id))
+        if row and str(row.get("guild_id")) == str(guild_id):
+            del self.flow_rules[str(rule_id)]
+            return True
+        return False
+
+    async def count_flow_rules(self, guild_id, states=None):
+        return len(await self.get_flow_rules(guild_id, states=states))
+
+    async def count_flow_dry_runs(self, guild_id, rule_id, version):
+        return sum(
+            1 for a in self.flow_executions
+            if str(a.get("guild_id")) == str(guild_id)
+            and str(a.get("rule_id")) == str(rule_id)
+            and str(a.get("rule_version")) == str(version)
+            and a.get("outcome") == "dry_run")
+
+    async def count_flow_executions_today(self, guild_id):
+        return sum(1 for a in self.flow_executions
+                   if str(a.get("guild_id")) == str(guild_id))
+
+    async def record_flow_execution(self, guild_id, row):
+        stored = dict(row)
+        stored["guild_id"] = str(guild_id)
+        self.flow_executions.append(stored)
+
     def reset(self):
         """Drop every lazily-created table; locale dicts are kept."""
         with self._lock:
@@ -378,6 +437,8 @@ class FakeDB:
                 self._conn.execute(f'DROP TABLE IF EXISTS "{name}"')
             self._conn.commit()
         self.errors.clear()
+        self.flow_rules.clear()
+        self.flow_executions.clear()
 
     # -- sqlite plumbing ---------------------------------------------------
     def _create_table(self, table, cols):

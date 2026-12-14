@@ -183,6 +183,26 @@ class TestCogTextsAndGuards(unittest.TestCase):
         self.assertTrue(sent and "VJ" in sent[-1])
         self.assertNotIn("flows.invalid", sent[-1])
 
+    def test_create_with_none_siblings_does_not_crash(self):
+        # F1 family: a backend returning None (not raising) for the rule
+        # list must not crash the cycle check's `siblings + [record]`.
+        class NoneListDB(StubDB):
+            async def get_flow_rules(self, guild_id, states=None):
+                return None
+
+        db = NoneListDB()
+        guild = make_guild()
+        sent = []
+        cog = Flows(SimpleNamespace(db=db))
+        ctx = make_ctx(db, guild, sent)
+
+        async def _go():
+            await cog.akis_ekle.callback(
+                cog, ctx, rest="VJ | on=voice_join | action=send_message text=selam")
+
+        run(_go())
+        self.assertEqual(len(db.created), 1)
+
     def test_bad_role_sends_sentence_not_raw_key(self):
         cog, ctx, db, sent = self._cog_and_ctx()
 
@@ -220,6 +240,33 @@ class TestCogTextsAndGuards(unittest.TestCase):
         self.assertIn("bilmedigim", sent[-1])
         self.assertIn(load_locale("tr")["help"].split("`")[0].strip()[:20], sent[-1])
 
+
+class TestEmuFakeDBFlowStore(unittest.TestCase):
+    def test_fakedb_flow_roundtrip(self):
+        # The emulator FakeDB mirrors the Database flow surface so the
+        # create -> dry-run -> enable lifecycle is auditable in emu.
+        import importlib.util
+
+        path = os.path.join(PROJECT_ROOT, "docs", "night-shift", "ux-sim", "fixtures.py")
+        spec = importlib.util.spec_from_file_location("emu_fixtures", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        db = module.FakeDB()
+
+        async def _go():
+            await db.create_flow_rule("3001", {"id": "r1", "name": "LV", "state": "draft"})
+            self.assertEqual(await db.count_flow_rules("3001"), 1)
+            rows = await db.get_flow_rules("3001", states=("draft",))
+            self.assertEqual([r["name"] for r in rows], ["LV"])
+            self.assertIsNotNone(await db.get_flow_rule_by_name("3001", "LV"))
+            await db.record_flow_execution("3001", {
+                "rule_id": "r1", "rule_version": "v1", "outcome": "dry_run"})
+            self.assertEqual(await db.count_flow_dry_runs("3001", "r1", "v1"), 1)
+            self.assertEqual(await db.count_flow_executions_today("3001"), 1)
+            self.assertTrue(await db.delete_flow_rule("3001", "r1"))
+            self.assertEqual(await db.count_flow_rules("3001"), 0)
+
+        run(_go())
 
 if __name__ == "__main__":
     unittest.main()
