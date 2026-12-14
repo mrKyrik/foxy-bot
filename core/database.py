@@ -145,6 +145,7 @@ TABLE_PRIMARY_KEYS = {
     "custom_commands": ["guild_id", "trigger_name"],
     "flow_rules": ["rule_id"],
     "flow_executions": ["execution_id"],
+    "flow_reward_ledger": ["ledger_id"],
     "intent_metric_counters": ["metric_kind", "metric_key"],
     "guild_string_overrides": ["guild_id", "string_key"],
     "channel_message_stats": ["guild_id", "channel_id", "user_id"],
@@ -2543,6 +2544,24 @@ class Database:
                 "created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
                 "PRIMARY KEY (execution_id))",
             ),
+            (
+                # Phase 2 reward ledger (FLOW-P2): one row per paid
+                # grant_xp/grant_coins. Backs the daily/weekly caps in
+                # core.flows and the idempotent single-payment claim
+                # (a re-fired trace finds its row and never pays twice).
+                # No bare keyword column names (menu_mode lesson).
+                "flow_reward_ledger",
+                "CREATE TABLE flow_reward_ledger "
+                "(ledger_id VARCHAR2(40) NOT NULL, "
+                "guild_id VARCHAR2(20) NOT NULL, "
+                "rule_id VARCHAR2(40), "
+                "trace_id VARCHAR2(64), "
+                "reward_kind VARCHAR2(16), "
+                "target_member_id VARCHAR2(20), "
+                "amount_value NUMBER NOT NULL, "
+                "created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (ledger_id))",
+            ),
         )
         for table, ddl in ddls:
             try:
@@ -2726,6 +2745,71 @@ class Database:
             int(row["rendered_preview_len"]) if row.get("rendered_preview_len") is not None else None,
             str(row["target_name"])[:256] if row.get("target_name") else None,
         )
+
+    async def flow_reward_exists(self, guild_id, rule_id, trace_id, reward_kind, target_member_id) -> bool:
+        """True when this exact grant (rule + trace + kind + target)
+        was already claimed — the idempotent single-payment check."""
+        if not trace_id:
+            return False
+        row = await self.fetchone(
+            "SELECT ledger_id FROM flow_reward_ledger "
+            "WHERE guild_id = ? AND rule_id = ? AND trace_id = ? "
+            "AND reward_kind = ? AND target_member_id = ?",
+            str(guild_id), str(rule_id), str(trace_id),
+            str(reward_kind), str(target_member_id),
+        )
+        return row is not None
+
+    async def claim_flow_reward(self, guild_id, row) -> bool:
+        """Claim one reward payment; False when already claimed.
+
+        ``row`` carries ledger_id, rule_id, trace_id, reward_kind,
+        target_member_id, amount_value. Check-then-insert in one
+        bot process; the trace key makes a re-fired event a no-op
+        instead of a second payment. The claim lands before the
+        payout so a failed payout over-counts (conservative) rather
+        than under-counting against the caps.
+        """
+        if await self.flow_reward_exists(
+            guild_id, row.get("rule_id"), row.get("trace_id"),
+            row.get("reward_kind"), row.get("target_member_id"),
+        ):
+            return False
+        await self.execute(
+            "INSERT INTO flow_reward_ledger (ledger_id, guild_id, rule_id, "
+            "trace_id, reward_kind, target_member_id, amount_value, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, SYSTIMESTAMP)",
+            str(row["ledger_id"]), str(guild_id),
+            str(row["rule_id"]) if row.get("rule_id") else None,
+            str(row["trace_id"]) if row.get("trace_id") else None,
+            str(row["reward_kind"]),
+            str(row["target_member_id"]) if row.get("target_member_id") else None,
+            int(row.get("amount_value") or 0),
+        )
+        return True
+
+    async def sum_flow_rewards(self, guild_id, reward_kind, target_member_id=None, days=1) -> int:
+        """Total granted amount of one kind inside the trailing
+        window (``days``); guild-wide when no target is given."""
+        window = (
+            "AND created_at >= SYSTIMESTAMP - NUMTODSINTERVAL(?, 'DAY')"
+        )
+        if target_member_id:
+            row = await self.fetchone(
+                "SELECT NVL(SUM(amount_value), 0) AS total FROM flow_reward_ledger "
+                f"WHERE guild_id = ? AND reward_kind = ? AND target_member_id = ? {window}",
+                str(guild_id), str(reward_kind), str(target_member_id), int(days),
+            )
+        else:
+            row = await self.fetchone(
+                "SELECT NVL(SUM(amount_value), 0) AS total FROM flow_reward_ledger "
+                f"WHERE guild_id = ? AND reward_kind = ? {window}",
+                str(guild_id), str(reward_kind), int(days),
+            )
+        try:
+            return int(row["total"]) if row else 0
+        except Exception:
+            return 0
 
     async def _ensure_intent_metric_tables(self) -> None:
         """Create the AI Phase 0 intent-metric counter table when missing.

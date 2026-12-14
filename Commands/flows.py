@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import contextvars
 import re
 import uuid
 from datetime import timedelta
@@ -30,8 +31,16 @@ log = logging.getLogger(__name__)
 _LEGACY_DEFAULT_LOCALE = "tr"
 _CATEGORY = "Genel Araçlar"
 
-_MENTION_RE = re.compile(r"<(?:@!?&|[@#])(\d+)>" )
+_MENTION_RE = re.compile(r"<(?:@!?&|[@#])(\d+)>")
 _ID_RE = re.compile(r"\d{5,32}")
+
+# In-flight guard (Phase 2): while one event is being dispatched and
+# executed, a nested emission caused by an action (grant_xp levelling
+# the target up inside leveling.add_xp, which emits level_up) must
+# never re-enter the dispatcher — flow-caused hops stay at depth 0 by
+# construction (catalog §6.1c). A ContextVar scopes the guard to the
+# current task, so independent concurrent events still dispatch.
+_FLOW_IN_FLIGHT = contextvars.ContextVar("flow_in_flight", default=False)
 
 
 async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> str:
@@ -180,6 +189,33 @@ def _parse_action_segment(segment, *, guild_id=None):
         if minutes is None:
             return None, "bad_minutes"
         return {"kind": "timeout_member", "minutes": minutes}, ""
+    if kind in ("untimeout", "untimeout_member"):
+        # Undo path for a flow timeout (mod-panel untimeout parity).
+        return {"kind": "untimeout_member"}, ""
+    if kind in ("add_reaction", "reaction", "react"):
+        emoji = (options.get("emoji") or "").strip()
+        if not emoji:
+            return None, "bad_emoji"
+        action = {"kind": "add_reaction", "emoji": emoji}
+        channel_id = _extract_id(options.get("channel")) if options.get("channel") else None
+        if channel_id:
+            action["channel_id"] = channel_id
+        return action, ""
+    if kind in ("set_nickname", "nickname"):
+        template = text_value if text_value is not None else options.get("text", "")
+        if template is None or not str(template).strip():
+            return None, "bad_template"
+        return {"kind": "set_nickname", "template": str(template).strip()}, ""
+    if kind in ("grant_xp", "xp"):
+        amount = _safe_int(options.get("amount", ""))
+        if amount is None:
+            return None, "bad_amount"
+        return {"kind": "grant_xp", "amount": amount}, ""
+    if kind in ("grant_coins", "coins"):
+        amount = _safe_int(options.get("amount", ""))
+        if amount is None:
+            return None, "bad_amount"
+        return {"kind": "grant_coins", "amount": amount}, ""
     return None, "action_not_allowlisted"
 
 
@@ -191,7 +227,7 @@ def _perm_flags(permissions) -> set:
     for name in (
         "administrator", "manage_guild", "manage_roles", "kick_members",
         "ban_members", "mention_everyone", "moderate_members",
-        "send_messages", "view_channel",
+        "send_messages", "view_channel", "manage_nicknames", "add_reactions",
     ):
         if getattr(permissions, name, False):
             flags.add(name)
@@ -252,6 +288,18 @@ class Flows(commands.Cog):
             "target_role_position": role.position if role else None,
             "target_role_permissions": _perm_flags(role.permissions) if role else set(),
             "target_is_guild_owner": bool(member is not None and str(member.id) == str(guild.owner_id)),
+            # Phase 2 target-side facts (core.flows ceiling layer):
+            # concrete member resolved at fire time, its top role and
+            # bot flag drive the hierarchy/self gates. Absent at
+            # enable time (member=None) -> hierarchy layer skipped.
+            "target_member_present": member is not None,
+            "target_member_id": str(member.id) if member is not None else None,
+            "target_is_bot": bool(getattr(member, "bot", False)) if member is not None else False,
+            "target_top_position": (
+                member.top_role.position
+                if member is not None and getattr(member, "top_role", None) is not None
+                else None
+            ),
         }
 
     def _send_ctx(self, guild, rule, action, event_channel):
@@ -271,12 +319,25 @@ class Flows(commands.Cog):
 
     # -- dispatch + audit -------------------------------------------------------
 
-    async def handle_event(self, event, guild, member, channel=None, *, dry_run=False, rules=None):
+    async def handle_event(self, event, guild, member, channel=None, *, dry_run=False, rules=None, message=None):
         """Evaluate rules for one event, execute allowed actions, audit all.
 
         Returns the decision list (dry-run previews included). Never
-        raises into the host listener.
+        raises into the host listener. Flow-caused nested emissions
+        (same task, while an event is in flight) are dropped: actions
+        never chain into new firings (catalog §6.1c).
         """
+        if _FLOW_IN_FLIGHT.get():
+            return []
+        token = _FLOW_IN_FLIGHT.set(True)
+        try:
+            return await self._handle_event_inner(
+                event, guild, member, channel,
+                dry_run=dry_run, rules=rules, message=message)
+        finally:
+            _FLOW_IN_FLIGHT.reset(token)
+
+    async def _handle_event_inner(self, event, guild, member, channel=None, *, dry_run=False, rules=None, message=None):
         db = getattr(self.bot, "db", None)
         if db is None or guild is None:
             return []
@@ -302,20 +363,32 @@ class Flows(commands.Cog):
             except Exception:
                 daily_count = flow_core.DAILY_GUILD_CAP  # fail closed
 
+        # Phase 2 reward caps are decided in core.flows from ledger
+        # totals; prefetch them here (the dispatcher context builder
+        # is synchronous). A missing/unreadable total stays absent so
+        # the core layer fails closed (reward_cap_unknown).
+        reward_ctx = await self._reward_context(db, guild, rules, event, member)
+
         ctx_cache = {}
 
         def ctx_for(rule, action, ev):
             # Key must include the concrete target: two grant_role
             # actions on different roles need different contexts.
             key = (str(rule.get("id")), action.get("kind"),
-                   str(action.get("role_id") or ""), str(action.get("channel_id") or ""))
+                   str(action.get("role_id") or ""), str(action.get("channel_id") or ""),
+                   str(action.get("amount") or ""), str(action.get("emoji") or ""))
             if key not in ctx_cache:
-                if action.get("kind") == "send_message":
+                if action.get("kind") in ("send_message", "add_reaction"):
                     ctx, _ch = self._send_ctx(guild, rule, action, channel)
                     ctx["panic_locked"] = panic_locked
                 else:
                     ctx = self._ceiling_ctx(guild, rule, action, member)
                     ctx["panic_locked"] = panic_locked
+                if action.get("kind") == "add_reaction" and message is not None:
+                    ctx["message_present"] = True
+                extra = reward_ctx.get((str(rule.get("id")), action.get("kind")))
+                if extra:
+                    ctx.update(extra)
                 ctx_cache[key] = ctx
             return ctx_cache[key]
 
@@ -328,8 +401,46 @@ class Flows(commands.Cog):
             daily_count=daily_count,
         )
         for decision in decisions:
-            await self._apply_decision(decision, guild, member, channel, event)
+            await self._apply_decision(decision, guild, member, channel, event, message=message)
         return decisions
+
+    async def _reward_context(self, db, guild, rules, event, member):
+        """Prefetch reward-cap facts keyed by (rule_id, kind).
+
+        Read-only: safe for dry-runs (a preview shows the same cap
+        decision a live fire would hit). Any failure leaves the key
+        absent, which core.flows treats as reward_cap_unknown.
+        """
+        wanted = set()
+        for rule in rules or ():
+            for action in rule.get("actions") or ():
+                if action.get("kind") in ("grant_xp", "grant_coins"):
+                    wanted.add((str(rule.get("id")), action.get("kind")))
+        if not wanted:
+            return {}
+        target_id = str(member.id) if member is not None else None
+        trace_id = event.get("trace_id") if event else None
+        out = {}
+        summer = getattr(db, "sum_flow_rewards", None)
+        exists = getattr(db, "flow_reward_exists", None)
+        if summer is None or not target_id:
+            return out
+        for rule_id, kind in wanted:
+            try:
+                entry = {
+                    "reward_daily_total": await summer(str(guild.id), kind, target_id, 1),
+                    "reward_weekly_total": await summer(str(guild.id), kind, target_id, 7),
+                }
+                if kind == "grant_coins":
+                    entry["reward_guild_daily_total"] = await summer(
+                        str(guild.id), kind, None, 1)
+                if exists is not None and trace_id:
+                    entry["reward_already_paid"] = bool(await exists(
+                        str(guild.id), rule_id, str(trace_id), kind, target_id))
+                out[(rule_id, kind)] = entry
+            except Exception:
+                log.exception("flows: reward totals load failed; caps fail closed")
+        return out
 
     async def _panic_locked(self, guild) -> bool:
         try:
@@ -340,7 +451,7 @@ class Flows(commands.Cog):
             # Fail closed for punitive actions: unknown lock = locked.
             return True
 
-    async def _apply_decision(self, decision, guild, member, channel, event):
+    async def _apply_decision(self, decision, guild, member, channel, event, message=None):
         rule_id = decision.get("rule_id")
         rule = None
         action = decision.get("action") or {}
@@ -349,7 +460,8 @@ class Flows(commands.Cog):
         if rule_id:
             rule = await self._load_rule(guild.id, rule_id)
         if outcome == "executed" and not decision.get("dry_run"):
-            ok = await self._execute(action, guild, member, channel, decision, rule_id)
+            ok = await self._execute(action, guild, member, channel, decision, rule_id,
+                                     event=event, message=message)
             if not ok:
                 outcome = "discord_error"
                 reason = "discord_error"
@@ -420,7 +532,7 @@ class Flows(commands.Cog):
         except Exception:
             log.exception("flows: audit write failed (rule=%s)", decision.get("rule_id"))
 
-    async def _execute(self, action, guild, member, channel, decision, rule_id) -> bool:
+    async def _execute(self, action, guild, member, channel, decision, rule_id, event=None, message=None) -> bool:
         """Execute one allowed action; False on any Discord failure."""
         kind = action.get("kind")
         reason = f"flow:{rule_id}"[:512]
@@ -442,6 +554,9 @@ class Flows(commands.Cog):
                     ),
                 )
                 return True
+            if kind == "add_reaction":
+                return await self._execute_reaction(
+                    action, guild, channel, event or {}, message)
             if member is None:
                 return False
             if kind in ("grant_role", "revoke_role"):
@@ -461,10 +576,97 @@ class Flows(commands.Cog):
                     discord.utils.utcnow() + timedelta(minutes=minutes), reason=reason
                 )
                 return True
+            if kind == "untimeout_member":
+                # Undo path (mod-panel untimeout parity): same method,
+                # same reason prefix so the pair is greppable in logs.
+                await member.timeout(None, reason=reason)
+                return True
+            if kind == "set_nickname":
+                rendered = decision.get("rendered")
+                if not rendered or len(rendered) > flow_core.NICKNAME_MAX_CHARS:
+                    return False
+                await member.edit(nick=rendered, reason=reason)
+                return True
+            if kind in ("grant_xp", "grant_coins"):
+                return await self._execute_reward(
+                    kind, action, guild, member, event or {}, rule_id)
         except Exception:
             log.exception("flows: action %s failed (rule=%s)", kind, rule_id)
             return False
         return False
+
+    async def _execute_reaction(self, action, guild, channel, event, message) -> bool:
+        """Add the configured emoji to the triggering message.
+
+        The message object wins when the host passed one; otherwise
+        the payload reference (channel + message_id) is fetched.
+        """
+        target_message = message
+        if target_message is None:
+            message_id = event.get("message_id")
+            if not str(message_id or "").isdigit():
+                return False
+            target_channel = channel
+            if action.get("channel_id"):
+                target_channel = guild.get_channel(int(action["channel_id"])) or channel
+            if target_channel is None:
+                return False
+            target_message = await target_channel.fetch_message(int(message_id))
+        emoji = str(action.get("emoji") or "")
+        if emoji.startswith("<"):
+            emoji = discord.PartialEmoji.from_str(emoji)
+        await target_message.add_reaction(emoji)
+        return True
+
+    async def _execute_reward(self, kind, action, guild, member, event, rule_id) -> bool:
+        """Claim-then-pay one capped reward (idempotent single payment).
+
+        The ledger claim lands first: a re-fired trace is denied in
+        the dispatcher (already_paid) and, racing that check, refused
+        here. A payout failure after a successful claim over-counts
+        the caps (conservative) instead of under-counting.
+        """
+        amount = int(action.get("amount") or 0)
+        cap = flow_core.XP_MAX_PER_FIRE if kind == "grant_xp" else flow_core.COINS_MAX_PER_FIRE
+        if amount < 1 or amount > cap:
+            return False
+        db = getattr(self.bot, "db", None)
+        claim = getattr(db, "claim_flow_reward", None) if db is not None else None
+        if claim is None:
+            return False
+        claimed = await claim(str(guild.id), {
+            "ledger_id": uuid.uuid4().hex,
+            "rule_id": str(rule_id) if rule_id else None,
+            "trace_id": str(event.get("trace_id") or uuid.uuid4().hex),
+            "reward_kind": kind,
+            "target_member_id": str(member.id),
+            "amount_value": amount,
+        })
+        if not claimed:
+            return False
+        get_cog = getattr(self.bot, "get_cog", None)
+        if kind == "grant_xp":
+            cog = get_cog("Leveling") if get_cog is not None else None
+            if cog is None:
+                return False
+            await cog.add_xp(member, amount)
+            return True
+        cog = get_cog("Economy") if get_cog is not None else None
+        if cog is not None:
+            await cog.add_wallet(guild.id, member.id, amount)
+            return True
+        # Fallback mirrors Economy.add_wallet SQL when the cog is not
+        # loaded; production always loads it, this path is defensive.
+        execute = getattr(db, "execute", None)
+        if execute is None:
+            return False
+        await execute(
+            "INSERT OR IGNORE INTO economy (user_id, guild_id) VALUES (?, ?)",
+            str(member.id), str(guild.id))
+        await execute(
+            "UPDATE economy SET wallet = wallet + ? WHERE user_id=? AND guild_id=?",
+            amount, str(member.id), str(guild.id))
+        return True
 
     # -- commands ---------------------------------------------------------------
 
@@ -670,7 +872,7 @@ class Flows(commands.Cog):
         # is a fire-time gate, so it is neutral here.
         for action in record.get("actions") or ():
             ctx_ceiling = self._ceiling_ctx(ctx.guild, record, action, None)
-            if action.get("kind") == "send_message" and ctx.guild.me is not None:
+            if action.get("kind") in ("send_message", "add_reaction") and ctx.guild.me is not None:
                 ctx_ceiling["bot_permissions"] = ctx_ceiling.get("bot_permissions", set()) | _perm_flags(
                     ctx.guild.me.guild_permissions
                 )
@@ -816,6 +1018,7 @@ def _synthetic_event(record, ctx):
         "actor_is_bot": bool(getattr(member, "bot", False)),
         "actor_role_ids": actor_role_ids,
         "channel_id": str(channel.id) if channel else None,
+        "message_id": str(ctx.message.id) if getattr(ctx, "message", None) is not None else None,
         "level": level_value,
         "old_level": old_level,
         "trace_id": f"test:{record.get('id')}",
@@ -834,12 +1037,20 @@ def _synthetic_event(record, ctx):
 
 
 def build_event(event_type, guild, member, channel=None, *, level=0, old_level=0,
-                bot_initiated=False):
+                bot_initiated=False, message=None, message_id=None):
     """Build a core event dict from live objects for host listeners."""
+    resolved_message_id = None
+    if message_id is not None:
+        resolved_message_id = str(message_id)
+    elif message is not None:
+        resolved_message_id = str(getattr(message, "id", "") or "") or None
+        if channel is None:
+            channel = getattr(message, "channel", None)
     return {
         "type": event_type,
         "guild_id": str(guild.id),
         "actor_id": str(member.id) if member else None,
+        "message_id": resolved_message_id,
         "actor_is_bot": bool(getattr(member, "bot", False)),
         "actor_role_ids": {str(r.id) for r in getattr(member, "roles", ()) or ()},
         "channel_id": str(channel.id) if channel else None,
