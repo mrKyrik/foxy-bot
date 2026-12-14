@@ -1152,6 +1152,26 @@ f.[about|botinfo|stats] ```
   - **✅ Sonuç**
   - - `automod` çalıştırıldı; sonuç gösterildi.
 
+#### `f.automod anticaps`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+- Eğik çizgili kullanım: `/automod anticaps [action: Aç|Kapat] [threshold] [timeout_minutes]` (boş → panel/kullanım açılır)
+  - `action`: Filtre durumu: Aç veya Kapat
+  - `threshold`: Bu filtre için izin verilen en yüksek değer
+  - `timeout_minutes`: İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)
+
+#### `f.automod antiduplicate`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+- Eğik çizgili kullanım: `/automod antiduplicate [action: Aç|Kapat] [threshold] [timeout_minutes]` (boş → panel/kullanım açılır)
+  - `action`: Filtre durumu: Aç veya Kapat
+  - `threshold`: Bu filtre için izin verilen en yüksek değer
+  - `timeout_minutes`: İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)
+
 #### `f.automod antilink`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
@@ -1159,6 +1179,16 @@ f.[about|botinfo|stats] ```
 - `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 - Eğik çizgili kullanım: `/automod antilink [action: Aç|Kapat]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
+
+#### `f.automod antimention`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+- Eğik çizgili kullanım: `/automod antimention [action: Aç|Kapat] [threshold] [timeout_minutes]` (boş → panel/kullanım açılır)
+  - `action`: Filtre durumu: Aç veya Kapat
+  - `threshold`: Bu filtre için izin verilen en yüksek değer
+  - `timeout_minutes`: İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)
 
 #### `f.automod antiprofanity`
 **🛡️ Moderasyon 🛡️**

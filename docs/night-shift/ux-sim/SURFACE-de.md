@@ -1152,6 +1152,26 @@ f.[about|botinfo|stats] ```
   - **✅ Ergebnis**
   - - `automod` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
+#### `f.automod anticaps`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+- Slash-Verwendung: `/automod anticaps [action: Aktivieren|Deaktivieren] [threshold] [timeout_minutes]` (leer → Panel/Verwendung öffnet sich)
+  - `action`: Filterstatus: Aktivieren oder Deaktivieren
+  - `threshold`: Maximal erlaubter Wert für diesen Filter
+  - `timeout_minutes`: Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)
+
+#### `f.automod antiduplicate`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+- Slash-Verwendung: `/automod antiduplicate [action: Aktivieren|Deaktivieren] [threshold] [timeout_minutes]` (leer → Panel/Verwendung öffnet sich)
+  - `action`: Filterstatus: Aktivieren oder Deaktivieren
+  - `threshold`: Maximal erlaubter Wert für diesen Filter
+  - `timeout_minutes`: Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)
+
 #### `f.automod antilink`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -1159,6 +1179,16 @@ f.[about|botinfo|stats] ```
 - `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 - Slash-Verwendung: `/automod antilink [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
+
+#### `f.automod antimention`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+- Slash-Verwendung: `/automod antimention [action: Aktivieren|Deaktivieren] [threshold] [timeout_minutes]` (leer → Panel/Verwendung öffnet sich)
+  - `action`: Filterstatus: Aktivieren oder Deaktivieren
+  - `threshold`: Maximal erlaubter Wert für diesen Filter
+  - `timeout_minutes`: Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)
 
 #### `f.automod antiprofanity`
 **🛡️ Moderation 🛡️**

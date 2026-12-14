@@ -1152,6 +1152,26 @@ f.[about|botinfo|stats] ```
   - **✅ Result**
   - - `automod` ran; the result was shown.
 
+#### `f.automod anticaps`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- Slash usage: `/automod anticaps [action: Enable|Disable] [threshold] [timeout_minutes]` (empty → panel/usage opens)
+  - `action`: Filter state: Enable or Disable
+  - `threshold`: Maximum allowed value for this filter
+  - `timeout_minutes`: Optional timeout in minutes after a violation (0 = no timeout)
+
+#### `f.automod antiduplicate`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- Slash usage: `/automod antiduplicate [action: Enable|Disable] [threshold] [timeout_minutes]` (empty → panel/usage opens)
+  - `action`: Filter state: Enable or Disable
+  - `threshold`: Maximum allowed value for this filter
+  - `timeout_minutes`: Optional timeout in minutes after a violation (0 = no timeout)
+
 #### `f.automod antilink`
 **🛡️ Moderation 🛡️**
 *No category description specified.*
@@ -1159,6 +1179,16 @@ f.[about|botinfo|stats] ```
 - `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod antilink [action: Enable|Disable]` (empty → panel/usage opens)
   - `action`: Filter state: Enable or Disable
+
+#### `f.automod antimention`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- Slash usage: `/automod antimention [action: Enable|Disable] [threshold] [timeout_minutes]` (empty → panel/usage opens)
+  - `action`: Filter state: Enable or Disable
+  - `threshold`: Maximum allowed value for this filter
+  - `timeout_minutes`: Optional timeout in minutes after a violation (0 = no timeout)
 
 #### `f.automod antiprofanity`
 **🛡️ Moderation 🛡️**
