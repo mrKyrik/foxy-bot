@@ -5210,3 +5210,7 @@ this log.
 ## GAP-B3-LogDepth (G21) — step 3: verification
 - Targeted: 37 passed. Full `pytest -q`: 2315 passed, 7 skipped, 0 failed (no new failures). `compileall` clean on touched files.
 - Acceptance: delete/edit events pinned by tests; toggle-off produces no Discord log (DB layer already gated by `log_db_event`/`db_log_settings`); bot-authored messages never logged (single + bulk); spam coalesced by the rate gate (suppressed-count footer note); content cap 1000 documented in code (`MESSAGE_LOG_CONTENT_CAP`) and applied to both layers. No push.
+
+## EMU-GAP-P3 (t_f4984738) — blind GAP measurement, moderator persona
+
+- Step 0 (setup): `git merge main` fast-forwarded to local main (batch-3 integrated). Report skeleton created at `docs/night-shift/emu-runs/persona-gap-p3-report.md` (path: docs/night-shift/ux-sim/emu-runs/persona-gap-p3-report.md). Emu server already up on 127.0.0.1:8799. Knowledge restricted to SURFACE-tr.md + f.help/f.tur + prior emu-runs patterns; bot source not read. API probe: unknown act types are silently accepted (ok:true, no visible effect) — first friction candidate, noted for the report.
