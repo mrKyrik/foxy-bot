@@ -1295,7 +1295,7 @@
     "landing_title": "🧭 Willkommen bei Kumiho — Kurze Tour",
     "landing_body": "Keine Sorge: Wähle eine Kategorie aus den Buttons unten, sieh dir an, was die Befehle tun, und schaue dir dann mit **Beispiel ausprobieren** ein sicheres Beispiel an.\n\n🔒 Alle Antworten in diesem Panel sind **nur für dich** sichtbar (ephemer). Nichts geht kaputt, selbst wenn du den falschen Button drückst; du kannst jederzeit mit **↩️ Kategorien** zurückkehren.\n\nEine ausführliche Liste findest du auch mit `f.help`.",
     "welcome_title": "🎉 Willkommen auf {guild}, {member}!",
-    "welcome_body": "Ich bin **Kumiho** 🤖 Ich bin da, um dir zu helfen, die Community zu verwalten, Spaß zu haben und aufzusteigen.\n\n👇 **Wähle eine Kategorie** — ich zeige dir die Befehle für dich. Dann kannst du dir mit dem Button **Beispiel ausprobieren** ein sicheres Beispiel ansehen.\n\n🔒 Keine Sorge: Nur **du** siehst die Antworten, wenn du die Buttons drückst; nichts wird in den Kanal geschrieben.\n\nTipp: Tippe einfach `/` und wähle den Befehlsnamen; langes Tippen ist nicht nötig.",
+    "welcome_body": "Ich bin **Kumiho** 🤖 Ich bin da, um dir zu helfen, die Community zu verwalten, Spaß zu haben und aufzusteigen.\n\n👇 **Wähle eine Kategorie** — ich zeige dir die Befehle für dich. Dann kannst du dir mit dem Button **Beispiel ausprobieren** ein sicheres Beispiel ansehen.\n\n🔒 Keine Sorge: Nur **du** siehst die Antworten, wenn du die Buttons drückst; nichts wird in den Kanal geschrieben.\n\nTipp: Jeder Befehl funktioniert auf drei Arten — `f.tur`, `/tur` oder `@Kumiho tur`; wähle, was dir passt.",
     "footer_private": "Antworten sind nur für dich sichtbar • Kumiho Tour",
     "category_title": "{emoji} {label} Befehle{emoji}",
     "category_footer": "Du kannst dir mit Beispiel ausprobieren ein sicheres Beispiel ansehen • Kumiho Tour",
@@ -1374,7 +1374,7 @@
   },
   "help": {
     "title": "{emoji} Interaktives Hilfe-Center {emoji}",
-    "welcome_body": "Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Toolsets und Module zu blättern.\n\n**Schnellnavigation:**\nÜberspringe dieses Menü jederzeit vollständig mit: `{prefix}help [command]`",
+    "welcome_body": "Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Toolsets und Module zu blättern.\n\n**Schnellnavigation:**\nÜberspringe dieses Menü jederzeit vollständig mit: `{prefix}help [command]`\n\nBefehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.",
     "select_placeholder": "Wähle eine Kategorie, um Befehle anzusehen...",
     "category_not_available": "❌ Du hast keine Berechtigung, die Kategorie **{category}** anzusehen, oder es gibt darin keinen Befehl, den du verwenden kannst.",
     "category_option_description": "{count} Befehle in {category}.",
