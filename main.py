@@ -1081,6 +1081,14 @@ class KumihoBot(commands.Bot):
         except Exception as e:
             log.error("Failed to register form views: %s", e)
 
+        try:
+            from Commands.role_menus import RoleMenuButtonItem, RoleMenuSelectItem
+            self.add_dynamic_items(RoleMenuSelectItem)
+            self.add_dynamic_items(RoleMenuButtonItem)
+            log.info("Registered Role Menu Dynamic Items.")
+        except Exception as e:
+            log.error("Failed to register role menu dynamic items: %s", e)
+
         # I18N-S2: the Translator is attached BEFORE sync (descriptions sync
         # localized; command names are never translated by the Translator).
         # discord.py's translator property has no setter; _attach_translator

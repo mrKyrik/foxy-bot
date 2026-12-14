@@ -293,6 +293,7 @@ class Database:
                 await self._ensure_channel_cache_columns()
                 await self._ensure_i18n_tables()
                 await self._ensure_welcome_settings()
+                await self._ensure_role_menu_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -413,6 +414,133 @@ class Database:
             "VALUES (?, ?, ?, SYSTIMESTAMP)",
             str(guild_id), channel_value, message_value,
         )
+
+    async def _ensure_role_menu_tables(self) -> None:
+        """Create the role-menu and join auto-role tables when missing.
+
+        Idempotent, copies ``_ensure_i18n_tables``: each CREATE TABLE is
+        attempted and ORA-00955 ("name is already used") swallowed; any
+        other error is logged and never raised -- a missing table must
+        not block startup (role menus fall back to "not found").
+        Tables: ``role_menus`` (one published panel per row),
+        ``role_menu_roles`` (the roles offered by that panel) and
+        ``guild_auto_role`` (at most one auto-role per guild).
+        """
+        ddl_statements = (
+            (
+                "role_menus",
+                "CREATE TABLE role_menus "
+                "(menu_id VARCHAR2(32) PRIMARY KEY, "
+                "guild_id VARCHAR2(20) NOT NULL, "
+                "channel_id VARCHAR2(20) NULL, "
+                "message_id VARCHAR2(20) NULL, "
+                "mode VARCHAR2(10) DEFAULT 'select' NOT NULL, "
+                "created_by VARCHAR2(20) NULL, "
+                "created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)",
+            ),
+            (
+                "role_menu_roles",
+                "CREATE TABLE role_menu_roles "
+                "(menu_id VARCHAR2(32) NOT NULL, "
+                "guild_id VARCHAR2(20) NOT NULL, "
+                "role_id VARCHAR2(20) NOT NULL, "
+                "PRIMARY KEY (menu_id, role_id))",
+            ),
+            (
+                "guild_auto_role",
+                "CREATE TABLE guild_auto_role "
+                "(guild_id VARCHAR2(20) PRIMARY KEY, "
+                "role_id VARCHAR2(20) NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)",
+            ),
+        )
+        for table, ddl in ddl_statements:
+            try:
+                await self.execute(ddl)
+                log.info("%s table created by _ensure_role_menu_tables.", table)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("%s table could not be created: %s", table, e)
+
+    async def create_role_menu(self, menu_id, guild_id, channel_id, message_id, mode, created_by, role_ids) -> None:
+        """Store one published role-menu panel and the roles it offers."""
+        await self.execute(
+            "INSERT INTO role_menus "
+            "(menu_id, guild_id, channel_id, message_id, mode, created_by) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            str(menu_id), str(guild_id),
+            str(channel_id) if channel_id is not None else None,
+            str(message_id) if message_id is not None else None,
+            str(mode or "select"), str(created_by) if created_by is not None else None,
+        )
+        rows = [(str(menu_id), str(guild_id), str(r)) for r in role_ids or []]
+        if rows:
+            await self.executemany(
+                "INSERT INTO role_menu_roles (menu_id, guild_id, role_id) VALUES (?, ?, ?)",
+                rows,
+            )
+
+    async def get_role_menu(self, menu_id, guild_id):
+        """Return the menu dict (with ``role_ids``) or None when unknown."""
+        row = await self.fetchone(
+            "SELECT menu_id, guild_id, channel_id, message_id, mode "
+            "FROM role_menus WHERE menu_id=? AND guild_id=?",
+            str(menu_id), str(guild_id),
+        )
+        if row is None:
+            return None
+        try:
+            menu = {
+                "menu_id": str(row["menu_id"]),
+                "guild_id": str(row["guild_id"]),
+                "channel_id": str(row["channel_id"]) if row["channel_id"] is not None else None,
+                "message_id": str(row["message_id"]) if row["message_id"] is not None else None,
+                "mode": str(row["mode"] or "select"),
+            }
+        except (KeyError, IndexError, TypeError):
+            menu = {
+                "menu_id": str(row[0]),
+                "guild_id": str(row[1]),
+                "channel_id": str(row[2]) if row[2] is not None else None,
+                "message_id": str(row[3]) if row[3] is not None else None,
+                "mode": str(row[4] or "select"),
+            }
+        role_rows = await self.fetchall(
+            "SELECT role_id FROM role_menu_roles WHERE menu_id=? AND guild_id=?",
+            str(menu_id), str(guild_id),
+        )
+        role_ids = []
+        for r in role_rows or []:
+            try:
+                role_ids.append(str(r["role_id"]))
+            except (KeyError, IndexError, TypeError):
+                role_ids.append(str(r[0]))
+        menu["role_ids"] = role_ids
+        return menu
+
+    async def set_guild_auto_role(self, guild_id, role_id) -> None:
+        """Upsert the guild's single join auto-role; None stores NULL (off)."""
+        await self.execute(
+            "INSERT OR REPLACE INTO guild_auto_role "
+            "(guild_id, role_id, updated_at) VALUES (?, ?, SYSTIMESTAMP)",
+            str(guild_id), str(role_id) if role_id is not None else None,
+        )
+
+    async def get_guild_auto_role(self, guild_id):
+        """Return the guild's join auto-role id, or None when unset/off."""
+        row = await self.fetchone(
+            "SELECT role_id FROM guild_auto_role WHERE guild_id=?", str(guild_id)
+        )
+        if row is None:
+            return None
+        try:
+            value = row["role_id"]
+        except (KeyError, IndexError, TypeError):
+            value = row[0]
+        return str(value) if value is not None else None
 
     # ------------------------------------------------------------------
     # Locale preference accessors (i18n_store is the caching layer above)
