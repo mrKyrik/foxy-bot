@@ -5589,3 +5589,7 @@ this log.
 
 ## [FLOW-RES-1] Step 3 - Wrote FLOW-SECURITY-RESEARCH.md (English)
 - Created `docs/night-shift/flows/FLOW-SECURITY-RESEARCH.md`: competitor evidence with inline source URLs (Carl two-tier command blocks + `{override}` gate + caps; YAGPDB metered limits incl. StackDepth 2 and per-effect counters; MEE6 bot-self suppression + fixed templates; Dyno `{require}` + hierarchy caveat; Sapphire closed action list, no arguments), 12-entry threat model (T1-T12), closed rule model, guardrail spec with concrete defaults (intersection ceiling re-checked at trigger time, 3-layer loop prevention, token buckets + circuit breakers, L0/L1/L2/L3 tiers, dry-run lifecycle, single-pass template rendering, append-only audit schema, kill switches), 20 red-team scenarios (R1-R20), and a DECISION section (Phase 1: level_up/voice_join/voice_leave/member_join -> send_message/grant_role/revoke_role only; timeout/command-invocation/message-triggers/scripting deferred with gates; second-admin approval mandatory only from L2).
+
+## [FLOW-RES-1] Step 4 - Verification (English)
+- Docs-only task: full pytest not required. Ran `python -m compileall -q core main.py` -> COMPILEALL_OK (no syntax breakage; no code files changed).
+- Verified report exists at `docs/night-shift/flows/FLOW-SECURITY-RESEARCH.md` (813 lines, 34 inline source URLs), all four required sections present (competitor research / threat model / guardrail spec / red-team list) plus DECISION section. Working tree clean; 4 commits on branch (merge of main + 3 step commits); NO PUSH.
