@@ -3032,6 +3032,16 @@
     "undo_unavailable": "Il n'y a aucun changement à annuler."
   },
   "cmd": {
+    "poll": {
+      "help": "Sondage à boutons : question | option1 | option2 (durée initiale facultative).",
+      "desc": "Crée un sondage à durée limitée avec boutons de vote."
+    },
+    "poll-end": {
+      "help": "Termine ou annule un sondage actif par anticipation (créateur ou modérateurs)."
+    },
+    "poll-list": {
+      "help": "Liste les sondages actifs sur ce serveur."
+    },
     "ping": {
       "help": "Mesure la latence de réponse du bot."
     },
@@ -4073,5 +4083,55 @@
     "logs_off_title": "Journaux de rôles désactivés",
     "progress_body": "Analyse des rôles des membres, veuillez patienter... (Cela peut prendre un moment selon la taille du serveur.)",
     "progress_title": "Synchronisation des rôles"
+  },
+    "poll": {
+    "footer": "Kumiho • Sondages",
+    "embed_title": "📊 Sondage",
+    "ended_title": "📊 Sondage terminé",
+    "cancelled_title": "📊 Sondage annulé",
+    "error_title": "❌ Erreur de sondage",
+    "invalid_title": "❌ Sondage invalide",
+    "started_title": "📊 Sondage lancé",
+    "started_body": "Ton sondage est en ligne dans ce salon (ID du message `{message_id}`) et se termine {ends}.",
+    "field_channel": "Salon",
+    "live_hint": "Clique sur un bouton d'option pour voter — une voix par membre.",
+    "ends_line": "Se termine {ends}.",
+    "total_votes_line": "Votes au total : {count}",
+    "result_line": "**{option}** {bar} {pct}% ({count})",
+    "winner_line": "🏆 Gagnant : {options}",
+    "no_votes_line": "Aucun vote n'a été exprimé.",
+    "announce_ended": "**📊 Sondage terminé :** {question}\n{outcome}\n{results}",
+    "announce_cancelled": "**📊 Sondage annulé :** {question}\n{outcome}\n{results}",
+    "vote_recorded_title": "🗳️ Vote enregistré",
+    "vote_recorded_body": "Ton vote pour **{option}** a été enregistré.",
+    "already_voted_body": "Tu as déjà voté pour **{option}**. Une voix par membre — les votes ne peuvent pas être modifiés.",
+    "closed_body": "Ce sondage est fermé.",
+    "invalid_option_body": "Cette option n'est plus disponible.",
+    "bot_cannot_vote_body": "Les bots ne peuvent pas voter dans les sondages.",
+    "btn_cancel": "🛑 Annuler le sondage",
+    "cancel_confirm_body": "Le sondage a été annulé et les résultats actuels ont été annoncés dans le salon.",
+    "cancel_not_allowed_body": "Seuls le créateur du sondage ou un modérateur peut terminer ou annuler ce sondage.",
+    "option_fallback": "Option {n}",
+    "guild_only_body": "Les sondages ne peuvent être utilisés que dans un salon de serveur.",
+    "usage_line": "{prefix}poll <question> | <option1> | <option2>",
+    "usage_body": "Donne une question et 2 à 5 options séparées par `|`. Exemple : `{prefix}poll Quel jour ? | Vendredi | Samedi` — ajoute un jeton de durée initial comme `1h` pour changer la valeur par défaut de 24 heures.",
+    "error_empty_body": "Saisis une question et au moins deux options séparées par `|`.",
+    "error_format_body": "Utilise le format `{prefix}poll <question> | <option1> | <option2>` avec 2 à 5 options non vides.",
+    "error_duplicate_body": "Chaque option doit être différente — les options en double ne sont pas autorisées.",
+    "error_too_long_body": "La question doit comporter au maximum 256 caractères et chaque option au maximum 80 caractères.",
+    "error_duration_body": "La durée doit être comprise entre 1 minute et 7 jours (par exemple `30m`, `1h`, `2d`).",
+    "end_usage_line": "{prefix}poll end <message_id>",
+    "not_found_body": "Aucun sondage avec l'ID de message `{message_id}` n'existe sur ce serveur.",
+    "not_active_body": "Le sondage `{message_id}` est déjà terminé ou annulé.",
+    "end_missing_body": "Le sondage `{message_id}` a été fermé, mais son message est introuvable (supprimé ?), donc aucun résultat n'a été annoncé. L'enregistrement est dans l'historique.",
+    "end_done_title": "📊 Sondage terminé",
+    "end_done_body": "Le sondage `{message_id}` a été terminé et ses résultats ont été annoncés dans le salon.",
+    "list_title": "📊 Sondages actifs",
+    "list_body": "Sondages actifs : {count}",
+    "list_none_title": "📊 Aucun sondage actif",
+    "list_none_body": "Il n'y a actuellement aucun sondage actif sur ce serveur. Lance-en un avec `/poll`.",
+    "list_entry_body": "**Salon :** {channel}\n**Fin :** {ends}\n**ID du message :** `{message_id}`\n**Votes :** {count}",
+    "param_text": "Question et options séparées par | (durée initiale facultative, ex. 1h)",
+    "param_message_id": "ID du message du sondage à terminer"
   }
 }
