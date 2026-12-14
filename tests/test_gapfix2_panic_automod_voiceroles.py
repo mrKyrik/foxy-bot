@@ -264,8 +264,10 @@ class AutoModExemptLogTest(unittest.TestCase):
         embeds = [c.kwargs["embed"] for c in self.log_channel.send.call_args_list]
         self.assertEqual(len(embeds), 1)
         text = f"{embeds[0].title}\n{embeds[0].description}"
-        self.assertIn("exempt", text.lower())
-        self.assertIn("staff", text.lower())
+        # Default fake locale is tr: "muaf (personel)" = exempt (staff).
+        self.assertIn("muaf", text.lower())
+        self.assertIn("personel", text.lower())
+        self.assertIn("<@777>", text)
 
     def test_exempt_log_is_rate_limited(self):
         self._seed_caps()
