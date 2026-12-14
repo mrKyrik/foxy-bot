@@ -17,10 +17,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
   - ⚙️ Verwaltung & Einstellungen — 19 Befehle in Verwaltung & Einstellungen.
   - 🔨 Moderation — 31 Befehle in Moderation.
   - 🛡️ Berechtigungen — 5 Befehle in Berechtigungen.
+  - 📊 Allgemeine Tools — 15 Befehle in Allgemeine Tools.
   - 💰 Wachstum & Wirtschaft — 17 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
   - 🎮 Spaß & Tools — 38 Befehle in Spaß & Tools.
-  - 🎉 Allgemeine Tools — 14 Befehle in Allgemeine Tools.
   - 🎙️ Private Voice-Räume — 1 Befehle in Private Voice-Räume.
   - 🎫 Support & Kontakt — 1 Befehle in Support & Kontakt.
   - 📜 General — 1 Befehle in General.
@@ -150,6 +150,39 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.[panel-permission|panel-yetki] `: Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
 - `f.[yetki|permission] `: Verwaltet Befehls- und Panel-Berechtigungen.
 *Nutze f.help [command] für genaue Argumentregeln.*
+#### Allgemeine Tools — Seite 1
+**📊 Allgemeine Tools 📊**
+**Allgemeine Tools Befehle.**
+
+**Befehlsliste:**
+- `f.[about|botinfo|stats] `: Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
+- `f.analytics `: Community analytics and activity roles.
+- `f.[avatar|pfp|profile picture] [member]`: Zeigt das Profilbild eines Benutzers.
+- `f.banner [member]`: Zeigt das Profilbanner-Bild eines Benutzers.
+- `f.[giveaway|gway|cekilis] `: Startet und verwaltet Gewinnspiele.
+- `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
+*Nutze f.help [command] für genaue Argumentregeln.*
+#### Allgemeine Tools — Seite 2
+**📊 Allgemeine Tools 📊**
+**Allgemeine Tools Befehle.**
+
+**Befehlsliste:**
+- `f.[oneripanel|suggestpanel] `: Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
+- `f.owners `: Listet die Bot-Besitzer auf.
+- `f.ping `: Misst die Antwortlatenz des Bots.
+- `f.[poll|anket] [text]`: Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
+- `f.starboard `: Starboard settings (Manage Server).
+- `f.[suggest|oneri] [text]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
+*Nutze f.help [command] für genaue Argumentregeln.*
+#### Allgemeine Tools — Seite 3
+**📊 Allgemeine Tools 📊**
+**Allgemeine Tools Befehle.**
+
+**Befehlsliste:**
+- `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
+- `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
+- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+*Nutze f.help [command] für genaue Argumentregeln.*
 #### Wachstum & Wirtschaft — Seite 1
 **💰 Wachstum & Wirtschaft 💰**
 **Wachstum & Wirtschaft Befehle.**
@@ -276,38 +309,6 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.wave [member]`: Winkt jemandem.
 - `f.yeet [member]`: Wirft jemanden.
 *Nutze f.help [command] für genaue Argumentregeln.*
-#### Allgemeine Tools — Seite 1
-**🎉 Allgemeine Tools 🎉**
-**Allgemeine Tools Befehle.**
-
-**Befehlsliste:**
-- `f.[about|botinfo|stats] `: Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
-- `f.[avatar|pfp|profile picture] [member]`: Zeigt das Profilbild eines Benutzers.
-- `f.banner [member]`: Zeigt das Profilbanner-Bild eines Benutzers.
-- `f.[giveaway|gway|cekilis] `: Startet und verwaltet Gewinnspiele.
-- `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
-- `f.[oneripanel|suggestpanel] `: Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
-*Nutze f.help [command] für genaue Argumentregeln.*
-#### Allgemeine Tools — Seite 2
-**🎉 Allgemeine Tools 🎉**
-**Allgemeine Tools Befehle.**
-
-**Befehlsliste:**
-- `f.owners `: Listet die Bot-Besitzer auf.
-- `f.ping `: Misst die Antwortlatenz des Bots.
-- `f.[poll|anket] [text]`: Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
-- `f.starboard `: Starboard settings (Manage Server).
-- `f.[suggest|oneri] [text]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
-- `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
-*Nutze f.help [command] für genaue Argumentregeln.*
-#### Allgemeine Tools — Seite 3
-**🎉 Allgemeine Tools 🎉**
-**Allgemeine Tools Befehle.**
-
-**Befehlsliste:**
-- `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
-- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
-*Nutze f.help [command] für genaue Argumentregeln.*
 #### Private Voice-Räume — Seite 1
 **🎙️ Private Voice-Räume 🎙️**
 **Private Voice-Räume Befehle.**
@@ -330,6 +331,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.[help|h] [command]`: Öffnet das Hilfe-Panel.
 *Nutze f.help [command] für genaue Argumentregeln.*
 ### Detailseiten der Kategorien
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.anti-nuke `: Anti-Nuke-Paniksperre: Auto-Sperre bei Aktions-Bursts, Status, Schwellen.
@@ -553,6 +558,11 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
 
 ### Gruppenseiten
+#### `f.analytics`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
 Anti-Nuke-Paniksperre: Auto-Sperre bei Aktions-Bursts, Status, Schwellen.
@@ -1182,6 +1192,76 @@ f.[about|botinfo|stats] ```
 - **Beispielergebnis (statische Fixture):**
   - **🤖 Kumiho**
   - - Versions- und Systeminfo angezeigt.
+
+#### `f.analytics`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `analytics` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.analytics activity`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity`
+
+#### `f.analytics activity-clear`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-clear`
+
+#### `f.analytics activity-disable`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-disable`
+
+#### `f.analytics activity-enable`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-enable`
+
+#### `f.analytics activity-set-active`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-set-active <role> [days] [min_messages]` (leer → Panel/Verwendung öffnet sich)
+  - `role`: …
+  - `days`: …
+  - `min_messages`: …
+
+#### `f.analytics activity-set-inactive`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-set-inactive <role> [days]` (leer → Panel/Verwendung öffnet sich)
+  - `role`: …
+  - `days`: …
+
+#### `f.analytics activity-sync`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-sync`
+
+#### `f.analytics channels`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics channels [limit]` (leer → Panel/Verwendung öffnet sich)
+  - `limit`: …
+
+#### `f.analytics member`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics member [member]` (leer → Panel/Verwendung öffnet sich)
+  - `member`: …
 
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
@@ -5793,6 +5873,7 @@ No special command permission has been granted yet.
   - /level
   - /setup
   - /8ball
+  - /analytics
   - /anti-nuke
   - /bot
   - /cat
@@ -5802,7 +5883,6 @@ No special command permission has been granted yet.
   - /daily
   - /dog
   - /earn
-  - /etkilesim
 - 💾 Speichern [disabled]
 - 🔙 Zurück zum Hauptmenü
 **🎭 Rollenmenüs**
