@@ -2805,6 +2805,249 @@ class PermissionSetupView(_GuardedSetupView):
         await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
 
 
+class RoleMenuSetupView(_GuardedSetupView):
+    """GAP-1 role-menu + join auto-role panel (guarded like every setup view).
+
+    Row 0 picks the roles members can self-grant, row 1 the target
+    channel (empty = this channel), row 2 the panel mode and the
+    single join auto-role; Publish sends the persistent panel message
+    via `Commands.role_menus.publish_role_menu` and Save auto-role
+    stores (or clears) the guild auto-role. Eligibility (managed /
+    default / administrator / hierarchy) is enforced here at publish
+    time and again inside the panel interactions.
+    """
+
+    def __init__(self, bot: commands.Bot, loc=None):
+        super().__init__(timeout=None)
+        self.bot = bot
+        self.loc = _initial_loc(loc)
+        self.roles = []
+        self.auto_role = None
+        self.channel = None
+        self.mode = "select"
+
+        self._roles_select = discord.ui.RoleSelect(
+            placeholder=t("setup.role_menu.roles_placeholder", self.loc),
+            min_values=0, max_values=25, row=0,
+        )
+        self._roles_select.callback = self._roles_callback
+        self.add_item(self._roles_select)
+
+        self._channel_select = discord.ui.ChannelSelect(
+            placeholder=t("setup.role_menu.channel_placeholder", self.loc),
+            channel_types=[discord.ChannelType.text],
+            min_values=0, max_values=1, row=1,
+        )
+        self._channel_select.callback = self._channel_callback
+        self.add_item(self._channel_select)
+
+        self._mode_select = discord.ui.Select(
+            placeholder=t("setup.role_menu.mode_placeholder", self.loc),
+            min_values=1, max_values=1, row=2,
+            options=[
+                discord.SelectOption(label=t("setup.role_menu.mode_select_label", self.loc), value="select", emoji="📋"),
+                discord.SelectOption(label=t("setup.role_menu.mode_buttons_label", self.loc), value="buttons", emoji="🔘"),
+            ],
+        )
+        self._mode_select.callback = self._mode_callback
+        self.add_item(self._mode_select)
+
+        self._auto_select = discord.ui.RoleSelect(
+            placeholder=t("setup.role_menu.autorole_placeholder", self.loc),
+            min_values=0, max_values=1, row=3,
+        )
+        self._auto_select.callback = self._auto_callback
+        self.add_item(self._auto_select)
+
+        self._publish_button = discord.ui.Button(
+            label=t("setup.role_menu.publish_btn", self.loc),
+            style=discord.ButtonStyle.success, emoji="🚀", row=4,
+        )
+        self._publish_button.callback = self.publish_callback
+        self.add_item(self._publish_button)
+
+        self._auto_button = discord.ui.Button(
+            label=t("setup.role_menu.autorole_btn", self.loc),
+            style=discord.ButtonStyle.primary, emoji="👋", row=4,
+        )
+        self._auto_button.callback = self.save_auto_callback
+        self.add_item(self._auto_button)
+
+        self._back_button = discord.ui.Button(
+            label=t("setup.common.back_main", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="↩️", row=4,
+        )
+        self._back_button.callback = self.back_callback
+        self.add_item(self._back_button)
+
+    def build_embed(self) -> discord.Embed:
+        loc = self.loc
+        role_line = (
+            ", ".join(r.mention for r in self.roles)
+            if self.roles else t("setup.role_menu.no_roles_selected", loc)
+        )
+        channel_line = (
+            self.channel.mention if self.channel is not None
+            else t("setup.role_menu.current_channel_default", loc)
+        )
+        auto_line = (
+            self.auto_role.mention if self.auto_role is not None
+            else t("setup.role_menu.autorole_none", loc)
+        )
+        mode_line = t(f"setup.role_menu.mode_{self.mode}", loc)
+        description = "\n\n".join([
+            t("setup.role_menu.panel_desc", loc),
+            t("setup.role_menu.roles_line", loc, roles=role_line),
+            t("setup.role_menu.channel_line", loc, channel=channel_line),
+            t("setup.role_menu.mode_line", loc, mode=mode_line),
+            t("setup.role_menu.autorole_line", loc, role=auto_line),
+        ])
+        return discord.Embed(
+            title=t("setup.role_menu.panel_title", loc),
+            description=description,
+            color=discord.Color.blurple(),
+        )
+
+    async def _refresh_embed(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer()
+        await interaction.edit_original_response(embed=self.build_embed(), view=self)
+
+    async def _roles_callback(self, interaction: discord.Interaction):
+        self.roles = list(getattr(self._roles_select, "values", []) or [])
+        await self._refresh_embed(interaction)
+
+    async def _channel_callback(self, interaction: discord.Interaction):
+        values = list(getattr(self._channel_select, "values", []) or [])
+        self.channel = values[0] if values else None
+        await self._refresh_embed(interaction)
+
+    async def _mode_callback(self, interaction: discord.Interaction):
+        values = list(getattr(self._mode_select, "values", []) or [])
+        if values:
+            self.mode = values[0]
+        await self._refresh_embed(interaction)
+
+    async def _auto_callback(self, interaction: discord.Interaction):
+        values = list(getattr(self._auto_select, "values", []) or [])
+        self.auto_role = values[0] if values else None
+        await self._refresh_embed(interaction)
+
+    def _top_position(self, guild):
+        top = getattr(getattr(guild, "me", None), "top_role", None)
+        return getattr(top, "position", None)
+
+    async def publish_callback(self, interaction: discord.Interaction):
+        from Commands.role_menus import publish_role_menu
+        from core.role_menus import partition_menu_roles
+
+        loc = await _resolve_loc(self.bot, interaction)
+        guild = interaction.guild
+        await interaction.response.defer()
+        if not self.roles:
+            await interaction.followup.send(
+                t("setup.role_menu.no_roles_error", loc), ephemeral=True
+            )
+            return
+        eligible, rejected = partition_menu_roles(self.roles, self._top_position(guild))
+        if rejected:
+            names = ", ".join(getattr(r, "name", "?") for r, _reason in rejected)
+            await interaction.followup.send(
+                t("setup.role_menu.roles_rejected", loc, roles=names), ephemeral=True
+            )
+            return
+        if self.mode == "buttons" and len(eligible) > 5:
+            await interaction.followup.send(
+                t("setup.role_menu.buttons_limit", loc), ephemeral=True
+            )
+            return
+        channel = self.channel or interaction.channel
+        try:
+            _menu_id, _message = await publish_role_menu(
+                self.bot, guild, channel, eligible, mode=self.mode,
+                created_by=getattr(interaction.user, "id", None), loc=loc,
+            )
+        except Exception:
+            log.exception("role menu publish failed guild_id=%s", getattr(guild, "id", None))
+            await interaction.followup.send(
+                t("setup.role_menu.publish_failed", loc), ephemeral=True
+            )
+            return
+        db = getattr(self.bot, "db", None)
+        if db is not None and hasattr(db, "log_db_event"):
+            await db.log_db_event(
+                guild_id=str(guild.id),
+                event_type="role_menu_publish",
+                setting_key=None,
+                user_id=str(interaction.user.id),
+                details={
+                    "username": getattr(interaction.user, "name", None),
+                    "channel_id": str(channel.id),
+                    "text": t("setup.role_menu.publish_log_text", loc, count=len(eligible)),
+                },
+                channel_id=str(channel.id),
+            )
+        embed = discord.Embed(
+            title=t("setup.role_menu.published_title", loc),
+            description=t("setup.role_menu.published_body", loc, channel=channel.mention),
+            color=discord.Color.green(),
+        )
+        await interaction.edit_original_response(embed=embed, view=None)
+
+    async def save_auto_callback(self, interaction: discord.Interaction):
+        from core.role_menus import role_ineligible_reason
+
+        loc = await _resolve_loc(self.bot, interaction)
+        guild = interaction.guild
+        await interaction.response.defer()
+        role = self.auto_role
+        if role is not None and role_ineligible_reason(role, self._top_position(guild)) is not None:
+            await interaction.followup.send(
+                t("setup.role_menu.roles_rejected", loc, roles=getattr(role, "name", "?")),
+                ephemeral=True,
+            )
+            return
+        db = getattr(self.bot, "db", None)
+        if db is None or not hasattr(db, "set_guild_auto_role"):
+            await interaction.followup.send(
+                t("setup.role_menu.publish_failed", loc), ephemeral=True
+            )
+            return
+        await db.set_guild_auto_role(str(guild.id), role.id if role is not None else None)
+        if hasattr(db, "log_db_event"):
+            await db.log_db_event(
+                guild_id=str(guild.id),
+                event_type="auto_role_set",
+                setting_key=None,
+                user_id=str(interaction.user.id),
+                details={
+                    "username": getattr(interaction.user, "name", None),
+                    "role_id": str(role.id) if role is not None else None,
+                    "role_name": getattr(role, "name", None) if role is not None else None,
+                    "text": t("setup.role_menu.autorole_log_text", loc, role=getattr(role, "name", None) or t("setup.role_menu.autorole_none", loc)),
+                },
+            )
+        log.info(
+            "join auto-role saved guild_id=%s role_id=%s",
+            guild.id, getattr(role, "id", None),
+        )
+        embed = discord.Embed(
+            title=t("setup.role_menu.autorole_saved_title", loc),
+            description=t(
+                "setup.role_menu.autorole_saved_body", loc,
+                role=role.mention if role is not None else t("setup.role_menu.autorole_none", loc),
+            ),
+            color=discord.Color.green(),
+        )
+        await interaction.edit_original_response(embed=embed, view=None)
+
+    async def back_callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        embed = await _build_main_menu_embed(
+            self.bot, loc, getattr(interaction.guild, "id", None), guild=interaction.guild
+        )
+        await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
+
+
 class SetupDropdown(discord.ui.Select):
     def __init__(self, bot: commands.Bot, loc=None):
         loc = _initial_loc(loc)
@@ -2821,6 +3064,7 @@ class SetupDropdown(discord.ui.Select):
             discord.SelectOption(label=t("setup.main.opt_language_label", loc), description=t("setup.main.opt_language_desc", loc), emoji="🌐", value="language"),
             discord.SelectOption(label=t("setup.main.opt_welcome_label", loc), description=t("setup.main.opt_welcome_desc", loc), emoji="👋", value="welcome"),
             discord.SelectOption(label=t("setup.main.opt_permissions_label", loc), description=t("setup.main.opt_permissions_desc", loc), emoji="🔑", value="permissions"),
+            discord.SelectOption(label=t("setup.main.opt_roles_label", loc), description=t("setup.main.opt_roles_desc", loc), emoji="🎭", value="roles"),
         ]
         super().__init__(placeholder=t("setup.main.placeholder", loc), min_values=1, max_values=1, options=options)
         self.bot = bot
@@ -2900,6 +3144,9 @@ class SetupDropdown(discord.ui.Select):
                 self.bot, loc=loc,
                 channel_id=existing_channel, custom_message=existing_message,
             )
+            await interaction.response.edit_message(embed=view.build_embed(), view=view)
+        elif sys_type == "roles":
+            view = RoleMenuSetupView(self.bot, loc=loc)
             await interaction.response.edit_message(embed=view.build_embed(), view=view)
         elif sys_type == "permissions":
             grants = await _fetch_command_grants(getattr(self.bot, "db", None), str(interaction.guild.id))
