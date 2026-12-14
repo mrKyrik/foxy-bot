@@ -4630,6 +4630,10 @@
   "voiceroles": {
     "added_ok": "🎧 Rôle vocal défini : les membres dans {channel} reçoivent {role}.",
     "already_mapped": "🎧 Ce salon vocal est déjà associé à {role}.",
+    "args_invalid": "❌ Arguments invalides. Formes acceptées : `voiceroles add <#salon-vocal> <@&rôle>` — salon : mention/ID/nom exact d\u0027un salon vocal ; rôle : mention `<@&rôle>`/ID/nom exact.",
+    "args_missing": "❌ Arguments manquants. Utilisez `voiceroles add <#salon-vocal> <@&rôle>` : salon = mention/ID/nom exact d\u0027un salon vocal, rôle = mention `<@&rôle>`/ID/nom exact.",
+    "channel_invalid": "❌ Salon refusé : `{argument}` introuvable comme **salon vocal** dans ce serveur. Formes de salon acceptées : mention `<#salon>`, ID du salon ou nom exact. Exemple : `voiceroles add <#salon-vocal> <@&rôle>`",
+    "channel_not_voice": "❌ Salon refusé : {channel} n\u0027est pas un **salon vocal**. Formes acceptées : mention `<#salon>`, ID du salon ou nom exact (salons vocaux uniquement).",
     "channel_wrong_guild": "Ce salon appartient à un autre serveur, il a donc été refusé.",
     "disabled_ok": "🎧 Rôles vocaux désactivés. Les rôles déjà attribués sont toujours retirés au départ.",
     "enabled_ok": "🎧 Rôles vocaux activés.",
@@ -4641,6 +4645,7 @@
     "removed_ok": "🎧 Rôle vocal supprimé : les membres dans {channel} ne reçoivent plus {role}.",
     "role_everyone": "Le rôle @everyone ne peut pas être utilisé comme rôle vocal.",
     "role_hierarchy": "Ce rôle est au niveau ou au-dessus de mon rôle le plus élevé, je ne pourrais jamais l'attribuer. Il a été refusé.",
+    "role_invalid": "❌ Rôle refusé : `{argument}` introuvable dans ce serveur. Formes de rôle acceptées : mention `<@&rôle>`, ID du rôle ou nom exact. Exemple : `voiceroles add <#salon-vocal> <@&rôle>`",
     "role_managed": "Les rôles gérés (par exemple les rôles de bot ou d'intégration) ne peuvent pas être utilisés comme rôles vocaux.",
     "role_wrong_guild": "Ce rôle appartient à un autre serveur, il a donc été refusé.",
     "state_off": "désactivé",

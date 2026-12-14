@@ -4630,6 +4630,10 @@
   "voiceroles": {
     "added_ok": "🎧 Sprachrolle gesetzt: Mitglieder in {channel} erhalten {role}.",
     "already_mapped": "🎧 Dieser Sprachkanal ist bereits {role} zugeordnet.",
+    "args_invalid": "❌ Ungültige Argumente. Akzeptierte Formen: `voiceroles add <#Sprachkanal> <@&Rolle>` — Kanal: Sprachkanal-Mention, -ID oder -Name; Rolle: `<@&Rolle>`-Mention, -ID oder -Name.",
+    "args_missing": "❌ Fehlende Argumente. Verwende `voiceroles add <#Sprachkanal> <@&Rolle>`: Kanal = Sprachkanal-Mention/-ID/-Name, Rolle = `<@&Rolle>`-Mention/-ID/-Name.",
+    "channel_invalid": "❌ Kanal abgelehnt: `{argument}` wurde in diesem Server nicht als **Sprachkanal** gefunden. Akzeptierte Kanalformen: `<#Kanal>`-Mention, Kanal-ID oder exakter Kanalname. Beispiel: `voiceroles add <#Sprachkanal> <@&Rolle>`",
+    "channel_not_voice": "❌ Kanal abgelehnt: {channel} ist kein **Sprachkanal**. Akzeptierte Kanalformen: `<#Kanal>`-Mention, Kanal-ID oder exakter Name (nur Sprachkanäle).",
     "channel_wrong_guild": "Dieser Kanal gehört zu einem anderen Server und wurde abgelehnt.",
     "disabled_ok": "🎧 Sprachrollen deaktiviert. Bereits vergebene Rollen werden beim Verlassen weiterhin entfernt.",
     "enabled_ok": "🎧 Sprachrollen aktiviert.",
@@ -4641,6 +4645,7 @@
     "removed_ok": "🎧 Sprachrolle entfernt: Mitglieder in {channel} erhalten {role} nicht mehr.",
     "role_everyone": "Die Rolle @everyone kann nicht als Sprachrolle verwendet werden.",
     "role_hierarchy": "Diese Rolle liegt auf oder über meiner höchsten Rolle, sodass ich sie nie vergeben könnte. Sie wurde abgelehnt.",
+    "role_invalid": "❌ Rolle abgelehnt: `{argument}` wurde in diesem Server nicht gefunden. Akzeptierte Rollenformen: `<@&Rolle>`-Mention, Rollen-ID oder exakter Rollenname. Beispiel: `voiceroles add <#Sprachkanal> <@&Rolle>`",
     "role_managed": "Verwaltete Rollen (z. B. Bot- oder Integrationsrollen) können nicht als Sprachrollen verwendet werden.",
     "role_wrong_guild": "Diese Rolle gehört zu einem anderen Server und wurde abgelehnt.",
     "state_off": "aus",

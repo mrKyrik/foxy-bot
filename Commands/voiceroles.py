@@ -184,6 +184,37 @@ class VoiceRoles(commands.Cog):
             return False
         return True
 
+    async def _voiceroles_add_error(self, ctx, error) -> None:
+        """Argument-specific refusal for add/remove converter failures.
+
+        The global error surface collapses every converter failure into
+        one generic message; here the rejected argument is named with
+        its accepted forms (channel mention/ID/name, role mention/ID/
+        name) so a blind admin can fix the call without guessing.
+        Unexpected errors fall through to the global handler untouched.
+        """
+        loc = await _resolve_loc(
+            getattr(self, "bot", None),
+            user_id=getattr(getattr(ctx, "author", None), "id", None),
+            guild_id=getattr(getattr(ctx, "guild", None), "id", None),
+            interaction=getattr(ctx, "interaction", None),
+        )
+        err = error
+        original = getattr(err, "original", None)
+        if isinstance(original, Exception):
+            err = original
+        if isinstance(err, commands.ChannelNotFound):
+            text = t("voiceroles.channel_invalid", loc, argument=str(err.argument))
+        elif isinstance(err, commands.RoleNotFound):
+            text = t("voiceroles.role_invalid", loc, argument=str(err.argument))
+        elif isinstance(err, commands.MissingRequiredArgument):
+            text = t("voiceroles.args_missing", loc)
+        elif isinstance(err, (commands.BadArgument, commands.BadUnionArgument)):
+            text = t("voiceroles.args_invalid", loc)
+        else:
+            return
+        await ctx.send(text)
+
     @commands.hybrid_group(
         name="voiceroles",
         brief="Voice role settings (Manage Server).",
@@ -249,6 +280,16 @@ class VoiceRoles(commands.Cog):
         if getattr(channel, "guild", None) is not None and channel.guild.id != ctx.guild.id:
             await ctx.send(t("voiceroles.channel_wrong_guild", loc))
             return
+        # Direct-call paths (panel/emu surfaces) can hand us a non-voice
+        # channel object the converter would have rejected; name the
+        # failing argument instead of storing a mapping that never fires.
+        _channel_type = getattr(channel, "type", None)
+        if _channel_type is not None and _channel_type != discord.ChannelType.voice:
+            await ctx.send(t(
+                "voiceroles.channel_not_voice", loc,
+                channel=f"<#{channel.id}>",
+            ))
+            return
         if getattr(role, "guild", None) is not None and role.guild.id != ctx.guild.id:
             await ctx.send(t("voiceroles.role_wrong_guild", loc))
             return
@@ -311,6 +352,16 @@ class VoiceRoles(commands.Cog):
             "voiceroles.removed_ok", loc,
             channel=f"<#{channel.id}>", role=f"<@&{role.id}>",
         ))
+
+    @voiceroles_add.error
+    async def voiceroles_add_error(self, ctx, error) -> None:
+        """Send the argument-specific refusal for add converter failures."""
+        await self._voiceroles_add_error(ctx, error)
+
+    @voiceroles_remove.error
+    async def voiceroles_remove_error(self, ctx, error) -> None:
+        """Send the argument-specific refusal for remove converter failures."""
+        await self._voiceroles_add_error(ctx, error)
 
     @voiceroles_group.command(
         name="enable",
