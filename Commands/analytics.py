@@ -523,7 +523,7 @@ class Analytics(commands.Cog):
                 t(
                     "analytics.channels_line", loc,
                     rank=index + 1,
-                    channel=f"<#{entry['channel_id']}>",
+                    channel=entry['channel_id'],
                     total=entry["total"],
                 )
                 for index, entry in enumerate(totals[:limit])
@@ -615,7 +615,7 @@ class Analytics(commands.Cog):
             dist_lines = "\n".join(
                 t(
                     "analytics.distribution_line", loc,
-                    channel=f"<#{entry['channel_id']}>",
+                    channel=entry['channel_id'],
                     count=entry["count"],
                     percent=entry["percent"],
                 )
