@@ -94,9 +94,103 @@ fixed" and the re-audit section).
 
 ## What was fixed (post-audit)
 
-(Filled in after the fix step; re-audit evidence appended below.)
+All fixes are in `Commands/flows.py` (plus locale keys and the emulator
+harness); `core/flows.py` needed no change. Each fix is pinned in
+`tests/test_flows_ux_audit.py` (15 tests at time of writing).
 
-## Re-audit after fixes (live-fire)
+- **F1 (create crash):** `akis_ekle` treats a `None` rule count as 0
+  (exceptions stay fail-closed at the cap), and the cycle check treats a
+  `None` rule list as empty (same guard in `enable`, plus `dry_runs or 0`).
+  Pinned by `test_create_with_none_count_does_not_crash` and
+  `test_create_with_none_siblings_does_not_crash`. The emu FakeDB also
+  gained a dict-backed flow store (`docs/night-shift/ux-sim/fixtures.py`)
+  so the lifecycle is auditable in the emulator at all
+  (`test_fakedb_flow_roundtrip`).
+- **F2 (raw keys):** the cog looked up `flows.invalid_<reason>`; shipped
+  keys are `flows.<reason>`. The lookup now uses the shipped keys, so the
+  existing arg-specific sentences (which list valid actions, ranges and
+  forms) reach the admin in all 5 locales. Two keys were added x5 by
+  targeted line patches: `flows.missing_rule_name`,
+  `flows.unknown_subcommand` (and later `flows.duplicate_name`);
+  `bad_role`/`bad_channel` texts now mention the exact-name form.
+  Pinned by `test_every_reason_key_ships_in_all_locales` and
+  `test_bad_role_sends_sentence_not_raw_key`.
+- **F3 (timeout token):** `action=timeout_member` now parses as an alias
+  of `timeout` (stored kind unchanged). Pinned by
+  `test_timeout_member_alias_parses`.
+- **F4 (name resolution):** `_extract_id` gained guild resolution —
+  exact/case-insensitive role and channel names (optional `@`/`#`) and
+  bare digit ids that resolve in the guild; mentions and snowflake bare
+  ids unchanged. `role=Üye`, `has_role=Üye`, `channel_is=duyurular` and
+  `channel=duyurular` now work in the emulator and on Discord. Pinned by
+  `test_role_by_name_at_name_and_bare_guild_id`,
+  `test_has_role_and_channel_by_name`,
+  `test_unknown_role_name_still_bad_role`.
+- **F5 (unnamed tokens):** `test`/`sil`/`enable`/`disable` with no name
+  answer `missing_rule_name`; an unknown group subcommand is named back
+  (`unknown_subcommand` + help in one message). Pinned by
+  `test_missing_name_guards`, `test_unknown_subcommand_is_named`.
+- **F6 (found in re-audit — dry-run owner trap + ceiling crash):**
+  `test` on a grant_role rule crashed in emu (`FakeRole` has no
+  `.permissions`); `_ceiling_ctx` now reads role position/permissions via
+  `getattr` (`test_ceiling_ctx_tolerates_role_without_permissions_attr`).
+  Deeper: a guild-owner author's dry-run always evaluated themselves as
+  the target, so grant/timeout rules always denied `target_guild_owner`,
+  never recorded a dry-run, and could never enable — an owner-created
+  rule was stuck forever. The dry-run synthetic actor is now another
+  ordinary member when the author is the guild owner
+  (`_synthetic_member`, also passed as the dispatch member in `test`);
+  the permission ceiling still evaluates the rule owner.
+  Pinned by `TestSyntheticActor`.
+- **F7 (found in re-audit — duplicate names):** creating a second rule
+  with an existing name was silently accepted, making
+  test/enable/sil by name ambiguous. `ekle` now rejects duplicates with
+  `flows.duplicate_name` guidance. Pinned by
+  `test_duplicate_name_rejected_with_guidance`.
 
-(Pending: FLOW_ENABLED=1 emulator restart, then level-up → grant role,
-voice-join → send message, voice-leave → timeout owner gate, dry-run.)
+Residual frictions left deliberately (noted, not fixed):
+
+- `enable` denials print the raw reason code, e.g. "Cannot enable yet
+  (not_tested). Run a dry-run first…" — readable, but code-shaped.
+  The L0 `bypass` suffix (enable without dry-run) remains undiscoverable
+  by design (safe default; the denial text teaches the dry-run path).
+- A guild-owner *actor* can never be the target of grant/timeout flows
+  (RES-1 §4.1.3) — in single-actor emu sessions the voice-leave timeout
+  therefore denies silently at fire time; the dry-run line shows the
+  reason. On Discord the leaving member is normally not the owner.
+- Flows are absent from the help category select (D1); reachable via
+  `f.help flows` / `f.help akis`. Help-surface ownership is outside this
+  card's fix scope.
+
+## Re-audit after fixes (live-fire, FLOW_ENABLED=1 emu)
+
+Emulator restarted with `FLOW_ENABLED=1` from the fixed tree; persona
+`p2` (kurucu) and `p1`, locale `en`. Verbatim results:
+
+| Step | Verdict | Evidence |
+|---|---|---|
+| `f.akıs ekle` (bare) | PASS | "Usage: `f.akıs ekle <name> \| on=... \| action=...`" (sentence, was raw key) |
+| Create level flow `role=Üye` (by name) | PASS | "Flow **LV1** created as a draft (tier L1)…" |
+| Dry-run LV1 | PASS | "• grant_role: dry_run (ok)" (was crash, then owner-trap denial) |
+| Enable LV1 | PASS | "Flow **LV1** enabled." |
+| Duplicate name LV1 | PASS | "A flow named **LV1** already exists. Pick another name or delete the old one with `f.akıs sil LV1`." |
+| Create `action=timeout_member minutes=10` | PASS | "Flow **VL** created as a draft (tier L2)…" |
+| Dry-run VL (owner gate visible) | PASS | "• timeout_member: dry_run (ok)"; before the F6 fix it read "denied_target (target_guild_owner)" — the gate is shown, not hidden |
+| Enable VL | PASS | "Flow **VL** enabled." |
+| Voice-join → send message (create/test/enable) | PASS | Dry-run preview "> hos geldin <@1002>"; live on `voice_join`: bot posted "hos geldin <@1001>" |
+| Voice-leave → timeout (owner actor) | PASS (by design) | Silent at fire time (target is the guild owner; denials are chat-silent per RES-1 §4.3, gate visible in dry-run) |
+| Slash create (`act_slash` content form) | PASS | "Flow **SL** created as a draft (tier L0)…" |
+| Unknown subcommand | PASS | "Unknown flow subcommand **bilmedigim**. Use ekle, liste, sil, test, enable or disable." + help |
+| `test` with no argument | PASS | "A rule name is required, e.g. `f.akıs test <name>`." |
+| `sil` / `disable` / `liste` lifecycle | PASS | "Flow **VJ** deleted." / "Flow **VL** disabled (preserved, will not fire)." / state column tracks draft→enabled→disabled |
+| Member persona (`uye`, `yonetici` actors) | PASS | "You need the Manage Server permission to manage logic flows." |
+
+Not observable in the emulator within this audit (honest gaps):
+a live `level_up` emission did not occur during 20-message spam
+(XP gain is cooldown-gated; LV1 was enabled but never fired in-session —
+the grant path itself is pinned end-to-end by `test_flows_impl1.py`), and
+a timeout *execution* against a non-owner member cannot be staged in a
+single-actor session (the manager-capable personas are the owner or lack
+Manage Server); both paths are covered by the FakeDB unit e2e suites.
+Plain-message `/akıs liste` remains silent in emu (D6, emulator surface
+limit; `act_slash` and mention forms pass).
