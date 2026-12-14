@@ -548,7 +548,7 @@
   },
   "help": {
     "title": "{emoji} Etkileşimli Yardım Merkezi {emoji}",
-    "welcome_body": "Hoş geldin! Kullanılabilir araç setlerini ve modülleri aşağıdaki seçim menüsünden rahatça gezebilirsin.\n\n**Hızlı Gezinme:**\nBu menüyü istediğin zaman tamamen atlayabilirsin: `{prefix}help [command]`",
+    "welcome_body": "Hoş geldin! Kullanılabilir araç setlerini ve modülleri aşağıdaki seçim menüsünden rahatça gezebilirsin.\n\n**Hızlı Gezinme:**\nBu menüyü istediğin zaman tamamen atlayabilirsin: `{prefix}help [command]`\n\nKomutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.",
     "select_placeholder": "Komutları görmek için bir kategori seç...",
     "category_not_available": "❌ **{category}** kategorisini görüntülemek için yetkiniz yok veya bu kategoride kullanabileceğiniz bir komut bulunmuyor.",
     "category_option_description": "{category} kategorisinde {count} komut.",
@@ -607,6 +607,7 @@
     "welcome_title": "🎉 {guild} sunucusuna hoş geldin, {member}!",
     "welcome_body": "Ben **Kumiho** 🤖 Topluluğu yönetmek, eğlenmek ve seviye atlamak için buradayım.\n\n👇 **Bir kategori seç** — sana uygun komutları göstereyim. Sonra **Örnekle Dene** butonuyla güvenli bir örneğe bakabilirsin.\n\n🔒 Merak etme: butonlara bastığında verdiğim yanıtları **yalnızca sen** görürsün, kanala bir şey yazılmaz.\n\nİpucu: `/` yazıp komut adını seçmen yeterli; uzun yazı yazmana gerek yok.",
     "welcome_guidance": "**İlk adımlar:** Bu turu istediğin an `/tur` ile tekrar açabilir, tüm komutları `f.help` ile görebilir ve botun dilini `/language` ile değiştirebilirsin. Davet butonuyla Kumiho'yu başka bir sunucuya da ekleyebilirsin.",
+    "welcome_body": "Ben **Kumiho** 🤖 Topluluğu yönetmek, eğlenmek ve seviye atlamak için buradayım.\n\n👇 **Bir kategori seç** — sana uygun komutları göstereyim. Sonra **Örnekle Dene** butonuyla güvenli bir örneğe bakabilirsin.\n\n🔒 Merak etme: butonlara bastığında verdiğim yanıtları **yalnızca sen** görürsün, kanala bir şey yazılmaz.\n\nİpucu: her komut üç yolla çalışır — `f.tur`, `/tur` veya `@Kumiho tur`; hangisi kolaysa onu seç.",
     "footer_private": "Yanıtlar yalnızca sana görünür • Kumiho Turu",
     "category_title": "{emoji} {label} Komutları{emoji}",
     "category_footer": "Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu",
