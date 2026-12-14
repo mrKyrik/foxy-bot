@@ -267,14 +267,34 @@ def _format_relative_ts(ts) -> str:
 
 
 def _find_active(data: dict, message_id: int, guild_id=None):
-    """Find an active poll record by message id (optionally guild-scoped)."""
+    """Find an active poll record by message id (optionally guild-scoped).
+
+    Ids are compared string-normalized: records round-trip through
+    JSON stores that may stringify ids, and a vote interaction can
+    carry either form — a strict ``!=`` then falsely reports a live
+    poll as closed (GAPFIX-1).
+    """
     for record in data.get("active", []):
-        if record.get("message_id") != message_id:
+        if str(record.get("message_id")) != str(message_id):
             continue
-        if guild_id is not None and record.get("guild_id") != guild_id:
+        if guild_id is not None and str(record.get("guild_id")) != str(guild_id):
             continue
         return record
     return None
+
+
+def is_poll_live(record: dict, now: float | None = None) -> bool:
+    """True when the poll still accepts votes at ``now``.
+
+    Mirrors the ``cast_vote`` expiry rule exactly, so ``poll list``
+    never advertises a poll that voting already rejects as closed.
+    """
+    if record.get("status", "active") != "active":
+        return False
+    if now is None:
+        now = time.time()
+    end_time = record.get("end_time")
+    return not (isinstance(end_time, (int, float)) and now >= end_time)
 
 
 def _user_can_moderate(user, guild=None) -> bool:
@@ -835,8 +855,10 @@ class Polls(commands.Cog):
             )
 
         data = _load()
+        now = time.time()
         guild_active = [
-            record for record in data.get("active", []) if record.get("guild_id") == ctx.guild.id
+            record for record in data.get("active", [])
+            if str(record.get("guild_id")) == str(ctx.guild.id) and is_poll_live(record, now)
         ]
         if not guild_active:
             return await ctx.send(
@@ -893,7 +915,7 @@ async def _active_poll_autocomplete(
     data = _load()
     choices: list[app_commands.Choice[int]] = []
     for record in data.get("active", []):
-        if record.get("guild_id") != interaction.guild_id:
+        if str(record.get("guild_id")) != str(interaction.guild_id):
             continue
         question = str(record.get("question", "?")).replace("\n", " ").replace("\r", " ")
         label = f"{question} • {record['message_id']}"

@@ -235,10 +235,12 @@ class TestPollConsistency(unittest.TestCase):
                 cog = object.__new__(polls.Polls)
                 run(cog.poll_list.callback(cog, ctx))
                 embed = ctx.send.await_args.kwargs["embed"]
-                self.assertIn("Live?", embed.description + "\n".join(
-                    f.value for f in embed.fields))
-                fields_text = "\n".join(f[1] for f in embed.fields)
-                self.assertNotIn("Dead?", embed.description + fields_text)
+                # The question is the field name; the list count (1) is
+                # in the body. The expired poll must appear nowhere.
+                field_names = "\n".join(f.name for f in embed.fields)
+                field_values = "\n".join(f.value for f in embed.fields)
+                self.assertIn("Live?", field_names)
+                self.assertNotIn("Dead?", field_names + field_values)
             finally:
                 polls.DB_FILE = orig
 

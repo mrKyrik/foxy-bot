@@ -98,9 +98,50 @@ DEFAULT_TICKET_DEPTH_SETTINGS = {"rating_enabled": True, "reminder_hours": 0}
 
 
 def _coroutine_accessor(db, name):
-    """Return ``db.<name>`` only when it is a real async accessor."""
-    fn = getattr(db, name, None) if db is not None else None
+    """Return ``db.<name>`` only when it is a real async accessor.
+
+    ``inspect.getattr_static`` does not trigger ``__getattr__``, so a
+    DB double answering every attribute with a generic no-op
+    coroutine is not mistaken for hosting real accessors (the same
+    GAPFIX-1 stale-write trap fixed in the join-gate helpers).
+    """
+    if db is None:
+        return None
+    try:
+        inspect.getattr_static(db, name)
+    except AttributeError:
+        return None
+    fn = getattr(db, name, None)
     return fn if fn is not None and inspect.iscoroutinefunction(fn) else None
+
+
+# Ticket rating toggle spellings (pinned by GAPFIX-1): anything outside
+# these two sets is rejected instead of silently reading as OFF.
+_RATING_ON_VALUES = frozenset({
+    "on", "ac", "aç", "acik", "açık", "true", "enable", "enabled", "1",
+})
+_RATING_OFF_VALUES = frozenset({
+    "off", "kapat", "kapali", "kapalı", "false", "disable", "disabled", "0",
+})
+
+
+def parse_ticket_rating_toggle(value):
+    """Parse a rating toggle token to True/False, or None when invalid.
+
+    Accepts the pinned ON spellings ``{on, ac, true, enable, 1}`` (plus
+    the pre-existing ``açık/acik`` forms) and OFF spellings
+    ``{off, kapat, false, disable, 0}`` (plus ``kapalı/kapali``),
+    case-insensitively. Unknown values return None so the caller can
+    reject them instead of silently turning the rating DM off.
+    """
+    if value is None:
+        return None
+    token = str(value).strip().lower()
+    if token in _RATING_ON_VALUES:
+        return True
+    if token in _RATING_OFF_VALUES:
+        return False
+    return None
 
 
 def _channel_opened_epoch(channel):
@@ -1474,7 +1515,15 @@ class Tickets(commands.Cog):
                     thumbnail_url=thumb,
                 )
             )
-        enabled = str(status).lower() in ("on", "1", "true", "açık", "acik")
+        enabled = parse_ticket_rating_toggle(status)
+        if enabled is None:
+            return await ctx.send(
+                embed=error_embed(
+                    t("ticket.depth_rating_invalid_title", loc),
+                    t("ticket.depth_rating_invalid_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
         setter = _coroutine_accessor(getattr(self.bot, "db", None), "set_ticket_depth_settings")
         if setter is not None:
             try:
