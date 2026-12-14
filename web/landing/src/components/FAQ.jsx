@@ -5,14 +5,15 @@ const FAQ = () => {
     <section id="faq" className="panel panel-dark" style={{ minHeight: '100vh', paddingTop: '6rem' }}>
       <div className="container">
         <div style={{ marginBottom: '2.5rem' }}>
-          <h2 className="section-title">Sıkça Sorulan Sorular</h2>
-          <p className="hero-desc">Aklınıza takılan soruların yanıtları</p>
+          <h2 className="section-title">Frequently asked questions</h2>
+          <p className="hero-desc">Answers to the questions we hear most</p>
         </div>
         <div className="faq-list" style={{ maxWidth: '840px' }}>
           {[
-            { q: "Kumiho tamamen ücretsiz mi?", a: "Temel sunucu yönetim özelliklerinin tamamı ücretsizdir. Özel AI limitleri ve ileri düzey log tutma süreleri için premium seçeneklerimiz bulunmaktadır." },
-            { q: "Verilerim güvende mi?", a: "Tüm loglarınız ve sunucu ayarlarınız uçtan uca şifrelenmiş veritabanlarımızda güvenle saklanır ve kimseyle paylaşılmaz." },
-            { q: "Kurulumu ne kadar sürüyor?", a: "Sadece tek bir tıklamayla sunucunuza ekleyip saniyeler içinde web panelinden yönetmeye başlayabilirsiniz." },
+            { q: "Is Kumiho free to use?", a: "Adding Kumiho to a server is free: the invite button opens Discord's own add-to-server flow, and there is no paywall in the bot or the web panel." },
+            { q: "Which languages does Kumiho speak?", a: "English, Turkish, German and French. You can set a default language for the whole server, and each member can also pick their own language for the answers they see." },
+            { q: "Is my data safe?", a: "Your server settings and server logs are kept in the bot's database so features keep working between restarts, and web-panel session tokens are encrypted at rest." },
+            { q: "How long does setup take?", a: "Add Kumiho with the invite button, then run the guided server setup and pick your log channels. Everything else can be tuned afterwards from the web panel." },
           ].map((item, i) => (
             <div key={i} className="faq-card">
               <span className="faq-index">0{i + 1}</span>

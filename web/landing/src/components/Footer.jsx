@@ -8,12 +8,12 @@ const Footer = () => {
         
         {/* CTA Area */}
         <div className="cta-area">
-          <h2 className="section-title">Hemen Başlayın</h2>
+          <h2 className="section-title">Get started now</h2>
           <p className="hero-desc" style={{ marginBottom: '2rem' }}>
-            Sunucunuzu bir üst seviyeye taşımak için ihtiyacınız olan her şey Kumiho'da.
+            Everything you need to take your server to the next level is in Kumiho.
           </p>
           <a href="https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands" className="btn btn-primary cta-btn" target="_blank" rel="noreferrer">
-            Kumiho'yu Sunucuna Ekle <ArrowUpRight size={16} />
+            Add Kumiho to your server <ArrowUpRight size={16} />
           </a>
         </div>
 
@@ -23,28 +23,26 @@ const Footer = () => {
             <div className="footer-brand">
               <h3 className="footer-brand-name">Kumiho</h3>
               <p style={{ color: 'var(--ink-60)', fontSize: '0.92rem' }}>
-                Discord sunucuları için gelişmiş yapay zeka destekli yönetim ve eğlence botu.
+                Advanced server management and entertainment bot for Discord servers.
               </p>
             </div>
             
             <div className="footer-links">
-              <h4>Bağlantılar</h4>
-              <a href="#hero">Ana Sayfa</a>
-              <a href="#features">Özellikler</a>
-              <a href="#commands">Komutlar</a>
-              <a href="https://admin-foxy.duckdns.org">Admin Paneli</a>
+              <h4>Links</h4>
+              <a href="#hero">Home</a>
+              <a href="#features">Features</a>
+              <a href="#commands">Commands</a>
+              <a href="https://admin-foxy.duckdns.org">Admin Panel</a>
             </div>
 
             <div className="footer-links">
-              <h4>Destek</h4>
-              <a href="https://docs-foxy.duckdns.org">Dokümantasyon</a>
-              <a href="#">Gizlilik Politikası</a>
-              <a href="#">Kullanım Şartları</a>
+              <h4>Support</h4>
+              <a href="https://docs-foxy.duckdns.org">Documentation</a>
             </div>
           </div>
           
           <div className="footer-copyright">
-            &copy; {new Date().getFullYear()} Kumiho. Tüm hakları saklıdır.
+            &copy; {new Date().getFullYear()} Kumiho. All rights reserved.
           </div>
         </footer>
       </div>

@@ -4,8 +4,8 @@ import { Trophy, ShieldCheck, Headphones, Activity, Ticket, Zap } from 'lucide-r
 
 const EASE = [0.2, 0.8, 0.2, 1]
 
-/* Sayaç — Watermelon'un stats deseninin Kumiho hali: görünüme girince
-   0'dan hedefe, tek easing; reduced-motion'da anında son değer. */
+/* Counter — the Kumiho take on Watermelon's stats pattern: when scrolled into view,
+   count from 0 to the target with a single easing; reduced-motion shows the final value instantly. */
 const CountingNumber = ({ value, suffix = '' }) => {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, amount: 0.6 })
@@ -32,9 +32,9 @@ const CountingNumber = ({ value, suffix = '' }) => {
 }
 
 const STATS = [
-  { value: 100, suffix: '+', label: 'Komut' },
-  { value: 18, suffix: '', label: 'Panel Sayfası' },
-  { value: 6, suffix: '', label: 'Öne Çıkan Sistem' },
+  { value: 100, suffix: '+', label: 'Commands' },
+  { value: 18, suffix: '', label: 'Panel pages' },
+  { value: 6, suffix: '', label: 'Featured systems' },
 ]
 
 const Features = () => {
@@ -47,21 +47,21 @@ const Features = () => {
           transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
           viewport={{ once: true, amount: 0.3 }}
         >
-          <div className="hero-subtitle">Gerçek Kumiho Farkı</div>
-          <h2 className="section-title">Akıllıca, hepsi bir arada</h2>
+          <div className="hero-subtitle">The real Kumiho difference</div>
+          <h2 className="section-title">Smart, all in one place</h2>
           <p className="hero-desc">
-            Temel özellikleri bile süper güçlere kavuşturan eşsiz bir altyapı.
+            A single foundation that turns even the basic features into superpowers.
           </p>
         </motion.div>
 
         <div className="features-grid">
           {[
-            { icon: <Trophy />, title: "Seviye & Ekonomi", desc: "Üyelerinizi motive eden detaylı seviye sistemi ve tamamen özelleştirilebilir geniş kapsamlı ekonomi altyapısı." },
-            { icon: <ShieldCheck />, title: "Moderasyon & Forum", desc: "Sarsılmaz moderasyon araçları ve sunucunuza özel, tamamen kişiselleştirilebilen gelişmiş forum sistemleri." },
-            { icon: <Headphones />, title: "Dinamik Ses Odaları", desc: "Kullanıcıların kendi ses kanallarını oluşturup tam yetkiyle yönetebildiği otomatik ve sorunsuz ses odası ağı." },
-            { icon: <Activity />, title: "Timeline Tabanlı Loglar", desc: "Web panel üzerinden anlık izlenebilen, dünyanın en okunaklı ve detaylı 'zaman çizelgesi' (Timeline) tabanlı log sistemi." },
-            { icon: <Ticket />, title: "Ticket & Form Sistemi", desc: "Kullanıcıların destek alabileceği, dinamik butonlu ve forum entegreli gelişmiş başvuru ve talep yönetimi." },
-            { icon: <Zap />, title: "Gelişmiş Eğlence", desc: "Gelişmiş eğlence sistemleri, mini oyunlar ve reaksiyon tabanlı etkileşimlerle sunucunuzu daima aktif tutun." }
+            { icon: <Trophy />, title: "Leveling & Economy", desc: "A detailed leveling system that motivates your members and a fully customizable, wide-ranging economy foundation." },
+            { icon: <ShieldCheck />, title: "Moderation & Forums", desc: "Rock-solid moderation tools and advanced forum systems tailored to your server and fully customizable." },
+            { icon: <Headphones />, title: "Dynamic voice rooms", desc: "An automatic, seamless voice room network where users create their own voice channels and run them with full control." },
+            { icon: <Activity />, title: "Timeline-based logs", desc: "A highly readable, detailed timeline-based log system you can follow live from the web panel." },
+            { icon: <Ticket />, title: "Ticket & form system", desc: "Advanced application and request management with dynamic buttons and forum integration, so users can get support." },
+            { icon: <Zap />, title: "Advanced entertainment", desc: "Keep your server always active with advanced entertainment systems, mini-games and reaction-based interactions." }
           ].map((feature, idx) => (
             <motion.div 
               className="feature-card" 
@@ -81,7 +81,7 @@ const Features = () => {
           ))}
         </div>
 
-        {/* Sayaç şeridi — sayılar kod tabanından: 116 komut dekoratörü, 18 panel sayfası, 6 öne çıkan sistem */}
+        {/* Stats strip — numbers from the codebase: command registrations, dashboard pages, featured systems */}
         <div className="features-stats">
           {STATS.map((stat) => (
             <div className="stat-cell" key={stat.label}>

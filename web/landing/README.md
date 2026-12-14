@@ -19,7 +19,7 @@ A high-performance, modern, and reactive landing page that introduces Kumiho Bot
 ```
 web/landing/src/
 ├── components/
-│   ├── Hero.jsx            # Bot avatar, slogan, "Sunucuna Ekle" and "Dokümantasyon" CTA buttons
+│   ├── Hero.jsx            # Bot avatar, slogan, "Add to your server" and "Explore features" CTA buttons
 │   ├── Features.jsx        # Moderation, economy, leveling, private voice, and Oracle DB cards
 │   ├── Stats.jsx           # Server count, total users, and ping counters
 │   ├── Preview.jsx         # Discord interface and bot command embed simulations

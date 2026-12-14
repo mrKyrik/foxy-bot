@@ -115,7 +115,7 @@ motif.
 
 - **Oswald 400:** Headings, `clamp(2.2rem, 4.5vw, 3.4rem)`, uppercase,
   tight tracking. Display is always Oswald; body is never display.
-- **EB Garamond italic 500:** The single accent word inside a heading (`büyürken` quoted example word).
+- **EB Garamond italic 500:** The single accent word inside a heading (`grows` quoted example word).
   At most a few times on the page in total.
 - **Mona Sans 400/500:** Body text.
 - **JetBrains Mono 700:** Signal only — eyebrow labels, buttons,
@@ -144,7 +144,7 @@ panel is 9px; a deliberate deviation for marketing-page sharpness). No pill butt
 
 - `button-primary`: lime background, navy mono uppercase text, 3px corner,
   `#d9ec2e` on hover, `scale(0.98)` on active.
-- Terminal: navy body, mono "Discord / Bağlı" quoted UI strip on top, lime `f.`
+- Terminal: navy body, mono "Discord / Connected" quoted UI strip on top, lime `f.`
   prefix. Traffic lights are square and single-colored (status signs, not decoration).
 - Nav: flat navy bar; 2px lime underline on the active link; logo Oswald,
   mono "DISCORD BOT" beneath it.
@@ -170,7 +170,7 @@ panel is 9px; a deliberate deviation for marketing-page sharpness). No pill butt
   30s linear scroll, pauses on hover. This is the sole exception to the infinite-loop ban
   and turns off together with the caret under reduced-motion.
 - **Hero:** heading lines slide in through a mask; logo/text get slight scroll-linked
-  parallax (logo +48px, text −24px); "Keşfetmek için kaydır" (scroll to explore) quoted UI line at the bottom.
+  parallax (logo +48px, text −24px); "Scroll to explore" quoted UI line at the bottom.
 - **Terminal typewriter:** the command is typed when it enters view (55ms/char), the square
   caret blinks, the reply then arrives with opacity.
 - **Counters:** 100+ commands / 18 panel pages / 6 featured systems; counts up from 0
