@@ -10,6 +10,8 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 
 **Schnellnavigation:**
 Überspringe dieses Menü jederzeit vollständig mit: `f.help [command]`
+
+Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Steuerung:**
 - Wähle eine Kategorie, um Befehle anzusehen...
   - ⚙️ Verwaltung & Einstellungen — 19 Befehle in Verwaltung & Einstellungen.
@@ -884,7 +886,7 @@ Ich bin **Kumiho** 🤖 Ich bin da, um dir zu helfen, die Community zu verwalten
 
 🔒 Keine Sorge: Nur **du** siehst die Antworten, wenn du die Buttons drückst; nichts wird in den Kanal geschrieben.
 
-Tipp: Tippe einfach `/` und wähle den Befehlsnamen; langes Tippen ist nicht nötig.
+Tipp: Jeder Befehl funktioniert auf drei Arten — `f.tur`, `/tur` oder `@Kumiho tur`; wähle, was dir passt.
 *Antworten sind nur für dich sichtbar • Kumiho Tour*
 ### Startpanel der Tour
 **🧭 Willkommen bei Kumiho — Kurze Tour**

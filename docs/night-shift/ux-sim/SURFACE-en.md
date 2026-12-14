@@ -10,6 +10,8 @@ Welcome! Use the selection box menu below to seamlessly flip through available t
 
 **Quick Navigation:**
 Skip this menu entirely at any time using explicitly: `f.help [command]`
+
+Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **Controls:**
 - Select a category to view commands...
   - ⚙️ Management & Settings — 19 commands in Management & Settings.
@@ -884,7 +886,7 @@ I'm **Kumiho** 🤖 I'm here to help you manage the community, have fun and leve
 
 🔒 Don't worry: only **you** see the answers when you press the buttons; nothing is written to the channel.
 
-Tip: just type `/` and pick the command name; no long typing needed.
+Tip: every command works three ways — `f.tur`, `/tur`, or `@Kumiho tur`; pick whichever suits you.
 *Answers are only visible to you • Kumiho Tour*
 ### Tour landing panel
 **🧭 Welcome to Kumiho — Quick Tour**
