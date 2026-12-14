@@ -20,6 +20,7 @@ import io
 import json
 import logging
 import base64
+import time
 
 import discord
 from discord import app_commands
@@ -84,6 +85,116 @@ def _parse_id_list(raw) -> list[str]:
     if isinstance(parsed, list):
         return [str(item) for item in parsed]
     return [str(parsed)]
+
+
+# ── GAP-B2 ticket depth (G9 first slice): archive, rating, stale reminder ────
+# Storage lives in core/database.py (ticket_archive / ticket_reminders /
+# ticket_depth_settings). Every helper here is best-effort: it only calls
+# real coroutine accessors on the DB object (plain test doubles without
+# them are skipped silently at debug level) and never raises into the
+# close/cleanup flows it supports.
+
+DEFAULT_TICKET_DEPTH_SETTINGS = {"rating_enabled": True, "reminder_hours": 0}
+
+
+def _coroutine_accessor(db, name):
+    """Return ``db.<name>`` only when it is a real async accessor."""
+    fn = getattr(db, name, None) if db is not None else None
+    return fn if fn is not None and inspect.iscoroutinefunction(fn) else None
+
+
+def _channel_opened_epoch(channel):
+    """Epoch seconds when the channel was created, or None when unknown."""
+    created_at = getattr(channel, "created_at", None)
+    timestamp = getattr(created_at, "timestamp", None)
+    if not callable(timestamp):
+        return None
+    try:
+        return float(timestamp())
+    except (TypeError, ValueError, OSError, OverflowError):
+        return None
+
+
+def format_duration(seconds, locale) -> str:
+    """Humanize a duration in seconds with localized d/h/m templates."""
+    try:
+        total = max(0, int(seconds or 0))
+    except (TypeError, ValueError):
+        total = 0
+    days, rem = divmod(total, 86400)
+    hours, rem = divmod(rem, 3600)
+    minutes = rem // 60
+    if days:
+        return t("ticket.duration_days", locale, days=days, hours=hours)
+    if hours:
+        return t("ticket.duration_hours", locale, hours=hours, minutes=minutes)
+    return t("ticket.duration_minutes", locale, minutes=minutes)
+
+
+def is_stale_ticket(opened_epoch, now_epoch, reminder_hours) -> bool:
+    """True when a ticket older than ``reminder_hours`` (0 = disabled)."""
+    try:
+        hours = int(reminder_hours or 0)
+        if hours <= 0 or opened_epoch is None:
+            return False
+        return float(now_epoch) - float(opened_epoch) >= hours * 3600
+    except (TypeError, ValueError):
+        return False
+
+
+async def _ticket_depth_settings(db, guild_id) -> dict:
+    """Depth settings with defaults; never raises (test doubles included)."""
+    getter = _coroutine_accessor(db, "get_ticket_depth_settings")
+    if getter is None:
+        return dict(DEFAULT_TICKET_DEPTH_SETTINGS)
+    try:
+        settings = await getter(str(guild_id))
+    except Exception:
+        log.debug("ticket depth settings unavailable (guild=%s)", guild_id, exc_info=True)
+        return dict(DEFAULT_TICKET_DEPTH_SETTINGS)
+    if not isinstance(settings, dict):
+        return dict(DEFAULT_TICKET_DEPTH_SETTINGS)
+    return {
+        "rating_enabled": bool(settings.get("rating_enabled", True)),
+        "reminder_hours": int(settings.get("reminder_hours") or 0),
+    }
+
+
+async def _archive_closed_ticket(db, guild, channel, ticket_id, owner_id,
+                                 closer_id, reason) -> bool:
+    """Write the closed ticket into the archive; False when skipped."""
+    archiver = _coroutine_accessor(db, "archive_ticket")
+    if archiver is None:
+        return False
+    category = getattr(channel, "category", None)
+    try:
+        await archiver(
+            str(guild.id), str(ticket_id), str(channel.id),
+            str(owner_id) if owner_id else None,
+            str(closer_id) if closer_id else None,
+            getattr(category, "name", None),
+            reason,
+            _channel_opened_epoch(channel),
+            time.time(),
+        )
+        return True
+    except Exception:
+        log.debug("ticket archive write failed (ticket=%s)", ticket_id, exc_info=True)
+        return False
+
+
+async def _record_reminder_once(db, guild_id, ticket_id, channel_id,
+                                now_epoch) -> bool:
+    """Claim the one reminder slot for a ticket; True only when new."""
+    recorder = _coroutine_accessor(db, "record_ticket_reminder")
+    if recorder is None:
+        return False
+    try:
+        return bool(await recorder(str(guild_id), str(ticket_id),
+                                   str(channel_id), float(now_epoch)))
+    except Exception:
+        log.debug("ticket reminder record failed (ticket=%s)", ticket_id, exc_info=True)
+        return False
 
 
 async def ticket_close_authorized(interaction, db) -> bool:
@@ -641,6 +752,35 @@ class TicketConfirmCloseView(discord.ui.View):
         if active_ticket:
             await self.cog.bot.db.execute("UPDATE active_tickets SET status='closed' WHERE ticket_id=? AND guild_id=?", ticket_id, g_id)
 
+        # GAP-B2 depth slice: archive the closure and offer the owner the
+        # one-shot satisfaction rating by DM. Both are best-effort and
+        # must never break (or add warning-level noise to) the close flow.
+        db = getattr(self.cog.bot, "db", None)
+        await _archive_closed_ticket(
+            db, guild, channel, ticket_id, owner_id,
+            interaction.user.id, _col(active_ticket, "reason"),
+        )
+        if owner:
+            depth = await _ticket_depth_settings(db, g_id)
+            if depth["rating_enabled"]:
+                try:
+                    rating_embed = standard_embed(
+                        title=t("ticket.rating_dm_title", loc),
+                        description=t("ticket.rating_dm_description", loc, ticket_id=ticket_id),
+                        color=discord.Color.yellow(),
+                        thumbnail_url=guild.icon.url if guild.icon else None,
+                        footer=t("ticket.footer_support", loc),
+                    )
+                    rating_message = await owner.send(
+                        embed=rating_embed,
+                        view=TicketRateView(self.cog.bot, locale=loc),
+                    )
+                    setter = _coroutine_accessor(db, "set_ticket_rating_message")
+                    if setter is not None and rating_message is not None:
+                        await setter(g_id, ticket_id, str(rating_message.id))
+                except Exception:
+                    log.debug("Ticket rating DM send failed (ticket_id=%s)", ticket_id, exc_info=True)
+
         if hasattr(self.cog.bot, "db"):
             await self.cog.bot.db.log_db_event(
                 guild_id=g_id,
@@ -675,6 +815,88 @@ class TicketConfirmCloseView(discord.ui.View):
                 t("ticket.confirm_no_permission", loc), ephemeral=True
             )
         await interaction.message.delete()
+
+
+class TicketRateView(discord.ui.View):
+    """One-shot 1-5 satisfaction buttons sent to the ticket owner by DM.
+
+    Persistent (``timeout=None``) with static custom ids, mirroring the
+    polls pattern: a generic instance is registered at cog load so the
+    buttons keep working after a restart, and the handler resolves the
+    ticket from the archive row keyed by this DM message's id. Only the
+    ticket owner may vote and the DB write is conditional on no rating
+    being stored yet, so a vote can be cast exactly once.
+    """
+
+    def __init__(self, bot=None, locale=None) -> None:
+        super().__init__(timeout=None)
+        self.locale = _loc(locale)
+        self.bot = bot
+        for value in range(1, 6):
+            button = discord.ui.Button(
+                label=str(value),
+                emoji="⭐",
+                style=discord.ButtonStyle.primary,
+                custom_id=f"ticket_rate_{value}",
+            )
+            button.callback = self._make_callback(value)
+            self.add_item(button)
+
+    def _make_callback(self, value: int):
+        async def _rate_callback(interaction: discord.Interaction) -> None:
+            await _handle_ticket_rating(self.bot, interaction, value)
+
+        return _rate_callback
+
+
+async def _handle_ticket_rating(bot, interaction, rating_value) -> None:
+    """Record the owner's one-shot rating from the DM buttons."""
+    db = getattr(bot, "db", None) if bot is not None else None
+    loc = await _resolve_loc(db, interaction, fallback="tr")
+    message = getattr(interaction, "message", None)
+    row = None
+    getter = _coroutine_accessor(db, "get_ticket_by_rating_message")
+    if getter is not None and message is not None:
+        try:
+            row = await getter(str(message.id))
+        except Exception:
+            log.debug("ticket rating lookup failed (message=%s)",
+                      getattr(message, "id", None), exc_info=True)
+    if not row:
+        return await interaction.response.send_message(
+            t("ticket.rating_unavailable", loc), ephemeral=True
+        )
+    if str(interaction.user.id) != str(row.get("owner_id")):
+        return await interaction.response.send_message(
+            t("ticket.rating_only_owner", loc), ephemeral=True
+        )
+    if row.get("rating") is not None:
+        return await interaction.response.send_message(
+            t("ticket.rating_already", loc), ephemeral=True
+        )
+    rater = _coroutine_accessor(db, "rate_ticket")
+    stored = False
+    if rater is not None:
+        try:
+            stored = bool(await rater(row["guild_id"], row["ticket_id"],
+                                      row["owner_id"], rating_value))
+        except Exception:
+            log.debug("ticket rating write failed (ticket=%s)",
+                      row.get("ticket_id"), exc_info=True)
+    if not stored:
+        return await interaction.response.send_message(
+            t("ticket.rating_already", loc), ephemeral=True
+        )
+    stars = "⭐" * int(rating_value)
+    await interaction.response.send_message(
+        t("ticket.rating_saved", loc, rating=rating_value, stars=stars),
+        ephemeral=True,
+    )
+    try:
+        await message.edit(view=None)
+    except Exception:
+        log.debug("ticket rating buttons could not be removed (ticket=%s)",
+                  row.get("ticket_id"), exc_info=True)
 
 
 async def _send_ticket_view_error(interaction, locale) -> None:
@@ -793,6 +1015,12 @@ class Tickets(commands.Cog):
         self.category = "Destek ve İletişim"
         self.category_emoji = "🎫"
         self.bot = bot
+        # Persistent template so rating buttons in DMs keep working
+        # after a restart (polls precedent).
+        try:
+            bot.add_view(TicketRateView(bot))
+        except Exception:
+            log.debug("ticket rating view could not be registered", exc_info=True)
 
 
     async def cog_load(self) -> None:
@@ -844,6 +1072,70 @@ class Tickets(commands.Cog):
                             
         except Exception as e:
             log.error(f"Ticket cleanup error: {e}")
+
+        # 3. GAP-B2: one-shot stale-ticket reminders (own guard so a
+        # reminder failure never masks the cleanup outcome above).
+        try:
+            await self._remind_stale_tickets()
+        except Exception:
+            log.debug("ticket stale reminder pass failed", exc_info=True)
+
+    async def _remind_stale_tickets(self) -> None:
+        """Post the single stale reminder per over-age open ticket.
+
+        The reminder claim is recorded before sending, so the same
+        ticket is never reminded twice even if the send itself fails
+        or the bot restarts between passes.
+        """
+        db = getattr(self.bot, "db", None)
+        if db is None:
+            return
+        open_tickets = await db.fetchall(
+            "SELECT channel_id, guild_id, ticket_id, owner_id "
+            "FROM active_tickets WHERE status='open'"
+        )
+        now_epoch = time.time()
+        guild_cache: dict = {}
+        for row in open_tickets or []:
+            g_id = str(_col(row, "guild_id"))
+            if g_id not in guild_cache:
+                guild_cache[g_id] = await _ticket_depth_settings(db, g_id)
+            hours = guild_cache[g_id]["reminder_hours"]
+            if hours <= 0:
+                continue
+            guild = self.bot.get_guild(int(g_id))
+            if guild is None:
+                continue
+            channel = guild.get_channel(int(_col(row, "channel_id")))
+            if channel is None:
+                continue
+            if not is_stale_ticket(_channel_opened_epoch(channel), now_epoch, hours):
+                continue
+            claimed = await _record_reminder_once(
+                db, g_id, _col(row, "ticket_id"), _col(row, "channel_id"), now_epoch
+            )
+            if not claimed:
+                continue
+            loc = await _resolve_loc(db, guild_id=g_id, fallback="tr")
+            support_mention = ""
+            try:
+                settings = await db.fetchone(
+                    "SELECT support_role_id FROM ticket_settings WHERE guild_id=?", g_id
+                )
+                role_ids = _parse_id_list(_col(settings, "support_role_id"))
+                if role_ids:
+                    support_mention = f"<@&{role_ids[0]}>"
+            except Exception:
+                log.debug("ticket reminder support lookup failed (guild=%s)", g_id, exc_info=True)
+            try:
+                await channel.send(t(
+                    "ticket.reminder_message", loc,
+                    owner=f"<@{_col(row, 'owner_id')}>",
+                    support=support_mention, hours=hours,
+                ))
+            except Exception:
+                log.debug("ticket reminder send failed (ticket=%s)",
+                          _col(row, "ticket_id"), exc_info=True)
 
     @cleanup_task.before_loop
     async def before_cleanup(self):
@@ -1079,6 +1371,174 @@ class Tickets(commands.Cog):
                     (t("ticket.field_ticket_channel", loc), ctx.channel.mention, True),
                     (t("ticket.field_removed_by", loc), ctx.author.mention, True),
                 ],
+            )
+        )
+
+
+    @ticket_group.command(
+        name="history",
+        description=locale_str("ticket.cmd_history_description"),
+    )
+    # No owner gate here by design: _member_is_staff below is the gate
+    # (ticket staff may review the archive, regular members may not).
+    @app_commands.describe(limit=locale_str("ticket.history_limit_param"))
+    async def ticket_history(
+        self, ctx: commands.Context, limit: int = 10
+    ) -> None:
+        """Lists the most recently closed tickets from the archive.
+
+        **Usage:** `{prefix}ticket history [limit]` • `/ticket history limit:10`
+        """
+        await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(getattr(self.bot, "db", None), getattr(ctx, "interaction", None), user_id=getattr(ctx.author, "id", None), guild_id=getattr(ctx.guild, "id", None) if getattr(ctx, "guild", None) else None)
+        thumb = bot_thumbnail(ctx.bot)
+        if not await self._member_is_staff(ctx.guild, ctx.author):
+            return await ctx.send(
+                embed=error_embed(
+                    t("ticket.error_no_permission_title", loc),
+                    t("ticket.error_no_permission_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+        try:
+            limit = max(1, min(int(limit), 15))
+        except (TypeError, ValueError):
+            limit = 10
+        entries = []
+        getter = _coroutine_accessor(getattr(self.bot, "db", None), "get_recent_tickets")
+        if getter is not None:
+            try:
+                entries = await getter(str(ctx.guild.id), limit) or []
+            except Exception:
+                log.debug("ticket history lookup failed (guild=%s)", ctx.guild.id, exc_info=True)
+        if not entries:
+            return await ctx.send(
+                embed=standard_embed(
+                    title=t("ticket.history_empty_title", loc),
+                    description=t("ticket.history_empty_body", loc),
+                    color=discord.Color.blurple(),
+                    thumbnail_url=thumb,
+                    footer=t("ticket.footer_support", loc),
+                )
+            )
+        lines = []
+        for entry in entries:
+            rating = entry.get("rating")
+            rating_text = (
+                "⭐" * int(rating) + f" ({int(rating)}/5)"
+                if rating is not None else t("ticket.history_no_rating", loc)
+            )
+            lines.append(t(
+                "ticket.history_entry", loc,
+                ticket_id=entry.get("ticket_id"),
+                owner=f"<@{entry.get('owner_id')}>" if entry.get("owner_id") else "—",
+                closer=f"<@{entry.get('closer_id')}>" if entry.get("closer_id") else "—",
+                category=entry.get("category_name") or t("ticket.log_none", loc),
+                duration=format_duration(entry.get("duration_seconds"), loc),
+                rating=rating_text,
+            ))
+        await ctx.send(
+            embed=standard_embed(
+                title=t("ticket.history_title", loc),
+                description=(t("ticket.history_description", loc) + "\n\n" + "\n".join(lines))[:4000],
+                color=discord.Color.blurple(),
+                thumbnail_url=thumb,
+                footer=t("ticket.footer_support", loc),
+            )
+        )
+
+    @ticket_group.command(
+        name="rating",
+        description=locale_str("ticket.cmd_rating_description"),
+    )
+    @app_commands.describe(status=locale_str("ticket.rating_status_param"))
+    @app_commands.choices(status=[
+        app_commands.Choice(name=locale_str("ticket.rating_choice_on"), value="on"),
+        app_commands.Choice(name=locale_str("ticket.rating_choice_off"), value="off"),
+    ])
+    async def ticket_rating_setting(
+        self, ctx: commands.Context, status: str
+    ) -> None:
+        """Enables or disables the closing satisfaction rating DM.
+
+        **Usage:** `{prefix}ticket rating on|off` • `/ticket rating status:on`
+        """
+        await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(getattr(self.bot, "db", None), getattr(ctx, "interaction", None), user_id=getattr(ctx.author, "id", None), guild_id=getattr(ctx.guild, "id", None) if getattr(ctx, "guild", None) else None)
+        thumb = bot_thumbnail(ctx.bot)
+        if not await self._member_is_staff(ctx.guild, ctx.author):
+            return await ctx.send(
+                embed=error_embed(
+                    t("ticket.error_no_permission_title", loc),
+                    t("ticket.error_no_permission_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+        enabled = str(status).lower() in ("on", "1", "true", "açık", "acik")
+        setter = _coroutine_accessor(getattr(self.bot, "db", None), "set_ticket_depth_settings")
+        if setter is not None:
+            try:
+                await setter(str(ctx.guild.id), rating_enabled=enabled)
+            except Exception:
+                log.debug("ticket rating setting write failed (guild=%s)", ctx.guild.id, exc_info=True)
+        state = t("ticket.depth_state_on" if enabled else "ticket.depth_state_off", loc)
+        await ctx.send(
+            embed=success_embed(
+                t("ticket.depth_rating_set_title", loc),
+                t("ticket.depth_rating_set_body", loc, state=state),
+                thumbnail_url=thumb,
+                footer=t("ticket.footer_support", loc),
+            )
+        )
+
+    @ticket_group.command(
+        name="reminder",
+        description=locale_str("ticket.cmd_reminder_description"),
+    )
+    @app_commands.describe(hours=locale_str("ticket.reminder_hours_param"))
+    async def ticket_reminder_setting(
+        self, ctx: commands.Context, hours: int
+    ) -> None:
+        """Sets the stale-ticket reminder threshold in hours (0 disables).
+
+        **Usage:** `{prefix}ticket reminder <hours>` • `/ticket reminder hours:72`
+        """
+        await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(getattr(self.bot, "db", None), getattr(ctx, "interaction", None), user_id=getattr(ctx.author, "id", None), guild_id=getattr(ctx.guild, "id", None) if getattr(ctx, "guild", None) else None)
+        thumb = bot_thumbnail(ctx.bot)
+        if not await self._member_is_staff(ctx.guild, ctx.author):
+            return await ctx.send(
+                embed=error_embed(
+                    t("ticket.error_no_permission_title", loc),
+                    t("ticket.error_no_permission_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+        try:
+            hours = int(hours)
+        except (TypeError, ValueError):
+            hours = -1
+        if not 0 <= hours <= 8760:
+            return await ctx.send(
+                embed=error_embed(
+                    t("ticket.reminder_invalid_title", loc),
+                    t("ticket.reminder_invalid_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+        setter = _coroutine_accessor(getattr(self.bot, "db", None), "set_ticket_depth_settings")
+        if setter is not None:
+            try:
+                await setter(str(ctx.guild.id), reminder_hours=hours)
+            except Exception:
+                log.debug("ticket reminder setting write failed (guild=%s)", ctx.guild.id, exc_info=True)
+        body_key = "ticket.depth_reminder_disabled" if hours == 0 else "ticket.depth_reminder_set"
+        await ctx.send(
+            embed=success_embed(
+                t("ticket.depth_reminder_set_title", loc),
+                t(body_key, loc, hours=hours),
+                thumbnail_url=thumb,
+                footer=t("ticket.footer_support", loc),
             )
         )
 

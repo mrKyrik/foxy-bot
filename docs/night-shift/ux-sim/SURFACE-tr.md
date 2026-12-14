@@ -891,6 +891,9 @@ Destek bileti kurulum panelini açar.
 - Grup Temel İmzası: ```json
 f.[ticket|bilet] ```
 - Kullanılabilir Alt Komutlar: `ticket add` - Bilete üye ekler.
+`ticket history` - Lists the most recently closed tickets from the archive.
+`ticket rating` - Enables or disables the closing satisfaction rating DM.
+`ticket reminder` - Sets the stale-ticket reminder threshold in hours (0 disables).
 `ticket remove` - Biletten üyeyi çıkarır.
 `ticket setup` - Destek panelini (Ticket Aç butonlu mesajı) bu kanala gönderir
 
@@ -4577,6 +4580,9 @@ Destek bileti kurulum panelini açar.
 - Grup Temel İmzası: ```json
 f.[ticket|bilet] ```
 - Kullanılabilir Alt Komutlar: `ticket add` - Bilete üye ekler.
+`ticket history` - Lists the most recently closed tickets from the archive.
+`ticket rating` - Enables or disables the closing satisfaction rating DM.
+`ticket reminder` - Sets the stale-ticket reminder threshold in hours (0 disables).
 `ticket remove` - Biletten üyeyi çıkarır.
 `ticket setup` - Destek panelini (Ticket Aç butonlu mesajı) bu kanala gönderir
 
@@ -4598,6 +4604,48 @@ f.ticket add [member]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket add [member]` (boş → panel/kullanım açılır)
   - `member`: Bilete eklenecek sunucu üyesi
+
+#### `f.ticket history`
+**🎫 ticket history 🎫**
+Lists the most recently closed tickets from the archive.
+
+**Usage:** `{prefix}ticket history [limit]` • `/ticket history limit:10`
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.ticket history [limit=10]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/ticket history [limit]` (boş → panel/kullanım açılır)
+  - `limit`: Listelenecek son bilet sayısı
+
+#### `f.ticket rating`
+**🎫 ticket rating 🎫**
+Enables or disables the closing satisfaction rating DM.
+
+**Usage:** `{prefix}ticket rating on|off` • `/ticket rating status:on`
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.ticket rating <status>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/ticket rating <status: Açık|Kapalı>`
+  - `status`: Oy DM'inin açık olup olmadığı
+
+#### `f.ticket reminder`
+**🎫 ticket reminder 🎫**
+Sets the stale-ticket reminder threshold in hours (0 disables).
+
+**Usage:** `{prefix}ticket reminder <hours>` • `/ticket reminder hours:72`
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.ticket reminder <hours>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/ticket reminder <hours>`
+  - `hours`: Tek seferlik hatırlatmadan önceki saat (0 kapatır)
 
 #### `f.ticket remove`
 **🎫 ticket remove 🎫**
