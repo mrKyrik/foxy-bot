@@ -128,6 +128,10 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
 
     ``text=`` consumes the rest of its segment (templates may contain
     spaces). Multiple ``action=`` segments build the action list.
+    ``kanal=`` is accepted as a legacy alias of ``channel_is=``. The
+    ``timeout`` action needs the rule owner to hold Moderate Members
+    at fire time and is floored to once per hour per (rule, user) by
+    the dispatcher regardless of ``cooldown=``.
     Returns ``(data, "")`` or ``(None, reason_key)``.
     """
     if not rest or not str(rest).strip():
