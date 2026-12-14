@@ -5181,3 +5181,9 @@ this log.
 - Full suite `python3 -m pytest -q`: 2226 passed, 7 skipped, 0 failed. Two pre-existing dropdown-count pins were updated deliberately (setup wizard grew from 13 to 14 categories: `test_welcome_settings.py`, `test_role_menus.py`); all other GAP-2 filter behavior passes unchanged (regression-free filter slice).
 - `python3 -m compileall -q core Events Commands tests/test_join_verify.py`: OK.
 - No push performed (per task rules). Locale keys for the integrator's key-merge: 31 `joingate.*` + `cmd.joingate-verify` + 2 `setup.main.opt_verify_*` + 18 `setup.verify.*`, present in en/tr/de/fr with alphabetical order inside each block.
+
+## GAP-B3-LogDepth (G21) — step 0: merge + impact analysis
+- `git merge main` done (batch-2 integrated). Evidence: GAP-REPORT G21 (log-event depth; message edit/delete depth slice).
+- Impact findings: `Events/messages.py` already logs delete/edit/bulk to Discord + DB with existing `msg_delete_on`/`msg_edit_on` toggles and `msg_channel`/`mod_channel`. BOT authors already excluded.
+- Gaps vs spec: (1) DB details store FULL unbounded content (Discord embed caps at 1024, undocumented); (2) attachment-only deleted messages skipped entirely, no attachment list anywhere; (3) edit log shows old/new but no diff emphasis; (4) no spam rate-limit/coalescing on Discord sends (only audit-log cache); (5) bulk delete counts/samples bot messages.
+- Plan: documented 1000-char content cap applied to both layers; attachment filenames in delete log (embed field + DB); attachment-only deletes logged; word-level diff summary field on edit; per-(guild,author,kind) fixed-window rate limit with suppressed-count note on next allowed send; bulk excludes bot authors. No schema change needed (toggle columns exist).
