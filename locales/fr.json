@@ -1295,7 +1295,7 @@
     "landing_title": "🧭 Bienvenue sur Kumiho — Visite rapide",
     "landing_body": "Ne vous inquiétez pas : choisissez une catégorie parmi les boutons ci-dessous, découvrez ce que font les commandes, puis regardez un exemple sûr avec **Essayer un exemple**.\n\n🔒 Toutes les réponses de ce panneau ne sont visibles **que par vous** (éphémère). Rien ne se casse même si vous appuyez sur le mauvais bouton ; vous pouvez revenir à tout moment avec **↩️ Catégories**.\n\nPour une liste détaillée, `f.help` est aussi là.",
     "welcome_title": "🎉 Bienvenue à {guild}, {member} !",
-    "welcome_body": "Je suis **Kumiho** 🤖 Je suis là pour vous aider à gérer la communauté, vous amuser et progresser.\n\n👇 **Choisissez une catégorie** — je vais vous montrer les commandes qui vous concernent. Vous pourrez ensuite regarder un exemple sûr avec le bouton **Essayer un exemple**.\n\n🔒 Ne vous inquiétez pas : seul **vous** voyez les réponses lorsque vous appuyez sur les boutons ; rien n'est écrit dans le salon.\n\nAstuce : tapez simplement `/` et choisissez le nom de la commande ; pas besoin de tout taper.",
+    "welcome_body": "Je suis **Kumiho** 🤖 Je suis là pour vous aider à gérer la communauté, vous amuser et progresser.\n\n👇 **Choisissez une catégorie** — je vais vous montrer les commandes qui vous concernent. Vous pourrez ensuite regarder un exemple sûr avec le bouton **Essayer un exemple**.\n\n🔒 Ne vous inquiétez pas : seul **vous** voyez les réponses lorsque vous appuyez sur les boutons ; rien n'est écrit dans le salon.\n\nAstuce : chaque commande fonctionne de trois façons — `f.tur`, `/tur` ou `@Kumiho tur` ; choisissez celle qui vous convient.",
     "footer_private": "Les réponses ne sont visibles que par vous • Visite Kumiho",
     "category_title": "{emoji} Commandes {label}{emoji}",
     "category_footer": "Vous pouvez regarder un exemple sûr avec Essayer un exemple • Visite Kumiho",
@@ -1374,7 +1374,7 @@
   },
   "help": {
     "title": "{emoji} Centre d'aide interactif {emoji}",
-    "welcome_body": "Bienvenue ! Utilisez le menu de sélection ci-dessous pour parcourir facilement les outils et modules disponibles.\n\n**Navigation rapide :**\nVous pouvez ignorer entièrement ce menu à tout moment en utilisant explicitement : `{prefix}help [command]`",
+    "welcome_body": "Bienvenue ! Utilisez le menu de sélection ci-dessous pour parcourir facilement les outils et modules disponibles.\n\n**Navigation rapide :**\nVous pouvez ignorer entièrement ce menu à tout moment en utilisant explicitement : `{prefix}help [command]`\n\nLes commandes fonctionnent de trois façons : `f.tur`, `/tur` ou `@Kumiho tur`.",
     "select_placeholder": "Sélectionnez une catégorie pour voir les commandes...",
     "category_not_available": "❌ Vous n'avez pas l'autorisation d'afficher la catégorie **{category}**, ou il n'y a aucune commande que vous puissiez y utiliser.",
     "category_option_description": "{count} commandes dans {category}.",
