@@ -101,10 +101,44 @@ ELEVATED_ROLE_PERMISSIONS = frozenset({
 })
 
 # Closed template variable allowlist (RES-1 §4.6.1).
-TEMPLATE_VARS = ("user", "user.id", "user.name", "server.name", "channel", "role", "level")
+TEMPLATE_VARS = ("user", "user.id", "user.name", "server.name", "channel",
+                 "role", "level", "duration")
 _TEMPLATE_VAR_RE = re.compile(r"\{([^{}]*)\}")
 _MASS_MENTION_RE = re.compile(r"@(everyone|here)", re.IGNORECASE)
-_MD_SPECIALS = ("\\", "`", "*", "_", "~", "|", ">")
+# "<" is escaped so payload text can never smuggle raw mention markup
+# such as <@&123> / <#123> / <@123>; ">" likewise. "\" stays first so
+# pre-existing backslashes are doubled before we add our own escapes.
+_MD_SPECIALS = ("\\", "`", "*", "_", "~", "|", ">", "<")
+# Control / bidi / zero-width characters stripped from user-derived
+# values before anything else (ZWJ/ZWNJ are kept: emoji sequences and
+# legitimate names use them; the bidi override/isolate range and the
+# LRM/RLM marks are the spoofing surface). Stripping runs before the
+# mass-mention ZWSP insert, so our own ZWSP survives.
+_UNSAFE_CHARS_RE = re.compile(
+    "[\x00-\x1f\x7f\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff\ufffe\uffff]"
+)
+_UNSAFE_CHARS_MULTILINE_RE = re.compile(
+    "[\x00-\x09\x0b-\x1f\x7f\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff\ufffe\uffff]"
+)
+
+# Which Phase-1 events populate each template variable at emission
+# time (Commands/flows.build_event is the emission side). "role" is
+# special: no event populates it — the dispatcher fills it only from
+# the rule's own configured grant_role/revoke_role actions, which is
+# the role-mention allowlist policy (an event/payload-supplied role id
+# is never rendered). "channel" is absent on member_join (the event
+# has no natural channel); "level" exists only on level_up and
+# "duration" (minutes, catalog E3) only on voice_leave.
+TEMPLATE_VAR_EVENTS = {
+    "user": EVENTS,
+    "user.id": EVENTS,
+    "user.name": EVENTS,
+    "server.name": EVENTS,
+    "channel": ("level_up", "voice_join", "voice_leave"),
+    "role": (),
+    "level": ("level_up",),
+    "duration": ("voice_leave",),
+}
 
 # Gate: a punitive-class action (timeout) is blocked while the guild
 # is panic-locked; unknown lock state fails closed (catalog §6.2).
@@ -273,15 +307,41 @@ def validate_template(template) -> tuple:
 # Template rendering (single-pass, RES-1 §4.6.2-4)
 # ---------------------------------------------------------------------------
 
+def _ascii_snowflake(value) -> str:
+    """Return ``value`` only when it is a plain ASCII snowflake string.
+
+    ``str.isdigit()`` alone accepts non-ASCII digits (e.g. Arabic-Indic),
+    which must never reach mention markup; length is capped at 32 so an
+    oversized digit string renders empty instead of a giant mention.
+    """
+    text = str(value or "")
+    if text.isascii() and text.isdigit() and 1 <= len(text) <= 32:
+        return text
+    return ""
+
+
 def _escape_value(value, *, multiline_ok=False) -> str:
-    """Escape one user-derived value before substitution."""
+    """Escape one user-derived value before substitution.
+
+    Order matters: control/bidi stripping first (so an attacker-supplied
+    ZWSP cannot pre-neutralize or double our own), then mass-mention
+    breaking, then markdown escaping (backslash first). Display names
+    are data, never markup.
+    """
     text = str(value if value is not None else "")
-    if not multiline_ok:
-        text = text.replace("\r", " ").replace("\n", " ")
+    if multiline_ok:
+        text = _UNSAFE_CHARS_MULTILINE_RE.sub("", text)
+    else:
+        text = _UNSAFE_CHARS_RE.sub("", text)
     text = _MASS_MENTION_RE.sub(lambda m: "@\u200b" + m.group(1), text)
     for char in _MD_SPECIALS:
         text = text.replace(char, "\\" + char)
     return text
+
+
+def _name_value(values, key) -> str:
+    """Escaped, length-capped name value, used for every name variable."""
+    return _escape_value(str(values.get(key) or "")[:MAX_NAME_CHARS])
 
 
 def render_template(template, values) -> str:
@@ -290,30 +350,45 @@ def render_template(template, values) -> str:
     The template is scanned once; substituted values are data and are
     never re-parsed, so a display name of ``{level}`` stays inert
     text. Unknown variables render empty (save-time validation is the
-    rejecting layer; fire time stays total).
+    rejecting layer; fire time stays total). Variables the event does
+    not provide render empty — never a misleading ``0``: ``{level}``
+    only when ``values["level"]`` is present (level_up), ``{duration}``
+    only when ``values["duration_minutes"]`` is present (voice_leave).
+
+    Variable table (which events populate each — TEMPLATE_VAR_EVENTS):
+    ``{user}``/``{user.id}``/``{user.name}``/``{server.name}`` — every
+    Phase-1 event; ``{channel}`` — level_up, voice_join, voice_leave
+    (not member_join: no natural channel); ``{role}`` — only the rule's
+    own configured grant/revoke role, filled by the dispatcher;
+    ``{level}`` — level_up only; ``{duration}`` — voice_leave only.
     """
     values = values or {}
 
     def _sub(match):
         var = match.group(1).strip()
         if var == "user.id":
-            raw = str(values.get("user_id") or "")
-            return raw if raw.isdigit() else ""
+            return _ascii_snowflake(values.get("user_id"))
         if var == "user":
-            raw = str(values.get("user_id") or "")
-            return f"<@{raw}>" if raw.isdigit() else ""
+            raw = _ascii_snowflake(values.get("user_id"))
+            return f"<@{raw}>" if raw else ""
         if var == "user.name":
-            return _escape_value(str(values.get("user_name") or "")[:MAX_NAME_CHARS])
+            return _name_value(values, "user_name")
         if var == "server.name":
-            return _escape_value(str(values.get("server_name") or "")[:MAX_NAME_CHARS])
+            return _name_value(values, "server_name")
         if var == "channel":
-            raw = str(values.get("channel_id") or "")
-            return f"<#{raw}>" if raw.isdigit() else _escape_value(values.get("channel_name") or "")
+            raw = _ascii_snowflake(values.get("channel_id"))
+            return f"<#{raw}>" if raw else _name_value(values, "channel_name")
         if var == "role":
-            raw = str(values.get("role_id") or "")
-            return f"<@&{raw}>" if raw.isdigit() else _escape_value(values.get("role_name") or "")
+            raw = _ascii_snowflake(values.get("role_id"))
+            return f"<@&{raw}>" if raw else _name_value(values, "role_name")
         if var == "level":
-            return str(_coerce_int(values.get("level"), 0))
+            if values.get("level") is None:
+                return ""
+            return str(max(0, _coerce_int(values.get("level"), 0)))
+        if var == "duration":
+            if values.get("duration_minutes") is None:
+                return ""
+            return str(max(0, _coerce_int(values.get("duration_minutes"), 0)))
         return ""
 
     return _TEMPLATE_VAR_RE.sub(_sub, str(template or ""))
@@ -745,8 +820,23 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
     rendered = None
     if kind == "send_message":
         values = dict(event.get("values") or {})
-        if action.get("role_id") and not values.get("role_id"):
-            values["role_id"] = str(action["role_id"])
+        # Role-mention allowlist: {role} may only render a role this
+        # rule itself configures (grant_role/revoke_role action). An
+        # event/payload-supplied role id or name is never rendered —
+        # payload data cannot widen the mention surface beyond the
+        # admin's own rule configuration.
+        configured_role = ""
+        for sibling in rule.get("actions") or ():
+            if sibling.get("kind") in ("grant_role", "revoke_role") \
+                    and sibling.get("role_id"):
+                configured_role = str(sibling["role_id"])
+                break
+        if configured_role:
+            values["role_id"] = configured_role
+            values.pop("role_name", None)
+        else:
+            values.pop("role_id", None)
+            values.pop("role_name", None)
         rendered = render_template(action.get("template"), values)
         if rendered_too_long(rendered):
             return _decision(rule, action, "denied_target", "rendered_too_long",
