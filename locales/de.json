@@ -898,6 +898,19 @@
     "owners": {
       "help": "Listet die Bot-Besitzer auf."
     },
+    "ozelkomut": {
+      "desc": "Eigene Befehle: statische Antworten, ausgelöst durch f.<Wort>.",
+      "help": "Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste."
+    },
+    "ozelkomut-ekle": {
+      "help": "Definiert eine statische Antwort für ein Präfix-Auslösewort."
+    },
+    "ozelkomut-liste": {
+      "help": "Listet die auf diesem Server definierten statischen Antwort-Auslöser."
+    },
+    "ozelkomut-sil": {
+      "help": "Löscht einen statischen Antwort-Auslöser von diesem Server."
+    },
     "panel-ekle": {
       "desc": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehle).",
       "help": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehlsberechtigung; dafür Rolle hinzufügen)."
@@ -1224,6 +1237,38 @@
     "no": "Nein",
     "retry": "Erneut versuchen",
     "yes": "Ja"
+  },
+  "customcommands": {
+    "added_ok": "⌨️ Eigener Befehl gespeichert: Tippe `{prefix}{trigger}` in den Chat und ich sende die gespeicherte Antwort.",
+    "cooldown_invalid": "Die Abklingzeit muss eine ganze Zahl von Sekunden zwischen 0 und {max} sein.",
+    "embed_invalid": "Die Embed-Option erwartet einen Ja/Nein-Wert, zum Beispiel `embed=ja`.",
+    "embed_no": "Klartext",
+    "embed_yes": "Embed",
+    "guild_only": "Eigene Befehle können nur innerhalb eines Servers konfiguriert werden.",
+    "list_empty": "Auf diesem Server ist noch kein eigener Befehl definiert. Füge einen mit dem Befehl ozelkomut ekle oder über das Dashboard hinzu.",
+    "list_line": "`{prefix}{trigger}` · {embed} · Abklingzeit {cooldown}s ({scope}) · Rolle {role}",
+    "list_title": "⌨️ Eigene Befehle",
+    "no_permission": "Du brauchst die Server verwalten-Berechtigung, um eigene Befehle zu verwalten.",
+    "not_found": "Auf diesem Server existiert kein eigener Befehl namens `{trigger}`.",
+    "option_invalid": "Diese Option ist unbekannt. Verwende embed=, cooldown=, scope= oder role= nach dem Antworttext.",
+    "removed_ok": "⌨️ Eigener Befehl `{trigger}` gelöscht.",
+    "response_empty": "Der Antworttext ist leer. Schreibe die Antwort hinter das Auslösewort.",
+    "response_too_long": "Die Antwort ist länger als {limit} Zeichen. Kürze sie und versuche es erneut.",
+    "role_everyone": "Die @everyone-Rolle kann nicht als Pflichtrolle verwendet werden; lasse die Rolle leer, um alle zu erlauben.",
+    "role_managed": "Verwaltete Rollen (zum Beispiel Bot- oder Integrationsrollen) können nicht als Pflichtrolle verwendet werden.",
+    "role_none": "alle",
+    "role_not_found": "Ich konnte diese Rolle auf diesem Server nicht finden. Erwähne sie oder verwende ihren genauen Namen.",
+    "role_wrong_guild": "Diese Rolle gehört zu einem anderen Server und wurde deshalb abgelehnt.",
+    "scope_channel": "pro Kanal",
+    "scope_invalid": "Der Bereich muss user (pro Mitglied) oder channel (pro Kanal) sein.",
+    "scope_user": "pro Mitglied",
+    "trigger_bad_chars": "Dieser Auslöser ist kein einzelnes Wort. Verwende nur Buchstaben, Zahlen, _ oder - und keine Leerzeichen.",
+    "trigger_collision": "`{trigger}` ist bereits ein integrierter Bot-Befehl oder Alias und kann daher kein eigener Befehl sein.",
+    "trigger_empty": "Gib das Auslösewort an, zum Beispiel `duyuru`.",
+    "trigger_invalid": "Dieser Auslöser ist ungültig. Verwende ein einzelnes Wort mit höchstens {limit} Zeichen.",
+    "trigger_reserved": "Dieses Wort ist für die Verwaltung der eigenen Befehle selbst reserviert und kann kein Auslöser sein.",
+    "trigger_too_long": "Dieser Auslöser ist länger als {limit} Zeichen. Kürze ihn und versuche es erneut.",
+    "updated_ok": "⌨️ Eigener Befehl `{prefix}{trigger}` mit der neuen Definition aktualisiert."
   },
   "economy": {
     "beg_fail_1": "Rico knurrte dich an. Keine Münze! ❌",

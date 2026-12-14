@@ -1907,7 +1907,118 @@ async def on_message(message):
     if await _is_bot_banned(bot, message.author.id):
         return  # Completely ignore the banned user
 
+    # Custom commands (GAP G14): a defined static-response trigger
+    # is handled here, before process_commands, so it never reaches
+    # the CommandNotFound suggestion path. Built-in commands always
+    # win (the helper returns False for any name the bot resolves).
+    if await _try_custom_command(bot, message):
+        return
+
     await bot.process_commands(message)
+
+
+async def _try_custom_command(bot, message) -> bool:
+    """Handle one custom-command invocation; True when consumed.
+
+    ``False`` means "not a custom command" (no trigger word, a
+    built-in command name, no DB accessor, or no such definition)
+    and the message flows into ``process_commands`` untouched.
+    ``True`` means the message was a custom trigger: the response
+    was sent, or it was silently denied (role gate / cooldown) —
+    either way the CommandNotFound path must not see it.
+    """
+    import inspect as _inspect
+    import time as _time
+
+    from core.custom_commands import (
+        CooldownTracker,
+        cooldown_key,
+        parse_invocation,
+        role_allowed,
+        sanitise_response,
+    )
+
+    guild = getattr(message, "guild", None)
+    if guild is None:
+        return False
+    author = getattr(message, "author", None)
+    if author is None or getattr(author, "bot", False):
+        return False
+    bot_id = getattr(getattr(bot, "user", None), "id", None)
+    trigger = parse_invocation(
+        getattr(message, "content", "") or "", bot_id=bot_id
+    )
+    if trigger is None:
+        return False
+    get_command = getattr(bot, "get_command", None)
+    if callable(get_command) and get_command(trigger) is not None:
+        return False  # built-ins (and their aliases) always win
+    db = getattr(bot, "db", None)
+    getter = getattr(db, "get_custom_command", None) if db is not None else None
+    if getter is None or not _inspect.iscoroutinefunction(getter):
+        return False  # inert without a real accessor (legacy fakes)
+    try:
+        record = await getter(guild.id, trigger)
+    except Exception:
+        log.exception(
+            "custom command lookup failed (guild=%s trigger=%s)",
+            getattr(guild, "id", None), trigger,
+        )
+        return False
+    if not record:
+        return False
+    # Role gate: silent denial (no reply to spam with).
+    member_role_ids = [
+        getattr(role, "id", None) for role in (getattr(author, "roles", None) or ())
+    ]
+    is_owner = getattr(guild, "owner_id", None) is not None and str(
+        getattr(guild, "owner_id")
+    ) == str(getattr(author, "id", ""))
+    if not role_allowed(
+        record, member_role_ids=member_role_ids, is_guild_owner=is_owner
+    ):
+        log.debug(
+            "custom command role-denied (guild=%s trigger=%s author=%s)",
+            guild.id, trigger, getattr(author, "id", None),
+        )
+        return True
+    # Cooldown (per member or per channel, memory-only state).
+    tracker = getattr(bot, "_custom_command_cooldowns", None)
+    if tracker is None:
+        tracker = CooldownTracker()
+        try:
+            bot._custom_command_cooldowns = tracker
+        except Exception:
+            pass
+    channel = getattr(message, "channel", None)
+    key = cooldown_key(
+        record, guild_id=guild.id,
+        author_id=getattr(author, "id", None),
+        channel_id=getattr(channel, "id", None),
+    )
+    allowed, _remaining = tracker.check(
+        key, record.get("cooldown_seconds", 0), _time.monotonic()
+    )
+    if not allowed:
+        return True  # silent cooldown denial
+    text = sanitise_response(record.get("response_text", ""))
+    if not text:
+        return True
+    mentions = discord.AllowedMentions(everyone=False, users=False, roles=False)
+    try:
+        if record.get("use_embed"):
+            embed = discord.Embed(
+                description=text, color=discord.Color.blurple()
+            )
+            await message.channel.send(embed=embed, allowed_mentions=mentions)
+        else:
+            await message.channel.send(text, allowed_mentions=mentions)
+    except (discord.Forbidden, discord.HTTPException) as exc:
+        log.warning(
+            "custom command send failed (guild=%s trigger=%s): %s",
+            getattr(guild, "id", None), trigger, exc,
+        )
+    return True
 
 
 # ---------------------------------------------------------------------------
