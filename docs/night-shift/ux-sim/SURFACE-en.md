@@ -931,7 +931,9 @@ Opens the support ticket setup panel.
 - Base Group Signature: ```json
 f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
+`ticket autoclose` - Sets inactivity auto-close for open tickets (0 hours disables).
 `ticket history` - Lists the most recently closed tickets from the archive.
+`ticket preform` - Binds a forms-engine form as the ticket opening questions.
 `ticket rating` - Enables or disables the closing satisfaction rating DM.
 `ticket reminder` - Sets the stale-ticket reminder threshold in hours (0 disables).
 `ticket remove` - Removes a member from the ticket.
@@ -4818,7 +4820,9 @@ Opens the support ticket setup panel.
 - Base Group Signature: ```json
 f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
+`ticket autoclose` - Sets inactivity auto-close for open tickets (0 hours disables).
 `ticket history` - Lists the most recently closed tickets from the archive.
+`ticket preform` - Binds a forms-engine form as the ticket opening questions.
 `ticket rating` - Enables or disables the closing satisfaction rating DM.
 `ticket reminder` - Sets the stale-ticket reminder threshold in hours (0 disables).
 `ticket remove` - Removes a member from the ticket.
@@ -4843,6 +4847,25 @@ f.ticket add [member]```
 - Slash usage: `/ticket add [member]` (empty → panel/usage opens)
   - `member`: The server member to add to the ticket
 
+#### `f.ticket autoclose`
+**🎫 ticket autoclose 🎫**
+Sets inactivity auto-close for open tickets (0 hours disables).
+
+A ticket idle for ``hours`` gets one warning; if it stays
+idle for ``hours + grace_hours`` it is auto-closed and
+archived.
+
+**Usage:** `{prefix}ticket autoclose <hours> [grace_hours]` • `/ticket autoclose hours:72 grace_hours:24`
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.ticket autoclose <hours> [grace_hours=24]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/ticket autoclose <hours> [grace_hours]` (empty → panel/usage opens)
+  - `hours`: Inactive hours before the one-time warning (0 disables auto-close)
+  - `grace_hours`: Grace hours after the warning before the ticket is closed
+
 #### `f.ticket history`
 **🎫 ticket history 🎫**
 Lists the most recently closed tickets from the archive.
@@ -4856,6 +4879,23 @@ f.ticket history [limit=10]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ticket history [limit]` (empty → panel/usage opens)
   - `limit`: How many recent tickets to list
+
+#### `f.ticket preform`
+**🎫 ticket preform 🎫**
+Binds a forms-engine form as the ticket opening questions.
+
+The form runs before the reason modal for new tickets in
+the guild's ticket category. `off` clears the binding.
+
+**Usage:** `{prefix}ticket preform <form_id|off>` • `/ticket preform form_id:onboarding`
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.ticket preform <form_id>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/ticket preform <form_id>`
+  - `form_id`: Form ID to show before opening a ticket (off clears it)
 
 #### `f.ticket rating`
 **🎫 ticket rating 🎫**

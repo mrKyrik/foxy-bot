@@ -316,6 +316,7 @@ class Database:
                 await self._ensure_voice_role_tables()
                 await self._ensure_suggestion_vote_tables()
                 await self._ensure_server_snapshot_table()
+                await self._ensure_ticket_g9r_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -1663,37 +1664,60 @@ class Database:
                     log.error("%s table could not be created: %s", table, e)
 
     async def get_ticket_depth_settings(self, guild_id) -> dict:
-        """Return ``{"rating_enabled": bool, "reminder_hours": int}``.
+        """Return the ticket depth settings dict.
 
-        Defaults (no row yet): rating on, stale reminder off (0 hours).
+        Keys: ``rating_enabled`` (bool), ``reminder_hours`` (int),
+        ``autoclose_hours`` (int, 0 = inactivity auto-close off) and
+        ``autoclose_grace_hours`` (int, hours between the auto-close
+        warning and the actual close). Defaults (no row yet, or a
+        legacy row predating the auto-close columns): rating on,
+        reminder off, auto-close off with a 24h grace.
         """
         row = await self.fetchone(
-            "SELECT rating_enabled, reminder_hours FROM ticket_depth_settings "
+            "SELECT rating_enabled, reminder_hours, autoclose_hours, "
+            "autoclose_grace_hours FROM ticket_depth_settings "
             "WHERE guild_id = ?",
             str(guild_id),
         )
         if row is None:
-            return {"rating_enabled": True, "reminder_hours": 0}
-        try:
-            rating_enabled, reminder_hours = row["rating_enabled"], row["reminder_hours"]
-        except (KeyError, IndexError, TypeError):
-            rating_enabled, reminder_hours = row[0], row[1]
+            return {"rating_enabled": True, "reminder_hours": 0,
+                    "autoclose_hours": 0, "autoclose_grace_hours": 24}
+
+        def _value(index, key, default):
+            try:
+                value = row[key]
+            except (KeyError, IndexError, TypeError):
+                try:
+                    value = row[index]
+                except (KeyError, IndexError, TypeError):
+                    return default
+            return default if value is None else value
+
         return {
-            "rating_enabled": int(rating_enabled or 1) != 0,
-            "reminder_hours": int(reminder_hours or 0),
+            "rating_enabled": int(_value(0, "rating_enabled", 1)) != 0,
+            "reminder_hours": int(_value(1, "reminder_hours", 0) or 0),
+            "autoclose_hours": int(_value(2, "autoclose_hours", 0) or 0),
+            "autoclose_grace_hours": int(
+                _value(3, "autoclose_grace_hours", 24) or 0),
         }
 
     async def set_ticket_depth_settings(self, guild_id, rating_enabled=_UNSET,
-                                        reminder_hours=_UNSET) -> None:
+                                        reminder_hours=_UNSET,
+                                        autoclose_hours=_UNSET,
+                                        autoclose_grace_hours=_UNSET) -> None:
         """Upsert ticket depth settings; fields left as ``_UNSET`` keep
-        their stored value (defaults: rating on, reminder off)."""
+        their stored value (defaults: rating on, reminder/auto-close off)."""
         existing = await self.get_ticket_depth_settings(guild_id)
         new_rating = existing["rating_enabled"] if rating_enabled is _UNSET else bool(rating_enabled)
         new_hours = existing["reminder_hours"] if reminder_hours is _UNSET else int(reminder_hours)  # type: ignore[arg-type]
+        new_autoclose = existing["autoclose_hours"] if autoclose_hours is _UNSET else int(autoclose_hours)  # type: ignore[arg-type]
+        new_grace = existing["autoclose_grace_hours"] if autoclose_grace_hours is _UNSET else int(autoclose_grace_hours)  # type: ignore[arg-type]
         await self.execute(
             "INSERT OR REPLACE INTO ticket_depth_settings "
-            "(guild_id, rating_enabled, reminder_hours) VALUES (?, ?, ?)",
+            "(guild_id, rating_enabled, reminder_hours, autoclose_hours, "
+            "autoclose_grace_hours) VALUES (?, ?, ?, ?, ?)",
             str(guild_id), 1 if new_rating else 0, new_hours,
+            new_autoclose, new_grace,
         )
 
     async def archive_ticket(self, guild_id, ticket_id, channel_id, owner_id,
@@ -2205,4 +2229,119 @@ class Database:
         except (KeyError, IndexError, TypeError):
             raw = row[0]
         return snapshot_from_json(raw)
+
+    async def _ensure_ticket_g9r_tables(self) -> None:
+        """Create the GAP-G9R ticket tables and depth-settings columns.
+
+        Idempotent, copies ``_ensure_ticket_depth_tables``: CREATE
+        TABLE statements are attempted and ORA-00955 swallowed;
+        errors are logged and never raised. ``ticket_pre_forms``
+        binds at most one forms-engine form to each ticket category
+        (keyed by the category channel id the guild configured).
+        ``ticket_autoclose_reminders`` is separate from
+        ``ticket_reminders`` so the one-shot stale reminder and the
+        one-shot auto-close warning never suppress each other. The
+        two ALTERs add the auto-close thresholds to
+        ``ticket_depth_settings`` on pre-existing databases (new
+        databases get them from the CREATE in
+        ``_ensure_ticket_depth_tables`` companions / column defaults).
+        """
+        ddl_statements = (
+            (
+                "ticket_pre_forms",
+                "CREATE TABLE ticket_pre_forms "
+                "(guild_id VARCHAR2(20) NOT NULL, category_id VARCHAR2(20) NOT NULL, "
+                "form_id VARCHAR2(200) NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (guild_id, category_id))",
+            ),
+            (
+                "ticket_autoclose_reminders",
+                "CREATE TABLE ticket_autoclose_reminders "
+                "(guild_id VARCHAR2(20) NOT NULL, ticket_id VARCHAR2(200) NOT NULL, "
+                "channel_id VARCHAR2(20) NULL, reminded_at_epoch NUMBER NULL, "
+                "PRIMARY KEY (guild_id, ticket_id))",
+            ),
+        )
+        for table, ddl in ddl_statements:
+            try:
+                await self.execute(ddl)
+                log.info("%s table created by _ensure_ticket_g9r_tables.", table)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("%s table could not be created: %s", table, e)
+        for column, ddl in (
+            ("autoclose_hours",
+             "ALTER TABLE ticket_depth_settings ADD (autoclose_hours NUMBER DEFAULT 0)"),
+            ("autoclose_grace_hours",
+             "ALTER TABLE ticket_depth_settings ADD (autoclose_grace_hours NUMBER DEFAULT 24)"),
+        ):
+            try:
+                await self.execute(ddl)
+                log.info("ticket_depth_settings.%s column added.", column)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("ticket_depth_settings.%s column could not be added: %s", column, e)
+    async def get_ticket_pre_form(self, guild_id, category_id) -> str | None:
+        """Return the pre-ticket form id bound to a category, or None."""
+        if category_id in (None, ""):
+            return None
+        row = await self.fetchone(
+            "SELECT form_id FROM ticket_pre_forms "
+            "WHERE guild_id = ? AND category_id = ?",
+            str(guild_id), str(category_id),
+        )
+        if row is None:
+            return None
+        try:
+            value = row["form_id"]
+        except (KeyError, IndexError, TypeError):
+            value = row[0]
+        return str(value) if value else None
+    async def set_ticket_pre_form(self, guild_id, category_id, form_id=None) -> None:
+        """Bind (or, with ``form_id=None``, clear) a category's pre-form."""
+        if form_id in (None, ""):
+            await self.execute(
+                "DELETE FROM ticket_pre_forms "
+                "WHERE guild_id = ? AND category_id = ?",
+                str(guild_id), str(category_id),
+            )
+            return
+        await self.execute(
+            "INSERT OR REPLACE INTO ticket_pre_forms "
+            "(guild_id, category_id, form_id, updated_at) "
+            "VALUES (?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), str(category_id), str(form_id),
+        )
+    async def record_ticket_autoclose_reminder(self, guild_id, ticket_id,
+                                               channel_id,
+                                               reminded_at_epoch) -> bool:
+        """Record the single auto-close warning; True only when new.
+
+        Existence-first like ``record_ticket_reminder``: a second
+        warning attempt for the same ticket returns False without
+        writing, so the warning is posted exactly once per ticket.
+        """
+        existing = await self.fetchone(
+            "SELECT ticket_id FROM ticket_autoclose_reminders "
+            "WHERE guild_id = ? AND ticket_id = ?",
+            str(guild_id), str(ticket_id),
+        )
+        if existing is not None:
+            return False
+        await self.execute(
+            "INSERT INTO ticket_autoclose_reminders "
+            "(guild_id, ticket_id, channel_id, reminded_at_epoch) "
+            "VALUES (?, ?, ?, ?)",
+            str(guild_id), str(ticket_id),
+            str(channel_id) if channel_id else None,
+            float(reminded_at_epoch) if reminded_at_epoch is not None else None,
+        )
+        return True
 

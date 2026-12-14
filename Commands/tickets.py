@@ -94,7 +94,12 @@ def _parse_id_list(raw) -> list[str]:
 # them are skipped silently at debug level) and never raises into the
 # close/cleanup flows it supports.
 
-DEFAULT_TICKET_DEPTH_SETTINGS = {"rating_enabled": True, "reminder_hours": 0}
+DEFAULT_TICKET_DEPTH_SETTINGS = {
+    "rating_enabled": True,
+    "reminder_hours": 0,
+    "autoclose_hours": 0,
+    "autoclose_grace_hours": 24,
+}
 
 
 def _coroutine_accessor(db, name):
@@ -198,6 +203,10 @@ async def _ticket_depth_settings(db, guild_id) -> dict:
     return {
         "rating_enabled": bool(settings.get("rating_enabled", True)),
         "reminder_hours": int(settings.get("reminder_hours") or 0),
+        "autoclose_hours": int(settings.get("autoclose_hours") or 0),
+        "autoclose_grace_hours": (
+            24 if settings.get("autoclose_grace_hours") is None
+            else int(settings.get("autoclose_grace_hours"))),
     }
 
 
@@ -236,6 +245,116 @@ async def _record_reminder_once(db, guild_id, ticket_id, channel_id,
     except Exception:
         log.debug("ticket reminder record failed (ticket=%s)", ticket_id, exc_info=True)
         return False
+
+
+# ── GAP-G9R: pre-ticket question form + inactivity auto-close ─────────────────
+# The pre-form reads the existing forms-engine storage (custom_forms /
+# form_questions, the same queries Commands/forms.py uses) but posts its
+# answers into the new ticket, so the forms engine's own submission flow
+# (its channel, cooldown and form_type branches) is never invoked here.
+
+MAX_PRE_FORM_QUESTIONS = 5  # Discord modals accept at most 5 text inputs
+
+
+def is_inactive_ticket(last_activity_epoch, now_epoch, inactive_hours) -> bool:
+    """True when a ticket saw no activity for ``inactive_hours`` (0 = off)."""
+    try:
+        hours = int(inactive_hours or 0)
+        if hours <= 0 or last_activity_epoch is None:
+            return False
+        return float(now_epoch) - float(last_activity_epoch) >= hours * 3600
+    except (TypeError, ValueError):
+        return False
+
+
+async def _channel_last_activity_epoch(channel):
+    """Epoch of the newest channel message, or None when unknown.
+
+    Fails closed: any history error returns None, and callers must
+    never auto-close a ticket whose activity time is unknown. An
+    empty history falls back to the channel creation time.
+    """
+    history = getattr(channel, "history", None)
+    if not callable(history):
+        return _channel_opened_epoch(channel)
+    try:
+        iterator = history(limit=1, oldest_first=False)
+        message = await iterator.__anext__()
+    except StopAsyncIteration:
+        return _channel_opened_epoch(channel)
+    except Exception:
+        log.debug("ticket last-activity lookup failed (channel=%s)",
+                  getattr(channel, "id", "?"), exc_info=True)
+        return None
+    timestamp = getattr(getattr(message, "created_at", None), "timestamp", None)
+    if not callable(timestamp):
+        return None
+    try:
+        return float(timestamp())
+    except (TypeError, ValueError, OSError, OverflowError):
+        return None
+
+
+async def _record_autoclose_reminder_once(db, guild_id, ticket_id, channel_id,
+                                          now_epoch) -> bool:
+    """Claim the one auto-close warning slot for a ticket; True only when new."""
+    recorder = _coroutine_accessor(db, "record_ticket_autoclose_reminder")
+    if recorder is None:
+        return False
+    try:
+        return bool(await recorder(str(guild_id), str(ticket_id),
+                                   str(channel_id), float(now_epoch)))
+    except Exception:
+        log.debug("ticket autoclose reminder record failed (ticket=%s)",
+                  ticket_id, exc_info=True)
+        return False
+
+
+async def _load_ticket_pre_form(db, guild_id, category_id):
+    """Return ``{"form_id", "title", "questions"}`` for a category, or None.
+
+    None (the historical plain opening flow) when the DB has no
+    pre-form accessor, no form is bound to the category, the bound
+    form no longer exists, or it has no usable questions. At most
+    ``MAX_PRE_FORM_QUESTIONS`` questions are returned.
+    """
+    getter = _coroutine_accessor(db, "get_ticket_pre_form")
+    if getter is None or category_id in (None, ""):
+        return None
+    try:
+        form_id = await getter(str(guild_id), str(category_id))
+    except Exception:
+        log.debug("ticket pre-form lookup failed (guild=%s)", guild_id, exc_info=True)
+        return None
+    if not form_id:
+        return None
+    try:
+        form_row = await db.fetchone(
+            "SELECT form_id, title FROM custom_forms WHERE form_id=? AND guild_id=?",
+            str(form_id), str(guild_id),
+        )
+        if form_row is None:
+            return None
+        rows = await db.fetchall(
+            "SELECT question_text FROM form_questions WHERE form_id=? AND guild_id=?",
+            str(form_id), str(guild_id),
+        )
+    except Exception:
+        log.debug("ticket pre-form questions lookup failed (form=%s)", form_id, exc_info=True)
+        return None
+    questions = []
+    for row in rows or []:
+        text = str(_col(row, "question_text") or "").strip()
+        if text:
+            questions.append(text)
+    questions = questions[:MAX_PRE_FORM_QUESTIONS]
+    if not questions:
+        return None
+    return {
+        "form_id": str(form_id),
+        "title": str(_col(form_row, "title") or form_id),
+        "questions": questions,
+    }
 
 
 async def ticket_close_authorized(interaction, db) -> bool:
@@ -354,7 +473,7 @@ class TicketReasonModal(discord.ui.Modal):
         max_length=1000
     )
 
-    def __init__(self, cog, guild, category, support_roles, support_users, admin_roles, ticket_counter, locale=None):
+    def __init__(self, cog, guild, category, support_roles, support_users, admin_roles, ticket_counter, locale=None, pre_form_answers=None, pre_form_title=None):
         loc = _loc(locale)
         super().__init__(title=t("ticket.modal_title", loc))
         self.locale = loc
@@ -367,6 +486,10 @@ class TicketReasonModal(discord.ui.Modal):
         self.support_users = support_users
         self.admin_roles = admin_roles
         self.ticket_counter = ticket_counter
+        # GAP-G9R: answers collected by the pre-ticket form modal that
+        # ran before this reason modal; posted into the new channel.
+        self.pre_form_answers = list(pre_form_answers or [])
+        self.pre_form_title = pre_form_title
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
@@ -446,6 +569,18 @@ class TicketReasonModal(discord.ui.Modal):
         )
         close_view = TicketCloseView(self.cog, ticket_id, locale=loc)
         await ticket_channel.send(content=f"{user.mention}", embed=embed, view=close_view)
+
+        if self.pre_form_answers:
+            answers_embed = standard_embed(
+                title=t("ticket.preform_answers_title", loc, title=self.pre_form_title or ""),
+                color=discord.Color.blue(),
+                footer=t("ticket.opened_footer", loc),
+                fields=[
+                    (str(question)[:256], str(answer)[:1024] or "—", False)
+                    for question, answer in self.pre_form_answers
+                ],
+            )
+            await ticket_channel.send(embed=answers_embed)
 
 
 # ── UX-D ticket member management: button -> UserSelect -> confirmation ──────
@@ -957,6 +1092,112 @@ async def _send_ticket_view_error(interaction, locale) -> None:
         log.exception("ticket open view: could not send the generic error message")
 
 
+class TicketPreFormModal(discord.ui.Modal):
+    """GAP-G9R: the category's pre-ticket question form.
+
+    Shows the bound forms-engine form's questions (at most five, the
+    Discord modal limit) before the reason modal. On submit the
+    answers are carried by ``TicketPreFormContinueView`` into
+    ``TicketReasonModal``; nothing is published anywhere else.
+    """
+
+    def __init__(self, cog, guild, category, support_roles, support_users,
+                 admin_roles, ticket_counter, pre_form, locale=None):
+        loc = _loc(locale)
+        title = str((pre_form or {}).get("title") or "")[:45]
+        super().__init__(title=title or t("ticket.preform_answers_title", loc, title=""))
+        self.locale = loc
+        self.cog = cog
+        self.guild = guild
+        self.category = category
+        self.support_roles = support_roles
+        self.support_users = support_users
+        self.admin_roles = admin_roles
+        self.ticket_counter = ticket_counter
+        self.pre_form = dict(pre_form or {})
+        self.questions = list(self.pre_form.get("questions") or [])[:MAX_PRE_FORM_QUESTIONS]
+        self.inputs = []
+        for question in self.questions:
+            text_input = discord.ui.TextInput(
+                label=str(question)[:45],
+                style=discord.TextStyle.paragraph,
+                required=True,
+                max_length=1000,
+            )
+            self.inputs.append(text_input)
+            self.add_item(text_input)
+
+    async def on_submit(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
+        db = getattr(getattr(self.cog, "bot", None), "db", None)
+        loc = await _resolve_loc(db, interaction, fallback=self.locale)
+        answers = [
+            (question, self.inputs[index].value)
+            for index, question in enumerate(self.questions)
+        ]
+        view = TicketPreFormContinueView(
+            self.cog, interaction.user.id, self.guild, self.category,
+            self.support_roles, self.support_users, self.admin_roles,
+            self.ticket_counter, answers,
+            pre_form_title=self.pre_form.get("title"), locale=loc,
+        )
+        await interaction.followup.send(
+            t("ticket.preform_continue_body", loc),
+            view=view, ephemeral=True,
+        )
+
+
+class TicketPreFormContinueView(discord.ui.View):
+    """Owner-only bridge from the pre-form answers to the reason modal.
+
+    A modal submission cannot open the next modal directly, so the
+    pre-form submit posts this ephemeral button; its callback is the
+    first response of a fresh interaction and may ``send_modal``.
+    """
+
+    def __init__(self, cog, owner_id, guild, category, support_roles,
+                 support_users, admin_roles, ticket_counter, answers,
+                 pre_form_title=None, locale=None):
+        super().__init__(timeout=300)
+        self.locale = _loc(locale)
+        _set_button_labels(self, {
+            "ticket_preform_continue_btn": t("ticket.preform_continue_button", self.locale),
+        })
+        self.cog = cog
+        self.owner_id = owner_id
+        self.guild = guild
+        self.category = category
+        self.support_roles = support_roles
+        self.support_users = support_users
+        self.admin_roles = admin_roles
+        self.ticket_counter = ticket_counter
+        self.answers = list(answers or [])
+        self.pre_form_title = pre_form_title
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                t("ticket.preform_only_owner", self.locale), ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(
+        label=t("ticket.preform_continue_button", "tr"),
+        style=discord.ButtonStyle.primary,
+        emoji="🎟️",
+        custom_id="ticket_preform_continue_btn",
+    )
+    async def continue_to_reason(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        modal = TicketReasonModal(
+            self.cog, self.guild, self.category, self.support_roles,
+            self.support_users, self.admin_roles, self.ticket_counter,
+            locale=self.locale,
+            pre_form_answers=self.answers,
+            pre_form_title=self.pre_form_title,
+        )
+        await interaction.response.send_modal(modal)
+
+
 class TicketOpenView(discord.ui.View):
     def __init__(self, cog: "Tickets", locale=None) -> None:
         super().__init__(timeout=None)
@@ -1041,6 +1282,18 @@ class TicketOpenView(discord.ui.View):
         
         ticket_counter = settings["ticket_counter"] or 0
 
+        # GAP-G9R: a category-bound pre-form runs before the reason
+        # modal. Without one (or without a usable form) the historical
+        # direct reason-modal opening is unchanged.
+        pre_form = await _load_ticket_pre_form(
+            getattr(self.cog.bot, "db", None), g_id, category_id)
+        if pre_form is not None:
+            modal = TicketPreFormModal(
+                self.cog, guild, category, support_roles, support_users,
+                admin_roles, ticket_counter, pre_form, locale=loc)
+            await interaction.response.send_modal(modal)
+            return
+
         modal = TicketReasonModal(self.cog, guild, category, support_roles, support_users, admin_roles, ticket_counter, locale=loc)
         await interaction.response.send_modal(modal)
 
@@ -1121,6 +1374,12 @@ class Tickets(commands.Cog):
         except Exception:
             log.debug("ticket stale reminder pass failed", exc_info=True)
 
+        # 4. GAP-G9R: inactivity auto-close (own guard, same reason).
+        try:
+            await self._autoclose_inactive_tickets()
+        except Exception:
+            log.debug("ticket autoclose pass failed", exc_info=True)
+
     async def _remind_stale_tickets(self) -> None:
         """Post the single stale reminder per over-age open ticket.
 
@@ -1177,6 +1436,176 @@ class Tickets(commands.Cog):
             except Exception:
                 log.debug("ticket reminder send failed (ticket=%s)",
                           _col(row, "ticket_id"), exc_info=True)
+
+    async def _autoclose_inactive_tickets(self) -> None:
+        """Warn once, then auto-close tickets idle past the grace window.
+
+        Narrative: a ticket whose newest message is at least
+        ``autoclose_hours`` old first gets exactly one warning
+        (claimed in ``ticket_autoclose_reminders`` before sending).
+        On a later pass, if it is still idle for at least
+        ``autoclose_hours + autoclose_grace_hours`` it is closed
+        through the existing archive flow. Any fresh message resets
+        the inactivity clock, and unknown activity never closes.
+        """
+        db = getattr(self.bot, "db", None)
+        if db is None or _coroutine_accessor(db, "record_ticket_autoclose_reminder") is None:
+            return
+        open_tickets = await db.fetchall(
+            "SELECT channel_id, guild_id, ticket_id, owner_id, reason "
+            "FROM active_tickets WHERE status='open'"
+        )
+        now_epoch = time.time()
+        guild_cache: dict = {}
+        for row in open_tickets or []:
+            g_id = str(_col(row, "guild_id"))
+            if g_id not in guild_cache:
+                guild_cache[g_id] = await _ticket_depth_settings(db, g_id)
+            settings = guild_cache[g_id]
+            inactive_hours = settings["autoclose_hours"]
+            if inactive_hours <= 0:
+                continue
+            try:
+                guild = self.bot.get_guild(int(g_id))
+                channel = guild.get_channel(int(_col(row, "channel_id"))) if guild else None
+            except (TypeError, ValueError):
+                continue
+            if guild is None or channel is None:
+                continue
+            last_activity = await _channel_last_activity_epoch(channel)
+            if not is_inactive_ticket(last_activity, now_epoch, inactive_hours):
+                continue
+            loc = await _resolve_loc(db, guild_id=g_id, fallback="tr")
+            claimed = await _record_autoclose_reminder_once(
+                db, g_id, _col(row, "ticket_id"), _col(row, "channel_id"), now_epoch
+            )
+            if claimed:
+                support_mention = ""
+                try:
+                    ticket_settings = await db.fetchone(
+                        "SELECT support_role_id FROM ticket_settings WHERE guild_id=?", g_id
+                    )
+                    role_ids = _parse_id_list(_col(ticket_settings, "support_role_id"))
+                    if role_ids:
+                        support_mention = f"<@&{role_ids[0]}>"
+                except Exception:
+                    log.debug("ticket autoclose support lookup failed (guild=%s)", g_id, exc_info=True)
+                try:
+                    await channel.send(t(
+                        "ticket.autoclose_warning_message", loc,
+                        owner=f"<@{_col(row, 'owner_id')}>",
+                        support=support_mention,
+                        hours=inactive_hours,
+                        grace=settings["autoclose_grace_hours"],
+                    ))
+                except Exception:
+                    log.debug("ticket autoclose warning send failed (ticket=%s)",
+                              _col(row, "ticket_id"), exc_info=True)
+                continue
+            close_hours = inactive_hours + settings["autoclose_grace_hours"]
+            if not is_inactive_ticket(last_activity, now_epoch, close_hours):
+                continue
+            await self._close_ticket_automatically(db, guild, channel, row, loc)
+
+    async def _close_ticket_automatically(self, db, guild, channel, row, loc) -> None:
+        """Close one idle ticket with no interaction: archive + reap.
+
+        Mirrors the confirm-close side effects that do not need a
+        user interaction (transcript DM/log, status flip, archive
+        record, close log event, channel notice and delete); the
+        cleanup loop's closed-ticket sweep reaps the channel again
+        if the direct delete fails.
+        """
+        g_id = str(guild.id)
+        ticket_id = _col(row, "ticket_id") or getattr(channel, "name", None)
+        try:
+            owner_id = int(_col(row, "owner_id"))
+        except (TypeError, ValueError):
+            owner_id = None
+        html_content = None
+        try:
+            html_content = await generate_html_transcript(channel, self.bot, locale=loc)
+        except Exception:
+            log.debug("ticket autoclose transcript failed (ticket=%s)", ticket_id, exc_info=True)
+        owner = None
+        if owner_id:
+            try:
+                owner = guild.get_member(owner_id)
+            except Exception:
+                owner = None
+        if owner is not None and html_content:
+            try:
+                embed_dm = standard_embed(
+                    title=t("ticket.closed_dm_title", loc),
+                    description=t("ticket.closed_dm_description", loc, guild=guild.name, ticket_id=ticket_id),
+                    color=discord.Color.red(),
+                    thumbnail_url=guild.icon.url if getattr(guild, "icon", None) else None,
+                    footer=t("ticket.footer_support", loc),
+                )
+                transcript_file = discord.File(
+                    io.BytesIO(html_content.encode("utf-8")),
+                    filename=f"transcript-{ticket_id}.html",
+                )
+                await owner.send(embed=embed_dm, file=transcript_file)
+            except Exception:
+                log.debug("ticket autoclose transcript DM failed (ticket=%s)", ticket_id, exc_info=True)
+        try:
+            settings = await db.fetchone(
+                "SELECT log_channel_id FROM ticket_settings WHERE guild_id=?", g_id)
+            log_channel_id = _col(settings, "log_channel_id")
+            if log_channel_id and html_content:
+                log_chan = guild.get_channel(int(log_channel_id))
+                if log_chan is not None:
+                    embed_log = standard_embed(
+                        title=t("ticket.closed_log_title", loc),
+                        description=t("ticket.closed_log_description", loc, ticket_id=ticket_id,
+                                      owner=f"<@{owner_id}>", closer=t("ticket.autoclose_closer", loc)),
+                        color=discord.Color.dark_gray(),
+                        thumbnail_url=guild.icon.url if getattr(guild, "icon", None) else None,
+                        footer=t("ticket.footer_records", loc),
+                    )
+                    transcript_file = discord.File(
+                        io.BytesIO(html_content.encode("utf-8")),
+                        filename=f"transcript-{ticket_id}.html",
+                    )
+                    await log_chan.send(embed=embed_log, file=transcript_file)
+        except Exception:
+            log.debug("ticket autoclose log send failed (ticket=%s)", ticket_id, exc_info=True)
+        try:
+            await db.execute(
+                "UPDATE active_tickets SET status='closed' WHERE ticket_id=? AND guild_id=?",
+                ticket_id, g_id)
+        except Exception:
+            log.debug("ticket autoclose status update failed (ticket=%s)", ticket_id, exc_info=True)
+        me_id = getattr(getattr(guild, "me", None), "id", None)
+        closer_id = me_id if str(me_id).isdigit() else None
+        await _archive_closed_ticket(
+            db, guild, channel, ticket_id, owner_id, closer_id, _col(row, "reason"))
+        log_event = getattr(db, "log_db_event", None)
+        if inspect.iscoroutinefunction(log_event):
+            try:
+                await log_event(
+                    guild_id=g_id,
+                    event_type="ticket_close",
+                    setting_key="ticket_close_on",
+                    user_id=str(closer_id) if closer_id else None,
+                    details={
+                        "username": str(closer_id) if closer_id else None,
+                        "text": t("ticket.autoclose_log_closed", loc, ticket_id=ticket_id),
+                    },
+                    channel_id=str(channel.id),
+                )
+            except Exception:
+                log.debug("ticket autoclose log event failed (ticket=%s)", ticket_id, exc_info=True)
+        try:
+            await channel.send(t("ticket.autoclose_closed_message", loc))
+        except Exception:
+            log.debug("ticket autoclose notice send failed (ticket=%s)", ticket_id, exc_info=True)
+        await asyncio.sleep(5)
+        try:
+            await channel.delete(reason="Ticket auto-closed due to inactivity")
+        except Exception:
+            pass
 
     @cleanup_task.before_loop
     async def before_cleanup(self):
@@ -1586,6 +2015,151 @@ class Tickets(commands.Cog):
             embed=success_embed(
                 t("ticket.depth_reminder_set_title", loc),
                 t(body_key, loc, hours=hours),
+                thumbnail_url=thumb,
+                footer=t("ticket.footer_support", loc),
+            )
+        )
+
+    @ticket_group.command(
+        name="autoclose",
+        description=locale_str("ticket.cmd_autoclose_description"),
+    )
+    @app_commands.describe(
+        hours=locale_str("ticket.autoclose_hours_param"),
+        grace_hours=locale_str("ticket.autoclose_grace_param"),
+    )
+    async def ticket_autoclose_setting(
+        self, ctx: commands.Context, hours: int, grace_hours: int = 24
+    ) -> None:
+        """Sets inactivity auto-close for open tickets (0 hours disables).
+
+        A ticket idle for ``hours`` gets one warning; if it stays
+        idle for ``hours + grace_hours`` it is auto-closed and
+        archived.
+
+        **Usage:** `{prefix}ticket autoclose <hours> [grace_hours]` • `/ticket autoclose hours:72 grace_hours:24`
+        """
+        await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(getattr(self.bot, "db", None), getattr(ctx, "interaction", None), user_id=getattr(ctx.author, "id", None), guild_id=getattr(ctx.guild, "id", None) if getattr(ctx, "guild", None) else None)
+        thumb = bot_thumbnail(ctx.bot)
+        if not await self._member_is_staff(ctx.guild, ctx.author):
+            return await ctx.send(
+                embed=error_embed(
+                    t("ticket.error_no_permission_title", loc),
+                    t("ticket.error_no_permission_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+        try:
+            hours = int(hours)
+            grace_hours = int(grace_hours)
+        except (TypeError, ValueError):
+            hours, grace_hours = -1, -1
+        if not (0 <= hours <= 8760 and 0 <= grace_hours <= 8760):
+            return await ctx.send(
+                embed=error_embed(
+                    t("ticket.autoclose_invalid_title", loc),
+                    t("ticket.autoclose_invalid_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+        setter = _coroutine_accessor(getattr(self.bot, "db", None), "set_ticket_depth_settings")
+        if setter is not None:
+            try:
+                if hours == 0:
+                    await setter(str(ctx.guild.id), autoclose_hours=0)
+                else:
+                    await setter(str(ctx.guild.id), autoclose_hours=hours,
+                                 autoclose_grace_hours=grace_hours)
+            except Exception:
+                log.debug("ticket autoclose setting write failed (guild=%s)", ctx.guild.id, exc_info=True)
+        body_key = "ticket.depth_autoclose_disabled" if hours == 0 else "ticket.depth_autoclose_set"
+        await ctx.send(
+            embed=success_embed(
+                t("ticket.depth_autoclose_set_title", loc),
+                t(body_key, loc, hours=hours, grace=grace_hours),
+                thumbnail_url=thumb,
+                footer=t("ticket.footer_support", loc),
+            )
+        )
+
+    @ticket_group.command(
+        name="preform",
+        description=locale_str("ticket.cmd_preform_description"),
+    )
+    @app_commands.describe(form_id=locale_str("ticket.preform_form_param"))
+    async def ticket_preform_setting(
+        self, ctx: commands.Context, form_id: str
+    ) -> None:
+        """Binds a forms-engine form as the ticket opening questions.
+
+        The form runs before the reason modal for new tickets in
+        the guild's ticket category. `off` clears the binding.
+
+        **Usage:** `{prefix}ticket preform <form_id|off>` • `/ticket preform form_id:onboarding`
+        """
+        await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(getattr(self.bot, "db", None), getattr(ctx, "interaction", None), user_id=getattr(ctx.author, "id", None), guild_id=getattr(ctx.guild, "id", None) if getattr(ctx, "guild", None) else None)
+        thumb = bot_thumbnail(ctx.bot)
+        if not await self._member_is_staff(ctx.guild, ctx.author):
+            return await ctx.send(
+                embed=error_embed(
+                    t("ticket.error_no_permission_title", loc),
+                    t("ticket.error_no_permission_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+        g_id = str(ctx.guild.id)
+        settings = await self.bot.db.fetchone(
+            "SELECT category_id FROM ticket_settings WHERE guild_id=?", g_id
+        )
+        category_id = _col(settings, "category_id")
+        if not category_id:
+            return await ctx.send(
+                embed=error_embed(
+                    t("ticket.preform_no_category_title", loc),
+                    t("ticket.preform_no_category_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+        form_id = str(form_id or "").strip()
+        setter = _coroutine_accessor(getattr(self.bot, "db", None), "set_ticket_pre_form")
+        if form_id.lower() in ("off", "none", "kapat", ""):
+            if setter is not None:
+                try:
+                    await setter(g_id, str(category_id), None)
+                except Exception:
+                    log.debug("ticket pre-form clear failed (guild=%s)", g_id, exc_info=True)
+            return await ctx.send(
+                embed=success_embed(
+                    t("ticket.preform_set_title", loc),
+                    t("ticket.preform_cleared_body", loc),
+                    thumbnail_url=thumb,
+                    footer=t("ticket.footer_support", loc),
+                )
+            )
+        form_row = await self.bot.db.fetchone(
+            "SELECT form_id, title FROM custom_forms WHERE form_id=? AND guild_id=?",
+            form_id, g_id,
+        )
+        if form_row is None:
+            return await ctx.send(
+                embed=error_embed(
+                    t("ticket.preform_not_found_title", loc),
+                    t("ticket.preform_not_found_body", loc, form_id=form_id),
+                    thumbnail_url=thumb,
+                )
+            )
+        if setter is not None:
+            try:
+                await setter(g_id, str(category_id), form_id)
+            except Exception:
+                log.debug("ticket pre-form bind failed (guild=%s)", g_id, exc_info=True)
+        await ctx.send(
+            embed=success_embed(
+                t("ticket.preform_set_title", loc),
+                t("ticket.preform_set_body", loc, form_id=form_id,
+                  title=_col(form_row, "title") or form_id),
                 thumbnail_url=thumb,
                 footer=t("ticket.footer_support", loc),
             )
