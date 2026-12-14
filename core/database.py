@@ -497,7 +497,7 @@ class Database:
                 "guild_id VARCHAR2(20) NOT NULL, "
                 "channel_id VARCHAR2(20) NULL, "
                 "message_id VARCHAR2(20) NULL, "
-                "mode VARCHAR2(10) DEFAULT 'select' NOT NULL, "
+                "menu_mode VARCHAR2(10) DEFAULT 'select' NOT NULL, "
                 "created_by VARCHAR2(20) NULL, "
                 "created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)",
             ),
@@ -532,7 +532,7 @@ class Database:
         """Store one published role-menu panel and the roles it offers."""
         await self.execute(
             "INSERT INTO role_menus "
-            "(menu_id, guild_id, channel_id, message_id, mode, created_by) "
+            "(menu_id, guild_id, channel_id, message_id, menu_mode, created_by) "
             "VALUES (?, ?, ?, ?, ?, ?)",
             str(menu_id), str(guild_id),
             str(channel_id) if channel_id is not None else None,
@@ -561,7 +561,7 @@ class Database:
                 "guild_id": str(row["guild_id"]),
                 "channel_id": str(row["channel_id"]) if row["channel_id"] is not None else None,
                 "message_id": str(row["message_id"]) if row["message_id"] is not None else None,
-                "mode": str(row["mode"] or "select"),
+                "mode": str(row["menu_mode"] or "select"),
             }
         except (KeyError, IndexError, TypeError):
             menu = {
@@ -852,7 +852,7 @@ class Database:
             "CREATE TABLE anti_nuke_settings "
             "(guild_id VARCHAR2(20) PRIMARY KEY, "
             "enabled NUMBER(1) DEFAULT 1 NOT NULL, "
-            "mode VARCHAR2(20) DEFAULT 'stop_actions' NOT NULL, "
+            "lock_mode VARCHAR2(20) DEFAULT 'stop_actions' NOT NULL, "
             "window_seconds NUMBER(10) DEFAULT 60 NOT NULL, "
             "ban_threshold NUMBER(10) DEFAULT 5 NOT NULL, "
             "kick_threshold NUMBER(10) DEFAULT 5 NOT NULL, "
