@@ -83,7 +83,9 @@ class OnboardingEvents(commands.Cog):
             custom_message=custom_message,
             mention=getattr(member, "mention", None),
         )
-        view = HelpTourView(member.id, bot=self.bot)
+        # Pass the resolved locale so the buttons match the embed language
+        # (CONF-3: previously they always fell back to TR labels).
+        view = HelpTourView(member.id, bot=self.bot, locale=loc)
 
         configured = pick_welcome_channel(guild, channel_id) if channel_id else None
         # The configured channel is used only when genuinely configured; the

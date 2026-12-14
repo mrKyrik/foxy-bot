@@ -1296,6 +1296,7 @@
     "landing_body": "Ne vous inquiétez pas : choisissez une catégorie parmi les boutons ci-dessous, découvrez ce que font les commandes, puis regardez un exemple sûr avec **Essayer un exemple**.\n\n🔒 Toutes les réponses de ce panneau ne sont visibles **que par vous** (éphémère). Rien ne se casse même si vous appuyez sur le mauvais bouton ; vous pouvez revenir à tout moment avec **↩️ Catégories**.\n\nPour une liste détaillée, `f.help` est aussi là.",
     "welcome_title": "🎉 Bienvenue à {guild}, {member} !",
     "welcome_body": "Je suis **Kumiho** 🤖 Je suis là pour vous aider à gérer la communauté, vous amuser et progresser.\n\n👇 **Choisissez une catégorie** — je vais vous montrer les commandes qui vous concernent. Vous pourrez ensuite regarder un exemple sûr avec le bouton **Essayer un exemple**.\n\n🔒 Ne vous inquiétez pas : seul **vous** voyez les réponses lorsque vous appuyez sur les boutons ; rien n'est écrit dans le salon.\n\nAstuce : tapez simplement `/` et choisissez le nom de la commande ; pas besoin de tout taper.",
+    "welcome_guidance": "**Premiers pas :** Rouvre cette visite à tout moment avec `/tur`, consulte toutes les commandes avec `f.help` et change la langue du bot avec `/language`. Le bouton d'invitation permet aussi d'ajouter Kumiho à un autre serveur.",
     "footer_private": "Les réponses ne sont visibles que par vous • Visite Kumiho",
     "category_title": "{emoji} Commandes {label}{emoji}",
     "category_footer": "Vous pouvez regarder un exemple sûr avec Essayer un exemple • Visite Kumiho",
