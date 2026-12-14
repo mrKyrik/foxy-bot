@@ -1,4 +1,51 @@
 {
+  "antinuke": {
+    "action_ban": "Banlar",
+    "action_channel_delete": "Kanal silmeler",
+    "action_kick": "Atmalar",
+    "action_manual": "Manuel panik kilidi",
+    "action_role": "Rol değişiklikleri",
+    "already_locked_body": "Bu sunucu zaten panik kilitli. Yönetici kilidi açana kadar moderasyon komutları reddedilir.",
+    "disable_body": "Otomatik anti-nuke kilidi kapatıldı. Manuel /panic-lock hâlâ çalışır.",
+    "enable_body": "Otomatik anti-nuke kilidi açıldı.",
+    "field_action": "Tehlikeli aksiyon",
+    "field_actor": "Aktör",
+    "field_enabled": "Otomatik kilit",
+    "field_locked": "Panik kilidi",
+    "field_mode": "Kilit modu",
+    "field_mode_setting": "Kilit modu",
+    "field_server": "Sunucu",
+    "field_thresholds": "Eşikler",
+    "field_window": "Pencere",
+    "group_body": "Bu sunucunun anti-nuke panik kilidi durumunu gösterir.",
+    "group_title": "Anti-nuke panik kilidi",
+    "lock_body": "Anti-nuke koruması bu sunucuyu panik kilitledi ({guild}). Sahip /panic-unlock çalıştırana kadar moderasyon komutları reddedilir.",
+    "lock_dm_body": "Anti-nuke panik kilidi sunucunda tetiklendi: {window} saniye içinde {count} kez {action}. Sen /panic-unlock çalıştırana kadar moderasyon komutları reddedilir.",
+    "lock_title": "Anti-nuke panik kilidi",
+    "locked_body": "Bu sunucu anti-nuke koruması tarafından panik kilitlendi. Sunucu sahibi /panic-unlock çalıştırana kadar moderasyon komutları reddedilir.",
+    "locked_now_body": "Panik kilidi şimdi AÇIK. Sahip /panic-unlock çalıştırana kadar moderasyon komutları reddedilir.",
+    "locked_value": "Kilitleyen: {by}",
+    "mode_body": "Panik kilidi modu şimdi {mode}.",
+    "mode_stop_actions_label": "Moderasyon aksiyonlarını durdur",
+    "mode_strip_admin_label": "Yönetici yetkisini geri al",
+    "not_locked_body": "Bu sunucu şu an panik kilitli değil.",
+    "owner_only_body": "Bu komutu yalnızca sunucu sahibi kullanabilir.",
+    "param_ban": "Pencere içindeki ban eşiği (0 banları kapatır)",
+    "param_channel_delete": "Pencere içindeki kanal-silme eşiği (0 kapatır)",
+    "param_kick": "Pencere içindeki atma eşiği (0 atmayı kapatır)",
+    "param_mode": "Panik kilidinin yapacağı şey",
+    "param_role": "Pencere içindeki rol-değişikliği eşiği (0 kapatır)",
+    "param_window": "Tespit penceresi (saniye)",
+    "saved_title": "Anti-nuke ayarları güncellendi",
+    "seconds_value": "{seconds} saniye",
+    "thresholds_body": "Pencere {window}s — ban {ban}, atma {kick}, rol {role}, kanal silme {channel_delete}. 0 değeri ilgili aksiyon türünü kapatır.",
+    "thresholds_value": "Ban/atma/rol/kanal silme: {ban}/{kick}/{role}/{channel_delete}",
+    "unlock_title": "Panik kilidi kaldırıldı",
+    "unlocked_now_body": "Panik kilidi şimdi KAPALI. Moderasyon komutları yeniden çalışıyor.",
+    "usage_body": "Değerleri kontrol et: pencere 10-3600 saniye, eşikler 0-100 (0 bir aksiyon türünü kapatır). Kullanım: /anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete].",
+    "value_off": "Kapalı",
+    "value_on": "Açık"
+  },
   "automod": {
     "btn_add": "Ekle",
     "btn_cancel": "Vazgeç",
@@ -88,6 +135,24 @@
     },
     "about": {
       "help": "Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir"
+    },
+    "anti-nuke": {
+      "help": "Anti-nuke panik kilidi: tehlikeli aksiyon patlamasında otomatik kilit, durum ve eşikler."
+    },
+    "anti-nuke-disable": {
+      "help": "Otomatik anti-nuke kilidini kapatır."
+    },
+    "anti-nuke-enable": {
+      "help": "Otomatik anti-nuke kilidini açar."
+    },
+    "anti-nuke-mode": {
+      "help": "Panik kilidinin ne yapacağını seçer (aksiyon durdur veya Yönetici yetkisini geri al)."
+    },
+    "anti-nuke-status": {
+      "help": "Bu sunucunun anti-nuke panik kilidi ayarlarını gösterir."
+    },
+    "anti-nuke-thresholds": {
+      "help": "Tespit penceresi ve aksiyon bazlı eşikleri ayarlar."
     },
     "antilink": {
       "help": "Anti-link filtresini açar veya kapatır."
@@ -825,6 +890,12 @@
     },
     "panel-sil": {
       "help": "Belirli bir rolün veya üyenin web panel yetkisini kaldırır."
+    },
+    "panic-lock": {
+      "help": "Bu sunucuyu hemen panik kilitler (yalnızca sahibi)."
+    },
+    "panic-unlock": {
+      "help": "Panik kilidini kaldırır (yalnızca sahibi)."
     },
     "pat": {
       "help": "Birini okşar."

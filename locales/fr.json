@@ -1,4 +1,51 @@
 {
+  "antinuke": {
+    "action_ban": "Bannissements",
+    "action_channel_delete": "Suppressions de salons",
+    "action_kick": "Exclusions",
+    "action_manual": "Verrouillage manuel d'urgence",
+    "action_role": "Changements de rôles",
+    "already_locked_body": "Ce serveur est déjà verrouillé d'urgence. Les commandes de modération restent refusées jusqu'à ce que le propriétaire déverrouille.",
+    "disable_body": "Le verrouillage anti-nuke automatique est maintenant désactivé. /panic-lock manuel fonctionne toujours.",
+    "enable_body": "Le verrouillage anti-nuke automatique est maintenant activé.",
+    "field_action": "Action dangereuse",
+    "field_actor": "Acteur",
+    "field_enabled": "Verrouillage auto",
+    "field_locked": "Verrou d'urgence",
+    "field_mode": "Mode de verrouillage",
+    "field_mode_setting": "Mode de verrouillage",
+    "field_server": "Serveur",
+    "field_thresholds": "Seuils",
+    "field_window": "Fenêtre",
+    "group_body": "Affiche l'état du verrou d'urgence anti-nuke pour ce serveur.",
+    "group_title": "Verrou d'urgence anti-nuke",
+    "lock_body": "La protection anti-nuke a verrouillé ce serveur ({guild}) en urgence. Les commandes de modération sont refusées jusqu'à ce que le propriétaire exécute /panic-unlock.",
+    "lock_dm_body": "Le verrou d'urgence anti-nuke s'est déclenché sur votre serveur : {count}x {action} en {window} secondes. Les commandes de modération sont refusées jusqu'à ce que vous exécutiez /panic-unlock là-bas.",
+    "lock_title": "Verrou d'urgence anti-nuke",
+    "locked_body": "Ce serveur est verrouillé d'urgence par la protection anti-nuke. Les commandes de modération sont refusées jusqu'à ce que le propriétaire du serveur exécute /panic-unlock.",
+    "locked_now_body": "Le verrou d'urgence est maintenant ACTIVE. Les commandes de modération sont refusées jusqu'à ce que le propriétaire exécute /panic-unlock.",
+    "locked_value": "Verrouillé par {by}",
+    "mode_body": "Le mode de verrou d'urgence est maintenant {mode}.",
+    "mode_stop_actions_label": "Arrêter les actions de modération",
+    "mode_strip_admin_label": "Retirer la permission Administrateur",
+    "not_locked_body": "Ce serveur n'est pas verrouillé d'urgence pour le moment.",
+    "owner_only_body": "Seul le propriétaire du serveur peut utiliser cette commande.",
+    "param_ban": "Seuil de bannissements dans la fenêtre (0 désactive les bannissements)",
+    "param_channel_delete": "Seuil de suppressions de salons dans la fenêtre (0 désactive)",
+    "param_kick": "Seuil d'exclusions dans la fenêtre (0 désactive les exclusions)",
+    "param_mode": "Ce que fait un verrou d'urgence",
+    "param_role": "Seuil de changements de rôles dans la fenêtre (0 désactive)",
+    "param_window": "Fenêtre de détection en secondes",
+    "saved_title": "Paramètres anti-nuke mis à jour",
+    "seconds_value": "{seconds} secondes",
+    "thresholds_body": "Fenêtre {window}s - bannissements {ban}, exclusions {kick}, rôles {role}, suppressions de salons {channel_delete}. La valeur 0 désactive ce type d'action.",
+    "thresholds_value": "Bannissements/exclusions/rôles/suppressions : {ban}/{kick}/{role}/{channel_delete}",
+    "unlock_title": "Verrou d'urgence levé",
+    "unlocked_now_body": "Le verrou d'urgence est maintenant DESACTIVE. Les commandes de modération refonctionnent.",
+    "usage_body": "Vérifiez les valeurs : fenêtre 10-3600 secondes, seuils 0-100 (0 désactive un type d'action). Usage : /anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete].",
+    "value_off": "Non",
+    "value_on": "Oui"
+  },
   "automod": {
     "btn_add": "Ajouter",
     "btn_cancel": "Annuler",
@@ -88,6 +135,24 @@
     },
     "about": {
       "help": "Affiche la version du bot, sa latence et les infos d'utilisation du système."
+    },
+    "anti-nuke": {
+      "help": "Verrou d'urgence anti-nuke : verrouillage automatique en cas de rafale d'actions dangereuses, plus état et seuils."
+    },
+    "anti-nuke-disable": {
+      "help": "Désactive le verrouillage anti-nuke automatique."
+    },
+    "anti-nuke-enable": {
+      "help": "Active le verrouillage anti-nuke automatique."
+    },
+    "anti-nuke-mode": {
+      "help": "Choisit ce que fait un verrou d'urgence (arrêter les actions ou retirer Administrateur)."
+    },
+    "anti-nuke-status": {
+      "help": "Affiche les paramètres du verrou d'urgence anti-nuke pour ce serveur."
+    },
+    "anti-nuke-thresholds": {
+      "help": "Règle la fenêtre de détection et les seuils par action."
     },
     "antilink": {
       "help": "Active ou désactive le filtre anti-liens."
@@ -825,6 +890,12 @@
     },
     "panel-sil": {
       "help": "Retire l'accès au panneau web d'un rôle ou d'un membre."
+    },
+    "panic-lock": {
+      "help": "Verrouille immédiatement ce serveur en urgence (propriétaire seulement)."
+    },
+    "panic-unlock": {
+      "help": "Lève le verrou d'urgence (propriétaire seulement)."
     },
     "pat": {
       "help": "Caresse quelqu'un."
