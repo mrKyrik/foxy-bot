@@ -2419,6 +2419,25 @@
     },
     "web_action": {
       "roles_missing_warning": "⚠️ **Avertissement système** : le formulaire `{title}` n'a pas pu être créé car ses rôles sélectionnés sont introuvables sur ce serveur. Vérifie le panneau."
+    },
+    "appeal": {
+      "title": "Appel de sanction",
+      "q_case": "N° du dossier sanctionné (ex. #12)",
+      "q_reason": "Pourquoi pensez-vous que c'est injuste ?",
+      "q_evidence": "Vos preuves ou votre explication",
+      "q_when": "Date et heure de l'incident",
+      "q_extra": "Autre chose que vous voulez ajouter",
+      "case_field": "Dossier lié",
+      "case_found_body": "Dossier n°{id} trouvé : {reason} (appliqué par {mod}, date : {date}).",
+      "case_not_found_body": "Le numéro de dossier indiqué n'a pas été trouvé sur ce serveur ; veuillez vérifier le numéro et refaire une demande.",
+      "case_mismatch_body": "Le numéro de dossier indiqué appartient à un autre membre ; veuillez saisir votre propre numéro de dossier.",
+      "category_name": "Appels",
+      "log_channel_name": "appel-log",
+      "template_created_title": "Le formulaire d'appel est prêt",
+      "template_created_body": "Le formulaire d'appel est prêt dans {channel} ; les membres peuvent cliquer sur le bouton pour déposer un appel.",
+      "template_exists_body": "Un formulaire d'appel avec l'identifiant `appeal-1` existe déjà sur ce serveur.",
+      "field_template": "`/form sablon`",
+      "template_failed_title": "Le formulaire d'appel n'a pas pu être installé"
     }
   },
   "ticket": {
