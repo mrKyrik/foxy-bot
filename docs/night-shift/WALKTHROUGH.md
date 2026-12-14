@@ -5646,3 +5646,15 @@ this log.
 
 - Impact gate (before code): new routes only — no existing route, payload, or bot behavior changes. All writes reuse the existing accessors/validators (`i18n_store`, `core.anti_nuke.validate_thresholds`, `core.analytics.clamp_top_limit`, DB rep/ticket-depth accessors, the cog\u2019s own suggestion SQL), so the dashboard cannot store a state the bot would reject. Anti-nuke and suggestion writes reuse the already-defined `verify_owner_access`; everything else uses `verify_write_access`; reads use `verify_guild_access`.
 - First slice (this card): string-overrides API+page, anti-nuke settings API+page, analytics API+page; plus rep-rewards and ticket-depth and suggestion settings since their DB accessors are ready. Custom commands: audit-only (already covered).
+
+## WEB-COVERAGE (t_0b35e83b) — step 2: API endpoints (English)
+
+- `web/api/main.py`: six new endpoint groups reusing the bot\u2019s own validators/accessors (impact gate from step 1):
+  - String overrides (G16): `GET/POST /api/string-overrides/{guild}`, `DELETE /api/string-overrides/{guild}/{key}` via `core.i18n_store` (curated-key allowlist + length cap, blank text deletes); writes need panel write.
+  - Anti-nuke (G7R): `GET/POST /api/settings/anti-nuke/{guild}`; POST requires **owner** (`verify_owner_access`, mirroring `_guild_owner_only`); mode allowlist + `core.anti_nuke.validate_thresholds`; lock fields are preserved from the stored row — a settings save can never change panic-lock state (bot-only).
+  - Analytics (G17): `GET /api/analytics/{guild}?limit=` — `core.analytics.clamp_top_limit` (max 25) + `parse_channel_totals` over `get_top_channel_stats`, plus top members from `get_guild_activity_summaries`. Read-only.
+  - Rep rewards (G20): `GET/POST/DELETE /api/rep-rewards/{guild}[/{min_rep}]` over the existing DB accessors; threshold >= 1, role id must be digits and not `@everyone` (the checks the API can prove without live Discord objects); the bot\u2019s retroactive grant sweep stays bot-side.
+  - Ticket depth (G9R): `GET/POST /api/settings/ticket-depth/{guild}` over `get/set_ticket_depth_settings`; hour fields validated 0..8760 exactly like the cog; unstated fields keep stored values.
+  - Suggestion channels (GAP-B1): `GET/POST /api/settings/suggestions/{guild}` running the cog\u2019s own `suggestion_config` statements; POST is owner-only, mirroring `kumiho_check("owner")` on `suggest channel/logchannel`.
+- New `tests/test_web_coverage_api.py` (14 tests, fake shared_db + FastAPI dependency overrides, no live Oracle/Discord): curated-key listing, set/blank-delete, non-curated rejection, read-user write denial; anti-nuke defaults, write-user denied / owner allowed, lock state preserved across save, bad mode/window/threshold rejections; analytics ranking + limit clamp to 25; rep CRUD + `@everyone`/threshold rejections + 404; ticket-depth partial update + bounds; suggestion owner gate + channel validation.
+- Result: `python -m pytest tests/test_web_coverage_api.py -q` -> 14 passed (run with the project interpreter that has oracledb/pytest installed).
