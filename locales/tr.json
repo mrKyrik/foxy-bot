@@ -4205,6 +4205,7 @@
     "field_status": "Durum",
     "field_suggestion_no": "Öneri No",
     "field_vote": "Oylama",
+    "field_votes": "Oylar",
     "footer": "Kumiho • Öneri Sistemi",
     "log_channel_set_body": "Karar kayıtları artık {mention} kanalına gönderilecek.",
     "log_channel_set_title": "✅ Öneri Kayıt Kanalı Ayarlandı",
@@ -4257,7 +4258,8 @@
     "usage_deny": "{prefix}suggest deny <id> [sebep]",
     "usage_logchannel": "{prefix}suggest logchannel <#channel>",
     "usage_send": "{prefix}suggest <öneriniz>",
-    "usage_send_description": "Öneri göndermek için metni komutla birlikte yazın."
+    "usage_send_description": "Öneri göndermek için metni komutla birlikte yazın.",
+    "vote_count_line": "👍 {yes} evet oyu • 👎 {no} hayır oyu"
   },
   "ticket": {
     "add_member_button": "Üye Ekle",

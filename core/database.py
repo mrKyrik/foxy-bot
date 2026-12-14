@@ -92,6 +92,8 @@ TABLE_PRIMARY_KEYS = {
     "ragepoints": ["guild_id", "user_id"],
     "level_rewards": ["guild_id", "level"],
     "suggestion_config": ["guild_id"],
+    "suggestion_vote_counts": ["guild_id", "suggestion_id"],
+    "suggestion_votes": ["guild_id", "suggestion_id", "user_id"],
     "private_voice_settings": ["user_id"],
     "command_permissions": ["guild_id", "command_name"],
     "roles": ["guild_id", "role_id"],
@@ -312,6 +314,7 @@ class Database:
                 await self._ensure_suggestion_log_column()
                 await self._ensure_ticket_depth_tables()
                 await self._ensure_voice_role_tables()
+                await self._ensure_suggestion_vote_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -1864,6 +1867,157 @@ class Database:
                 pass
             else:
                 log.error("suggestion_config.log_channel_id could not be added: %s", e)
+
+    async def _ensure_suggestion_vote_tables(self) -> None:
+        """Create the persistent suggestion vote tables when missing.
+
+        Idempotent, copies ``_ensure_voice_role_tables``: each CREATE
+        TABLE is attempted and ORA-00955 ("name already used") swallowed;
+        any other error is logged and never raised -- a missing table
+        must not block startup (vote counting stays inert until the
+        tables exist). ``suggestion_vote_counts`` holds one counter row
+        per suggestion; ``suggestion_votes`` holds one row per member
+        per suggestion so the single-vote-per-member policy can be
+        enforced and duplicate reaction events stay idempotent.
+        """
+        ddl_statements = (
+            (
+                "suggestion_vote_counts",
+                "CREATE TABLE suggestion_vote_counts "
+                "(guild_id VARCHAR2(20) NOT NULL, "
+                "suggestion_id NUMBER(19) NOT NULL, "
+                "yes_count NUMBER(10) DEFAULT 0 NOT NULL, "
+                "no_count NUMBER(10) DEFAULT 0 NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (guild_id, suggestion_id))",
+            ),
+            (
+                "suggestion_votes",
+                "CREATE TABLE suggestion_votes "
+                "(guild_id VARCHAR2(20) NOT NULL, "
+                "suggestion_id NUMBER(19) NOT NULL, "
+                "user_id VARCHAR2(20) NOT NULL, "
+                "choice VARCHAR2(3) NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (guild_id, suggestion_id, user_id))",
+            ),
+        )
+        for table, ddl in ddl_statements:
+            try:
+                await self.execute(ddl)
+                log.info("%s table created by _ensure_suggestion_vote_tables.", table)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("%s table could not be created: %s", table, e)
+
+    async def _fetch_suggestion_vote_choice(self, guild_id, suggestion_id, user_id):
+        """Return the member's stored vote choice ('yes'/'no') or None."""
+        row = await self.fetchone(
+            "SELECT choice FROM suggestion_votes "
+            "WHERE guild_id = ? AND suggestion_id = ? AND user_id = ?",
+            str(guild_id), int(suggestion_id), str(user_id),
+        )
+        if row is None:
+            return None
+        try:
+            choice = row["choice"]
+        except (KeyError, IndexError, TypeError):
+            choice = row[0]
+        return choice if choice in ("yes", "no") else None
+
+    async def get_suggestion_vote_counts(self, guild_id, suggestion_id) -> tuple[int, int]:
+        """Return the persistent (yes, no) counters for one suggestion."""
+        from core.suggestion_votes import parse_counts_row
+
+        row = await self.fetchone(
+            "SELECT yes_count, no_count FROM suggestion_vote_counts "
+            "WHERE guild_id = ? AND suggestion_id = ?",
+            str(guild_id), int(suggestion_id),
+        )
+        return parse_counts_row(row)
+
+    async def _write_suggestion_vote_counts(self, guild_id, suggestion_id, yes_count, no_count) -> None:
+        """Insert or update the counter row for one suggestion."""
+        existing = await self.fetchone(
+            "SELECT yes_count FROM suggestion_vote_counts "
+            "WHERE guild_id = ? AND suggestion_id = ?",
+            str(guild_id), int(suggestion_id),
+        )
+        if existing is None:
+            await self.execute(
+                "INSERT INTO suggestion_vote_counts "
+                "(guild_id, suggestion_id, yes_count, no_count, updated_at) "
+                "VALUES (?, ?, ?, ?, SYSTIMESTAMP)",
+                str(guild_id), int(suggestion_id), int(yes_count), int(no_count),
+            )
+        else:
+            await self.execute(
+                "UPDATE suggestion_vote_counts "
+                "SET yes_count = ?, no_count = ?, updated_at = SYSTIMESTAMP "
+                "WHERE guild_id = ? AND suggestion_id = ?",
+                int(yes_count), int(no_count), str(guild_id), int(suggestion_id),
+            )
+
+    async def cast_suggestion_vote(self, guild_id, suggestion_id, user_id, choice) -> tuple[str, int, int]:
+        """Record one member's vote; return (outcome, yes_count, no_count).
+
+        Existence-first like ``add_voice_role``: the member's stored
+        choice is read first and the pure ``vote_decision`` policy in
+        ``core.suggestion_votes`` decides. Only a ``counted`` outcome
+        writes (vote row + incremented counters); ``already`` (duplicate)
+        and ``rejected`` (opposite vote while one is recorded) write
+        nothing, so counters can never double-count.
+        """
+        from core.suggestion_votes import (
+            OUTCOME_COUNTED,
+            apply_outcome,
+            vote_decision,
+        )
+
+        yes_count, no_count = await self.get_suggestion_vote_counts(guild_id, suggestion_id)
+        existing = await self._fetch_suggestion_vote_choice(guild_id, suggestion_id, user_id)
+        outcome = vote_decision(existing, "add", choice)
+        if outcome != OUTCOME_COUNTED:
+            return outcome, yes_count, no_count
+        await self.execute(
+            "INSERT INTO suggestion_votes "
+            "(guild_id, suggestion_id, user_id, choice, updated_at) "
+            "VALUES (?, ?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), int(suggestion_id), str(user_id), choice,
+        )
+        yes_count, no_count = apply_outcome(yes_count, no_count, outcome, choice)
+        await self._write_suggestion_vote_counts(guild_id, suggestion_id, yes_count, no_count)
+        return outcome, yes_count, no_count
+
+    async def remove_suggestion_vote(self, guild_id, suggestion_id, user_id, choice) -> tuple[str, int, int]:
+        """Withdraw one member's vote; return (outcome, yes_count, no_count).
+
+        Only when the stored choice matches the removed emoji does the
+        vote row get deleted and the matching counter decrement
+        (floored at 0); any other removal is ignored without writing.
+        """
+        from core.suggestion_votes import (
+            OUTCOME_REMOVED,
+            apply_outcome,
+            vote_decision,
+        )
+
+        yes_count, no_count = await self.get_suggestion_vote_counts(guild_id, suggestion_id)
+        existing = await self._fetch_suggestion_vote_choice(guild_id, suggestion_id, user_id)
+        outcome = vote_decision(existing, "remove", choice)
+        if outcome != OUTCOME_REMOVED:
+            return outcome, yes_count, no_count
+        await self.execute(
+            "DELETE FROM suggestion_votes "
+            "WHERE guild_id = ? AND suggestion_id = ? AND user_id = ?",
+            str(guild_id), int(suggestion_id), str(user_id),
+        )
+        yes_count, no_count = apply_outcome(yes_count, no_count, outcome, choice)
+        await self._write_suggestion_vote_counts(guild_id, suggestion_id, yes_count, no_count)
+        return outcome, yes_count, no_count
 
     async def _ensure_voice_role_tables(self) -> None:
         """Create the voice-role settings/mapping tables when missing.
