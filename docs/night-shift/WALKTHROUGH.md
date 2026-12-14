@@ -5272,3 +5272,9 @@ this log.
 - Targeted patches (no JSON rewrite) added `setup.welcome_override.*` (21 keys, alphabetical) to en/tr/de/fr; each locale parses and key order is alphabetical in the new block.
 - `WelcomeSetupView` gained a "Custom texts" button opening `StringOverrideView`: curated-key select, current-vs-default embed line, Edit (modal, persists immediately via `i18n_store`, blank resets), Reset (deletes + ephemeral confirmation, panel redrawn on the default), Back (rebuilds the welcome panel with its channel/custom-text state).
 - Smoke check: override title/body render in `build_welcome_embed`, another guild keeps defaults, clearing the registry restores defaults, both views construct.
+
+## GAP-G16 — step 3: pin tests + verification
+
+- New `tests/test_string_overrides_g16.py` (20 tests): override priority + interpolation in `t()`, other-guild isolation, reset-to-default, welcome embed title/body/guidance/footer overrides, custom welcome text precedence over the body override, store round-trip/blank-delete/curated-key + length rejection, DB-failure fail-open, join-path ping + embed override via `Events/onboarding`, setup sub-panel button/modal-persist/reset, x4 locale parity + alphabetical order, composite PK registered in `TABLE_PRIMARY_KEYS` (required: `INSERT OR REPLACE` is translated to MERGE on the PK, the first-column default would clobber a guild's other keys).
+- Related suites (welcome/onboarding/i18n store/translate merge): 125 passed. Full suite: `pytest -q` 2368 passed, 7 skipped, no new failures. `compileall` clean.
+- Extension (out of scope, documented in `core/string_overrides.py`): widen by adding keys to `OVERRIDABLE_KEYS` and passing `guild_id` at render paths that already know the guild.

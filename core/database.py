@@ -115,6 +115,7 @@ TABLE_PRIMARY_KEYS = {
     "user_current_roles": ["guild_id", "user_id", "role_id"],
     "user_preferences": ["user_id"],
     "guild_preferences": ["guild_id"],
+    "guild_string_overrides": ["guild_id", "string_key"],
     "voice_role_settings": ["guild_id"],
     "voice_roles": ["guild_id", "channel_id", "role_id"],
 }
