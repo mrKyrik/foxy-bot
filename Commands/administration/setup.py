@@ -154,7 +154,7 @@ class _GuardedSetupView(discord.ui.View):
 LOG_CATEGORIES = {
     "text": {"title": "setup.log.cat_text_title", "channel_col": "msg_channel", "toggles": {"msg_delete_on": "setup.log.toggle_msg_delete_on", "msg_edit_on": "setup.log.toggle_msg_edit_on"}},
     "voice": {"title": "setup.log.cat_voice_title", "channel_col": "ses_channel", "toggles": {"ses_join_on": "setup.log.toggle_ses_join_on", "ses_switch_on": "setup.log.toggle_ses_switch_on", "ses_stream_on": "setup.log.toggle_ses_stream_on"}},
-    "mod": {"title": "setup.log.cat_mod_title", "channel_col": "mod_channel", "toggles": {"mod_role_on": "setup.log.toggle_mod_role_on", "mod_channel_on": "setup.log.toggle_mod_channel_on", "mod_msg_on": "setup.log.toggle_mod_msg_on"}},
+    "mod": {"title": "setup.log.cat_mod_title", "channel_col": "mod_channel", "toggles": {"mod_role_on": "setup.log.toggle_mod_role_on", "mod_channel_on": "setup.log.toggle_mod_channel_on", "mod_msg_on": "setup.log.toggle_mod_msg_on", "member_nick_on": "setup.log.toggle_member_nick_on", "member_avatar_on": "setup.log.toggle_member_avatar_on", "thread_state_on": "setup.log.toggle_thread_state_on"}},
     "server": {"title": "setup.log.cat_server_title", "channel_col": "sunucu_channel", "toggles": {"srv_update_on": "setup.log.toggle_srv_update_on", "srv_emoji_on": "setup.log.toggle_srv_emoji_on", "srv_role_on": "setup.log.toggle_srv_role_on", "srv_perm_on": "setup.log.toggle_srv_perm_on"}},
     "warn": {"title": "setup.log.cat_warn_title", "channel_col": "uyari_channel", "toggles": {"warn_add_on": "setup.log.toggle_warn_add_on", "warn_remove_on": "setup.log.toggle_warn_remove_on"}},
     "ticket": {"title": "setup.log.cat_ticket_title", "channel_col": "ticket_channel", "toggles": {"ticket_create_on": "setup.log.toggle_ticket_create_on", "ticket_close_on": "setup.log.toggle_ticket_close_on"}},
@@ -465,7 +465,7 @@ class LogSetupView(_GuardedSetupView):
         # Turn on every toggle
         toggles = [
             "msg_delete_on", "msg_edit_on", "ses_join_on", "ses_switch_on", "ses_stream_on",
-            "mod_role_on", "mod_channel_on", "mod_msg_on", "srv_update_on", "srv_emoji_on",
+            "mod_role_on", "mod_channel_on", "mod_msg_on", "member_nick_on", "member_avatar_on", "thread_state_on", "srv_update_on", "srv_emoji_on",
             "srv_role_on", "srv_perm_on", "warn_add_on", "warn_remove_on", "ticket_create_on",
             "ticket_close_on", "app_create_on", "app_accept_on", "app_reject_on", "invite_create_on",
             "invite_use_on", "role_add_on", "role_remove_on"

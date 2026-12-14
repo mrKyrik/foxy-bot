@@ -1854,11 +1854,22 @@ f.db invite use <state>```
 Database recording toggle for the moderator logs switches (subcommands: channel/msg/role).
 - Base Group Signature: ```json
 f.db mod ```
-- Available Subcommands: `db mod channel` - Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`.
+- Available Subcommands: `db mod avatar` - No description.
+`db mod channel` - Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`.
 `db mod msg` - Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`.
+`db mod nick` - No description.
 `db mod role` - Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`.
+`db mod thread` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+
+#### `f.db mod avatar`
+**⚙️ db mod avatar ⚙️**
+No comprehensive description provided.
+- Syntax Format: ```
+f.db mod avatar <state>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod channel`
 **⚙️ db mod channel ⚙️**
@@ -1876,11 +1887,27 @@ f.db mod msg <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db mod nick`
+**⚙️ db mod nick ⚙️**
+No comprehensive description provided.
+- Syntax Format: ```
+f.db mod nick <state>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+
 #### `f.db mod role`
 **⚙️ db mod role ⚙️**
 Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db mod role <state>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+
+#### `f.db mod thread`
+**⚙️ db mod thread ⚙️**
+No comprehensive description provided.
+- Syntax Format: ```
+f.db mod thread <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
@@ -3604,11 +3631,22 @@ f.log invite use <state>```
 Toggle for the moderator logs switches (subcommands: channel/msg/role).
 - Base Group Signature: ```json
 f.log mod ```
-- Available Subcommands: `log mod channel` - Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`.
+- Available Subcommands: `log mod avatar` - No description.
+`log mod channel` - Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`.
 `log mod msg` - Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`.
+`log mod nick` - No description.
 `log mod role` - Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`.
+`log mod thread` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+
+#### `f.log mod avatar`
+**⚙️ log mod avatar ⚙️**
+No comprehensive description provided.
+- Syntax Format: ```
+f.log mod avatar <state>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod channel`
 **⚙️ log mod channel ⚙️**
@@ -3626,11 +3664,27 @@ f.log mod msg <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log mod nick`
+**⚙️ log mod nick ⚙️**
+No comprehensive description provided.
+- Syntax Format: ```
+f.log mod nick <state>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+
 #### `f.log mod role`
 **⚙️ log mod role ⚙️**
 Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log mod role <state>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+
+#### `f.log mod thread`
+**⚙️ log mod thread ⚙️**
+No comprehensive description provided.
+- Syntax Format: ```
+f.log mod thread <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 

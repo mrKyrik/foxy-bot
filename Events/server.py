@@ -1,5 +1,7 @@
 from __future__ import annotations
 import logging
+import time
+
 import discord
 from discord.ext import commands
 
@@ -7,6 +9,19 @@ from core.i18n import t
 from core.i18n_store import resolve_locale
 
 log = logging.getLogger(__name__)
+
+# GAP-G21R thread log rate limit (Discord sends only, mirroring
+# Events/messages.py): at most this many embeds per (guild, owner, kind)
+# per fixed window; DB logging is not gated.
+THREAD_LOG_RATE_LIMIT = 10
+THREAD_LOG_RATE_WINDOW = 60.0  # seconds
+
+
+def _thread_toggle_on(settings) -> bool:
+    """True unless thread_state_on is explicitly 0 (missing/NULL = on)."""
+    if not settings:
+        return True
+    return settings.get("thread_state_on", 1) != 0
 
 
 async def _resolve_loc(db, guild_id=None) -> str:
@@ -22,10 +37,27 @@ class ServerEvents(commands.Cog):
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
+        # (guild_id, owner_id, kind) -> [window_start, sent, suppressed]
+        self._log_rate: dict = {}
+
+    def _log_rate_gate(self, guild_id, owner_id, kind: str, now=None):
+        """Fixed-window Discord-send gate; returns (allowed, suppressed)."""
+        moment = time.time() if now is None else now
+        key = (guild_id, owner_id, kind)
+        entry = self._log_rate.get(key)
+        if entry is None or moment - entry[0] >= THREAD_LOG_RATE_WINDOW:
+            suppressed = entry[2] if entry else 0
+            self._log_rate[key] = [moment, 1, 0]
+            return True, suppressed
+        if entry[1] < THREAD_LOG_RATE_LIMIT:
+            entry[1] += 1
+            return True, 0
+        entry[2] += 1
+        return False, 0
 
     async def get_log_settings(self, guild: discord.Guild) -> tuple[discord.TextChannel | None, discord.TextChannel | None, dict | None]:
         row = await self.bot.db.fetchone(
-            "SELECT mod_channel, sunucu_channel, mod_channel_on, srv_role_on, srv_update_on, srv_emoji_on, srv_perm_on FROM log_settings WHERE guild_id=?", 
+            "SELECT mod_channel, sunucu_channel, mod_channel_on, srv_role_on, srv_update_on, srv_emoji_on, srv_perm_on, thread_state_on FROM log_settings WHERE guild_id=?", 
             str(guild.id)
         )
         if not row:
@@ -261,6 +293,100 @@ class ServerEvents(commands.Cog):
                     )
                     if emoji.url: embed.set_thumbnail(url=emoji.url)
                     await self._send_log(sunucu_channel, embed)
+
+    async def _log_thread_event(self, thread, kind: str, audit_action) -> None:
+        """Log one thread lifecycle event to mod_channel + the DB archive.
+
+        ``kind`` is one of create/delete/archived/unarchived. The Discord
+        embed is suppressed when the audit actor is the bot itself (for
+        example ticket threads the bot opens) -- a documented exception;
+        the DB row still follows the thread_state_on db toggle.
+        """
+        guild = getattr(thread, "guild", None)
+        if guild is None:
+            return
+        mod_channel, _, settings = await self.get_log_settings(guild)
+        loc = await _resolve_loc(self.bot.db, guild_id=guild.id)
+        thread_name = getattr(thread, "name", None) or str(getattr(thread, "id", "?"))
+        thread_mention = getattr(thread, "mention", None) or f"<#{getattr(thread, 'id', '?')}>"
+        parent = getattr(thread, "parent", None)
+        parent_text = (
+            getattr(parent, "mention", None)
+            or (f"<#{parent.id}>" if getattr(parent, "id", None) else getattr(parent, "name", None))
+            or "-"
+        )
+        owner_id = getattr(thread, "owner_id", None)
+        owner_text = f"<@{owner_id}>" if owner_id else "-"
+
+        stem = {"create": "created", "delete": "deleted", "archived": "archived", "unarchived": "unarchived"}.get(kind, kind)
+        await self.bot.db.log_db_event(
+            guild.id, f"thread_{kind}", "thread_state_on", str(owner_id) if owner_id else None,
+            {
+                "username": str(owner_id) if owner_id else None,
+                "avatar_url": None,
+                "thread_id": str(getattr(thread, "id", "") or ""),
+                "thread_name": thread_name,
+                "text": t(f"events.server.thread_{stem}_db_text", loc, name=thread_name, parent=parent_text, owner=owner_text),
+            },
+            channel_id=str(getattr(thread, "id", "") or "") or None,
+        )
+
+        if not mod_channel or not _thread_toggle_on(settings):
+            return
+        bot_actor = False
+        if audit_action is not None and getattr(guild, "me", None) is not None \
+                and getattr(guild.me.guild_permissions, "view_audit_log", False):
+            try:
+                async for entry in guild.audit_logs(action=audit_action, limit=5):
+                    if getattr(entry.target, "id", None) == getattr(thread, "id", None):
+                        actor_id = getattr(entry.user, "id", None)
+                        bot_actor = actor_id is not None and actor_id == getattr(getattr(self.bot, "user", None), "id", None)
+                        break
+            except Exception as exc:
+                log.warning("could not read thread audit log (guild=%s, thread=%s): %s", guild.id, getattr(thread, "id", "?"), exc)
+        if bot_actor:
+            return
+        allowed, suppressed = self._log_rate_gate(guild.id, owner_id or 0, f"thread_{kind}")
+        if not allowed:
+            return
+        color = {
+            "create": discord.Color.green(),
+            "delete": discord.Color.red(),
+            "archived": discord.Color.dark_grey(),
+            "unarchived": discord.Color.green(),
+        }.get(kind, discord.Color.blurple())
+        embed = discord.Embed(
+            title=t(f"events.server.thread_{stem}_title", loc),
+            description=t(f"events.server.thread_{stem}_body", loc, thread=thread_mention, name=thread_name, parent=parent_text, owner=owner_text),
+            color=color,
+            timestamp=discord.utils.utcnow()
+        )
+        embed.add_field(name=t("events.server.thread_field", loc), value=f"{thread_mention} ({getattr(thread, 'id', '?')})", inline=True)
+        embed.add_field(name=t("events.server.thread_parent_field", loc), value=str(parent_text)[:1024], inline=True)
+        embed.add_field(name=t("events.server.thread_owner_field", loc), value=owner_text, inline=True)
+        if suppressed:
+            embed.set_footer(text=t("events.members.rate_suppressed_note", loc, count=suppressed))
+        await self._send_log(mod_channel, embed)
+
+    @commands.Cog.listener()
+    async def on_thread_create(self, thread: discord.Thread) -> None:
+        await self._log_thread_event(thread, "create", discord.AuditLogAction.thread_create)
+
+    @commands.Cog.listener()
+    async def on_thread_delete(self, thread: discord.Thread) -> None:
+        await self._log_thread_event(thread, "delete", discord.AuditLogAction.thread_delete)
+
+    @commands.Cog.listener()
+    async def on_thread_update(self, before: discord.Thread, after: discord.Thread) -> None:
+        # Archive transitions only; lock-only flips are not logged
+        # (they usually accompany archiving). Forum-tag outcomes stay
+        # with ApplicationEvents/on_thread_update on basvuru_channel.
+        was_archived = bool(getattr(before, "archived", False))
+        is_archived = bool(getattr(after, "archived", False))
+        if was_archived == is_archived:
+            return
+        kind = "archived" if is_archived else "unarchived"
+        await self._log_thread_event(after, kind, discord.AuditLogAction.thread_update)
 
     async def _send_log(self, channel: discord.TextChannel, embed: discord.Embed):
         try:

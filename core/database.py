@@ -322,6 +322,7 @@ class Database:
                 await self._ensure_guild_string_overrides()
                 await self._ensure_analytics_tables()
                 await self._ensure_rep_tables()
+                await self._ensure_member_update_log_columns()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -2972,4 +2973,28 @@ class Database:
                 threshold, role_id = row[0], row[1]
             entries.append((int(threshold), str(role_id)))
         return entries
+
+    async def _ensure_member_update_log_columns(self) -> None:
+        """Add the GAP-G21R log toggles to log_settings/db_log_settings.
+
+        Idempotent, copies ``_ensure_suggestion_log_column``: each ALTER
+        is attempted and ORA-00955 (column already exists) swallowed; any
+        other error is logged and never raised -- a missing toggle column
+        must not block startup (the listeners treat a missing/NULL toggle
+        as on, matching the pre-migration behaviour). New columns default
+        to 1 (on), like the other log toggles.
+        """
+        for table in ("log_settings", "db_log_settings"):
+            for column in MEMBER_UPDATE_LOG_TOGGLE_COLUMNS:
+                try:
+                    await self.execute(
+                        f"ALTER TABLE {table} ADD ({column} NUMBER(1) DEFAULT 1)"
+                    )
+                    log.info("%s.%s column added by _ensure_member_update_log_columns.", table, column)
+                except Exception as e:
+                    msg = str(e)
+                    if "00955" in msg or "already exists" in msg.lower():
+                        pass
+                    else:
+                        log.error("%s.%s could not be added: %s", table, column, e)
 
