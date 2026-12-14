@@ -265,7 +265,7 @@ class TestDatabaseAccessors(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.executemany.await_args.args[1], [("m1", "999", "41"), ("m1", "999", "42")])
         db.fetchone = AsyncMock(return_value={
             "menu_id": "m1", "guild_id": "999", "channel_id": "555",
-            "message_id": "777", "mode": "select",
+            "message_id": "777", "menu_mode": "select",
         })
         menu = await db.get_role_menu("m1", 999)
         self.assertEqual(menu["role_ids"], ["41", "42"])

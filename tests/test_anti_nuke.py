@@ -156,7 +156,7 @@ class PureDecisionTest(unittest.TestCase):
         self.assertFalse(should_lock(s, ACTION_BAN, 2))
 
     def test_from_row_tolerates_gaps_and_bad_mode(self):
-        s = AntiNukeSettings.from_row({"guild_id": 1, "mode": "bogus", "enabled": None, "ban_threshold": None})
+        s = AntiNukeSettings.from_row({"guild_id": 1, "lock_mode": "bogus", "enabled": None, "ban_threshold": None})
         self.assertEqual(s.mode, MODE_STOP_ACTIONS)
         self.assertTrue(s.enabled)  # DB default 1 survives a NULL read
         self.assertEqual(s.ban_threshold, 5)
@@ -387,7 +387,7 @@ class CommandSurfaceTest(unittest.TestCase):
         # The real Database accessors build settings via from_row; pin the
         # row->settings mapping the SQL layer feeds into it.
         row = {
-            "guild_id": str(GUILD_ID), "enabled": 1, "mode": MODE_STRIP_ADMIN,
+            "guild_id": str(GUILD_ID), "enabled": 1, "lock_mode": MODE_STRIP_ADMIN,
             "window_seconds": 120, "ban_threshold": 4, "kick_threshold": 6,
             "role_threshold": 8, "channel_delete_threshold": 2, "locked": 1,
             "locked_at_epoch": 123, "locked_by": "42", "strip_role_id": "901",

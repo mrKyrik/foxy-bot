@@ -118,7 +118,7 @@ class AntiNukeSettings:
                 return default
             return default if value is None else value
 
-        mode = str(get("mode", MODE_STOP_ACTIONS) or MODE_STOP_ACTIONS).lower()
+        mode = str(get("lock_mode", MODE_STOP_ACTIONS) or MODE_STOP_ACTIONS).lower()
         if mode not in MODES:
             mode = MODE_STOP_ACTIONS
         strip_role = get("strip_role_id", None)
@@ -272,7 +272,7 @@ async def save_anti_nuke_settings(db, guild_id, settings: AntiNukeSettings) -> b
     try:
         await execute(
             "INSERT OR REPLACE INTO anti_nuke_settings "
-            "(guild_id, enabled, mode, window_seconds, ban_threshold, "
+            "(guild_id, enabled, lock_mode, window_seconds, ban_threshold, "
             "kick_threshold, role_threshold, channel_delete_threshold, "
             "locked, locked_at_epoch, locked_by, strip_role_id, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSTIMESTAMP)",
