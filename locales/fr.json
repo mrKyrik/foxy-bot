@@ -47,6 +47,10 @@
     "value_on": "Oui"
   },
   "automod": {
+    "action_delete": "Supprimer le message",
+    "action_kick": "Expulser le membre",
+    "action_timeout": "Mettre le membre en délai",
+    "action_warn": "Avertir le membre",
     "btn_add": "Ajouter",
     "btn_cancel": "Annuler",
     "btn_confirm": "Confirmer",
@@ -61,12 +65,18 @@
     "duplicate_log_body": "**Utilisateur :** {user}\\n**Salon :** {channel}\\n**Contenu :** `{content}`",
     "duplicate_log_title": "🔁 AutoMod : Message en double détecté",
     "duplicate_msg": "❌ {user}, merci de ne pas répéter le même message !",
+    "exempt_add_body": "Le filtre **{filter_key}** exempte désormais {target}.",
     "exempt_log_body": "**Utilisateur :** {user}\n**Salon :** {channel}\n**Filtre :** {rule}\n**Statut :** exempté (personnel) — message laissé passer.\n**Contenu :** `{content}`",
     "exempt_log_title": "🛡️ AutoMod : exempté (personnel)",
-    "exempt_note": "Les membres disposant de la permission \u0027Gérer les messages\u0027 (personnel) sont exemptés d\u0027AutoMod ; une ligne échantillonnée \u0027exempté (personnel)\u0027 est écrite dans le journal de modération lorsqu\u0027un filtre actif aurait bloqué leur message.",
+    "exempt_note": "Les membres disposant de la permission 'Gérer les messages' (personnel) sont exemptés d'AutoMod ; une ligne échantillonnée 'exempté (personnel)' est écrite dans le journal de modération lorsqu'un filtre actif aurait bloqué leur message.",
+    "exempt_remove_body": "Le filtre **{filter_key}** n'exempte plus {target}.",
+    "exempt_title": "🛡️ Exemption mise à jour",
     "field_domain": "Domaine",
     "field_exemption": "Exemption du personnel",
+    "field_exemptions": "Exemptions (salons · rôles)",
     "field_filter": "Filtre",
+    "field_ladder": "Échelle de sanctions",
+    "field_punishment": "Sanction",
     "field_server": "Serveur",
     "field_status": "Statut",
     "field_threshold": "Seuil",
@@ -81,6 +91,18 @@
     "group_body": "**Paramètres du système AutoMod**\nVous pouvez activer ou désactiver ici, depuis un seul panneau, la protection anti-spam, anti-liens, contre les insultes et le zalgo.",
     "group_subcommands_field": "Sous-commandes",
     "group_title": "🤖 Configuration d'AutoMod",
+    "ladder_added_body": "Échelle **{filter_key}** : la violation **{count}** applique désormais **{action}**.",
+    "ladder_added_title": "🪜 Palier enregistré",
+    "ladder_base_line": "Sanction de base : {action}",
+    "ladder_empty_line": "Aucun palier défini.",
+    "ladder_panel_body": "Sanction de base par filtre et nombre de violations où la sanction s'alourdit.",
+    "ladder_panel_title": "🪜 Échelle de sanctions AutoMod",
+    "ladder_removed_body": "Le palier **{filter_key}** à la violation **{count}** a été retiré.",
+    "ladder_removed_title": "🪜 Palier retiré",
+    "ladder_reset_body": "Le compteur de violations **{filter_key}** de {user} a été remis à zéro.",
+    "ladder_reset_title": "🪜 Compteur réinitialisé",
+    "ladder_step_line": "• Violation {count} : {action}{suffix}",
+    "ladder_step_timeout": " ({minutes} min)",
     "link_log_body": "**Utilisateur :** {user}\n**Salon :** {channel}\n**Contenu :** `{content}`",
     "link_log_title": "🔗 AutoMod : lien/invitation détecté",
     "link_msg": "❌ {user}, les liens/invitations ne sont pas autorisés !",
@@ -100,13 +122,22 @@
     "panel_footer": "Kumiho • Liste blanche AutoMod",
     "panel_title": "🛡️ Panneau de liste blanche AutoMod",
     "param_action": "État du filtre : activer ou désactiver",
+    "param_channel_exempt": "Salon à exempter de ce filtre",
     "param_domain_add": "Domaine à autoriser (par ex. google.com)",
     "param_domain_remove": "Domaine à retirer (par ex. google.com)",
+    "param_filter": "Nom du filtre : antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo",
+    "param_ladder_count": "Nombre de violations où ce palier s'applique",
+    "param_ladder_user": "Membre dont le compteur est réinitialisé",
+    "param_mode": "Mode : add ou remove",
+    "param_punishment_action": "Sanction : delete, warn, timeout ou kick",
+    "param_role_exempt": "Rôle à exempter de ce filtre",
     "param_threshold": "Valeur maximale autorisée pour ce filtre",
     "param_timeout_minutes": "Délai optionnel en minutes après une infraction (0 = aucun délai)",
     "profanity_log_body": "**Utilisateur :** {user}\n**Salon :** {channel}\n**Mot :** `{word}`",
     "profanity_log_title": "🤬 AutoMod : insulte détectée",
     "profanity_msg": "❌ {user}, veuillez surveiller votre langage !",
+    "punishment_body": "La sanction du filtre **{filter_key}** est désormais **{action}**.",
+    "punishment_title": "🛡️ Sanction mise à jour",
     "remove_body": "Sélectionnez le domaine à retirer dans la liste ; une confirmation vous sera ensuite demandée.",
     "remove_title": "🗑️ Retirer le domaine",
     "select_notfound_body": "Le domaine sélectionné n'a pas été trouvé dans la liste blanche ; la liste a peut-être été mise à jour.",
@@ -115,6 +146,7 @@
     "spam_log_title": "🛡️ AutoMod : spam détecté",
     "spam_muted_msg": "❌ {user} a été rendu muet pendant 10 minutes pour spam.",
     "spam_stop_msg": "❌ {user}, veuillez arrêter le spam !",
+    "stage_log_line": "**Palier de sanction :** violation {count} → {action}",
     "status_active": "`Active`",
     "status_disabled": "`Disabled`",
     "toggle_disable": "Désactiver",
@@ -122,10 +154,15 @@
     "toggle_enable": "Activer",
     "toggle_enabled_body": "Le filtre **{label}** est **activé**.",
     "toggle_updated_title": "🛡️ AutoMod mis à jour",
-    "toggle_usage_body": "**{label}** : la valeur `action` doit être `enable` ou `disable` (`ac`/`on` = enable, `kapat`/`off` = disable).",
+    "toggle_usage_body": "**{label}** : la valeur `action` doit être `enable` (activé) ou `disable` (désactivé).",
     "toggle_usage_line": "/automod {filter_key} action:<enable|disable>",
     "unauthorized_body": "Seul l'utilisateur autorisé qui a ouvert ce panneau peut l'utiliser.",
     "unauthorized_title": "❌ Non autorisé",
+    "usage_exempt_channel_line": "/automod exemptchannel <filtre> <add|remove> <#salon>",
+    "usage_exempt_role_line": "/automod exemptrole <filtre> <add|remove> <@rôle>",
+    "usage_filter_body": "Le filtre doit être l'un de : antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo. La sanction doit être l'une de : delete, warn, timeout, kick.",
+    "usage_ladder_line": "/automod ladder add <filtre> <nombre> <sanction> [délai_minutes]",
+    "usage_punishment_line": "/automod punishment <filtre> [delete|warn|timeout|kick] [délai_minutes]",
     "whitelist_add_missing_body": "Saisissez le domaine à ajouter à la liste blanche. Exemple : `google.com`",
     "whitelist_add_usage_line": "/automod whitelist add domain:<domain>",
     "whitelist_added_body": "`{domain}` a été ajouté à la liste blanche ; le filtre anti-liens ne bloquera pas ce domaine.",
@@ -201,6 +238,27 @@
     },
     "automod": {
       "help": "Gère les filtres de modération automatique."
+    },
+    "automod-exempt-channel": {
+      "help": "Exempte un salon d'un filtre AutoMod."
+    },
+    "automod-exempt-role": {
+      "help": "Exempte un rôle d'un filtre AutoMod."
+    },
+    "automod-ladder": {
+      "help": "Affiche le tableau de l'échelle de sanctions AutoMod."
+    },
+    "automod-ladder-add": {
+      "help": "Ajoute un palier à l'échelle de sanctions d'un filtre AutoMod."
+    },
+    "automod-ladder-remove": {
+      "help": "Retire un palier de l'échelle de sanctions."
+    },
+    "automod-ladder-reset": {
+      "help": "Réinitialise le compteur de violations AutoMod d'un membre pour un filtre."
+    },
+    "automod-punishment": {
+      "help": "Définit ou affiche la sanction appliquée par un filtre AutoMod."
     },
     "automod-whitelist-add": {
       "help": "Ajoute un domaine à la liste blanche."
@@ -4039,21 +4097,6 @@
       "setup_desc": "Configurez le système de tickets d'assistance.",
       "setup_title": "🎫 Configuration du système de tickets"
     },
-    "voice": {
-      "cat_placeholder": "📁 Sélectionnez la catégorie où s'ouvriront les salons",
-      "category_name": "🎙️ Salons privés",
-      "hub_channel_name": "➕ Créer un salon",
-      "hub_placeholder": "🎙️ Sélectionnez le salon hub des salons",
-      "quick_done_body": "✅ Configuration rapide terminée !\n\nLorsque les utilisateurs rejoignent le salon `➕ Create Room`, leurs propres salons gérables s'ouvriront automatiquement.",
-      "reset_confirm_body": "Le lien vers le salon vocal privé (hub) sera supprimé de la base de données.",
-      "reset_confirm_title": "🗑️ Réinitialiser le système vocal privé ?",
-      "reset_done_body": "Le lien vers le salon vocal privé (hub) a été supprimé de la base de données.",
-      "reset_done_title": "🗑️ Système vocal privé réinitialisé",
-      "saved_body": "✅ Configuration personnalisée terminée !\n\n**Salon hub :** <#{hub}>\n**Catégorie :** <#{category}>",
-      "saved_title": "🎙️ Salons vocaux privés",
-      "setup_desc": "Configurez le système où les utilisateurs peuvent créer leurs propres salons vocaux.",
-      "setup_title": "🎙️ Configuration des salons vocaux privés"
-    },
     "verify": {
       "channel_line": "Canal de porte : {channel}",
       "channel_none": "Aucun canal sélectionné pour le moment",
@@ -4074,6 +4117,21 @@
       "role_placeholder": "Choisir le rôle vérifié",
       "save_btn": "Enregistrer",
       "saved_body": "Vérification enregistrée. Le bouton est publié dans {channel}, accorde {role} et expire après {hold}."
+    },
+    "voice": {
+      "cat_placeholder": "📁 Sélectionnez la catégorie où s'ouvriront les salons",
+      "category_name": "🎙️ Salons privés",
+      "hub_channel_name": "➕ Créer un salon",
+      "hub_placeholder": "🎙️ Sélectionnez le salon hub des salons",
+      "quick_done_body": "✅ Configuration rapide terminée !\n\nLorsque les utilisateurs rejoignent le salon `➕ Create Room`, leurs propres salons gérables s'ouvriront automatiquement.",
+      "reset_confirm_body": "Le lien vers le salon vocal privé (hub) sera supprimé de la base de données.",
+      "reset_confirm_title": "🗑️ Réinitialiser le système vocal privé ?",
+      "reset_done_body": "Le lien vers le salon vocal privé (hub) a été supprimé de la base de données.",
+      "reset_done_title": "🗑️ Système vocal privé réinitialisé",
+      "saved_body": "✅ Configuration personnalisée terminée !\n\n**Salon hub :** <#{hub}>\n**Catégorie :** <#{category}>",
+      "saved_title": "🎙️ Salons vocaux privés",
+      "setup_desc": "Configurez le système où les utilisateurs peuvent créer leurs propres salons vocaux.",
+      "setup_title": "🎙️ Configuration des salons vocaux privés"
     },
     "welcome": {
       "auto_btn": "Salon automatique",
@@ -4233,9 +4291,9 @@
     "confirm_already_used": "Cette confirmation a déjà été utilisée.",
     "confirm_close_button": "Oui, fermer",
     "confirm_no_permission": "❌ Vous n’avez pas la permission d’utiliser cette confirmation.",
-    "depth_rating_set_body": "Le DM de notation est maintenant **{state}**.",
     "depth_rating_invalid_body": "Valeurs valides : `on`/`enable` (activé) ou `off`/`disable` (désactivé).",
     "depth_rating_invalid_title": "Paramètre de notation invalide",
+    "depth_rating_set_body": "Le DM de notation est maintenant **{state}**.",
     "depth_rating_set_title": "Paramètre de notation mis à jour",
     "depth_reminder_disabled": "Les rappels de tickets en attente sont maintenant désactivés.",
     "depth_reminder_set": "Les tickets ouverts et intacts depuis plus de {hours} heure(s) recevront maintenant un rappel unique pour l’équipe.",
@@ -4632,10 +4690,10 @@
   "voiceroles": {
     "added_ok": "🎧 Rôle vocal défini : les membres dans {channel} reçoivent {role}.",
     "already_mapped": "🎧 Ce salon vocal est déjà associé à {role}.",
-    "args_invalid": "❌ Arguments invalides. Formes acceptées : `voiceroles add <#salon-vocal> <@&rôle>` — salon : mention/ID/nom exact d\u0027un salon vocal ; rôle : mention `<@&rôle>`/ID/nom exact.",
-    "args_missing": "❌ Arguments manquants. Utilisez `voiceroles add <#salon-vocal> <@&rôle>` : salon = mention/ID/nom exact d\u0027un salon vocal, rôle = mention `<@&rôle>`/ID/nom exact.",
+    "args_invalid": "❌ Arguments invalides. Formes acceptées : `voiceroles add <#salon-vocal> <@&rôle>` — salon : mention/ID/nom exact d'un salon vocal ; rôle : mention `<@&rôle>`/ID/nom exact.",
+    "args_missing": "❌ Arguments manquants. Utilisez `voiceroles add <#salon-vocal> <@&rôle>` : salon = mention/ID/nom exact d'un salon vocal, rôle = mention `<@&rôle>`/ID/nom exact.",
     "channel_invalid": "❌ Salon refusé : `{argument}` introuvable comme **salon vocal** dans ce serveur. Formes de salon acceptées : mention `<#salon>`, ID du salon ou nom exact. Exemple : `voiceroles add <#salon-vocal> <@&rôle>`",
-    "channel_not_voice": "❌ Salon refusé : {channel} n\u0027est pas un **salon vocal**. Formes acceptées : mention `<#salon>`, ID du salon ou nom exact (salons vocaux uniquement).",
+    "channel_not_voice": "❌ Salon refusé : {channel} n'est pas un **salon vocal**. Formes acceptées : mention `<#salon>`, ID du salon ou nom exact (salons vocaux uniquement).",
     "channel_wrong_guild": "Ce salon appartient à un autre serveur, il a donc été refusé.",
     "disabled_ok": "🎧 Rôles vocaux désactivés. Les rôles déjà attribués sont toujours retirés au départ.",
     "enabled_ok": "🎧 Rôles vocaux activés.",

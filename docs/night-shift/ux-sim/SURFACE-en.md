@@ -1323,6 +1323,72 @@ f.anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]```
 - Slash usage: `/automod antizalgo [action: Enable|Disable]` (empty → panel/usage opens)
   - `action`: Filter state: Enable or Disable
 
+#### `f.automod exemptchannel`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- Slash usage: `/automod exemptchannel [rule] [mode] [channel]` (empty → panel/usage opens)
+  - `rule`: Filter name: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `mode`: Mode: add or remove
+  - `channel`: Channel to exempt from this filter
+
+#### `f.automod exemptrole`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- Slash usage: `/automod exemptrole [rule] [mode] [role]` (empty → panel/usage opens)
+  - `rule`: Filter name: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `mode`: Mode: add or remove
+  - `role`: Role to exempt from this filter
+
+#### `f.automod ladder`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- Slash usage: `/automod ladder`
+
+#### `f.automod ladder add`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- Slash usage: `/automod ladder add [rule] [count] [action] [timeout_minutes]` (empty → panel/usage opens)
+  - `rule`: Filter name: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `count`: Violation count at which this step applies
+  - `action`: Punishment: delete, warn, timeout or kick
+  - `timeout_minutes`: Optional timeout in minutes after a violation (0 = no timeout)
+
+#### `f.automod ladder remove`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- Slash usage: `/automod ladder remove [rule] [count]` (empty → panel/usage opens)
+  - `rule`: Filter name: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `count`: Violation count at which this step applies
+
+#### `f.automod ladder reset`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- Slash usage: `/automod ladder reset [rule] [user]` (empty → panel/usage opens)
+  - `rule`: Filter name: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `user`: Member whose counter is reset
+
+#### `f.automod punishment`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- Slash usage: `/automod punishment [rule] [action] [timeout_minutes]` (empty → panel/usage opens)
+  - `rule`: Filter name: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `action`: Punishment: delete, warn, timeout or kick
+  - `timeout_minutes`: Optional timeout in minutes after a violation (0 = no timeout)
+
 #### `f.automod whitelist`
 **🛡️ Moderation 🛡️**
 *No category description specified.*

@@ -1870,7 +1870,7 @@ class AutoModSetupView(_GuardedSetupView):
             db_file = Path("Data/automod.json")
             data = json_load(db_file)
 
-            for k in ["antilink", "antispam", "antiprofanity", "log_channels", "ignored_roles"]:
+            for k in ["antilink", "antispam", "antiprofanity", "log_channels", "ignored_roles", "punishments", "ladders", "ladder_counts"]:
                 if k in data and guild_id in data[k]:
                     del data[k][guild_id]
 
