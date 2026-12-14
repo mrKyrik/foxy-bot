@@ -66,6 +66,9 @@ def ceiling_ctx(**overrides):
                             "send_messages", "view_channel"},
         "target_role_position": 5,
         "target_role_permissions": set(),
+        # FLOW-NIGHT-2 F2: timeout ceiling now requires these fields.
+        "target_member_top_position": 3,
+        "target_is_bot_owner": False,
         "target_is_guild_owner": False,
         "panic_locked": False,
     }
@@ -515,6 +518,7 @@ class FakeGuild:
 def fake_actor():
     return SimpleNamespace(
         id=int(ACTOR_ID), bot=False, display_name="Actor", roles=[],
+        # FLOW-NIGHT-2 F2: cog reads member.top_role for the timeout gate.
         top_role=SimpleNamespace(position=3),
         add_roles=AsyncMock(), remove_roles=AsyncMock(), timeout=AsyncMock())
 

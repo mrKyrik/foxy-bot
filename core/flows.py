@@ -155,6 +155,10 @@ _UNSAFE_CHARS_RE = re.compile(
 _UNSAFE_CHARS_MULTILINE_RE = re.compile(
     "[\x00-\x09\x0b-\x1f\x7f\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff\ufffe\uffff]"
 )
+# C0 controls + DEL never belong in a rendered value or output line;
+# multiline text), never inside an escaped single-line value.
+_VALUE_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
+_OUTPUT_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 # Which Phase-1 events populate each template variable at emission
 # time (Commands/flows.build_event is the emission side). "role" is
@@ -450,6 +454,8 @@ def _escape_value(value, *, multiline_ok=False) -> str:
         text = _UNSAFE_CHARS_MULTILINE_RE.sub("", text)
     else:
         text = _UNSAFE_CHARS_RE.sub("", text)
+    # Control-character smuggling (R7): C0/DEL have no place in a value.
+    text = _VALUE_CONTROL_RE.sub("", text)
     text = _MASS_MENTION_RE.sub(lambda m: "@\u200b" + m.group(1), text)
     for char in _MD_SPECIALS:
         text = text.replace(char, "\\" + char)
@@ -508,7 +514,15 @@ def render_template(template, values) -> str:
             return str(max(0, _coerce_int(values.get("duration_minutes"), 0)))
         return ""
 
-    return _TEMPLATE_VAR_RE.sub(_sub, str(template or ""))
+    rendered = _TEMPLATE_VAR_RE.sub(_sub, str(template or ""))
+    # Final-output pass (red-team F3): a literal mass mention or control
+    # character in the template text itself is neutralised too, so the
+    # rendered output is safe even if the executor's AllowedMentions
+    # backstop were ever dropped. Values were already escaped above, so
+    # a masked "@<ZWSP>everyone" does not match the regex again.
+    rendered = _OUTPUT_CONTROL_RE.sub("", rendered)
+    rendered = _MASS_MENTION_RE.sub(lambda m: "@\u200b" + m.group(1), rendered)
+    return rendered
 
 
 def rendered_too_long(rendered) -> bool:
@@ -550,6 +564,7 @@ def conditions_match(conditions, event) -> bool:
 #   owner_role_ids (snapshotted at enable), bot_top_position,
 #   bot_permissions (set of flags the bot holds right now),
 #   target_role_position, target_role_permissions (set of flags),
+#   target_member_top_position, target_is_bot_owner (timeout gate),
 #   owner_permissions (set of flags), panic_locked (None = unknown).
 # ---------------------------------------------------------------------------
 
@@ -615,6 +630,13 @@ def ceiling_denial(rule, action, ctx):
         role_flags = {str(p) for p in (ctx.get("target_role_permissions") or ())}
         if kind == "grant_role" and role_flags & ELEVATED:
             return "ceiling_role_elevated"
+        # Red-team F1 (R4/R5 stale authority): the owner must still hold
+        # Manage Roles (or Administrator / guild ownership) live at fire
+        # time. Role-position checks alone let a demoted author who kept
+        # the snapshot roles keep granting roles forever.
+        if not owner_is_owner and "manage_roles" not in owner_perms \
+                and "administrator" not in owner_perms:
+            return "ceiling_owner_lost"
         if "manage_roles" not in bot_perms:
             return "ceiling_bot_lost"
         position = ctx.get("target_role_position")
@@ -635,9 +657,24 @@ def ceiling_denial(rule, action, ctx):
         if not owner_is_owner and "moderate_members" not in owner_perms \
                 and "administrator" not in owner_perms:
             return "ceiling_owner_lost"
+        # Red-team F2 (R19): the bot owner is never a flow timeout target,
+        if ctx.get("target_is_bot_owner"):
+            return "target_bot_owner"
         denial = _target_hierarchy_denial(ctx, owner_is_owner, owner_top, bot_top)
         if denial:
             return denial
+        if "target_member_top_position" not in ctx:
+            return None
+        target_top = ctx.get("target_member_top_position")
+        if target_top is None or bot_top is None:
+            return "ceiling_bot_lost"
+        if not int(target_top) < int(bot_top):
+            return "ceiling_bot_lost"
+        if not owner_is_owner:
+            if owner_top is None:
+                return "ceiling_owner_lost"
+            if not int(target_top) < int(owner_top):
+                return "ceiling_owner_lost"
         return None
 
     if kind == "set_nickname":
@@ -936,6 +973,15 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
     for rule in rules or ():
         if str(rule.get("event_type")) != str(event.get("type")):
             continue
+        # Red-team F4 (R11 defense in depth): a rule bound to another
+        # guild never fires here, even if a caller handed the dispatcher
+        # a foreign rule list. Rules without a guild binding (legacy
+        # test fixtures) keep the historical behaviour; DB records and
+        # the cog always carry guild_id.
+        rule_guild = rule.get("guild_id")
+        if rule_guild and str(rule_guild) != str(event.get("guild_id") or ""):
+            decisions.append(_decision(rule, None, "denied_target",
+                                       "cross_guild", dry_run, None))
         if fired >= MAX_RULES_PER_EVENT:
             decisions.append(_decision(rule, None, "queue_full", "event_rule_cap",
                                        dry_run, None))

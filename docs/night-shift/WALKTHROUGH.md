@@ -5907,3 +5907,53 @@ this log.
 - Full `pytest -q`: 2703 passed, 7 skipped, 668 subtests passed, 0 failed (2679 baseline + 24 new pins) — no new failures.
 - No user-visible text changed (new denial reasons are audit/log enum strings only; rule suspension surfaces through the existing `liste` state), so no locale keys were added. No push.
 - INTENTIONAL-BEHAVIOR notes (documented, not bugs): (1) token buckets reset on restart — at most one bounded burst refill, while persisted actor stamps and the DB daily cap still bind; (2) a member lookup miss at recheck denies as `member_not_in_guild` (fail-closed direction: skip the action, audit it) — a cache-missed member costs one audited denial, never a wrong grant; (3) limiter budget is spent at dispatch even when the target turns out dangling, so dangling spam cannot loop unthrottled; (4) voice-leave `bot_initiated` remains False (audit-actor resolution is catalog E6, Phase 2) — unchanged from FLOW-IMPL-1, mitigated by the >=1h timeout floor now persisted across restarts.
+## FLOW-NIGHT-2 (t_e16f0853) — step 1: red-team suite written (red phase)
+
+- Merged local `main` first (fast-forward to cdd6ca9). Impact gate: two-layer scan of every flow emission point (`Commands/leveling.py`, `Events/voice.py`, `Events/members.py` -> `emit_flow_event` -> `Flows.handle_event` -> `core.flows.dispatch_decisions`) and of all `dispatch_decisions`/`ceiling_denial`/`render_template` callers (only the flows cog). DB accessors in `core/database.py` are guild-scoped on every SELECT/UPDATE (`WHERE guild_id = ? AND rule_id = ?`); `flow_rules` PK is `rule_id` alone, so a cross-guild id collision fails the INSERT rather than leaking execution.
+- Sandbox: all attacks run in unit tests against `core.flows` + the real cog executor with FakeDB/fake Discord objects. The ux-sim emulator has no flow-engine surface (its only "flow" hits are setup-flow comments), so no emulator run was needed; live Discord/production were never touched.
+- New `tests/test_flow_redteam.py` (26 named attacks, self-contained fakes): self-triggering bot-origin feedback, A->B->A ping-pong (static cycle detector under a hypothetical emitted-events map + runtime trace/depth backstops), hierarchy trick at owner/bot tops, demoted-author stale authority, promotion-to-elevated grant, already-held role grant, value + literal template injection (mass mentions, control chars, mention markup, fake braces), rendered-length overflow, dry-run side effects, distinct-actor and same-actor flooding with breaker suspension persisted to the fake DB, deleted role/channel targets, cross-guild rule binding, all three kill-switch layers, DM/no-guild events, timeout vs higher-hierarchy/bot-owner/guild-owner targets, panic-unknown fail-closed through the cog, concurrent trigger race, mentions-off send under injection, and parser-level `invoke_command` probes.
+- Red result on the merged tree: 16 passed, 10 failed — every failure is a confirmed successful attack, fixed in step 2: (1) grant/revoke ceiling never re-checked the owner's live ManageRoles permission (R4/R5), (2) timeout had no target-hierarchy or bot-owner check (R19), (3) literal template `@everyone`/`@here` passed rendering untouched and value control chars / `<@...>` markup were not neutralised (R7), (4) dry-run with a ceiling failure suspended the live rule in the DB (side effect), (5) dispatcher executed a rule whose `guild_id` belonged to another guild (R11 defense-in-depth), (6) executor called Discord even when the member already held the role. No push.
+
+## FLOW-NIGHT-2 (t_e16f0853) — step 2: fixes for every successful attack
+
+- F1 `core/flows.py` `ceiling_denial`: grant/revoke now also require the rule owner to currently hold `manage_roles` or `administrator` (guild owner exempt) — a demoted author who kept snapshot roles can no longer keep granting/revoking (R4/R5). This also tightens the enable-time pre-check in the cog, which reuses the same function.
+- F2 `ceiling_denial` timeout branch + `Commands/flows.py` `_ceiling_ctx`: new ctx fields `target_member_top_position` / `target_is_bot_owner` (bot owners parsed from env `OWNER_ID` per call, mirroring `Commands/fun.py`). Timeout against the bot owner denies `target_bot_owner` (no rule suspension); target must sit strictly below bot top and (for non-owner creators) owner top; unknown target position fails closed (R19). Two one-line fixture updates in `tests/test_flows_impl1.py` (`ceiling_ctx` gains the new fields, `fake_actor` gains `top_role`) record the new ctx contract.
+- F3 template safety: `_escape_value` strips C0/DEL controls and now escapes `<` (mention-markup neutralisation); `render_template` gains a final-output pass that strips C0/DEL (except tab/newline) and neutralises literal `@everyone`/`@here` in template-authored text (R7). Sends still carry all-off `AllowedMentions` as the backstop.
+- F4 `dispatch_decisions`: a rule carrying a `guild_id` different from the event's guild is denied `denied_target/cross_guild` before any other guard — defense in depth behind the cog's per-guild loading and the DB's guild-scoped queries (R11). Guild-less legacy rule dicts keep prior behaviour.
+- F5 `Commands/flows.py` `_apply_decision`: the ceiling `suspend_rule` signal now only persists on live fires; a dry-run previews and audits the denial without mutating rule state.
+- F6 executor: grant of an already-held role / revoke of a not-held role returns success without a Discord call (no quota burn, no spurious error-breaker trips).
+- Results table (attack -> verdict on merged tree -> fix):
+
+| Attack (R#) | Verdict before fix | Fix |
+|---|---|---|
+| Self-triggering send_message / bot-origin feedback (R13) | Blocked (no message trigger in Phase 1; `suppressed_bot_origin`) | — pinned |
+| Ping-pong A->B->A / self-loop (R1, R2) | Blocked at runtime (trace re-entry + depth cap); static detector sound under a future emitted-events map | — pinned |
+| Role above creator/bot hierarchy (R4) | Blocked (`ceiling_owner_lost`/`ceiling_bot_lost`, equal=top denied) | — pinned |
+| Demoted author keeps granting (R4, R5) | **Allowed — bug** | F1 |
+| Promotion widens to elevated role (R6) | Blocked (`ceiling_role_elevated` even for guild owner) | — pinned |
+| Grant already-held/maxed role | **Discord call wasted — bug** | F6 |
+| Value injection: mentions/newlines/controls/markup (R7) | Partially allowed (controls + `<@...>` markup passed) | F3 |
+| Literal template `@everyone` smuggling (R7) | **Allowed into rendered output — bug** | F3 |
+| Fake braces in values (R8) | Blocked (single-pass) | — pinned |
+| Rendered-length overflow (R17) | Blocked (`rendered_too_long`) | — pinned |
+| Dry-run side effect (suspends live rule) | **Allowed — bug** | F5 |
+| Flood: distinct actors / same actor (R3, R9, R16) | Blocked (burst cap exact; breaker suspends in DB) | — pinned |
+| Deleted role/channel mid-flight (R14) | Blocked (`ceiling_bot_lost`, no fallback send) | — pinned |
+| Cross-guild rule id reuse (R11) | **Executed in dispatcher — bug** (cog/DB paths were safe) | F4 |
+| Kill switches (global/guild/rule) | Blocked at all three layers | — pinned |
+| DM / no-guild trigger (R12) | Blocked in cog; dispatcher backstop added | F4 |
+| Timeout vs higher-hierarchy member (R19) | **Allowed — bug** | F2 |
+| Timeout vs bot owner (R19) | **Allowed — bug** | F2 |
+| Timeout vs guild owner | Blocked (`target_guild_owner`) | — pinned |
+| Panic lock unknown -> timeout | Blocked fail-closed through cog | — pinned |
+| Concurrent double-fire race | Blocked (exactly one execution under `asyncio.gather`) | — pinned |
+| `invoke_command` parser probe | Blocked at parse + validation | — pinned |
+
+- Verification: `tests/test_flow_redteam.py` + `tests/test_flows_impl1.py` 74 passed. No user-visible text changed (no locale updates needed). No push.
+
+## FLOW-NIGHT-2 (t_e16f0853) — step 3: verification
+
+- `python -m compileall -q core Commands Events main.py` -> COMPILE_OK.
+- Targeted suites: `tests/test_flow_redteam.py` (26 probes) + `tests/test_flows_impl1.py` (48 pins) = 74 passed.
+- Full `pytest -q`: 2705 passed, 7 skipped, 668 subtests passed, 0 failed (baseline 2679 + 26 new = 2705, no new failures).
+- Known accepted residuals, not attacked successfully: in-memory limiter/breaker state resets on bot restart (daily DB cap in `flow_executions` remains the backstop); suppressed bot-origin decisions still write one audit row per event (executed side is always zero); `bot_initiated` voice-leave detection stays False in Phase 1 (catalog E6), mitigated by the 1h timeout floor plus the new hierarchy/bot-owner gates. No push.
