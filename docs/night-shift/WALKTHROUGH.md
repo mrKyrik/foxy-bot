@@ -5265,4 +5265,12 @@ this log.
 - Second layer found while pinning: the emu FakeDB lazy schema created `join_gate_settings`/`anti_nuke_settings` with only the SELECTed columns on a status-first flow, and the 18-column INSERT OR REPLACE exhausted its one-column-per-retry budget (write vanished silently). Registered the full column/default sets for the four GAPFIX-1 tables in `fixtures._FAKE_COLUMN_DEFAULTS`, mirroring `core/database.py` DDL.
 - Verified: joingate enable+age, anti-nuke thresholds+lock, voiceroles disable+mapping roundtrip pins green on the SQL-only FakeDB; existing join_gate/join_verify/anti_nuke suites green.
 
+## GAPFIX-1 (t_b5d2532e) — steps (b) ticket rating, (c) poll vote, (d) invite count
+
+- (b) `parse_ticket_rating_toggle` in `Commands/tickets.py`: ON = `{on, ac, aç, acik, açık, true, enable, enabled, 1}`, OFF = `{off, kapat, kapali, kapalı, false, disable, disabled, 0}` (case-insensitive); anything else returns None and the command rejects it with a new error embed (keys `ticket.depth_rating_invalid_title/body`, added to all 4 locales via targeted patches) without writing. `_coroutine_accessor` in tickets.py got the same getattr_static probe.
+- (c) `Commands/polls.py`: `_find_active` compares message/guild ids string-normalized (JSON stores may stringify ids); new `is_poll_live` mirrors the `cast_vote` expiry rule and `poll list` filters expired records with it, so list and vote can no longer disagree. Emulator engine `_interaction_for` now binds `interaction.message.id` to the captured sent message via the existing `_capture_by_state` map (`_bound_sent_message_id`), which was the emu-surface root cause of "live poll votes as closed" (constant fake id 99001 never matched the stored record).
+- (d) `Commands/invites.py` `invite_count`: `count or 0` / `rewards or ()` guards so a None-returning partial DB surface renders the own count (target-less form already defaults to the author) instead of crashing into the generic error.
+- Verified: all 12 GAPFIX-1 pins green; `test_polls`, `test_ticket_depth_g9`, `test_invite_leaderboard`, `test_ux_emulator` green (174 passed).
+
+
 

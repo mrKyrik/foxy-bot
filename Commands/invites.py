@@ -175,8 +175,11 @@ class Invites(commands.Cog):
         await ctx.defer(ephemeral=False)
         loc = await self._ctx_loc(ctx)
         target = member or ctx.author
-        count = await self.db.get_invite_count(ctx.guild.id, target.id)
-        rewards = await self.db.get_invite_rewards(ctx.guild.id)
+        # ``or 0`` / ``or ()``: partial DB surfaces (the emulator
+        # no-op FakeDB) answer None — the advertised target-less
+        # own-count form must render 0 instead of crashing (GAPFIX-1).
+        count = await self.db.get_invite_count(ctx.guild.id, target.id) or 0
+        rewards = await self.db.get_invite_rewards(ctx.guild.id) or ()
         next_text = t("invites.count.no_next", loc)
         for threshold, role_id in rewards:
             if threshold > count:

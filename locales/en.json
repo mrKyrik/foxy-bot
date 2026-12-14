@@ -4243,6 +4243,8 @@
     "confirm_close_button": "Yes, Close",
     "confirm_no_permission": "❌ You don't have permission to use this confirmation.",
     "depth_rating_set_body": "The satisfaction rating DM is now **{state}**.",
+    "depth_rating_invalid_body": "Valid values: `on`/`enable` (open) or `off`/`disable` (closed).",
+    "depth_rating_invalid_title": "Invalid Rating Setting",
     "depth_rating_set_title": "Rating setting updated",
     "depth_reminder_disabled": "Stale ticket reminders are now disabled.",
     "depth_reminder_set": "Open tickets untouched for more than {hours} hour(s) will now get one staff reminder.",
