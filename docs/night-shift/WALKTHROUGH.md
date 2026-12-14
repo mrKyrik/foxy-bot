@@ -5144,3 +5144,10 @@ this log.
 ## GAP-B2-JoinVerify — step 4: pin tests
 
 - `tests/test_join_verify.py` (21 tests): pure helpers (from_row clamps/defaults, `verification_active` matrix, deadline, `pending_action_due` expiry-wins/remind-once), pending start on filter-pass (gate message + custom_id + quarantine role + welcome flag + admin log), verify-off regression, filter-blocked-still-held regression, unreachable-channel fail-open, click completion (role granted, hold role removed, rows deleted, log, disabled button), stranger-click denial, no-pending denial, DynamicItem reconstruction, sweep (reminder exactly once, not-due untouched, expiry kick+log, hold=0 never expires), `/joingate verify` command, release-clears-pending, setup dropdown offer + wizard save.
+
+## GAP-B2-JoinVerify — step 5: verification runs
+
+- `tests/test_join_verify.py` + `tests/test_join_gate.py`: 49 passed.
+- Full suite `python3 -m pytest -q`: 2226 passed, 7 skipped, 0 failed. Two pre-existing dropdown-count pins were updated deliberately (setup wizard grew from 13 to 14 categories: `test_welcome_settings.py`, `test_role_menus.py`); all other GAP-2 filter behavior passes unchanged (regression-free filter slice).
+- `python3 -m compileall -q core Events Commands tests/test_join_verify.py`: OK.
+- No push performed (per task rules). Locale keys for the integrator's key-merge: 31 `joingate.*` + `cmd.joingate-verify` + 2 `setup.main.opt_verify_*` + 18 `setup.verify.*`, present in en/tr/de/fr with alphabetical order inside each block.
