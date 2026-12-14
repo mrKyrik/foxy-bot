@@ -508,6 +508,7 @@ class FakeGuild:
 def fake_actor():
     return SimpleNamespace(
         id=int(ACTOR_ID), bot=False, display_name="Actor", roles=[],
+        top_role=SimpleNamespace(position=3),
         add_roles=AsyncMock(), remove_roles=AsyncMock(), timeout=AsyncMock())
 
 
@@ -706,9 +707,10 @@ class TestStoreHooksLocales(unittest.TestCase):
             run(db._ensure_flow_tables())
         finally:
             logging.disable(logging.NOTSET)
-        self.assertEqual(len(ddls), 2)
+        self.assertEqual(len(ddls), 3)
         self.assertTrue(any("CREATE TABLE flow_rules" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_executions" in d for d in ddls))
+        self.assertTrue(any("CREATE TABLE flow_reward_ledger" in d for d in ddls))
 
     def test_emission_hooks_present_in_hosts(self):
         def read(rel):
