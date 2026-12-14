@@ -23,6 +23,69 @@ async def _resolve_loc(db, user_id=None, guild_id=None) -> str:
 BULK_DELETE_SAMPLE_LIMIT = 5
 BULK_DELETE_CONTENT_CAP = 120
 
+# Documented content cap for single-message delete/edit logs: both the
+# Discord embed and the DB log record keep at most this many characters
+# of message content (plus an ellipsis when truncated). Content is only
+# ever written to the guild's configured log channel / DB log table —
+# never anywhere else — and bot-authored messages are never logged.
+MESSAGE_LOG_CONTENT_CAP = 1000
+# Discord-send rate limit per (guild, author, kind): at most this many
+# log embeds per fixed window; excess events are coalesced into a
+# suppressed-count note on the next allowed send. DB logging is not
+# gated (the audit trail stays complete).
+MESSAGE_LOG_RATE_LIMIT = 10
+MESSAGE_LOG_RATE_WINDOW = 60.0  # seconds
+_ATTACHMENT_NAME_LIMIT = 10
+
+
+def _cap_content(text, cap: int = MESSAGE_LOG_CONTENT_CAP):
+    """Return ``(capped_text, truncated)`` keeping at most ``cap`` chars."""
+    text = text or ""
+    if len(text) <= cap:
+        return text, False
+    return text[: max(cap - 3, 0)].rstrip() + "...", True
+
+
+def _attachment_names(message, limit: int = _ATTACHMENT_NAME_LIMIT) -> list:
+    """Return up to ``limit`` attachment filenames of a message."""
+    names = []
+    for attachment in getattr(message, "attachments", None) or []:
+        filename = getattr(attachment, "filename", None)
+        if isinstance(filename, str) and filename.strip():
+            names.append(filename.strip())
+        if len(names) >= limit:
+            break
+    return names
+
+
+def _edit_diff_summary(before: str, after: str, cap: int = 512) -> str:
+    """Word-level diff summary: ``- removed words`` / ``+ added words``.
+
+    Returns an empty string when the word sequences are identical
+    (e.g. pure whitespace/punctuation reflow the caller already
+    filtered) or when nothing fits under ``cap``.
+    """
+    import difflib
+
+    before_words = (before or "").split()
+    after_words = (after or "").split()
+    matcher = difflib.SequenceMatcher(a=before_words, b=after_words, autojunk=False)
+    removed, added = [], []
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag in ("replace", "delete"):
+            removed.extend(before_words[i1:i2])
+        if tag in ("replace", "insert"):
+            added.extend(after_words[j1:j2])
+    lines = []
+    if removed:
+        lines.append("- " + " ".join(removed))
+    if added:
+        lines.append("+ " + " ".join(added))
+    summary = "\n".join(lines)
+    if len(summary) > cap:
+        summary = summary[: max(cap - 3, 0)].rstrip() + "..."
+    return summary
+
 
 def _bulk_delete_samples(messages, limit: int = BULK_DELETE_SAMPLE_LIMIT,
                          content_cap: int = BULK_DELETE_CONTENT_CAP) -> list:
@@ -64,6 +127,30 @@ class Messages(commands.Cog):
         self.bot = bot
         self._audit_cache = {}
         self._audit_cache_time = {}
+        # (guild_id, author_id, kind) -> [window_start, sent, suppressed]
+        self._log_rate: dict = {}
+
+    def _log_rate_gate(self, guild_id, author_id, kind: str, now=None):
+        """Fixed-window Discord-send gate; returns (allowed, suppressed).
+
+        ``suppressed`` is the coalesced count of events dropped since
+        the last allowed send (non-zero only on the first send after a
+        window rollover that had suppressions), for a footer note.
+        """
+        import time
+
+        now = time.time() if now is None else now
+        key = (guild_id, author_id, kind)
+        entry = self._log_rate.get(key)
+        if entry is None or now - entry[0] >= MESSAGE_LOG_RATE_WINDOW:
+            suppressed = entry[2] if entry else 0
+            self._log_rate[key] = [now, 1, 0]
+            return True, suppressed
+        if entry[1] < MESSAGE_LOG_RATE_LIMIT:
+            entry[1] += 1
+            return True, 0
+        entry[2] += 1
+        return False, 0
 
     async def get_log_settings(self, guild: discord.Guild):
         """Fetch the guild log settings from the database."""
@@ -84,8 +171,10 @@ class Messages(commands.Cog):
         if not message.guild or message.author.bot:
             return
 
-        # Ignore messages with no content
-        if not message.content:
+        # Attachment-only messages are logged too; only a message with
+        # neither content nor attachments carries nothing worth logging.
+        attachment_names = _attachment_names(message)
+        if not message.content and not attachment_names:
             return
 
         settings = await self.get_log_settings(message.guild)
@@ -111,11 +200,15 @@ class Messages(commands.Cog):
                 except Exception:
                     log.exception('message-delete audit-log check failed (guild=%s, channel=%s)', message.guild.id, message.channel.id)
 
-        # Log to the database (DB logs are independent of the Discord channel)
+        # Log to the database (DB logs are independent of the Discord channel).
+        # Content is capped at the documented MESSAGE_LOG_CONTENT_CAP.
+        capped_content, content_truncated = _cap_content(message.content)
         db_details = {
             "username": str(message.author.name),
             "avatar_url": message.author.display_avatar.url if message.author.display_avatar else None,
-            "content": message.content,
+            "content": capped_content,
+            "content_truncated": content_truncated,
+            "attachments": attachment_names,
             "mod_user_id": str(mod_user.id) if mod_user else None,
             "mod_username": str(mod_user.name) if mod_user else None
         }
@@ -147,6 +240,10 @@ class Messages(commands.Cog):
             target_channel_id = None
 
         if target_channel_id:
+            allowed, suppressed = self._log_rate_gate(
+                message.guild.id, message.author.id, "msg_delete")
+            if not allowed:
+                return
             log_channel = await self.get_log_channel(message.guild, int(target_channel_id))
             if log_channel:
                 embed = discord.Embed(
@@ -156,9 +253,18 @@ class Messages(commands.Cog):
                     timestamp=discord.utils.utcnow()
                 )
                 embed.set_author(name=str(message.author), icon_url=message.author.display_avatar.url)
-                content = message.content[:1020] + "..." if len(message.content) > 1024 else message.content
-                embed.add_field(name=t("events.messages.content_field", loc), value=content, inline=False)
-                embed.set_footer(text=t("events.messages.footer_ids", loc, user_id=message.author.id, message_id=message.id))
+                embed.add_field(name=t("events.messages.content_field", loc),
+                                value=capped_content or t("events.messages.no_content", loc), inline=False)
+                if attachment_names:
+                    embed.add_field(
+                        name=t("events.messages.attachments_field", loc),
+                        value="\n".join(f"• {name}" for name in attachment_names)[:1024],
+                        inline=False,
+                    )
+                footer = t("events.messages.footer_ids", loc, user_id=message.author.id, message_id=message.id)
+                if suppressed:
+                    footer += " • " + t("events.messages.suppressed_note", loc, count=suppressed)
+                embed.set_footer(text=footer)
                 
                 try:
                     await log_channel.send(embed=embed)
@@ -177,15 +283,21 @@ class Messages(commands.Cog):
         discord_on = bool(settings and settings.get("msg_edit_on") == 1 and settings.get("msg_channel"))
 
         loc = await _resolve_loc(self.bot.db, user_id=before.author.id, guild_id=before.guild.id)
-        old_c = before.content[:1020] + "..." if len(before.content) > 1024 else (before.content or t("events.messages.no_content", loc))
-        new_c = after.content[:1020] + "..." if len(after.content) > 1024 else (after.content or t("events.messages.no_content", loc))
+        capped_old, old_truncated = _cap_content(before.content)
+        capped_new, new_truncated = _cap_content(after.content)
+        old_c = capped_old or t("events.messages.no_content", loc)
+        new_c = capped_new or t("events.messages.no_content", loc)
+        diff_summary = _edit_diff_summary(before.content, after.content)
 
-        # Log to the database
+        # Log to the database (both sides capped at MESSAGE_LOG_CONTENT_CAP)
         db_details = {
             "username": str(before.author.name),
             "avatar_url": before.author.display_avatar.url if before.author.display_avatar else None,
-            "old_content": before.content,
-            "new_content": after.content,
+            "old_content": capped_old,
+            "new_content": capped_new,
+            "old_truncated": old_truncated,
+            "new_truncated": new_truncated,
+            "attachments": _attachment_names(after),
             "message_url": after.jump_url
         }
         await self.bot.db.log_db_event(
@@ -199,6 +311,10 @@ class Messages(commands.Cog):
 
         # Discord log delivery
         if discord_on:
+            allowed, suppressed = self._log_rate_gate(
+                before.guild.id, before.author.id, "msg_edit")
+            if not allowed:
+                return
             log_channel = await self.get_log_channel(before.guild, int(settings["msg_channel"]))
             if log_channel:
                 embed = discord.Embed(
@@ -210,7 +326,16 @@ class Messages(commands.Cog):
                 embed.set_author(name=str(before.author), icon_url=before.author.display_avatar.url)
                 embed.add_field(name=t("events.messages.old_message_field", loc), value=old_c, inline=False)
                 embed.add_field(name=t("events.messages.new_message_field", loc), value=new_c, inline=False)
-                embed.set_footer(text=t("events.messages.footer_ids", loc, user_id=before.author.id, message_id=before.id))
+                if diff_summary:
+                    embed.add_field(
+                        name=t("events.messages.diff_field", loc),
+                        value=f"```diff\n{diff_summary}\n```"[:1024],
+                        inline=False,
+                    )
+                footer = t("events.messages.footer_ids", loc, user_id=before.author.id, message_id=before.id)
+                if suppressed:
+                    footer += " • " + t("events.messages.suppressed_note", loc, count=suppressed)
+                embed.set_footer(text=footer)
                 
                 try:
                     await log_channel.send(embed=embed)
@@ -220,6 +345,9 @@ class Messages(commands.Cog):
     @commands.Cog.listener()
     async def on_bulk_message_delete(self, messages: list[discord.Message]) -> None:
         if not messages: return
+        # Bot-authored messages are never logged (bulk included).
+        messages = [m for m in messages if not getattr(getattr(m, "author", None), "bot", False)]
+        if not messages: return
         guild = messages[0].guild
         if not guild: return
 
@@ -227,6 +355,9 @@ class Messages(commands.Cog):
         discord_on = bool(settings and settings.get("msg_delete_on") == 1 and settings.get("msg_channel"))
 
         if discord_on:
+            allowed, _suppressed = self._log_rate_gate(guild.id, 0, "msg_bulk_delete")
+            if not allowed:
+                return
             log_channel = await self.get_log_channel(guild, int(settings["msg_channel"]))
             if log_channel:
                 loc = await _resolve_loc(self.bot.db, guild_id=guild.id)

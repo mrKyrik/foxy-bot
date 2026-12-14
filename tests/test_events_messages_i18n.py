@@ -21,12 +21,14 @@ SOURCE = PROJECT_ROOT / "Events" / "messages.py"
 # gains a new events.messages.* key, this pin must be extended in the same
 # change (and the key added to all four locales).
 EXPECTED_KEYS = {
+    "events.messages.attachments_field",
     "events.messages.bulk_deleted",
     "events.messages.bulk_deleted_title",
     "events.messages.bulk_samples_field",
     "events.messages.content_field",
     "events.messages.deleted_desc",
     "events.messages.deleted_title",
+    "events.messages.diff_field",
     "events.messages.edited_desc",
     "events.messages.edited_title",
     "events.messages.footer_ids",
@@ -35,6 +37,7 @@ EXPECTED_KEYS = {
     "events.messages.new_message_field",
     "events.messages.no_content",
     "events.messages.old_message_field",
+    "events.messages.suppressed_note",
 }
 
 # Placeholders each parameterized key must carry (from the call sites in
@@ -45,6 +48,7 @@ EXPECTED_PLACEHOLDERS = {
     "events.messages.edited_desc": {"author", "channel", "url"},
     "events.messages.footer_ids": {"user_id", "message_id"},
     "events.messages.mod_deleted_desc": {"actor", "author", "channel"},
+    "events.messages.suppressed_note": {"count"},
 }
 
 _PLACEHOLDER_RE = re.compile(r"\{(\w+)\}")
