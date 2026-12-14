@@ -182,7 +182,7 @@
     "toggle_enable": "Enable",
     "toggle_enabled_body": "**{label}** filter **enabled**.",
     "toggle_updated_title": "🛡️ AutoMod Updated",
-    "toggle_usage_body": "**{label}**: the `action` value must be `enable` (on) or `disable` (off).",
+    "toggle_usage_body": "**{label}**: the `action` value must be `enable` or `disable` (`ac`/`on` also enable, `kapat`/`off` also disable).",
     "toggle_usage_line": "/automod {filter_key} action:<enable|disable>",
     "unauthorized_body": "Only the authorized user who opened this panel can use it.",
     "unauthorized_title": "❌ Unauthorized",
