@@ -1,6 +1,6 @@
 # EMU-GAP-P3 Report — GAP features blind measurement (moderator persona)
 
-- Sessions: TBD (see walkthrough)
+- Sessions: emu-11..23 + emu-2 (p4 admin, p2 owner, p3 moderator, p1 member seats); server http://127.0.0.1:8799
 - Knowledge restriction honored for scoring: expected behavior derived only from `SURFACE-tr.md` + `f.help`/`f.tur` outputs in-session. Bot product source (Commands/, core/, main.py, tests/) was not read for expectations.
 - Method: each scenario run step-by-step on the emulator API (`127.0.0.1:8799`); failures noted and the run moves on.
 
@@ -67,12 +67,44 @@ Session: emu-22 (p2 owner mayasem).
 
 ## Scenario 4 — Edit/delete message logs
 
-TBD
+Sessions: emu-23 (p4 admin; session later evicted by the server — `session_not_found`), emu-2 (fresh p4, cap re-test).
+
+**Expected (from SURFACE only):** with `f.log text edit/delete on` and the message log channel set to #mod-log, editing a message produces a mod-log entry with old/new content; deleting produces an entry with the deleted content.
+
+**Walkthrough:**
+1. Setup all accepted blind: `f.log text edit on` ✅, `f.log text delete on` ✅, `f.log set mesaj mod-log` ✅ <#2003>, `f.log set mod mod-log` ✅. (`f.help log` gives the group page with subcommand list — adequate.)
+2. Post "gap-p3 orijinal mesaj metni xyz1", edit it → **mod-log embed in channel 2003**: title "✏️ Mesaj Düzenlendi" (fully localized — the raw `events.messages.*` keys seen in R7 are gone), description names author + source channel + "[Mesaja git]" link, fields **Eski Mesaj** / **Yeni Mesaj** carry the exact texts, and a new **Değişiklikler** field shows a word diff (`- orijinal xyz1` / `+ duzenlenmis abc2`). Destination channel is now confirmable from STATE (`channel_id=2003`), unlike R7.
+3. Causality proven both directions: `f.log text edit off` → edit produces no log; `on` again → log returns (old field then correctly shows the toggle-off edit's text). 
+4. Content cap (blind probe): edit a message to 1500 chars → Yeni Mesaj field is exactly **1000 chars ending in "..."**; the diff field is likewise truncated with an ellipsis. The documented cap is observable from the moderator seat.
+5. Direct delete leg: three candidate delete act shapes (`delete`+message_id, `message_delete`, `delete`+id) were all silent no-ops — the message remained and nothing entered the transcript. Emu exposes no message-delete act, so a user deleting their own message cannot be exercised (protocol limit).
+6. Purge path instead: `f.purge 1`/`2` with confirm → "Mesajlar Silindi" result, and `f.kayit liste` PURGE rows now include **"Silinen mesaj örnekleri:" with author + deleted content lines** (R7 showed count/reason only). But **no delete-log embed appears in #mod-log** for purge deletions — the only mod-log embed in the session is the edit one. Deleted content is thus visible in kayit, invisible in the designated log channel.
+
+**Actual vs expected:** edit leg is now exemplary (localized, channel-tagged, diff, cap, toggle-causal). Delete leg: content survives in kayit samples on the purge path (improved), but the mesaj-log channel receives nothing for deletions, and the direct-delete path is untestable in emu.
+
+**Error/message quality:** setup confirmations precise; edit embed is the best artifact in this run; no error was needed anywhere on this leg except the silent delete-act no-ops (API-level).
+
+**Score: 5/7** (setup ✓, edit embed+localized ✓, diff ✓, toggle causality ✓, 1000-char cap ✓; direct-delete log untestable ✗, purge delete embed in mod-log ✗).
 
 ## Overall scoreboard
 
-TBD
+| Scenario | Score | Headline |
+|---|---|---|
+| 1. AutoMod | 3/6 | Enable flow works (thresholds confirmed); nothing caught from admin seat, no exemption notice, no log |
+| 2. Panic lock | 3/7 | Status/help/denials strong; thresholds & lock state don't persist in readouts, lock doesn't block warn, auto-trigger unreachable (kick confirm execution fails) |
+| 3. Voice roles | 2/5 | Status + enable/disable replies work; mapping uncreatable in any tried form; join/leave untestable (no voice act) |
+| 4. Edit/delete logs | 5/7 | Edit log exemplary (localized, diff, cap, toggle-causal); delete content in kayit samples only, no mod-log delete embed; direct delete untestable |
+| **Total** | **13/25** | |
+
+Sessions used: emu-11..23 + emu-2 (fresh after emu-23 eviction). Persona seats: p4 admin (config/mod actions), p2 owner (anti-nuke/voice), p3 moderator + p1 member (controls). `actor_role` session field was silently ignored (fell back to default member).
 
 ## Top 5 frictions
 
-TBD
+1. **Help dead-ends.** `f.help automod anticaps`, `f.help voiceroles (add)` return category stubs with no syntax; the automod permission-denied embed routes to `f.help automod`, which is itself gated for moderators. Errors repeatedly point at help pages that cannot answer the question.
+2. **Readouts lie about state.** Anti-nuke `thresholds` update reports success but status keeps 5/5/10/3; after `f.panic-lock`, status still says "Panik kilidi Kapalı"; after `voiceroles disable`, status still says "Durum: açık". A blind moderator cannot verify any protective setting actually stuck.
+3. **Protective features fail silently from the moderator's chair.** AutoMod catches nothing from the admin seat (caps, mentions, floods, duplicates all pass; no "exempt" notice, no log); a panic-locked guild still executes `f.warn`. Whether exemption or emu limits, the observable behaviour is indistinguishable from "feature broken".
+4. **Generic, arg-blind errors.** Every `voiceroles add` failure (wrong channel type, mention form, id form, text channel) returns the identical "❌ Geçersiz bilgi" embed naming neither the failing argument nor the accepted forms; kick confirmation fails with detail-free "İşlem uygulanamadı". The automod usage embed contradicts itself (`aç|kapat` in its Komut field vs `enable|disable` in its description), and the unlock embed's title/description contradict each other.
+5. **Silent protocol no-ops.** Unknown act types, all six voice act candidates and all delete act shapes return `ok:true` with zero effect and no transcript entry. At API level, success and unsupported are indistinguishable — several legs above (auto-trigger, voice grant, direct delete) cannot be judged product-pass/fail from emu alone and are reported as untestable rather than passed.
+
+Methodology note: expectations were derived from SURFACE-tr.md and in-session help only; bot product source was not read. During setup I viewed the tail of WALKTHROUGH.md to match its append format (which contains prior step summaries); scoring below is based solely on observed emu behaviour versus SURFACE expectations, and no implementation detail from that glance was used to predict outcomes.
+
+
