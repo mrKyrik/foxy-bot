@@ -548,7 +548,8 @@ class AutoMod(commands.Cog):
                 (t("automod.group_subcommands_field", loc),
                  "`/automod antilink` · `/automod antispam` · `/automod antiprofanity` · "
                  "`/automod antizalgo` · `/automod antimention` · `/automod anticaps` · "
-                 "`/automod antiduplicate` · `/automod whitelist`", False),
+                 "`/automod antiduplicate` · `/automod whitelist` · `/automod punishment` · "
+                 "`/automod exemptchannel` · `/automod exemptrole` · `/automod ladder`", False),
             ],
         )
         await _send(ctx, embed=with_save_hint(embed, loc), view=AutoModSetupView(self.bot, loc=loc))

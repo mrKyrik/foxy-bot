@@ -47,6 +47,10 @@
     "value_on": "Oui"
   },
   "automod": {
+    "action_delete": "Supprimer le message",
+    "action_kick": "Expulser le membre",
+    "action_timeout": "Mettre le membre en délai",
+    "action_warn": "Avertir le membre",
     "btn_add": "Ajouter",
     "btn_cancel": "Annuler",
     "btn_confirm": "Confirmer",
@@ -61,8 +65,14 @@
     "duplicate_log_body": "**Utilisateur :** {user}\\n**Salon :** {channel}\\n**Contenu :** `{content}`",
     "duplicate_log_title": "🔁 AutoMod : Message en double détecté",
     "duplicate_msg": "❌ {user}, merci de ne pas répéter le même message !",
+    "exempt_add_body": "Le filtre **{filter_key}** exempte désormais {target}.",
+    "exempt_remove_body": "Le filtre **{filter_key}** n'exempte plus {target}.",
+    "exempt_title": "🛡️ Exemption mise à jour",
     "field_domain": "Domaine",
+    "field_exemptions": "Exemptions (salons · rôles)",
     "field_filter": "Filtre",
+    "field_ladder": "Échelle de sanctions",
+    "field_punishment": "Sanction",
     "field_server": "Serveur",
     "field_status": "Statut",
     "field_threshold": "Seuil",
@@ -77,6 +87,18 @@
     "group_body": "**Paramètres du système AutoMod**\nVous pouvez activer ou désactiver ici, depuis un seul panneau, la protection anti-spam, anti-liens, contre les insultes et le zalgo.",
     "group_subcommands_field": "Sous-commandes",
     "group_title": "🤖 Configuration d'AutoMod",
+    "ladder_added_body": "Échelle **{filter_key}** : la violation **{count}** applique désormais **{action}**.",
+    "ladder_added_title": "🪜 Palier enregistré",
+    "ladder_base_line": "Sanction de base : {action}",
+    "ladder_empty_line": "Aucun palier défini.",
+    "ladder_panel_body": "Sanction de base par filtre et nombre de violations où la sanction s'alourdit.",
+    "ladder_panel_title": "🪜 Échelle de sanctions AutoMod",
+    "ladder_removed_body": "Le palier **{filter_key}** à la violation **{count}** a été retiré.",
+    "ladder_removed_title": "🪜 Palier retiré",
+    "ladder_reset_body": "Le compteur de violations **{filter_key}** de {user} a été remis à zéro.",
+    "ladder_reset_title": "🪜 Compteur réinitialisé",
+    "ladder_step_line": "• Violation {count} : {action}{suffix}",
+    "ladder_step_timeout": " ({minutes} min)",
     "link_log_body": "**Utilisateur :** {user}\n**Salon :** {channel}\n**Contenu :** `{content}`",
     "link_log_title": "🔗 AutoMod : lien/invitation détecté",
     "link_msg": "❌ {user}, les liens/invitations ne sont pas autorisés !",
@@ -96,13 +118,22 @@
     "panel_footer": "Kumiho • Liste blanche AutoMod",
     "panel_title": "🛡️ Panneau de liste blanche AutoMod",
     "param_action": "État du filtre : activer ou désactiver",
+    "param_channel_exempt": "Salon à exempter de ce filtre",
     "param_domain_add": "Domaine à autoriser (par ex. google.com)",
     "param_domain_remove": "Domaine à retirer (par ex. google.com)",
+    "param_filter": "Nom du filtre : antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo",
+    "param_ladder_count": "Nombre de violations où ce palier s'applique",
+    "param_ladder_user": "Membre dont le compteur est réinitialisé",
+    "param_mode": "Mode : add ou remove",
+    "param_punishment_action": "Sanction : delete, warn, timeout ou kick",
+    "param_role_exempt": "Rôle à exempter de ce filtre",
     "param_threshold": "Valeur maximale autorisée pour ce filtre",
     "param_timeout_minutes": "Délai optionnel en minutes après une infraction (0 = aucun délai)",
     "profanity_log_body": "**Utilisateur :** {user}\n**Salon :** {channel}\n**Mot :** `{word}`",
     "profanity_log_title": "🤬 AutoMod : insulte détectée",
     "profanity_msg": "❌ {user}, veuillez surveiller votre langage !",
+    "punishment_body": "La sanction du filtre **{filter_key}** est désormais **{action}**.",
+    "punishment_title": "🛡️ Sanction mise à jour",
     "remove_body": "Sélectionnez le domaine à retirer dans la liste ; une confirmation vous sera ensuite demandée.",
     "remove_title": "🗑️ Retirer le domaine",
     "select_notfound_body": "Le domaine sélectionné n'a pas été trouvé dans la liste blanche ; la liste a peut-être été mise à jour.",
@@ -111,6 +142,7 @@
     "spam_log_title": "🛡️ AutoMod : spam détecté",
     "spam_muted_msg": "❌ {user} a été rendu muet pendant 10 minutes pour spam.",
     "spam_stop_msg": "❌ {user}, veuillez arrêter le spam !",
+    "stage_log_line": "**Palier de sanction :** violation {count} → {action}",
     "status_active": "`Active`",
     "status_disabled": "`Disabled`",
     "toggle_disable": "Désactiver",
@@ -122,6 +154,11 @@
     "toggle_usage_line": "/automod {filter_key} action:<enable|disable>",
     "unauthorized_body": "Seul l'utilisateur autorisé qui a ouvert ce panneau peut l'utiliser.",
     "unauthorized_title": "❌ Non autorisé",
+    "usage_exempt_channel_line": "/automod exemptchannel <filtre> <add|remove> <#salon>",
+    "usage_exempt_role_line": "/automod exemptrole <filtre> <add|remove> <@rôle>",
+    "usage_filter_body": "Le filtre doit être l'un de : antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo. La sanction doit être l'une de : delete, warn, timeout, kick.",
+    "usage_ladder_line": "/automod ladder add <filtre> <nombre> <sanction> [délai_minutes]",
+    "usage_punishment_line": "/automod punishment <filtre> [delete|warn|timeout|kick] [délai_minutes]",
     "whitelist_add_missing_body": "Saisissez le domaine à ajouter à la liste blanche. Exemple : `google.com`",
     "whitelist_add_usage_line": "/automod whitelist add domain:<domain>",
     "whitelist_added_body": "`{domain}` a été ajouté à la liste blanche ; le filtre anti-liens ne bloquera pas ce domaine.",
@@ -197,6 +234,27 @@
     },
     "automod": {
       "help": "Gère les filtres de modération automatique."
+    },
+    "automod-exempt-channel": {
+      "help": "Exempte un salon d'un filtre AutoMod."
+    },
+    "automod-exempt-role": {
+      "help": "Exempte un rôle d'un filtre AutoMod."
+    },
+    "automod-ladder": {
+      "help": "Affiche le tableau de l'échelle de sanctions AutoMod."
+    },
+    "automod-ladder-add": {
+      "help": "Ajoute un palier à l'échelle de sanctions d'un filtre AutoMod."
+    },
+    "automod-ladder-remove": {
+      "help": "Retire un palier de l'échelle de sanctions."
+    },
+    "automod-ladder-reset": {
+      "help": "Réinitialise le compteur de violations AutoMod d'un membre pour un filtre."
+    },
+    "automod-punishment": {
+      "help": "Définit ou affiche la sanction appliquée par un filtre AutoMod."
     },
     "automod-whitelist-add": {
       "help": "Ajoute un domaine à la liste blanche."
