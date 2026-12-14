@@ -117,7 +117,20 @@ TABLE_PRIMARY_KEYS = {
     "guild_preferences": ["guild_id"],
     "voice_role_settings": ["guild_id"],
     "voice_roles": ["guild_id", "channel_id", "role_id"],
+    "custom_commands": ["guild_id", "trigger_name"],
 }
+
+# Column order of one custom-command row (GAP G14); the accessors below
+# map results (dict or tuple rows) through this tuple so both drivers
+# yield the same record shape the pure core module consumes.
+CUSTOM_COMMAND_COLUMNS = (
+    "trigger_name",
+    "response_text",
+    "use_embed",
+    "cooldown_seconds",
+    "cooldown_scope",
+    "required_role_id",
+)
 
 def _split_sql_segments(query: str):
     """
@@ -312,6 +325,7 @@ class Database:
                 await self._ensure_suggestion_log_column()
                 await self._ensure_ticket_depth_tables()
                 await self._ensure_voice_role_tables()
+                await self._ensure_custom_command_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -1983,4 +1997,133 @@ class Database:
                 {"channel_id": str(channel_val), "role_id": str(role_val)}
             )
         return mappings
+
+    async def _ensure_custom_command_tables(self) -> None:
+        """Create the custom_commands table when missing (GAP G14).
+
+        Idempotent, copies ``_ensure_voice_role_tables``: the CREATE
+        TABLE is attempted and ORA-00955 ("name already used")
+        swallowed; any other error is logged and never raised -- a
+        missing table must not block startup (custom commands stay
+        inert until the table exists).
+        """
+        ddl = (
+            "CREATE TABLE custom_commands "
+            "(guild_id VARCHAR2(20) NOT NULL, "
+            "trigger_name VARCHAR2(64) NOT NULL, "
+            "response_text VARCHAR2(2000) NOT NULL, "
+            "use_embed NUMBER(1) DEFAULT 0 NOT NULL, "
+            "cooldown_seconds NUMBER DEFAULT 0 NOT NULL, "
+            "cooldown_scope VARCHAR2(16) DEFAULT 'user' NOT NULL, "
+            "required_role_id VARCHAR2(20), "
+            "created_by VARCHAR2(20), "
+            "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+            "PRIMARY KEY (guild_id, trigger_name))"
+        )
+        try:
+            await self.execute(ddl)
+            log.info("custom_commands table created by _ensure_custom_command_tables.")
+        except Exception as e:
+            msg = str(e)
+            if "00955" in msg or "already exists" in msg.lower():
+                pass
+            else:
+                log.error("custom_commands table could not be created: %s", e)
+
+    @staticmethod
+    def _custom_command_record(row):
+        """Map one custom_commands row (dict or tuple) to a record dict."""
+        if row is None:
+            return None
+        record = {}
+        for index, column in enumerate(CUSTOM_COMMAND_COLUMNS):
+            try:
+                value = row[column]
+            except (KeyError, IndexError, TypeError):
+                try:
+                    value = row[index]
+                except (IndexError, TypeError, KeyError):
+                    return None
+            record[column] = value
+        record["use_embed"] = bool(int(record["use_embed"])) if record["use_embed"] is not None else False
+        try:
+            record["cooldown_seconds"] = int(record["cooldown_seconds"] or 0)
+        except (TypeError, ValueError):
+            record["cooldown_seconds"] = 0
+        record["required_role_id"] = str(record["required_role_id"]) if record["required_role_id"] else None
+        return record
+
+    async def get_custom_command(self, guild_id, trigger_name) -> dict | None:
+        """Return one custom-command record, or None when undefined."""
+        row = await self.fetchone(
+            "SELECT trigger_name, response_text, use_embed, "
+            "cooldown_seconds, cooldown_scope, required_role_id "
+            "FROM custom_commands WHERE guild_id = ? AND trigger_name = ?",
+            str(guild_id), str(trigger_name),
+        )
+        return self._custom_command_record(row)
+
+    async def get_custom_commands(self, guild_id) -> list:
+        """Return all custom-command records of a guild, by trigger."""
+        rows = await self.fetchall(
+            "SELECT trigger_name, response_text, use_embed, "
+            "cooldown_seconds, cooldown_scope, required_role_id "
+            "FROM custom_commands WHERE guild_id = ? ORDER BY trigger_name",
+            str(guild_id),
+        )
+        records = []
+        for row in rows or ():
+            record = self._custom_command_record(row)
+            if record is not None:
+                records.append(record)
+        return records
+
+    async def set_custom_command(self, guild_id, trigger_name, response_text,
+                                 use_embed=False, cooldown_seconds=0,
+                                 cooldown_scope="user", required_role_id=None,
+                                 created_by=None) -> bool:
+        """Create or replace one custom command.
+
+        Returns True when the trigger was newly created, False when
+        an existing definition was overwritten. Existence-first (like
+        ``add_voice_role``) because the composite-PK INSERT OR
+        REPLACE -> MERGE translation cannot report creation reliably.
+        """
+        existing = await self.fetchone(
+            "SELECT trigger_name FROM custom_commands "
+            "WHERE guild_id = ? AND trigger_name = ?",
+            str(guild_id), str(trigger_name),
+        )
+        role_value = str(required_role_id) if required_role_id else None
+        if existing is None:
+            await self.execute(
+                "INSERT INTO custom_commands (guild_id, trigger_name, "
+                "response_text, use_embed, cooldown_seconds, cooldown_scope, "
+                "required_role_id, created_by, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSTIMESTAMP)",
+                str(guild_id), str(trigger_name), str(response_text),
+                1 if use_embed else 0, int(cooldown_seconds or 0),
+                str(cooldown_scope or "user"), role_value,
+                str(created_by) if created_by else None,
+            )
+            return True
+        await self.execute(
+            "UPDATE custom_commands SET response_text = ?, use_embed = ?, "
+            "cooldown_seconds = ?, cooldown_scope = ?, required_role_id = ?, "
+            "updated_at = SYSTIMESTAMP "
+            "WHERE guild_id = ? AND trigger_name = ?",
+            str(response_text), 1 if use_embed else 0,
+            int(cooldown_seconds or 0), str(cooldown_scope or "user"),
+            role_value, str(guild_id), str(trigger_name),
+        )
+        return False
+
+    async def delete_custom_command(self, guild_id, trigger_name) -> bool:
+        """Drop one custom command; True when a row was deleted."""
+        result = await self.execute(
+            "DELETE FROM custom_commands "
+            "WHERE guild_id = ? AND trigger_name = ?",
+            str(guild_id), str(trigger_name),
+        )
+        return getattr(result, "rowcount", 0) == 1
 
