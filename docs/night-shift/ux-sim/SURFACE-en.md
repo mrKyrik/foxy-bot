@@ -17,10 +17,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
   - ⚙️ Management & Settings — 19 commands in Management & Settings.
   - 🔨 Moderation — 33 commands in Moderation.
   - 🛡️ Permissions — 5 commands in Permissions.
-  - 💰 Growth & Economy — 17 commands in Growth & Economy.
+  - 📊 General Tools — 16 commands in General Tools.
+  - 💰 Growth & Economy — 18 commands in Growth & Economy.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
   - 🎮 Fun & Tools — 38 commands in Fun & Tools.
-  - 🎉 General Tools — 15 commands in General Tools.
   - 🎙️ Private Voice Rooms — 1 commands in Private Voice Rooms.
   - 🎫 Support & Contact — 1 commands in Support & Contact.
   - 📜 General — 1 commands in General.
@@ -152,6 +152,40 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.[panel-permission|panel-yetki] `: Manages web panel access permissions (prefix).
 - `f.[yetki|permission] `: Manages command and panel permissions.
 *Use f.help [command] for precise argument rules.*
+#### General Tools — Page 1
+**📊 General Tools 📊**
+**General Tools commands.**
+
+**Command List:**
+- `f.[about|botinfo|stats] `: Shows the bot's version, latency and system usage info.
+- `f.analytics `: Community analytics and activity roles.
+- `f.[avatar|pfp|profile picture] [member]`: Shows a user's avatar.
+- `f.banner [member]`: Shows a user's profile banner image.
+- `f.[giveaway|gway|cekilis] `: Starts and manages giveaways.
+- `f.[giveawaypanel|cekilispanel] `: Opens the giveaway start panel.
+*Use f.help [command] for precise argument rules.*
+#### General Tools — Page 2
+**📊 General Tools 📊**
+**General Tools commands.**
+
+**Command List:**
+- `f.[oneripanel|suggestpanel] `: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
+- `f.owners `: Lists the bot owners.
+- `f.ozelkomut `: Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste.
+- `f.ping `: Measures the bot's response latency.
+- `f.[poll|anket] [text]`: Button-voting poll: question | option1 | option2 (optional leading duration).
+- `f.starboard `: Starboard settings (Manage Server).
+*Use f.help [command] for precise argument rules.*
+#### General Tools — Page 3
+**📊 General Tools 📊**
+**General Tools commands.**
+
+**Command List:**
+- `f.[suggest|oneri] [text]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
+- `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
+- `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
+- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
+*Use f.help [command] for precise argument rules.*
 #### Growth & Economy — Page 1
 **💰 Growth & Economy 💰**
 **Growth & Economy commands.**
@@ -183,6 +217,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **Command List:**
 - `f.perk `: Manages your purchased economy perks.
 - `f.rank [member]`: Shows a member's level card.
+- `f.rep [member]`: Reputation: give +rep to helpful members.
 - `f.social `: Social economy commands: robbery and marriage.
 - `f.[wallet|balance|bal] [kullanici]`: Shows your wallet and bank balance.
 - `f.work `: Earns money by working.
@@ -278,39 +313,6 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.wave [member]`: Wave at someone.
 - `f.yeet [member]`: Yeet someone.
 *Use f.help [command] for precise argument rules.*
-#### General Tools — Page 1
-**🎉 General Tools 🎉**
-**General Tools commands.**
-
-**Command List:**
-- `f.[about|botinfo|stats] `: Shows the bot's version, latency and system usage info.
-- `f.[avatar|pfp|profile picture] [member]`: Shows a user's avatar.
-- `f.banner [member]`: Shows a user's profile banner image.
-- `f.[giveaway|gway|cekilis] `: Starts and manages giveaways.
-- `f.[giveawaypanel|cekilispanel] `: Opens the giveaway start panel.
-- `f.[oneripanel|suggestpanel] `: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
-*Use f.help [command] for precise argument rules.*
-#### General Tools — Page 2
-**🎉 General Tools 🎉**
-**General Tools commands.**
-
-**Command List:**
-- `f.owners `: Lists the bot owners.
-- `f.ozelkomut `: Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste.
-- `f.ping `: Measures the bot's response latency.
-- `f.[poll|anket] [text]`: Button-voting poll: question | option1 | option2 (optional leading duration).
-- `f.starboard `: Starboard settings (Manage Server).
-- `f.[suggest|oneri] [text]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
-*Use f.help [command] for precise argument rules.*
-#### General Tools — Page 3
-**🎉 General Tools 🎉**
-**General Tools commands.**
-
-**Command List:**
-- `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
-- `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
-- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
-*Use f.help [command] for precise argument rules.*
 #### Private Voice Rooms — Page 1
 **🎙️ Private Voice Rooms 🎙️**
 **Private Voice Rooms commands.**
@@ -333,6 +335,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.[help|h] [command]`: Opens the help panel.
 *Use f.help [command] for precise argument rules.*
 ### Category detail pages
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+
 **🛡️ Moderation 🛡️**
 *No category description specified.*
 - `f.anti-nuke `: Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds.
@@ -518,6 +524,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 *No category description specified.*
 - `f.[room-setup|oda|oda-kurulum] `: Set up the private voice room system.
 
+**🏅 Growth & Economy 🏅**
+*No category description specified.*
+- `f.rep [member]`: Reputation: give +rep to helpful members.
+
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
@@ -565,6 +575,11 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
 
 ### Group pages
+#### `f.analytics`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
 Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds.
@@ -887,6 +902,19 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.rep`
+**🏅 REP 🏅**
+Give rep to a member, or show your own total. Usage: `{prefix}rep <@member>` • `{prefix}rep` • `+rep <@member>`
+- Base Group Signature: ```json
+f.rep [member]```
+- Available Subcommands: `rep count` - Show a member's rep total.
+`rep leaderboard` - Show the rep leaderboard.
+`rep reward_add` - Set a rep threshold role reward (Manage Server).
+`rep reward_list` - List rep threshold role rewards (Manage Server).
+`rep reward_remove` - Remove a rep threshold role reward (Manage Server).
+
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+
 #### `f.ses`
 **🔨 SES 🔨**
 Manages voice channel commands (mute, deafen, move, etc.)
@@ -1207,6 +1235,76 @@ f.[about|botinfo|stats] ```
 - **Example result (static fixture):**
   - **🤖 Kumiho**
   - - Version and system info shown.
+
+#### `f.analytics`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `analytics` ran; the result was shown.
+
+#### `f.analytics activity`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity`
+
+#### `f.analytics activity-clear`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-clear`
+
+#### `f.analytics activity-disable`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-disable`
+
+#### `f.analytics activity-enable`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-enable`
+
+#### `f.analytics activity-set-active`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-set-active <role> [days] [min_messages]` (empty → panel/usage opens)
+  - `role`: …
+  - `days`: …
+  - `min_messages`: …
+
+#### `f.analytics activity-set-inactive`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-set-inactive <role> [days]` (empty → panel/usage opens)
+  - `role`: …
+  - `days`: …
+
+#### `f.analytics activity-sync`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-sync`
+
+#### `f.analytics channels`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics channels [limit]` (empty → panel/usage opens)
+  - `limit`: …
+
+#### `f.analytics member`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics member [member]` (empty → panel/usage opens)
+  - `member`: …
 
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
@@ -4471,6 +4569,72 @@ f.rank [member]```
   - - alex — Level 4
   - - XP Progress: `320 / 500 XP — 180 left`
 
+#### `f.rep`
+**🏅 REP 🏅**
+Give rep to a member, or show your own total. Usage: `{prefix}rep <@member>` • `{prefix}rep` • `+rep <@member>`
+- Base Group Signature: ```json
+f.rep [member]```
+- Available Subcommands: `rep count` - Show a member's rep total.
+`rep leaderboard` - Show the rep leaderboard.
+`rep reward_add` - Set a rep threshold role reward (Manage Server).
+`rep reward_list` - List rep threshold role rewards (Manage Server).
+`rep reward_remove` - Remove a rep threshold role reward (Manage Server).
+
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Slash usage: `/rep [member]` (empty → panel/usage opens)
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `rep` ran; the result was shown.
+
+#### `f.rep count`
+**🏅 rep count 🏅**
+Show a member's rep total. Usage: `{prefix}rep count [@member]`
+- Syntax Format: ```
+f.rep count [member]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/rep count [member]` (empty → panel/usage opens)
+  - `member`: …
+
+#### `f.rep leaderboard`
+**🏅 rep leaderboard 🏅**
+Show the rep leaderboard. Usage: `{prefix}rep leaderboard`
+- Syntax Format: ```
+f.rep leaderboard ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/rep leaderboard`
+
+#### `f.rep reward_add`
+**🏅 rep reward_add 🏅**
+Set a rep threshold role reward. Usage: `{prefix}rep reward_add <threshold> <@role>`
+- Syntax Format: ```
+f.rep reward_add [threshold] [role]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/rep reward_add [threshold] [role]` (empty → panel/usage opens)
+  - `threshold`: …
+  - `role`: …
+
+#### `f.rep reward_list`
+**🏅 rep reward_list 🏅**
+List the rep threshold role rewards. Usage: `{prefix}rep reward_list`
+- Syntax Format: ```
+f.rep reward_list ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/rep reward_list`
+
+#### `f.rep reward_remove`
+**🏅 rep reward_remove 🏅**
+Remove a rep threshold role reward. Usage: `{prefix}rep reward_remove <threshold>`
+- Syntax Format: ```
+f.rep reward_remove [threshold]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/rep reward_remove [threshold]` (empty → panel/usage opens)
+  - `threshold`: …
+
 #### `f.restore`
 **🛡️ restore 🛡️**
 Recreates deleted roles, categories and channels from the snapshot (owner only).
@@ -6059,6 +6223,7 @@ No special command permission has been granted yet.
   - /level
   - /setup
   - /8ball
+  - /analytics
   - /anti-nuke
   - /bot
   - /cat
@@ -6068,7 +6233,6 @@ No special command permission has been granted yet.
   - /daily
   - /dog
   - /earn
-  - /etkilesim
 - 💾 Save [disabled]
 - 🔙 Back to Main Menu
 **🎭 Role Menus**

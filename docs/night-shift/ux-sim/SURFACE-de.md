@@ -17,10 +17,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
   - ⚙️ Verwaltung & Einstellungen — 19 Befehle in Verwaltung & Einstellungen.
   - 🔨 Moderation — 33 Befehle in Moderation.
   - 🛡️ Berechtigungen — 5 Befehle in Berechtigungen.
-  - 💰 Wachstum & Wirtschaft — 17 Befehle in Wachstum & Wirtschaft.
+  - 📊 Allgemeine Tools — 16 Befehle in Allgemeine Tools.
+  - 💰 Wachstum & Wirtschaft — 18 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
   - 🎮 Spaß & Tools — 38 Befehle in Spaß & Tools.
-  - 🎉 Allgemeine Tools — 15 Befehle in Allgemeine Tools.
   - 🎙️ Private Voice-Räume — 1 Befehle in Private Voice-Räume.
   - 🎫 Support & Kontakt — 1 Befehle in Support & Kontakt.
   - 📜 General — 1 Befehle in General.
@@ -152,6 +152,40 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.[panel-permission|panel-yetki] `: Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
 - `f.[yetki|permission] `: Verwaltet Befehls- und Panel-Berechtigungen.
 *Nutze f.help [command] für genaue Argumentregeln.*
+#### Allgemeine Tools — Seite 1
+**📊 Allgemeine Tools 📊**
+**Allgemeine Tools Befehle.**
+
+**Befehlsliste:**
+- `f.[about|botinfo|stats] `: Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
+- `f.analytics `: Community analytics and activity roles.
+- `f.[avatar|pfp|profile picture] [member]`: Zeigt das Profilbild eines Benutzers.
+- `f.banner [member]`: Zeigt das Profilbanner-Bild eines Benutzers.
+- `f.[giveaway|gway|cekilis] `: Startet und verwaltet Gewinnspiele.
+- `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
+*Nutze f.help [command] für genaue Argumentregeln.*
+#### Allgemeine Tools — Seite 2
+**📊 Allgemeine Tools 📊**
+**Allgemeine Tools Befehle.**
+
+**Befehlsliste:**
+- `f.[oneripanel|suggestpanel] `: Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
+- `f.owners `: Listet die Bot-Besitzer auf.
+- `f.ozelkomut `: Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
+- `f.ping `: Misst die Antwortlatenz des Bots.
+- `f.[poll|anket] [text]`: Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
+- `f.starboard `: Starboard settings (Manage Server).
+*Nutze f.help [command] für genaue Argumentregeln.*
+#### Allgemeine Tools — Seite 3
+**📊 Allgemeine Tools 📊**
+**Allgemeine Tools Befehle.**
+
+**Befehlsliste:**
+- `f.[suggest|oneri] [text]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
+- `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
+- `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
+- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+*Nutze f.help [command] für genaue Argumentregeln.*
 #### Wachstum & Wirtschaft — Seite 1
 **💰 Wachstum & Wirtschaft 💰**
 **Wachstum & Wirtschaft Befehle.**
@@ -183,6 +217,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Befehlsliste:**
 - `f.perk `: Verwaltet deine gekauften Wirtschafts-Vorteile.
 - `f.rank [member]`: Zeigt die Level-Karte eines Mitglieds.
+- `f.rep [member]`: Reputation: give +rep to helpful members.
 - `f.social `: Soziale Wirtschafts-Befehle: Raub und Heirat.
 - `f.[wallet|balance|bal] [kullanici]`: Zeigt dein Brieftaschen- und Bankguthaben.
 - `f.work `: Verdient Geld durch Arbeit.
@@ -278,39 +313,6 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.wave [member]`: Winkt jemandem.
 - `f.yeet [member]`: Wirft jemanden.
 *Nutze f.help [command] für genaue Argumentregeln.*
-#### Allgemeine Tools — Seite 1
-**🎉 Allgemeine Tools 🎉**
-**Allgemeine Tools Befehle.**
-
-**Befehlsliste:**
-- `f.[about|botinfo|stats] `: Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
-- `f.[avatar|pfp|profile picture] [member]`: Zeigt das Profilbild eines Benutzers.
-- `f.banner [member]`: Zeigt das Profilbanner-Bild eines Benutzers.
-- `f.[giveaway|gway|cekilis] `: Startet und verwaltet Gewinnspiele.
-- `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
-- `f.[oneripanel|suggestpanel] `: Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
-*Nutze f.help [command] für genaue Argumentregeln.*
-#### Allgemeine Tools — Seite 2
-**🎉 Allgemeine Tools 🎉**
-**Allgemeine Tools Befehle.**
-
-**Befehlsliste:**
-- `f.owners `: Listet die Bot-Besitzer auf.
-- `f.ozelkomut `: Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
-- `f.ping `: Misst die Antwortlatenz des Bots.
-- `f.[poll|anket] [text]`: Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
-- `f.starboard `: Starboard settings (Manage Server).
-- `f.[suggest|oneri] [text]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
-*Nutze f.help [command] für genaue Argumentregeln.*
-#### Allgemeine Tools — Seite 3
-**🎉 Allgemeine Tools 🎉**
-**Allgemeine Tools Befehle.**
-
-**Befehlsliste:**
-- `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
-- `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
-- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
-*Nutze f.help [command] für genaue Argumentregeln.*
 #### Private Voice-Räume — Seite 1
 **🎙️ Private Voice-Räume 🎙️**
 **Private Voice-Räume Befehle.**
@@ -333,6 +335,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.[help|h] [command]`: Öffnet das Hilfe-Panel.
 *Nutze f.help [command] für genaue Argumentregeln.*
 ### Detailseiten der Kategorien
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.anti-nuke `: Anti-Nuke-Paniksperre: Auto-Sperre bei Aktions-Bursts, Status, Schwellen.
@@ -518,6 +524,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.[room-setup|oda|oda-kurulum] `: Richtet das System für private Sprachräume ein.
 
+**🏅 Wachstum & Wirtschaft 🏅**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.rep [member]`: Reputation: give +rep to helpful members.
+
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -565,6 +575,11 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
 
 ### Gruppenseiten
+#### `f.analytics`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
 Anti-Nuke-Paniksperre: Auto-Sperre bei Aktions-Bursts, Status, Schwellen.
@@ -887,6 +902,19 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 - Kurzform-Aliase: `ragebait` `rb`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
+#### `f.rep`
+**🏅 REP 🏅**
+Give rep to a member, or show your own total. Usage: `{prefix}rep <@member>` • `{prefix}rep` • `+rep <@member>`
+- Basissignatur der Gruppe: ```json
+f.rep [member]```
+- Verfügbare Unterbefehle: `rep count` - Show a member's rep total.
+`rep leaderboard` - Show the rep leaderboard.
+`rep reward_add` - Set a rep threshold role reward (Manage Server).
+`rep reward_list` - List rep threshold role rewards (Manage Server).
+`rep reward_remove` - Remove a rep threshold role reward (Manage Server).
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
 #### `f.ses`
 **🔨 SES 🔨**
 Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)
@@ -1207,6 +1235,76 @@ f.[about|botinfo|stats] ```
 - **Beispielergebnis (statische Fixture):**
   - **🤖 Kumiho**
   - - Versions- und Systeminfo angezeigt.
+
+#### `f.analytics`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `analytics` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.analytics activity`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity`
+
+#### `f.analytics activity-clear`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-clear`
+
+#### `f.analytics activity-disable`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-disable`
+
+#### `f.analytics activity-enable`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-enable`
+
+#### `f.analytics activity-set-active`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-set-active <role> [days] [min_messages]` (leer → Panel/Verwendung öffnet sich)
+  - `role`: …
+  - `days`: …
+  - `min_messages`: …
+
+#### `f.analytics activity-set-inactive`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-set-inactive <role> [days]` (leer → Panel/Verwendung öffnet sich)
+  - `role`: …
+  - `days`: …
+
+#### `f.analytics activity-sync`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics activity-sync`
+
+#### `f.analytics channels`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics channels [limit]` (leer → Panel/Verwendung öffnet sich)
+  - `limit`: …
+
+#### `f.analytics member`
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash-Verwendung: `/analytics member [member]` (leer → Panel/Verwendung öffnet sich)
+  - `member`: …
 
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
@@ -4471,6 +4569,72 @@ f.rank [member]```
   - - alex — Level 4
   - - XP-Fortschritt: `320 / 500 XP — 180 übrig`
 
+#### `f.rep`
+**🏅 REP 🏅**
+Give rep to a member, or show your own total. Usage: `{prefix}rep <@member>` • `{prefix}rep` • `+rep <@member>`
+- Basissignatur der Gruppe: ```json
+f.rep [member]```
+- Verfügbare Unterbefehle: `rep count` - Show a member's rep total.
+`rep leaderboard` - Show the rep leaderboard.
+`rep reward_add` - Set a rep threshold role reward (Manage Server).
+`rep reward_list` - List rep threshold role rewards (Manage Server).
+`rep reward_remove` - Remove a rep threshold role reward (Manage Server).
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+- Slash-Verwendung: `/rep [member]` (leer → Panel/Verwendung öffnet sich)
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `rep` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.rep count`
+**🏅 rep count 🏅**
+Show a member's rep total. Usage: `{prefix}rep count [@member]`
+- Syntaxformat: ```
+f.rep count [member]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/rep count [member]` (leer → Panel/Verwendung öffnet sich)
+  - `member`: …
+
+#### `f.rep leaderboard`
+**🏅 rep leaderboard 🏅**
+Show the rep leaderboard. Usage: `{prefix}rep leaderboard`
+- Syntaxformat: ```
+f.rep leaderboard ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/rep leaderboard`
+
+#### `f.rep reward_add`
+**🏅 rep reward_add 🏅**
+Set a rep threshold role reward. Usage: `{prefix}rep reward_add <threshold> <@role>`
+- Syntaxformat: ```
+f.rep reward_add [threshold] [role]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/rep reward_add [threshold] [role]` (leer → Panel/Verwendung öffnet sich)
+  - `threshold`: …
+  - `role`: …
+
+#### `f.rep reward_list`
+**🏅 rep reward_list 🏅**
+List the rep threshold role rewards. Usage: `{prefix}rep reward_list`
+- Syntaxformat: ```
+f.rep reward_list ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/rep reward_list`
+
+#### `f.rep reward_remove`
+**🏅 rep reward_remove 🏅**
+Remove a rep threshold role reward. Usage: `{prefix}rep reward_remove <threshold>`
+- Syntaxformat: ```
+f.rep reward_remove [threshold]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/rep reward_remove [threshold]` (leer → Panel/Verwendung öffnet sich)
+  - `threshold`: …
+
 #### `f.restore`
 **🛡️ restore 🛡️**
 Erstellt gelöschte Rollen, Kategorien und Kanäle aus dem Snapshot neu (nur Serverinhaber).
@@ -6059,6 +6223,7 @@ No special command permission has been granted yet.
   - /level
   - /setup
   - /8ball
+  - /analytics
   - /anti-nuke
   - /bot
   - /cat
@@ -6068,7 +6233,6 @@ No special command permission has been granted yet.
   - /daily
   - /dog
   - /earn
-  - /etkilesim
 - 💾 Speichern [disabled]
 - 🔙 Zurück zum Hauptmenü
 **🎭 Rollenmenüs**

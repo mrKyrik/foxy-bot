@@ -7,6 +7,27 @@ import oracledb
 _UNSET = object()  # sentinel: "argument not supplied" for partial upserts
 
 
+
+CUSTOM_COMMAND_COLUMNS = (
+    "trigger_name",
+    "response_text",
+    "use_embed",
+    "cooldown_seconds",
+    "cooldown_scope",
+    "required_role_id",
+)
+
+INTENT_METRIC_KINDS = frozenset(
+    {"unknown_command", "help_hit", "help_miss", "invalid_argument"}
+)
+
+ANALYTICS_UNSET = object()
+
+MEMBER_UPDATE_LOG_TOGGLE_COLUMNS = (
+    "member_avatar_on",
+    "member_nick_on",
+    "thread_state_on",
+)
 class DBRow(dict):
     def __init__(self, cols, vals):
         self.vals = vals
@@ -119,6 +140,16 @@ TABLE_PRIMARY_KEYS = {
     "guild_preferences": ["guild_id"],
     "voice_role_settings": ["guild_id"],
     "voice_roles": ["guild_id", "channel_id", "role_id"],
+    "ticket_pre_forms": ["guild_id", "category_id"],
+    "ticket_autoclose_reminders": ["guild_id", "ticket_id"],
+    "custom_commands": ["guild_id", "trigger_name"],
+    "intent_metric_counters": ["metric_kind", "metric_key"],
+    "guild_string_overrides": ["guild_id", "string_key"],
+    "channel_message_stats": ["guild_id", "channel_id", "user_id"],
+    "activity_role_settings": ["guild_id"],
+    "activity_role_grants": ["guild_id", "user_id", "role_id"],
+    "rep_events": ["guild_id", "giver_id", "target_id", "given_at_epoch"],
+    "rep_rewards": ["guild_id", "min_rep"],
 }
 
 def _split_sql_segments(query: str):
@@ -2997,4 +3028,28 @@ class Database:
                         pass
                     else:
                         log.error("%s.%s could not be added: %s", table, column, e)
+
+    @staticmethod
+    def _custom_command_record(row):
+        """Map one custom_commands row (dict or tuple) to a record dict."""
+        if row is None or isinstance(row, (str, bytes)):
+            return None
+        record = {}
+        for index, column in enumerate(CUSTOM_COMMAND_COLUMNS):
+            try:
+                value = row[column]
+            except (KeyError, IndexError, TypeError):
+                try:
+                    value = row[index]
+                except (IndexError, TypeError, KeyError):
+                    return None
+            record[column] = value
+        record["use_embed"] = bool(int(record["use_embed"])) if record["use_embed"] is not None else False
+        try:
+            record["cooldown_seconds"] = int(record["cooldown_seconds"] or 0)
+        except (TypeError, ValueError):
+            record["cooldown_seconds"] = 0
+        record["required_role_id"] = str(record["required_role_id"]) if record["required_role_id"] else None
+        return record
+
 

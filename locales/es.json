@@ -1,4 +1,32 @@
 {
+  "analytics": {
+    "activity_cleared_ok": "✅ Activity role configuration cleared for this server.",
+    "activity_disabled_ok": "⏸️ Activity roles are now **off**. Roles already granted stay on members until a member stops satisfying the window and the next sync expires them.",
+    "activity_enabled_ok": "▶️ Activity roles are now **on**. The hourly sweep (or `analytics activity-sync`) grants and expires them by the window rule.",
+    "activity_not_configured": "No activity roles are configured yet. Set them with `analytics activity-set-active` and `analytics activity-set-inactive`, then `analytics activity-enable`.",
+    "activity_role_everyone": "❌ The @everyone role cannot be an activity role.",
+    "activity_role_hierarchy": "❌ That role sits at or above my top role, so I cannot grant or remove it.",
+    "activity_role_managed": "❌ A managed (integration) role cannot be an activity role.",
+    "activity_role_wrong_guild": "❌ That role belongs to another server.",
+    "activity_set_active_ok": "✅ Active members now receive {role}: at least {min_messages} counted message(s) inside the last {window} day(s).",
+    "activity_set_inactive_ok": "✅ Inactive members now receive {role}: no counted message inside the last {window} day(s).",
+    "activity_status_body": "Activity roles: **{state}**\nActive role: {active}\nInactive role: {inactive}\nWindow: {window} day(s)\nMinimum messages for active: {min_messages}",
+    "activity_sync_done": "🔄 Activity-role sync finished: {granted} granted, {removed} expired, {skipped} skipped.",
+    "channels_empty": "No channel message counters yet. Send messages in the server and the busiest channels will appear here.",
+    "channels_line": "{rank}. <#{channel}> — **{total}** messages",
+    "channels_title": "📊 Busiest channels",
+    "distribution_empty": "No counted messages in any channel yet.",
+    "distribution_line": "• <#{channel}> — {count} ({percent}%)",
+    "guild_only": "This command only works inside a server.",
+    "member_balance_line": "💰 Wallet **{wallet}**, bank **{bank}**, total **{total}**.",
+    "member_level_line": "🎚️ Level **{level}**, XP **{xp}**.",
+    "member_no_economy_line": "💰 No economy account yet.",
+    "member_no_level_line": "🎚️ No level data yet.",
+    "member_stats_body": "**{mention}** — {messages} counted message(s), last active {last_active}.",
+    "member_stats_title": "📊 Member statistics",
+    "no_permission": "❌ You need the Manage Server permission to change analytics settings.",
+    "status_body": "{body}"
+  },
   "antinuke": {
     "action_ban": "Baneos",
     "action_channel_delete": "Eliminaciones de canales",
@@ -47,6 +75,10 @@
     "value_on": "Activado"
   },
   "automod": {
+    "action_delete": "Delete message",
+    "action_kick": "Kick member",
+    "action_timeout": "Timeout member",
+    "action_warn": "Warn member",
     "btn_add": "Agregar",
     "btn_cancel": "Cancelar",
     "btn_confirm": "Confirmar",
@@ -61,8 +93,18 @@
     "duplicate_log_body": "**Usuario:** {user}\\n**Canal:** {channel}\\n**Contenido:** `{content}`",
     "duplicate_log_title": "🔁 AutoMod: Mensaje duplicado detectado",
     "duplicate_msg": "❌ {user}, ¡por favor no repitas el mismo mensaje!",
+    "exempt_add_body": "The **{filter_key}** filter now exempts {target}.",
+    "exempt_log_body": "**User:** {user}\n**Channel:** {channel}\n**Filter:** {rule}\n**Status:** exempt (staff) — message passed.\n**Content:** `{content}`",
+    "exempt_log_title": "🛡️ AutoMod: exempt (staff)",
+    "exempt_note": "Members with the Manage Messages permission (staff) are exempt from AutoMod; a sampled 'exempt (staff)' line is written to the mod-log when an enabled filter would have caught their message.",
+    "exempt_remove_body": "The **{filter_key}** filter no longer exempts {target}.",
+    "exempt_title": "🛡️ Exemption Updated",
     "field_domain": "Dominio",
+    "field_exemption": "Staff Exemption",
+    "field_exemptions": "Exemptions (channels · roles)",
     "field_filter": "Filtro",
+    "field_ladder": "Ladder",
+    "field_punishment": "Punishment",
     "field_server": "Servidor",
     "field_status": "Estado",
     "field_threshold": "Umbral",
@@ -77,6 +119,18 @@
     "group_body": "**Configuración del sistema AutoMod**\nAquí puedes activar o desactivar la protección antispam, anti-enlaces, lenguaje inapropiado y zalgo desde un solo panel.",
     "group_subcommands_field": "Subcomandos",
     "group_title": "🤖 Configuración de AutoMod",
+    "ladder_added_body": "**{filter_key}** ladder: violation **{count}** now applies **{action}**.",
+    "ladder_added_title": "🪜 Ladder Step Saved",
+    "ladder_base_line": "Base punishment: {action}",
+    "ladder_empty_line": "No ladder steps set.",
+    "ladder_panel_body": "Base punishment per filter and the violation count at which the punishment escalates.",
+    "ladder_panel_title": "🪜 AutoMod Punishment Ladder",
+    "ladder_removed_body": "The **{filter_key}** ladder step at violation **{count}** was removed.",
+    "ladder_removed_title": "🪜 Ladder Step Removed",
+    "ladder_reset_body": "The **{filter_key}** violation counter for {user} was reset to zero.",
+    "ladder_reset_title": "🪜 Counter Reset",
+    "ladder_step_line": "• Violation {count}: {action}{suffix}",
+    "ladder_step_timeout": " ({minutes} min)",
     "link_log_body": "**Usuario:** {user}\n**Canal:** {channel}\n**Contenido:** `{content}`",
     "link_log_title": "🔗 AutoMod: Enlace/invitación detectado",
     "link_msg": "❌ {user}, ¡no se permiten enlaces/invitaciones!",
@@ -96,13 +150,22 @@
     "panel_footer": "Kumiho • Lista blanca de AutoMod",
     "panel_title": "🛡️ Panel de lista blanca de AutoMod",
     "param_action": "Estado del filtro: Activar o desactivar",
+    "param_channel_exempt": "Channel to exempt from this filter",
     "param_domain_add": "Dominio que quieres permitir (ej. google.com)",
     "param_domain_remove": "Dominio que quieres quitar (ej. google.com)",
+    "param_filter": "Filter name: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo",
+    "param_ladder_count": "Violation count at which this step applies",
+    "param_ladder_user": "Member whose counter is reset",
+    "param_mode": "Mode: add or remove",
+    "param_punishment_action": "Punishment: delete, warn, timeout or kick",
+    "param_role_exempt": "Role to exempt from this filter",
     "param_threshold": "Valor máximo permitido para este filtro",
     "param_timeout_minutes": "Tiempo de espera opcional en minutos después de una infracción (0 = sin tiempo de espera)",
     "profanity_log_body": "**Usuario:** {user}\n**Canal:** {channel}\n**Palabra:** `{word}`",
     "profanity_log_title": "🤬 AutoMod: Lenguaje inapropiado detectado",
     "profanity_msg": "❌ {user}, ¡por favor cuida tu lenguaje!",
+    "punishment_body": "The **{filter_key}** filter punishment is now **{action}**.",
+    "punishment_title": "🛡️ Punishment Updated",
     "remove_body": "Selecciona el dominio que quieres quitar de la lista; luego se te pedirá que confirmes.",
     "remove_title": "🗑️ Quitar dominio",
     "select_notfound_body": "El dominio seleccionado no se encontró en la lista blanca; es posible que la lista se haya actualizado.",
@@ -111,6 +174,7 @@
     "spam_log_title": "🛡️ AutoMod: Spam detectado",
     "spam_muted_msg": "❌ {user} ha sido silenciado durante 10 minutos por hacer spam.",
     "spam_stop_msg": "❌ {user}, ¡por favor deja de hacer spam!",
+    "stage_log_line": "**Punishment stage:** violation {count} → {action}",
     "status_active": "`Activo`",
     "status_disabled": "`Desactivado`",
     "toggle_disable": "Desactivar",
@@ -122,6 +186,11 @@
     "toggle_usage_line": "/automod {filter_key} action:<enable|disable>",
     "unauthorized_body": "Solo el usuario autorizado que abrió este panel puede usarlo.",
     "unauthorized_title": "❌ No autorizado",
+    "usage_exempt_channel_line": "/automod exemptchannel <filter> <add|remove> <#channel>",
+    "usage_exempt_role_line": "/automod exemptrole <filter> <add|remove> <@role>",
+    "usage_filter_body": "Filter must be one of: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo. Punishment must be one of: delete, warn, timeout, kick.",
+    "usage_ladder_line": "/automod ladder add <filter> <count> <action> [timeout_minutes]",
+    "usage_punishment_line": "/automod punishment <filter> [delete|warn|timeout|kick] [timeout_minutes]",
     "whitelist_add_missing_body": "Ingresa el dominio que quieres agregar a la lista blanca. Ejemplo: `google.com`",
     "whitelist_add_usage_line": "/automod whitelist add domain:<domain>",
     "whitelist_added_body": "`{domain}` se agregó a la lista blanca; el filtro anti-enlaces no bloqueará este dominio.",
@@ -197,6 +266,27 @@
     },
     "automod": {
       "help": "Gestiona los filtros de automoderación."
+    },
+    "automod-exempt-channel": {
+      "help": "Exempts a channel from one AutoMod filter."
+    },
+    "automod-exempt-role": {
+      "help": "Exempts a role from one AutoMod filter."
+    },
+    "automod-ladder": {
+      "help": "Shows the AutoMod punishment ladder table."
+    },
+    "automod-ladder-add": {
+      "help": "Adds a punishment ladder step for an AutoMod filter."
+    },
+    "automod-ladder-remove": {
+      "help": "Removes a punishment ladder step."
+    },
+    "automod-ladder-reset": {
+      "help": "Resets a member's AutoMod violation counter for a filter."
+    },
+    "automod-punishment": {
+      "help": "Sets or shows the punishment applied by one AutoMod filter."
     },
     "automod-whitelist-add": {
       "help": "Añade un dominio a la lista blanca."
@@ -575,6 +665,9 @@
     "ignore_remove": {
       "help": "Quita la exención de XP de un canal."
     },
+    "intent-summary": {
+      "help": "Shows the top missed intents counted by Phase 0 (owners only)."
+    },
     "inventory": {
       "help": "Muestra tu inventario."
     },
@@ -898,6 +991,19 @@
     "owners": {
       "help": "Lista los propietarios del bot."
     },
+    "ozelkomut": {
+      "desc": "Custom commands: static replies triggered by f.<word>.",
+      "help": "Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste."
+    },
+    "ozelkomut-ekle": {
+      "help": "Defines a static reply for a prefix trigger word."
+    },
+    "ozelkomut-liste": {
+      "help": "Lists the static reply triggers defined on this server."
+    },
+    "ozelkomut-sil": {
+      "help": "Deletes a static reply trigger from this server."
+    },
     "panel-ekle": {
       "desc": "Concede acceso al panel web a un rol o miembro (no son comandos del bot).",
       "help": "Concede acceso al panel web a un rol o miembro (no es permiso de comandos del bot; usa role-add para eso)."
@@ -990,6 +1096,9 @@
     "reroll": {
       "help": "Elige un nuevo ganador para un sorteo terminado."
     },
+    "restore": {
+      "help": "Recreates deleted roles, categories and channels from the snapshot (owner only)."
+    },
     "reward_add": {
       "help": "Define una recompensa de rol para un nivel."
     },
@@ -1060,6 +1169,9 @@
     },
     "slowmode": {
       "help": "Establece el retraso del modo lento del canal"
+    },
+    "snapshot": {
+      "help": "Stores a recovery image of this server's structure (owner only)."
     },
     "social": {
       "help": "Comandos sociales de economía: robo y matrimonio."
@@ -1224,6 +1336,38 @@
     "no": "No",
     "retry": "Reintentar",
     "yes": "Sí"
+  },
+  "customcommands": {
+    "added_ok": "⌨️ Custom command saved: type `{prefix}{trigger}` and I will reply with the saved text.",
+    "cooldown_invalid": "The cooldown must be a whole number of seconds between 0 and {max}.",
+    "embed_invalid": "The embed option expects a yes/no value, for example `embed=yes`.",
+    "embed_no": "plain text",
+    "embed_yes": "embed",
+    "guild_only": "Custom commands can only be configured inside a server.",
+    "list_empty": "No custom commands are defined on this server yet. Add one with the ozelkomut ekle command or from the dashboard panel.",
+    "list_line": "`{prefix}{trigger}` · {embed} · cooldown {cooldown}s ({scope}) · role {role}",
+    "list_title": "⌨️ Custom Commands",
+    "no_permission": "You need the Manage Server permission to manage custom commands.",
+    "not_found": "No custom command named `{trigger}` exists on this server.",
+    "option_invalid": "That option is not recognised. Use embed=, cooldown=, scope= or role= after the response text.",
+    "removed_ok": "⌨️ Custom command `{trigger}` deleted.",
+    "response_empty": "The response text is empty. Write the reply after the trigger word.",
+    "response_too_long": "The response is longer than {limit} characters. Shorten it and try again.",
+    "role_everyone": "The @everyone role cannot be used as the required role; leave the role empty to allow everyone.",
+    "role_managed": "Managed roles (for example bot or integration roles) cannot be used as the required role.",
+    "role_none": "everyone",
+    "role_not_found": "I could not find that role on this server. Mention it or use its exact name.",
+    "role_wrong_guild": "That role belongs to another server, so it was rejected.",
+    "scope_channel": "per channel",
+    "scope_invalid": "The scope must be user (per member) or channel (per channel).",
+    "scope_user": "per member",
+    "trigger_bad_chars": "That trigger is not a single word. Use letters, numbers, _ or - only, with no spaces.",
+    "trigger_collision": "`{trigger}` is already a built-in bot command or alias, so it cannot be used as a custom command.",
+    "trigger_empty": "Give the trigger word, for example `duyuru`.",
+    "trigger_invalid": "That trigger is not valid. Use a single word of at most {limit} characters.",
+    "trigger_reserved": "That word is reserved for managing custom commands itself, so it cannot be a trigger.",
+    "trigger_too_long": "That trigger is longer than {limit} characters. Shorten it and try again.",
+    "updated_ok": "⌨️ Custom command `{prefix}{trigger}` updated with the new definition."
   },
   "economy": {
     "beg_fail_1": "Rico te gruñó. ¡Ni una moneda! ❌",
@@ -1787,6 +1931,36 @@
       "welcome_body": "**Miembro unido:** {user} (`{user_id}`)\n¡Bienvenido!",
       "welcome_title": "📥 Nuevo miembro unido"
     },
+    "members": {
+      "avatar_changed_db_text": "Avatar changed",
+      "avatar_changed_title": "🖼️ Avatar Changed",
+      "avatar_new_field": "New Avatar",
+      "avatar_none_text": "No avatar (default)",
+      "avatar_old_field": "Old Avatar",
+      "manual_action_reason": "Manual action (see audit log)",
+      "nick_changed_db_text": "Nickname changed from {old} to {new}",
+      "nick_changed_title": "👤 Nickname Changed",
+      "nick_new_field": "New Nickname",
+      "nick_old_field": "Old Nickname",
+      "rate_suppressed_note": "+{count} similar log event(s) suppressed by the rate limit in the last minute",
+      "restore_reason": "Saved roles restored after rejoin",
+      "role_actor_field": "Actor",
+      "role_added_admin_text": "Role {role} granted",
+      "role_added_db_text": "Role added: {role}",
+      "role_member_field": "Member",
+      "role_removed_admin_text": "Role {role} removed",
+      "role_removed_db_text": "Role removed: {role}",
+      "roles_added_field": "Roles Added",
+      "roles_removed_field": "Roles Removed",
+      "roles_restored_body": "{user} (`{user_id}`) rejoined; roles restored: {roles}",
+      "roles_restored_title": "🎭 Roles Restored",
+      "roles_saved_body": "{user} (`{user_id}`) left the server; roles saved for restore on rejoin.",
+      "roles_saved_count_field": "Role Count",
+      "roles_saved_field": "Saved Roles",
+      "roles_saved_title": "🎭 Roles Saved",
+      "roles_summary_title": "🎭 Member Roles Updated",
+      "unknown_or_self_actor": "Unknown (self or no audit permission)"
+    },
     "messages": {
       "attachments_field": "Adjuntos",
       "bulk_deleted_one": "Se eliminó **{count}** mensaje en {channel}.",
@@ -1824,6 +1998,23 @@
     },
     "offline_forms": {
       "confession_button": "Confesar"
+    },
+    "server": {
+      "thread_archived_body": "**Thread:** {thread}\n**Parent channel:** {parent}\n**Owner:** {owner}",
+      "thread_archived_db_text": "Thread archived: {name} in {parent} (owner {owner})",
+      "thread_archived_title": "🧵 Thread Archived (Closed)",
+      "thread_created_body": "**Thread:** {thread}\n**Parent channel:** {parent}\n**Owner:** {owner}",
+      "thread_created_db_text": "Thread created: {name} in {parent} (owner {owner})",
+      "thread_created_title": "🧵 Thread Created",
+      "thread_deleted_body": "**Thread:** {name}\n**Parent channel:** {parent}\n**Owner:** {owner}",
+      "thread_deleted_db_text": "Thread deleted: {name} in {parent} (owner {owner})",
+      "thread_deleted_title": "🗑️ Thread Deleted",
+      "thread_field": "Thread",
+      "thread_owner_field": "Owner",
+      "thread_parent_field": "Parent Channel",
+      "thread_unarchived_body": "**Thread:** {thread}\n**Parent channel:** {parent}\n**Owner:** {owner}",
+      "thread_unarchived_db_text": "Thread reopened: {name} in {parent} (owner {owner})",
+      "thread_unarchived_title": "🧵 Thread Reopened"
     },
     "voice": {
       "camera_off_text": "Cámara apagada: {channel}",
@@ -3099,6 +3290,8 @@
     "label_app_reject": "Solicitud rechazada",
     "label_invite_create": "Invitación creada",
     "label_invite_use": "Invitación usada",
+    "label_member_avatar": "Member avatar change",
+    "label_member_nick": "Member nickname change",
     "label_mod_channel": "Personal crea/elimina canales",
     "label_mod_msg": "Personal elimina el mensaje de otra persona",
     "label_mod_role": "Personal concede/quita roles",
@@ -3113,6 +3306,7 @@
     "label_srv_perm": "Actualizaciones de permisos del canal",
     "label_srv_role": "Rol del servidor creado/eliminado",
     "label_srv_update": "Ajustes del servidor",
+    "label_thread_state": "Thread open/close",
     "label_ticket_close": "Ticket cerrado",
     "label_ticket_create": "Ticket creado",
     "label_warn_add": "Advertencia añadida",
@@ -3125,6 +3319,8 @@
     "row_app_create": "Solicitud: {state}",
     "row_invite_create": "Crear invitación: {state}",
     "row_invite_use": "Usar invitación: {state}",
+    "row_member_avatar": "Avatar: {state}",
+    "row_member_nick": "Nickname: {state}",
     "row_mod_channel": "Canales: {state}",
     "row_mod_msg": "Eliminar mensaje: {state}",
     "row_mod_role": "Roles: {state}",
@@ -3139,6 +3335,7 @@
     "row_srv_perm": "Permiso: {state}",
     "row_srv_role": "Rol masivo: {state}",
     "row_srv_update": "Ajustes: {state}",
+    "row_thread_state": "Threads: {state}",
     "row_ticket_close": "Cerrar ticket: {state}",
     "row_ticket_create": "Abrir ticket: {state}",
     "row_warn_add": "Añadir advertencia: {state}",
@@ -3508,6 +3705,15 @@
     "field_subject_user": "Usuario",
     "field_synced": "Sincronizado",
     "field_system": "Sistema",
+    "intent_summary": {
+      "body_empty": "No data has been recorded yet.",
+      "label_help_hit": "Help pages opened",
+      "label_help_miss": "Help searches with no match",
+      "label_invalid_argument": "Invalid argument repeats",
+      "label_unknown_command": "Unknown commands people tried",
+      "line_value": "`{intent}` ×{count}",
+      "title": "📊 Missed intents (Phase 0)"
+    },
     "only_owner_body": "Estos comandos solo los pueden usar los propietarios del bot.",
     "only_owner_footer": "Kumiho • Propietario",
     "only_owner_title": "Sin permiso",
@@ -3643,6 +3849,64 @@
     "vote_recorded_body": "Tu voto por **{option}** se registró.",
     "vote_recorded_title": "🗳️ Voto registrado",
     "winner_line": "🏆 Ganador: {options}"
+  },
+  "rep": {
+    "bot_rejected": "Bots cannot receive rep. {member} was not given any.",
+    "count": {
+      "body": "{name} has received {total} rep in this server.\nNext reward: {next}",
+      "next_reward": "{remaining} more rep earns {role}.",
+      "no_next": "There is no higher rep reward to reach.",
+      "role_id_text": "the role (ID {role_id})",
+      "title": "🏅 Reputation"
+    },
+    "daily_limit_reached": "🏅 You have reached your daily limit of {limit} rep. {member} was not given any rep this time.",
+    "given_ok": "🏅 {giver} gave +1 rep to {target}. {target} now has {total} rep.",
+    "guild_only": "Rep can only be used inside a server.",
+    "leaderboard": {
+      "empty_body": "No rep has been given in this server yet.",
+      "empty_title": "🏅 Rep Leaderboard",
+      "row": "{rank}. {name} — {total} rep",
+      "title": "🏅 Rep Leaderboard",
+      "unknown_member": "Unknown member ({user_id})"
+    },
+    "member_not_found": "I could not find member {user_id} in this server, so no rep was given.",
+    "no_permission": "You need the Manage Server permission to configure rep rewards.",
+    "reward": {
+      "added_ok": "🏅 Rep reward set: members with {threshold} rep receive {role}. {granted} member(s) already earned it and were given the role now.",
+      "invalid": "The threshold must be at least 1 rep.",
+      "list_row": "{threshold} rep → {role}",
+      "list_title": "🏅 Rep Role Rewards",
+      "missing": "Please provide both a threshold and a role. Usage: rep reward_add <threshold> <@role>.",
+      "none": "No rep role rewards are defined yet.",
+      "not_defined": "There is no rep reward defined for {threshold} rep.",
+      "removed_ok": "🏅 Rep reward removed: the role for {threshold} rep is no longer granted. Roles already given stay with their members.",
+      "role_everyone": "The @everyone role cannot be a rep reward.",
+      "role_hierarchy": "That role is at or above my highest role, so I could never grant it. It was rejected.",
+      "role_id_text": "the role (ID {role_id})",
+      "role_managed": "Managed roles (for example bot or integration roles) cannot be rep rewards.",
+      "role_wrong_guild": "That role belongs to another server, so it was rejected."
+    },
+    "reward_earned": "🏅 {roles} earned at this rep total.",
+    "same_target_cooldown": "You already gave rep to {member} recently. You can rep them again in about {hours} hour(s).",
+    "self_rejected": "You cannot rep yourself. {member} was not given any rep.",
+    "usage": "Give rep with {prefix} <@member>, for example: {prefix} <@123456789>."
+  },
+  "restore": {
+    "counts_value": "{roles} roles, {categories} categories and {channels} channels created. {unchanged} entries already existed and were left untouched.",
+    "done_body": "Restore finished. Only missing entries were recreated; nothing was deleted.",
+    "field_counts": "Created",
+    "field_errors": "Failures",
+    "field_skipped": "Skipped roles (at/above the bot or managed)",
+    "field_summary": "Snapshot contents",
+    "field_truncated": "Not stored (documented caps)",
+    "no_snapshot_body": "No snapshot exists for this server yet. Run /snapshot first (owner only) — the automatic six-hour snapshot may not have run yet.",
+    "nothing_body": "Nothing is missing: every entry in the snapshot still exists, so nothing was created.",
+    "snapshot_body": "Snapshot stored. This is now the single active recovery image for this server; a later snapshot overwrites it.",
+    "summary_value": "{roles} roles, {categories} categories, {channels} channels.",
+    "title": "Server snapshot / restore",
+    "truncated_note": "Some entries exceeded the documented caps (500 channels / 250 roles / 50 categories) and were not stored.",
+    "truncated_value": "{roles} roles, {categories} categories, {channels} channels were not stored.",
+    "unavailable_body": "Snapshot storage is unavailable right now (database not ready). Try again in a moment."
   },
   "role_menu": {
     "applied": "✅ Tus roles se actualizaron. Añadidos: {added}. Eliminados: {removed}.",
@@ -3907,6 +4171,8 @@
       "toggle_invite_create_on": "Crear Invitación",
       "toggle_invite_use_on": "Usar Invitación",
       "toggle_label": "{label} ({state})",
+      "toggle_member_avatar_on": "Avatar Change",
+      "toggle_member_nick_on": "Nickname Change",
       "toggle_mod_channel_on": "Acciones en Canales",
       "toggle_mod_msg_on": "Borrado de Mensajes",
       "toggle_mod_role_on": "Entregar/Quitar Roles",
@@ -3921,6 +4187,7 @@
       "toggle_srv_perm_on": "Permisos",
       "toggle_srv_role_on": "Roles Masivos",
       "toggle_srv_update_on": "Ajuste del Servidor",
+      "toggle_thread_state_on": "Thread Open/Close",
       "toggle_ticket_close_on": "Cerrar Ticket",
       "toggle_ticket_create_on": "Abrir Ticket",
       "toggle_warn_add_on": "Agregar Advertencia",
@@ -4048,21 +4315,6 @@
       "setup_desc": "Configura el sistema de tickets de soporte.",
       "setup_title": "🎫 Configuración del Sistema de Tickets"
     },
-    "voice": {
-      "cat_placeholder": "📁 Selecciona la categoría donde se abrirán las salas",
-      "category_name": "🎙️ Salas Privadas",
-      "hub_channel_name": "➕ Crear sala",
-      "hub_placeholder": "🎙️ Selecciona el Canal Central de Salas",
-      "quick_done_body": "✅ ¡Configuración rápida completada!\n\nCuando los usuarios entren al canal `➕ Crear sala`, se abrirán automáticamente salas propias y gestionables para ellos.",
-      "reset_confirm_body": "Se eliminará de la base de datos el enlace de las salas de voz privadas (canal central).",
-      "reset_confirm_title": "🗑️ ¿Restablecer el Sistema de Voz Privada?",
-      "reset_done_body": "Se eliminó de la base de datos el enlace de las salas de voz privadas (canal central).",
-      "reset_done_title": "🗑️ Sistema de Voz Privada Restablecido",
-      "saved_body": "✅ ¡Configuración personalizada completada!\n\n**Canal central:** <#{hub}>\n**Categoría:** <#{category}>",
-      "saved_title": "🎙️ Salas de Voz Privadas",
-      "setup_desc": "Configura el sistema donde los usuarios pueden crear sus propias salas de voz.",
-      "setup_title": "🎙️ Configuración de Salas de Voz Privadas"
-    },
     "verify": {
       "channel_line": "Canal de acceso: {channel}",
       "channel_none": "Aún no se ha seleccionado ningún canal",
@@ -4083,6 +4335,21 @@
       "role_placeholder": "Selecciona el rol verificado",
       "save_btn": "Guardar",
       "saved_body": "Verificación guardada. El botón se publica en {channel}, concede {role} y vence después de {hold}."
+    },
+    "voice": {
+      "cat_placeholder": "📁 Selecciona la categoría donde se abrirán las salas",
+      "category_name": "🎙️ Salas Privadas",
+      "hub_channel_name": "➕ Crear sala",
+      "hub_placeholder": "🎙️ Selecciona el Canal Central de Salas",
+      "quick_done_body": "✅ ¡Configuración rápida completada!\n\nCuando los usuarios entren al canal `➕ Crear sala`, se abrirán automáticamente salas propias y gestionables para ellos.",
+      "reset_confirm_body": "Se eliminará de la base de datos el enlace de las salas de voz privadas (canal central).",
+      "reset_confirm_title": "🗑️ ¿Restablecer el Sistema de Voz Privada?",
+      "reset_done_body": "Se eliminó de la base de datos el enlace de las salas de voz privadas (canal central).",
+      "reset_done_title": "🗑️ Sistema de Voz Privada Restablecido",
+      "saved_body": "✅ ¡Configuración personalizada completada!\n\n**Canal central:** <#{hub}>\n**Categoría:** <#{category}>",
+      "saved_title": "🎙️ Salas de Voz Privadas",
+      "setup_desc": "Configura el sistema donde los usuarios pueden crear sus propias salas de voz.",
+      "setup_title": "🎙️ Configuración de Salas de Voz Privadas"
     },
     "welcome": {
       "auto_btn": "Canal Automático",
@@ -4105,6 +4372,29 @@
       "saved_body": "✅ Ajuste de bienvenida guardado.",
       "saved_title": "Bienvenida Guardada",
       "text_ready": "✅ Texto listo — pulsa 💾 Guardar en el panel para guardarlo permanentemente."
+    },
+    "welcome_override": {
+      "back_btn": "Back",
+      "btn": "Custom texts",
+      "edit_btn": "Edit text",
+      "label_footer_private": "Welcome footer",
+      "label_welcome_body": "Welcome body",
+      "label_welcome_guidance": "First-steps guidance",
+      "label_welcome_ping": "Welcome ping line",
+      "label_welcome_title": "Welcome title",
+      "modal_label": "New text",
+      "modal_placeholder": "Leave empty to reset this text to the default translation.",
+      "modal_title": "Edit custom text",
+      "panel_body_default": "Default: {text}",
+      "panel_body_override": "Custom: {text}",
+      "panel_desc": "Replace individual welcome texts for this server only. Resetting a text brings back the default translation.",
+      "panel_title": "✏️ Custom Welcome Texts",
+      "reset_btn": "Reset text",
+      "reset_done_body": "✅ The custom text was reset; the default translation is used again.",
+      "reset_done_title": "Custom Text Reset",
+      "saved_body": "✅ The custom text was saved for this server.",
+      "saved_title": "Custom Text Saved",
+      "select_placeholder": "👋 Select a text to customize"
     }
   },
   "starboard": {
@@ -4157,6 +4447,7 @@
     "field_status": "Estado",
     "field_suggestion_no": "N.º de sugerencia",
     "field_vote": "Votación",
+    "field_votes": "Votes",
     "footer": "Kumiho • Sistema de sugerencias",
     "log_channel_set_body": "Los registros de decisiones ahora se publicarán en {mention}.",
     "log_channel_set_title": "✅ Canal de registro de sugerencias establecido",
@@ -4209,7 +4500,8 @@
     "usage_deny": "{prefix}suggest deny <id> [reason]",
     "usage_logchannel": "{prefix}suggest logchannel <#channel>",
     "usage_send": "{prefix}suggest <your suggestion>",
-    "usage_send_description": "Escribe el texto de tu sugerencia junto con el comando para enviarla."
+    "usage_send_description": "Escribe el texto de tu sugerencia junto con el comando para enviarla.",
+    "vote_count_line": "👍 {yes} votes in favor • 👎 {no} votes against"
   },
   "ticket": {
     "add_member_button": "Agregar miembro",
@@ -4217,6 +4509,14 @@
     "add_usage": "{prefix}ticket add <@member>",
     "added_description": "{member} ahora puede ver y escribir en este ticket.",
     "added_title": "✅ Miembro agregado al ticket",
+    "autoclose_closed_message": "This ticket was automatically closed because it was inactive for too long. Thank you for contacting support.",
+    "autoclose_closer": "Automatic inactivity closure",
+    "autoclose_grace_param": "Grace hours after the warning before the ticket is closed",
+    "autoclose_hours_param": "Inactive hours before the one-time warning (0 disables auto-close)",
+    "autoclose_invalid_body": "Please enter whole numbers of hours between 0 and 8760 for both the inactivity threshold and the grace period (0 disables auto-close).",
+    "autoclose_invalid_title": "Invalid auto-close setting",
+    "autoclose_log_closed": "Ticket auto-closed due to inactivity. Ticket ID: {ticket_id}",
+    "autoclose_warning_message": "{support} This ticket has been inactive for over {hours} hour(s) and will be automatically closed if there is no new activity within {grace} hour(s). {owner}, please reply here if you still need help.",
     "cancel_close_button": "Cancelar",
     "channel_deleting": "🔒 Este canal se eliminará en 5 segundos...",
     "claim_already": "❌ Este ticket ya fue reclamado por <@{user_id}>.",
@@ -4233,8 +4533,10 @@
     "closed_log_description": "El ticket `{ticket_id}` se cerró.\nAbierto por: {owner}\nCerrado por: {closer}",
     "closed_log_title": "📋 Transcripción del ticket",
     "cmd_add_description": "Agrega un miembro al ticket de soporte actual",
+    "cmd_autoclose_description": "Set ticket inactivity auto-close: one warning, then closure after grace (0 disables)",
     "cmd_group_description": "Configura y administra el sistema de tickets de soporte",
     "cmd_history_description": "Lista los tickets cerrados más recientemente del archivo",
+    "cmd_preform_description": "Bind a form as the pre-ticket question form for the ticket category (or off to clear it)",
     "cmd_rating_description": "Activa o desactiva el mensaje directo de calificación de satisfacción que se envía cuando se cierra un ticket",
     "cmd_reminder_description": "Define cuánto tiempo puede permanecer sin actividad un ticket abierto antes de que el personal reciba un recordatorio (0 lo desactiva)",
     "cmd_remove_description": "Quita un miembro del ticket de soporte actual",
@@ -4242,6 +4544,11 @@
     "confirm_already_used": "Esta confirmación ya se utilizó.",
     "confirm_close_button": "Sí, cerrar",
     "confirm_no_permission": "❌ No tienes permiso para usar esta confirmación.",
+    "depth_autoclose_disabled": "Inactivity auto-close is now disabled; idle tickets will stay open.",
+    "depth_autoclose_set": "Tickets inactive for more than {hours} hour(s) will get one warning and will be auto-closed if still inactive after {grace} more hour(s).",
+    "depth_autoclose_set_title": "Auto-close setting updated",
+    "depth_rating_invalid_body": "Valid values: `on`/`enable` (open) or `off`/`disable` (closed).",
+    "depth_rating_invalid_title": "Invalid Rating Setting",
     "depth_rating_set_body": "El mensaje directo de calificación de satisfacción ahora está **{state}**.",
     "depth_rating_set_title": "Configuración de calificación actualizada",
     "depth_reminder_disabled": "Los recordatorios de tickets inactivos ahora están desactivados.",
@@ -4311,6 +4618,18 @@
     "panel_not_found": "❌ Panel del ticket no encontrado.",
     "panel_sent_description": "El panel se envió al canal {channel}. Los usuarios ahora pueden abrir tickets con el botón.",
     "panel_sent_title": "✅ Panel de soporte enviado",
+    "preform_answers_title": "Pre-ticket form answers: {title}",
+    "preform_cleared_body": "The pre-ticket question form is no longer shown when opening tickets in this category.",
+    "preform_continue_body": "Your answers are saved. Press the button below to continue opening your ticket.",
+    "preform_continue_button": "Continue to the ticket",
+    "preform_form_param": "Form ID to show before opening a ticket (off clears it)",
+    "preform_no_category_body": "No ticket category is configured for this server yet. Please set up tickets first, then bind a pre-form.",
+    "preform_no_category_title": "Ticket category missing",
+    "preform_not_found_body": "No form with the ID {form_id} exists on this server. Please check the ID and try again.",
+    "preform_not_found_title": "Form not found",
+    "preform_only_owner": "Only the person who answered the pre-form can continue opening this ticket.",
+    "preform_set_body": "New tickets in this category will first answer the form {form_id} ({title}) and then give their reason.",
+    "preform_set_title": "Pre-ticket form updated",
     "rating_already": "Ya calificaste este ticket, ¡gracias!",
     "rating_choice_off": "Desactivado",
     "rating_choice_on": "Activado",
@@ -4639,6 +4958,10 @@
   "voiceroles": {
     "added_ok": "🎧 Rol de voz establecido: los miembros en {channel} reciben {role}.",
     "already_mapped": "🎧 Ese canal de voz ya está asignado a {role}.",
+    "args_invalid": "❌ Invalid arguments. Accepted forms: `voiceroles add <#voice-channel> <@&role>` — channel: voice channel mention, ID, or exact name; role: `<@&role>` mention, ID, or exact name.",
+    "args_missing": "❌ Missing arguments. Use `voiceroles add <#voice-channel> <@&role>`: channel = voice channel mention/ID/exact name, role = `<@&role>` mention/ID/exact name.",
+    "channel_invalid": "❌ Channel rejected: `{argument}` was not found as a **voice channel** in this server. Accepted channel forms: `<#channel>` mention, channel ID, or the channel's exact name. Example: `voiceroles add <#voice-channel> <@&role>`",
+    "channel_not_voice": "❌ Channel rejected: {channel} is not a **voice channel**. Accepted channel forms: `<#channel>` mention, channel ID, or exact name (voice channels only).",
     "channel_wrong_guild": "Ese canal pertenece a otro servidor, por lo que fue rechazado.",
     "disabled_ok": "🎧 Roles de voz desactivados. Los roles ya concedidos siguen eliminándose cuando los miembros se van.",
     "enabled_ok": "🎧 Roles de voz activados.",
@@ -4650,6 +4973,7 @@
     "removed_ok": "🎧 Rol de voz eliminado: los miembros en {channel} ya no reciben {role}.",
     "role_everyone": "El rol @everyone no se puede usar como rol de voz.",
     "role_hierarchy": "Ese rol está en mi rol más alto o por encima, por lo que nunca podría concederlo. Fue rechazado.",
+    "role_invalid": "❌ Role rejected: `{argument}` was not found in this server. Accepted role forms: `<@&role>` mention, role ID, or the role's exact name. Example: `voiceroles add <#voice-channel> <@&role>`",
     "role_managed": "Los roles gestionados (por ejemplo, roles de bots o integraciones) no se pueden usar como roles de voz.",
     "role_wrong_guild": "Ese rol pertenece a otro servidor, por lo que fue rechazado.",
     "state_off": "desactivado",
