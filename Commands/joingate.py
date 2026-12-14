@@ -7,8 +7,10 @@ sets the account-age threshold, the default-avatar filter, blocked
 name patterns, the blocked-join action (hold or kick), the optional
 hold (quarantine) role, and join-spike protection, then reviews and
 releases held members. The members listener applies the settings;
-this cog only edits and reports them. Captcha / verify-button is a
-later slice (G2) and intentionally absent here.
+this cog only edits and reports them. The verification button slice
+(G2) is configured through the ``verify`` subcommand plus the setup
+wizard panel: a gate channel, the role granted after verification,
+the wait before expiry, and the single reminder delay.
 
 Storage: ``join_gate_settings`` / ``join_gate_holds`` tables through
 the Database accessors in ``core/database.py`` (same pattern as the
@@ -172,6 +174,28 @@ class JoinGate(commands.Cog):
                 t("joingate.status_paused_body", loc, when=f"<t:{int(settings.paused_until_epoch)}:R>"),
                 False,
             ))
+        if settings.verify_enabled or settings.verify_channel_id or settings.verified_role_id:
+            channel_text = f"<#{settings.verify_channel_id}>" if settings.verify_channel_id else t("joingate.value_off", loc)
+            if settings.verified_role_id:
+                role_obj = None
+                get_role = getattr(getattr(ctx, "guild", None), "get_role", None)
+                if callable(get_role):
+                    try:
+                        role_obj = get_role(int(settings.verified_role_id))
+                    except Exception:
+                        role_obj = None
+                role_text = role_obj.mention if role_obj is not None else f"<@&{settings.verified_role_id}>"
+            else:
+                role_text = t("joingate.value_off", loc)
+            hold_text = (
+                t("joingate.verify_seconds_value", loc, seconds=int(settings.verify_hold_seconds))
+                if int(settings.verify_hold_seconds or 0) > 0
+                else t("joingate.verify_never_expires", loc)
+            )
+            fields.append((t("joingate.field_verify", loc), t("joingate.value_on" if settings.verify_enabled else "joingate.value_off", loc), True))
+            fields.append((t("joingate.field_verify_channel", loc), channel_text, True))
+            fields.append((t("joingate.field_verified_role", loc), role_text, True))
+            fields.append((t("joingate.field_verify_hold", loc), hold_text, True))
         return fields
 
     # -- group root / status -------------------------------------------------
@@ -347,6 +371,59 @@ class JoinGate(commands.Cog):
             else:
                 await self._saved(ctx, loc, "joingate.holdrole_cleared_body")
 
+    @joingate_group.command(name="verify", description=app_commands.locale_str("cmd.joingate-verify.help"))
+    @kumiho_check("owner")
+    @app_commands.choices(action=_TOGGLE_CHOICES)
+    @app_commands.describe(
+        action=app_commands.locale_str("joingate.param_action"),
+        channel=app_commands.locale_str("joingate.param_channel"),
+        role=app_commands.locale_str("joingate.param_role"),
+        hold_seconds=app_commands.locale_str("joingate.param_hold_seconds"),
+        remind_seconds=app_commands.locale_str("joingate.param_remind_seconds"),
+    )
+    async def joingate_verify(self, ctx: commands.Context, action: str = None,
+                              channel: discord.TextChannel = None, role: discord.Role = None,
+                              hold_seconds: int = None, remind_seconds: int = None) -> None:
+        """Turns the verification button on/off and sets its channel, role and timings.
+
+**Usage:** `{prefix}joingate verify <enable|disable> [channel] [role] [hold_seconds] [remind_seconds]` • `/joingate verify action:<Enable|Disable>`"""
+        await ctx.defer(ephemeral=True)
+        loc = await _ctx_loc(ctx)
+        if action is not None and action.lower() not in ("enable", "disable"):
+            return await self._usage(ctx, loc)
+        if hold_seconds is not None and not (0 <= int(hold_seconds) <= 2592000):
+            return await self._usage(ctx, loc)
+        if remind_seconds is not None and not (0 <= int(remind_seconds) <= 2592000):
+            return await self._usage(ctx, loc)
+        if action is None and channel is None and role is None and hold_seconds is None and remind_seconds is None:
+            return await self._usage(ctx, loc)
+        settings = await self._load_settings(ctx.guild.id)
+        if action is not None:
+            settings.verify_enabled = action.lower() == "enable"
+        if channel is not None:
+            settings.verify_channel_id = str(channel.id)
+        if role is not None:
+            settings.verified_role_id = str(role.id)
+        if hold_seconds is not None:
+            settings.verify_hold_seconds = int(hold_seconds)
+        if remind_seconds is not None:
+            settings.verify_remind_seconds = int(remind_seconds)
+        if not await self._save_settings(ctx, settings):
+            return
+        if action is not None and action.lower() == "disable":
+            await self._saved(ctx, loc, "joingate.verify_off_body")
+        elif action is not None and action.lower() == "enable":
+            channel_text = channel.mention if channel is not None else (f"<#{settings.verify_channel_id}>" if settings.verify_channel_id else t("joingate.value_off", loc))
+            await self._saved(ctx, loc, "joingate.verify_on_body", channel=channel_text)
+        elif channel is not None:
+            await self._saved(ctx, loc, "joingate.verify_channel_body", channel=channel.mention)
+        elif role is not None:
+            await self._saved(ctx, loc, "joingate.verify_role_body", role=role.mention)
+        elif hold_seconds is not None or remind_seconds is not None:
+            await self._saved(ctx, loc, "joingate.verify_time_body", seconds=int(settings.verify_hold_seconds), remind=int(settings.verify_remind_seconds))
+        else:
+            await self._saved(ctx, loc, "joingate.saved_body")
+
     # -- name patterns ---------------------------------------------------------
 
     @joingate_group.command(name="pattern", description=app_commands.locale_str("cmd.joingate-pattern.help"))
@@ -456,6 +533,17 @@ class JoinGate(commands.Cog):
             except Exception:
                 log.warning("join gate: hold lookup failed guild_id=%s member_id=%s", guild_id, member.id, exc_info=True)
         if hold is None:
+            # A pending verification (no filter-hold row) can be released
+            # the same way: clearing the pending state admits the member.
+            pending_fetcher = getattr(self.bot.db, "fetch_join_verify_pending", None)
+            if pending_fetcher is not None and inspect.iscoroutinefunction(pending_fetcher):
+                try:
+                    pending = await pending_fetcher(guild_id, str(member.id))
+                except Exception:
+                    pending = None
+                if pending is not None:
+                    hold = pending
+        if hold is None:
             embed = standard_embed(
                 t("joingate.hold_not_found_body", loc, member=member.mention),
                 t("joingate.hold_not_found_body", loc, member=member.mention),
@@ -468,6 +556,12 @@ class JoinGate(commands.Cog):
                 await deleter(guild_id, str(member.id))
             except Exception:
                 log.warning("join gate: hold delete failed guild_id=%s member_id=%s", guild_id, member.id, exc_info=True)
+        pending_deleter = getattr(self.bot.db, "delete_join_verify_pending", None)
+        if pending_deleter is not None and inspect.iscoroutinefunction(pending_deleter):
+            try:
+                await pending_deleter(guild_id, str(member.id))
+            except Exception:
+                log.warning("join gate: pending delete failed guild_id=%s member_id=%s", guild_id, member.id, exc_info=True)
         # Drop the quarantine role again when the member still carries it.
         try:
             settings = await self._load_settings(ctx.guild.id)

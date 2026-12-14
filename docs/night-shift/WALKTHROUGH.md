@@ -5135,3 +5135,8 @@ this log.
 - Sweep: 60s `tasks.loop` in the Members cog (started only for real bots exposing `wait_until_ready`; cancelled in `cog_unload`) calls `_sweep_pending_verifications`: due reminders send exactly one DM (row stamped before sending, so closed DMs never re-fire); expired pendings (deadline > 0) are deleted, the member is kicked, and `JOIN_GATE_VERIFY_EXPIRE` is logged. Per-row failures are isolated.
 - Filter-blocked behavior is untouched: the new branch sits strictly after `if not decision.blocked` returns through verification only when active.
 - Locales: 31 new `joingate.*` keys + `cmd.joingate-verify` + `setup.main.opt_verify_*` + 18 `setup.verify.*` keys inserted into all four locale files by anchored line insertions only (no whole-file json load/dump rewrite); alphabetical order inside the joingate block verified programmatically, key parity across en/tr/de/fr verified.
+
+## GAP-B2-JoinVerify — step 3: admin command + setup wizard panel
+
+- `Commands/joingate.py`: new `/joingate verify` subcommand (owner-checked, hybrid) sets `verify_enabled`, gate channel, verified role, `verify_hold_seconds` and `verify_remind_seconds` (validated 0..2592000); status now shows verification fields when configured. `/joingate release` also clears a pending verification, so moderators can admit a pending member exactly like a filter hold.
+- `Commands/administration/setup.py`: setup wizard gains a 14th entry ("Join Verification") with a guarded panel (channel select, verified-role select, wait-preset select 1h/6h/24h/3d/never, Save/Back). Save persists onto the existing join-gate settings row and enables verification only when a channel is chosen. This is the setup flow required by the task alongside the command flow.
