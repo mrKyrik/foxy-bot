@@ -2099,6 +2099,49 @@
       "set_title": "Plage d'XP mise à jour"
     }
   },
+  "invites": {
+    "usage": {
+      "title": "Classement des Invitations",
+      "body": "Utilisez `/invite leaderboard` pour voir qui a invité le plus de membres, et `/invite count` pour voir vos invitations comptabilisées. Seule la première arrivée attribuée d'un membre compte — partir puis revenir ne compte jamais deux fois."
+    },
+    "leaderboard": {
+      "title": "Classement des Invitations",
+      "empty_title": "Aucune Invitation",
+      "empty_body": "Aucune invitation comptabilisée n'a encore été enregistrée sur ce serveur.",
+      "row": "**#{rank}** {name} — {count} invitations",
+      "footer_note": "Seules les premières arrivées attribuées comptent ; les cycles départ/retour n'ajoutent jamais d'invitations supplémentaires.",
+      "unknown_member": "Membre inconnu ({user_id})"
+    },
+    "count": {
+      "param_member": "Membre à vérifier (vous par défaut)",
+      "title": "Nombre d'Invitations",
+      "body": "**{name}** a invité **{count}** membres. {next}",
+      "no_next": "Aucun autre seuil d'accomplissement défini.",
+      "next_reward": "Prochain accomplissement : **{remaining}** invitations supplémentaires débloquent {role}.",
+      "role_id_text": "ID de rôle {role_id}"
+    },
+    "reward": {
+      "param_threshold": "Nombre minimal d'invitations comptabilisées requis",
+      "param_role": "Rôle accordé à ce seuil",
+      "param_threshold_remove": "Seuil d'invitation à retirer",
+      "missing_title": "Informations Manquantes",
+      "missing_body": "Veuillez indiquer un seuil et un rôle. Exemple : `/invite reward_add threshold:10 role:@Recruiter`",
+      "missing_body_remove": "Veuillez indiquer le seuil à retirer. Exemple : `/invite reward_remove threshold:10`",
+      "invalid_title": "Seuil Invalide",
+      "invalid_body": "Le seuil d'invitation doit être d'au moins 1.",
+      "above_bot_title": "Rôle au-dessus du Bot",
+      "above_bot_body": "{role} est à mon rôle le plus élevé ou au-dessus, je ne peux donc pas l'accorder — la récompense n'a pas été enregistrée. Choisissez un rôle inférieur.",
+      "added_title": "Récompense d'Invitation Définie",
+      "added_body": "Les membres avec **{threshold}** invitations comptabilisées ou plus gagnent désormais {role}. Accordé immédiatement à **{granted}** membre(s) actuel(s).",
+      "removed_title": "Récompense d'Invitation Retirée",
+      "removed_body": "La récompense d'invitation à **{threshold}** invitations a été retirée. Les rôles déjà accordés restent à leurs membres.",
+      "none_title": "Aucune Récompense d'Invitation",
+      "none_body": "Aucune récompense d'accomplissement d'invitation n'est encore définie. Les admins peuvent en ajouter une avec `/invite reward_add`.",
+      "id_text": "ID : {role_id}",
+      "list_row": "• **{threshold} invitations** ➡️ {role}",
+      "list_title": "Récompenses d'Accomplissement d'Invitation"
+    }
+  },
   "voice": {
     "action_failed_retry": "❌ L'action a échoué. Réessaie.",
     "admin_already_deleted": "Le salon a déjà été supprimé.",
@@ -3741,6 +3784,24 @@
     },
     "level-reward_list": {
       "help": "Liste les récompenses de rôle de niveau définies."
+    },
+    "invite": {
+      "help": "Affiche le classement des invitations et votre nombre d'invitations."
+    },
+    "invite-leaderboard": {
+      "help": "Affiche qui a invité le plus de membres."
+    },
+    "invite-count": {
+      "help": "Affiche le nombre d'invitations comptabilisées d'un membre."
+    },
+    "invite-reward_add": {
+      "help": "Définit une récompense de rôle d'accomplissement à un seuil d'invitations."
+    },
+    "invite-reward_remove": {
+      "help": "Retire une récompense de rôle d'accomplissement d'invitation."
+    },
+    "invite-reward_list": {
+      "help": "Liste les récompenses de rôle d'accomplissement d'invitation."
     },
     "level-reward_remove": {
       "help": "Retire la récompense de rôle d'un niveau."
