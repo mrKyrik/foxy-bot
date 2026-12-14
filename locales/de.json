@@ -2060,7 +2060,7 @@
     "enable_denied": "Noch nicht aktivierbar ({reason}). Führen Sie zuerst einen Trockenlauf aus: `f.akıs test <name>`.",
     "enabled_ok": "Flow **{name}** aktiviert.",
     "guild_only": "Logic Flows können nur innerhalb eines Servers verwaltet werden.",
-    "help": "Logic Flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` erstellt einen Entwurf; `f.akıs test <name>` macht einen Trockenlauf; `f.akıs enable <name>` aktiviert; `f.akıs liste` listet; `f.akıs sil <name>` löscht. Ereignisse: level_up, voice_join, voice_leave, member_join. Aktionen: send_message, grant_role, revoke_role, timeout (max. 60 Min.).",
+    "help": "Logic Flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` erstellt einen Entwurf; `f.akıs test <name>` macht einen Trockenlauf; `f.akıs enable <name>` aktiviert; `f.akıs liste` listet; `f.akıs sil <name>` löscht. Ereignisse: level_up, voice_join, voice_leave, member_join. Aktionen: send_message, grant_role, revoke_role, timeout (max. 60 Min.). Vorlagenvariablen: {user} {user.id} {user.name} {server.name} (alle Ereignisse); {channel} (level_up/Voice); {role} (nur die in dieser Regel konfigurierte Rolle); {level} (nur level_up); {duration} (voice_leave-Minuten).",
     "invalid_rule": "Regel abgelehnt ({reason}).",
     "list_empty": "Noch keine Flow-Regeln auf diesem Server.",
     "list_line": "**{name}** — {event} (Status: {state}, Stufe: {tier})",
