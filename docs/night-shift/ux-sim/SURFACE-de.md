@@ -20,7 +20,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
   - 💰 Wachstum & Wirtschaft — 17 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
   - 🎮 Spaß & Tools — 38 Befehle in Spaß & Tools.
-  - 🎉 Allgemeine Tools — 13 Befehle in Allgemeine Tools.
+  - 🎉 Allgemeine Tools — 14 Befehle in Allgemeine Tools.
   - 🎙️ Private Voice-Räume — 1 Befehle in Private Voice-Räume.
   - 🎫 Support & Kontakt — 1 Befehle in Support & Kontakt.
   - 📜 General — 1 Befehle in General.
@@ -306,6 +306,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **Befehlsliste:**
 - `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
+- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Private Voice-Räume — Seite 1
 **🎙️ Private Voice-Räume 🎙️**
@@ -546,6 +547,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.ping `: Misst die Antwortlatenz des Bots.
 - `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
 
+
+**🎧 Allgemeine Tools 🎧**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
 
 ### Gruppenseiten
 #### `f.anti-nuke`
@@ -937,6 +942,11 @@ f.timeout [user] [minutes] [reason]```
 `timeout untimeout` - Hebt die Auszeit eines Mitglieds auf
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
+#### `f.voiceroles`
+**🎧 Allgemeine Tools 🎧**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
 
 #### `f.wallet`
 **💰 WALLET 💰**
@@ -4975,6 +4985,43 @@ f.vmute <user> [reason]```
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
   - - `vmute` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.voiceroles`
+**🎧 Allgemeine Tools 🎧**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+- Slash-Verwendung: `/voiceroles`
+- **Beispielergebnis (statische Fixture):**
+  - **🎙️ Sprache**
+  - - `voiceroles` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.voiceroles add`
+**🎧 Allgemeine Tools 🎧**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+- Slash-Verwendung: `/voiceroles add <channel> <role>`
+  - `channel`: …
+  - `role`: …
+
+#### `f.voiceroles disable`
+**🎧 Allgemeine Tools 🎧**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+- Slash-Verwendung: `/voiceroles disable`
+
+#### `f.voiceroles enable`
+**🎧 Allgemeine Tools 🎧**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+- Slash-Verwendung: `/voiceroles enable`
+
+#### `f.voiceroles remove`
+**🎧 Allgemeine Tools 🎧**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+- Slash-Verwendung: `/voiceroles remove <channel> <role>`
+  - `channel`: …
+  - `role`: …
 
 #### `f.vundeafen`
 **🔨 vundeafen 🔨**
