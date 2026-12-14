@@ -3533,7 +3533,7 @@
       "success_title": "Commandes slash synchronisées"
     },
     "unresolved_user": "Utilisateur (ID : {user_id})",
-    "usage_body": "Sous-commandes : `eco-give` (ajouter des pièces), `eco-take` (retirer des pièces), `ban` (système : eco|bot, action : ban|unban).",
+    "usage_body": "Sous-commandes : `eco-give` (ajouter des pièces), `eco-take` (retirer des pièces), `ban` (système : eco|bot, action : ban|unban), `intent-summary` (intentions manquées de la phase 0).",
     "user_not_found_body": "L’utilisateur cible indiqué est introuvable. Essayez une mention, un ID ou le nom d’utilisateur sur ce serveur.",
     "user_not_found_title": "Utilisateur introuvable"
   },

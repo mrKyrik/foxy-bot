@@ -191,3 +191,163 @@ def test_summary_limit_and_ordering():
     bucket = summary["unknown_command"]
     assert len(bucket) == 20
     assert bucket[0] == ("tok24", 2)
+
+
+# ---------------------------------------------------------------------------
+# Wiring: main error/help flows + owner summary (fake ctx, sqlite DB)
+# ---------------------------------------------------------------------------
+
+os.environ.setdefault("TOKEN", "dummy-token-for-test")
+os.environ.setdefault("OWNER_ID", "123456789")
+
+import discord  # noqa: E402
+from discord.ext import commands  # noqa: E402
+
+import main  # noqa: E402
+from Commands.owner import Owner  # noqa: E402
+
+
+async def _ping_cb(ctx):
+    """Ping command callback for wiring tests."""
+
+
+def _wiring_ctx(db, *, content="f.pnig gizli"):
+    sent = []
+
+    async def _send(*args, **kwargs):
+        sent.append((args, kwargs))
+        return SimpleNamespace(id=1)
+
+    bot = SimpleNamespace(db=db, all_commands={})
+    ping = commands.Command(_ping_cb, name="ping")
+    ctx = SimpleNamespace(
+        bot=bot,
+        prefix="f.",
+        clean_prefix="f.",
+        command=ping,
+        invoked_with="pnig",
+        message=SimpleNamespace(content=content),
+        author=SimpleNamespace(id=42, mention="<@42>"),
+        guild=None,
+        send=_send,
+        interaction=None,
+    )
+    ctx.sent = sent
+    return ctx
+
+
+def test_handle_command_error_counts_unknown_without_secret():
+    db, raw = _sqlite_db_with_counters()
+    ctx = _wiring_ctx(db, content=f"f.pnig {SECRET_PHRASE} {SECRET_ARG}")
+    run(main._handle_command_error(ctx, commands.CommandNotFound("pnig")))
+    rows = raw.execute(
+        "SELECT metric_kind, metric_key FROM intent_metric_counters"
+    ).fetchall()
+    assert ("unknown_command", "pnig") in rows
+    joined = " ".join(str(v) for r in rows for v in r)
+    assert SECRET_PHRASE not in joined and SECRET_ARG not in joined
+
+
+def test_handle_command_error_counts_invalid_argument_only():
+    db, raw = _sqlite_db_with_counters()
+    ctx = _wiring_ctx(db)
+    run(main._handle_command_error(ctx, commands.BadArgument(SECRET_ARG)))
+    rows = raw.execute(
+        "SELECT metric_kind, metric_key FROM intent_metric_counters"
+    ).fetchall()
+    assert ("invalid_argument", "ping:bad_argument") in rows
+    assert SECRET_ARG not in " ".join(str(v) for r in rows for v in r)
+
+
+def test_help_miss_and_hit_counted():
+    db, raw = _sqlite_db_with_counters()
+    ctx = _wiring_ctx(db)
+    help_cmd = main.MyHelp()
+    help_cmd.context = ctx
+
+    async def scenario():
+        text = await help_cmd.command_not_found(f"yokboyle {SECRET_PHRASE}")
+        assert text  # localized not-found rendering unchanged
+        ping = commands.Command(_ping_cb, name="ping")
+
+        class _Dest:
+            async def send(self, content=None, **kwargs):
+                return SimpleNamespace(id=2)
+
+        help_cmd.get_destination = lambda: _Dest()
+        await help_cmd.send_command_help(ping)
+
+    run(scenario())
+    rows = raw.execute(
+        "SELECT metric_kind, metric_key FROM intent_metric_counters"
+    ).fetchall()
+    assert ("help_miss", "yokboyle") in rows
+    assert ("help_hit", "ping") in rows
+    joined = " ".join(str(v) for r in rows for v in r)
+    assert SECRET_PHRASE not in joined
+
+
+def test_owner_summary_rejects_non_owner_and_renders_for_owner():
+    db, raw = _sqlite_db_with_counters()
+    run(db.record_intent_metric("unknown_command", "pnig"))
+
+    async def scenario():
+        bot = SimpleNamespace(db=db, is_owner=None)
+
+        async def _not_owner(user):
+            return False
+
+        bot.is_owner = _not_owner
+        cog = Owner(bot)
+        stranger_ctx = _wiring_ctx(db)
+        stranger_ctx.author = SimpleNamespace(id=999, mention="<@999>")
+        try:
+            allowed = await cog.cog_check(stranger_ctx)
+        except commands.NotOwner:
+            allowed = False
+        assert allowed is False
+
+        async def _is_owner(user):
+            return True
+
+        bot.is_owner = _is_owner
+        assert await cog.cog_check(stranger_ctx) is True
+
+        owner_ctx = _wiring_ctx(db)
+        owner_ctx.defer = __import__("unittest.mock", fromlist=["AsyncMock"]).AsyncMock()
+        await cog.intent_summary.callback(cog, owner_ctx)
+        assert owner_ctx.sent, "summary embed must be sent to the owner"
+        _args, kwargs = owner_ctx.sent[-1]
+        embed = kwargs.get("embed")
+        assert embed is not None
+        field_text = "\n".join(
+            f"{f.name} {f.value}" for f in embed.fields
+        )
+        assert "pnig" in field_text and "×1" in field_text
+
+    run(scenario())
+
+
+def test_locale_keys_x4_alphabetical():
+    import json
+
+    expected_owner = {
+        "body_empty",
+        "label_help_hit",
+        "label_help_miss",
+        "label_invalid_argument",
+        "label_unknown_command",
+        "line_value",
+        "title",
+    }
+    for loc in ("tr", "en", "de", "fr"):
+        data = json.loads(
+            open(os.path.join(PROJECT_ROOT, "locales", f"{loc}.json"), encoding="utf-8").read()
+        )
+        block = data["owner"]["intent_summary"]
+        assert set(block) == expected_owner, loc
+        assert list(block) == sorted(block), loc
+        assert data["cmd"]["intent-summary"]["help"], loc
+        assert list(data["cmd"]) == sorted(data["cmd"]), loc
+        assert list(data["owner"]) == sorted(data["owner"]), loc
+

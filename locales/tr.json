@@ -3519,7 +3519,7 @@
       "success_title": "Slash Komutları Senkronize Edildi"
     },
     "unresolved_user": "User (ID: {user_id})",
-    "usage_body": "Sub-commands: `eco-give` (add coins), `eco-take` (remove coins), `ban` (system: eco|bot, action: ban|unban).",
+    "usage_body": "Sub-commands: `eco-give` (add coins), `eco-take` (remove coins), `ban` (system: eco|bot, action: ban|unban), `intent-summary` (Faz 0 kaçırılan amaçlar).",
     "user_not_found_body": "Belirtilen hedef kullanıcı çözümlenemedi. Etiket, ID veya sunucudaki kullanıcı adını deneyin.",
     "user_not_found_title": "Kullanıcı Bulunamadı"
   },
