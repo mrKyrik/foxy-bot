@@ -2055,7 +2055,7 @@
     "enable_denied": "Henüz etkinleştirilemez ({reason}). Önce deneme çalıştırması yapın: `f.akıs test <name>`.",
     "enabled_ok": "**{name}** akışı etkinleştirildi.",
     "guild_only": "Mantık akışları yalnızca bir sunucu içinde yönetilebilir.",
-    "help": "Mantık akışları: `f.akıs ekle <ad> | on=level_up | min_level=15 | action=grant_role role=@Rol` taslak oluşturur; `f.akıs test <ad>` deneme çalıştırması yapar; `f.akıs enable <ad>` etkinleştirir; `f.akıs liste` listeler; `f.akıs sil <ad>` siler. Olaylar: level_up, voice_join, voice_leave, member_join. Eylemler: send_message, grant_role, revoke_role, timeout (en fazla 60 dk).",
+    "help": "Mantık akışları: `f.akıs ekle <ad> | on=level_up | min_level=15 | action=grant_role role=@Rol` taslak oluşturur; `f.akıs test <ad>` deneme çalıştırması yapar; `f.akıs enable <ad>` etkinleştirir; `f.akıs liste` listeler; `f.akıs sil <ad>` siler. Olaylar: level_up, voice_join, voice_leave, member_join. Eylemler: send_message, grant_role, revoke_role, timeout (en fazla 60 dk). Şablon değişkenleri: {user} {user.id} {user.name} {server.name} (tüm olaylar); {channel} (level_up/voice); {role} (yalnızca bu kuralda yapılandırılan rol); {level} (yalnızca level_up); {duration} (voice_leave dakikası).",
     "invalid_rule": "Kural reddedildi ({reason}).",
     "list_empty": "Bu sunucuda henüz akış kuralı yok.",
     "list_line": "**{name}** — {event} (durum: {state}, kademe: {tier})",

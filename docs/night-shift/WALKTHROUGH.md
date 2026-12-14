@@ -5636,3 +5636,10 @@ this log.
 - New `{duration}` variable (catalog E3, minutes on voice_leave) and absent-means-empty semantics for `{level}`/`{duration}`; both clamp hostile values to >= 0.
 - Role-mention allowlist: the dispatcher now fills `{role}` only from the rule's own configured grant_role/revoke_role actions and strips any payload-supplied role id/name. `TEMPLATE_VAR_EVENTS` documents which events populate each variable.
 - Verified: `tests/test_flows_impl1.py` 48 passed (C:/Python314/python.exe -m pytest). New hostile/per-variable suites follow in later steps. No push.
+
+## FLOW-NIGHT-5 step 2: emission payload completeness (Commands/flows.py)
+
+- `build_event` now only populates the values each event actually provides: `{level}` only when the emitter passes `level` (level_up), `{duration}` only when `duration_minutes` is passed, `{channel}` only when a channel is passed (member_join passes none and renders empty instead of a fabricated value), and optional `role_id`/`role_name` kwargs that the dispatcher still refuses to render (allowlist). Absent keys render empty, never `0`.
+- `_synthetic_event` mirrors the same contract for dry-runs: level only on level_up rules (previously every preview showed level 15), no duration, channel only when known — previews now match live rendering.
+- Documented the final variable table in the module docstring, the `f.akis` docstring, and the `flows.help` locale string in all 5 shipped locales (tr/en/de/fr/es, targeted patches only).
+- Verified: locale JSON parses in all 5 locales with `{duration}` present; `tests/test_flows_impl1.py` 48 passed. No push.
