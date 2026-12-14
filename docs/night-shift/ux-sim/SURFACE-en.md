@@ -886,10 +886,9 @@ I'm **Kumiho** 🤖 I'm here to help you manage the community, have fun and leve
 
 🔒 Don't worry: only **you** see the answers when you press the buttons; nothing is written to the channel.
 
-Tip: just type `/` and pick the command name; no long typing needed.
+Tip: every command works three ways — `f.tur`, `/tur`, or `@Kumiho tur`; pick whichever suits you.
 
 **First steps:** Reopen this tour anytime with `/tur`, see every command with `f.help`, and change the bot's language with `/language`. Use the invite button to add Kumiho to another server too.
-Tip: every command works three ways — `f.tur`, `/tur`, or `@Kumiho tur`; pick whichever suits you.
 *Answers are only visible to you • Kumiho Tour*
 ### Tour landing panel
 **🧭 Welcome to Kumiho — Quick Tour**
