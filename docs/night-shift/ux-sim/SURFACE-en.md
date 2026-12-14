@@ -891,6 +891,9 @@ Opens the support ticket setup panel.
 - Base Group Signature: ```json
 f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
+`ticket history` - Lists the most recently closed tickets from the archive.
+`ticket rating` - Enables or disables the closing satisfaction rating DM.
+`ticket reminder` - Sets the stale-ticket reminder threshold in hours (0 disables).
 `ticket remove` - Removes a member from the ticket.
 `ticket setup` - Sends the support panel (the message with the Open Ticket button) to this channel
 
@@ -4577,6 +4580,9 @@ Opens the support ticket setup panel.
 - Base Group Signature: ```json
 f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
+`ticket history` - Lists the most recently closed tickets from the archive.
+`ticket rating` - Enables or disables the closing satisfaction rating DM.
+`ticket reminder` - Sets the stale-ticket reminder threshold in hours (0 disables).
 `ticket remove` - Removes a member from the ticket.
 `ticket setup` - Sends the support panel (the message with the Open Ticket button) to this channel
 
@@ -4598,6 +4604,48 @@ f.ticket add [member]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ticket add [member]` (empty → panel/usage opens)
   - `member`: The server member to add to the ticket
+
+#### `f.ticket history`
+**🎫 ticket history 🎫**
+Lists the most recently closed tickets from the archive.
+
+**Usage:** `{prefix}ticket history [limit]` • `/ticket history limit:10`
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.ticket history [limit=10]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/ticket history [limit]` (empty → panel/usage opens)
+  - `limit`: How many recent tickets to list
+
+#### `f.ticket rating`
+**🎫 ticket rating 🎫**
+Enables or disables the closing satisfaction rating DM.
+
+**Usage:** `{prefix}ticket rating on|off` • `/ticket rating status:on`
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.ticket rating <status>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/ticket rating <status: On|Off>`
+  - `status`: Whether the rating DM is enabled
+
+#### `f.ticket reminder`
+**🎫 ticket reminder 🎫**
+Sets the stale-ticket reminder threshold in hours (0 disables).
+
+**Usage:** `{prefix}ticket reminder <hours>` • `/ticket reminder hours:72`
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.ticket reminder <hours>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/ticket reminder <hours>`
+  - `hours`: Hours before the one-time reminder (0 disables it)
 
 #### `f.ticket remove`
 **🎫 ticket remove 🎫**
