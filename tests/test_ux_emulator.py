@@ -832,6 +832,52 @@ def test_http_contract(emu):
         srv.server_close()
 
 
+def test_hb2_http_unknown_act_refused_and_actor_role_validated(emu):
+    # EMU-HB2 (d)/(c) at the HTTP envelope: unknown act types answer
+    # ok:false + reason (never ok:true), and an unknown actor_role is
+    # refused at session creation with 400 invalid_actor_role.
+    from server import make_server
+
+    srv = make_server("127.0.0.1", 0)
+    port = srv.server_address[1]
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{port}"
+
+    def _post(path, body):
+        req = urllib.request.Request(
+            base + path,
+            data=json.dumps(body, ensure_ascii=False).encode(),
+            headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return resp.status, json.loads(resp.read().decode())
+        except urllib.error.HTTPError as exc:
+            return exc.code, json.loads(exc.read().decode())
+
+    try:
+        status, payload = _post("/api/session", {
+            "persona_id": "uye", "locale": "tr", "actor_role": "moderator"})
+        assert status == 200
+        assert payload["state"]["actor_role"] == "moderator"
+        sid = payload["session_id"]
+
+        status, payload = _post(f"/api/session/{sid}/act",
+                                {"type": "voice_enter", "channel_id": "2001"})
+        assert payload["ok"] is False
+        assert "voice_enter" in str(payload.get("reason") or "")
+
+        status, payload = _post("/api/session", {
+            "persona_id": "uye", "locale": "tr", "actor_role": "superuser"})
+        assert status == 400
+        assert payload["ok"] is False
+        assert payload["error"] == "invalid_actor_role"
+        assert "superuser" in str(payload.get("reason") or "")
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
 # ---------------------------------------------------------------------------
 # FIX-R2-B1 pins (R2-01): FakeDB column defaults on first-touch rows.
 # Product inserts only id columns and relies on real-schema DEFAULTs;
