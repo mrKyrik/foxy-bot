@@ -5658,3 +5658,14 @@ this log.
   - Suggestion channels (GAP-B1): `GET/POST /api/settings/suggestions/{guild}` running the cog\u2019s own `suggestion_config` statements; POST is owner-only, mirroring `kumiho_check("owner")` on `suggest channel/logchannel`.
 - New `tests/test_web_coverage_api.py` (14 tests, fake shared_db + FastAPI dependency overrides, no live Oracle/Discord): curated-key listing, set/blank-delete, non-curated rejection, read-user write denial; anti-nuke defaults, write-user denied / owner allowed, lock state preserved across save, bad mode/window/threshold rejections; analytics ranking + limit clamp to 25; rep CRUD + `@everyone`/threshold rejections + 404; ticket-depth partial update + bounds; suggestion owner gate + channel validation.
 - Result: `python -m pytest tests/test_web_coverage_api.py -q` -> 14 passed (run with the project interpreter that has oracledb/pytest installed).
+
+## WEB-COVERAGE (t_0b35e83b) — step 3: dashboard pages (English)
+
+- New pages following the `CustomCommandsPage` pattern (GuildContext permission gating, axios via `API_BASE_URL`, `getRequestError`):
+  - `StringOverridesPage` (`/strings`): one card per curated key with save + reset-to-default; write-gated.
+  - `AntiNukePage` (`/anti-nuke`): enabled/mode/window/thresholds form; fields disabled unless the panel user is guild owner (mirrors the bot gate); panic-lock state shown read-only with a banner pointing at `/panic-unlock` in Discord \u2014 no lock/unlock action in the dashboard.
+  - `AnalyticsPage` (`/analytics`): top channels + top members tables from the new analytics API (read-only).
+  - `RepRewardsPage` (`/rep`): reward list + add form (role picker from `/discord-roles`, managed roles filtered) + delete; page copy states dashboard-added roles grant on the member\u2019s next rep gift.
+  - `TicketDepthPage` (`/ticket-depth`): ticket-depth form (write-gated) + suggestion channel/log-channel form (owner-gated), both labelled with their bot command counterparts.
+- Wiring: routes in `App.jsx`, nav entries in `MainSidebar.jsx` (Type, ShieldAlert, BarChart3, Award, Ticket icons).
+- Verification: `npm install` (node_modules was absent) then `npm run build` -> built in 12.87s, 2333 modules transformed (pre-existing chunk-size warning only).
