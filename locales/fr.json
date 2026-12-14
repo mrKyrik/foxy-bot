@@ -1150,6 +1150,22 @@
     "vmute": {
       "help": "Alias de préfixe hérité pour `/ses mute` (même fonction)."
     },
+    "voiceroles": {
+      "desc": "Rôles liés à la voix : attribués à l'entrée, retirés à la sortie.",
+      "help": "Rôles liés à la voix : associe un salon vocal fixe à un rôle ; les membres le reçoivent dans le salon."
+    },
+    "voiceroles-add": {
+      "help": "Associe un salon vocal à un rôle attribué à l'entrée."
+    },
+    "voiceroles-disable": {
+      "help": "Désactive les rôles vocaux pour ce serveur."
+    },
+    "voiceroles-enable": {
+      "help": "Active les rôles vocaux pour ce serveur."
+    },
+    "voiceroles-remove": {
+      "help": "Supprime une association salon-rôle."
+    },
     "vundeafen": {
       "help": "Alias de préfixe hérité pour `/ses undeafen` (même fonction)."
     },
@@ -4603,5 +4619,26 @@
     "whitelist_placeholder": "✅ Sélectionne les utilisateurs autorisés (liste blanche)",
     "whitelist_success_one": "✅ {count} utilisateur a reçu accès au salon.",
     "whitelist_success_other": "✅ {count} utilisateurs ont reçu accès au salon."
+  },
+  "voiceroles": {
+    "added_ok": "🎧 Rôle vocal défini : les membres dans {channel} reçoivent {role}.",
+    "already_mapped": "🎧 Ce salon vocal est déjà associé à {role}.",
+    "channel_wrong_guild": "Ce salon appartient à un autre serveur, il a donc été refusé.",
+    "disabled_ok": "🎧 Rôles vocaux désactivés. Les rôles déjà attribués sont toujours retirés au départ.",
+    "enabled_ok": "🎧 Rôles vocaux activés.",
+    "guild_only": "Les rôles vocaux ne peuvent être configurés que dans un serveur.",
+    "mapping_line": "{channel} → {role}",
+    "no_mappings": "Aucun salon vocal n'est encore associé à un rôle.",
+    "no_permission": "Tu as besoin de la permission Gérer le serveur pour configurer les rôles vocaux.",
+    "not_mapped": "🎧 {channel} n'est pas associé à {role}.",
+    "removed_ok": "🎧 Rôle vocal supprimé : les membres dans {channel} ne reçoivent plus {role}.",
+    "role_everyone": "Le rôle @everyone ne peut pas être utilisé comme rôle vocal.",
+    "role_hierarchy": "Ce rôle est au niveau ou au-dessus de mon rôle le plus élevé, je ne pourrais jamais l'attribuer. Il a été refusé.",
+    "role_managed": "Les rôles gérés (par exemple les rôles de bot ou d'intégration) ne peuvent pas être utilisés comme rôles vocaux.",
+    "role_wrong_guild": "Ce rôle appartient à un autre serveur, il a donc été refusé.",
+    "state_off": "désactivé",
+    "state_on": "activé",
+    "status_body": "État : {state}\n{mappings}",
+    "title_status": "🎧 Rôles vocaux"
   }
 }

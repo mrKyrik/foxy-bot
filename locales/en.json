@@ -1150,6 +1150,22 @@
     "vmute": {
       "help": "Legacy prefix alias for `/ses mute` (same leaf body)."
     },
+    "voiceroles": {
+      "desc": "Voice-linked roles: grant on voice join, remove on leave.",
+      "help": "Voice-linked roles: map a static voice channel to a role; members receive it while inside."
+    },
+    "voiceroles-add": {
+      "help": "Maps a voice channel to a role granted on join."
+    },
+    "voiceroles-disable": {
+      "help": "Turns voice roles off for this server."
+    },
+    "voiceroles-enable": {
+      "help": "Turns voice roles on for this server."
+    },
+    "voiceroles-remove": {
+      "help": "Removes a channel-to-role mapping."
+    },
     "vundeafen": {
       "help": "Legacy prefix alias for `/ses undeafen` (same leaf body)."
     },
@@ -4616,5 +4632,26 @@
     "whitelist_placeholder": "✅ Select Allowed Users (Whitelist)",
     "whitelist_success_one": "✅ {count} user was granted access to the room.",
     "whitelist_success_other": "✅ {count} users were granted access to the room."
+  },
+  "voiceroles": {
+    "added_ok": "🎧 Voice role set: members in {channel} receive {role}.",
+    "already_mapped": "🎧 That voice channel is already mapped to {role}.",
+    "channel_wrong_guild": "That channel belongs to another server, so it was rejected.",
+    "disabled_ok": "🎧 Voice roles disabled. Roles already granted are still removed when members leave.",
+    "enabled_ok": "🎧 Voice roles enabled.",
+    "guild_only": "Voice roles can only be configured inside a server.",
+    "mapping_line": "{channel} → {role}",
+    "no_mappings": "No voice channel is mapped to a role yet.",
+    "no_permission": "You need the Manage Server permission to configure voice roles.",
+    "not_mapped": "🎧 {channel} is not mapped to {role}.",
+    "removed_ok": "🎧 Voice role removed: members in {channel} no longer receive {role}.",
+    "role_everyone": "The @everyone role cannot be used as a voice role.",
+    "role_hierarchy": "That role is at or above my highest role, so I could never grant it. It was rejected.",
+    "role_managed": "Managed roles (for example bot or integration roles) cannot be used as voice roles.",
+    "role_wrong_guild": "That role belongs to another server, so it was rejected.",
+    "state_off": "off",
+    "state_on": "on",
+    "status_body": "State: {state}\n{mappings}",
+    "title_status": "🎧 Voice Roles"
   }
 }

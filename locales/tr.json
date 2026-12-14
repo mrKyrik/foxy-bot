@@ -1150,6 +1150,22 @@
     "vmute": {
       "help": "`/ses mute` için eski prefix takma adı (aynı işlev)."
     },
+    "voiceroles": {
+      "desc": "Sese bağlı roller: girişte verilir, çıkışta kaldırılır.",
+      "help": "Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır."
+    },
+    "voiceroles-add": {
+      "help": "Bir ses kanalını, girişte verilen bir role eşler."
+    },
+    "voiceroles-disable": {
+      "help": "Bu sunucuda ses rollerini kapatır."
+    },
+    "voiceroles-enable": {
+      "help": "Bu sunucuda ses rollerini açar."
+    },
+    "voiceroles-remove": {
+      "help": "Bir kanal-rol eşlemesini kaldırır."
+    },
     "vundeafen": {
       "help": "`/ses undeafen` için eski prefix takma adı (aynı işlev)."
     },
@@ -4600,5 +4616,26 @@
     "whitelist_failed": "❌ İzinler güncellenemedi. Lütfen tekrar deneyin.",
     "whitelist_placeholder": "✅ İzin Verilenleri (Whitelist) Seç",
     "whitelist_success": "✅ {count} kullanıcıya odaya giriş izni verildi."
+  },
+  "voiceroles": {
+    "added_ok": "🎧 Ses rolü ayarlandı: {channel} kanalındaki üyeler {role} rolünü alır.",
+    "already_mapped": "🎧 Bu ses kanalı zaten {role} rolüne eşlenmiş.",
+    "channel_wrong_guild": "Bu kanal başka bir sunucuya ait, bu yüzden reddedildi.",
+    "disabled_ok": "🎧 Ses rolleri kapatıldı. Zaten verilmiş roller üyeler ayrıldığında yine kaldırılır.",
+    "enabled_ok": "🎧 Ses rolleri açıldı.",
+    "guild_only": "Ses rolleri yalnızca bir sunucu içinde ayarlanabilir.",
+    "mapping_line": "{channel} → {role}",
+    "no_mappings": "Henüz hiçbir ses kanalı bir role eşlenmedi.",
+    "no_permission": "Ses rollerini ayarlamak için Sunucuyu Yönet iznine ihtiyacın var.",
+    "not_mapped": "🎧 {channel}, {role} rolüne eşlenmemiş.",
+    "removed_ok": "🎧 Ses rolü kaldırıldı: {channel} kanalındaki üyeler artık {role} rolünü almıyor.",
+    "role_everyone": "@everyone rolü ses rolü olarak kullanılamaz.",
+    "role_hierarchy": "Bu rol benim en yüksek rolümde ya da üzerinde; onu asla veremem, bu yüzden reddedildi.",
+    "role_managed": "Yönetilen roller (örneğin bot ya da entegrasyon rolleri) ses rolü olarak kullanılamaz.",
+    "role_wrong_guild": "Bu rol başka bir sunucuya ait, bu yüzden reddedildi.",
+    "state_off": "kapalı",
+    "state_on": "açık",
+    "status_body": "Durum: {state}\n{mappings}",
+    "title_status": "🎧 Ses Rolleri"
   }
 }

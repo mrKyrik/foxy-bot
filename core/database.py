@@ -115,6 +115,8 @@ TABLE_PRIMARY_KEYS = {
     "user_current_roles": ["guild_id", "user_id", "role_id"],
     "user_preferences": ["user_id"],
     "guild_preferences": ["guild_id"],
+    "voice_role_settings": ["guild_id"],
+    "voice_roles": ["guild_id", "channel_id", "role_id"],
 }
 
 def _split_sql_segments(query: str):
@@ -309,6 +311,7 @@ class Database:
                 await self._ensure_invite_tables()
                 await self._ensure_suggestion_log_column()
                 await self._ensure_ticket_depth_tables()
+                await self._ensure_voice_role_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -1861,4 +1864,123 @@ class Database:
                 pass
             else:
                 log.error("suggestion_config.log_channel_id could not be added: %s", e)
+
+    async def _ensure_voice_role_tables(self) -> None:
+        """Create the voice-role settings/mapping tables when missing.
+
+        Idempotent, copies ``_ensure_starboard_tables``: each CREATE
+        TABLE is attempted and ORA-00955 ("name already used")
+        swallowed; any other error is logged and never raised -- a
+        missing table must not block startup (voice roles stay inert
+        until the tables exist).
+        """
+        ddl_statements = (
+            (
+                "voice_role_settings",
+                "CREATE TABLE voice_role_settings "
+                "(guild_id VARCHAR2(20) PRIMARY KEY, "
+                "enabled NUMBER(1) DEFAULT 1 NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)",
+            ),
+            (
+                "voice_roles",
+                "CREATE TABLE voice_roles "
+                "(guild_id VARCHAR2(20) NOT NULL, "
+                "channel_id VARCHAR2(20) NOT NULL, "
+                "role_id VARCHAR2(20) NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (guild_id, channel_id, role_id))",
+            ),
+        )
+        for table, ddl in ddl_statements:
+            try:
+                await self.execute(ddl)
+                log.info("%s table created by _ensure_voice_role_tables.", table)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("%s table could not be created: %s", table, e)
+
+    async def get_voice_role_settings(self, guild_id) -> dict | None:
+        """Return ``{"enabled": bool}`` or None when no row exists."""
+        row = await self.fetchone(
+            "SELECT enabled FROM voice_role_settings WHERE guild_id = ?",
+            str(guild_id),
+        )
+        if row is None:
+            return None
+        try:
+            enabled = row["enabled"]
+        except (KeyError, IndexError, TypeError):
+            enabled = row[0]
+        return {"enabled": bool(int(enabled)) if enabled is not None else True}
+
+    async def set_voice_role_enabled(self, guild_id, enabled) -> None:
+        """Upsert the guild voice-role toggle."""
+        await self.execute(
+            "INSERT OR REPLACE INTO voice_role_settings "
+            "(guild_id, enabled, updated_at) VALUES (?, ?, SYSTIMESTAMP)",
+            str(guild_id), 1 if enabled else 0,
+        )
+
+    async def add_voice_role(self, guild_id, channel_id, role_id) -> bool:
+        """Map a voice channel to a role; True only when newly added.
+
+        Existence-first like ``record_invite_join``: the composite-PK
+        INSERT OR REPLACE -> MERGE translation cannot report an
+        ignored duplicate reliably, so a repeated mapping returns
+        False without writing.
+        """
+        existing = await self.fetchone(
+            "SELECT role_id FROM voice_roles "
+            "WHERE guild_id = ? AND channel_id = ? AND role_id = ?",
+            str(guild_id), str(channel_id), str(role_id),
+        )
+        if existing is not None:
+            return False
+        await self.execute(
+            "INSERT INTO voice_roles (guild_id, channel_id, role_id, updated_at) "
+            "VALUES (?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), str(channel_id), str(role_id),
+        )
+        return True
+
+    async def remove_voice_role(self, guild_id, channel_id, role_id) -> bool:
+        """Drop one channel->role mapping; True when a row was deleted."""
+        result = await self.execute(
+            "DELETE FROM voice_roles "
+            "WHERE guild_id = ? AND channel_id = ? AND role_id = ?",
+            str(guild_id), str(channel_id), str(role_id),
+        )
+        return getattr(result, "rowcount", 0) == 1
+
+    async def get_voice_roles(self, guild_id, channel_id=None) -> list:
+        """Return ``{"channel_id", "role_id"}`` mappings for a guild.
+
+        With ``channel_id`` the result is narrowed to that channel.
+        """
+        if channel_id is None:
+            rows = await self.fetchall(
+                "SELECT channel_id, role_id FROM voice_roles "
+                "WHERE guild_id = ? ORDER BY channel_id, role_id",
+                str(guild_id),
+            )
+        else:
+            rows = await self.fetchall(
+                "SELECT channel_id, role_id FROM voice_roles "
+                "WHERE guild_id = ? AND channel_id = ? ORDER BY role_id",
+                str(guild_id), str(channel_id),
+            )
+        mappings = []
+        for row in rows or ():
+            try:
+                channel_val, role_val = row["channel_id"], row["role_id"]
+            except (KeyError, IndexError, TypeError):
+                channel_val, role_val = row[0], row[1]
+            mappings.append(
+                {"channel_id": str(channel_val), "role_id": str(role_val)}
+            )
+        return mappings
 

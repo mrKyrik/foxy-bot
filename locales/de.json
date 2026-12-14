@@ -1150,6 +1150,22 @@
     "vmute": {
       "help": "Legacy-Prefix-Alias für `/ses mute` (gleiche Funktion)."
     },
+    "voiceroles": {
+      "desc": "Sprachgebundene Rollen: beim Beitreten vergeben, beim Verlassen entfernt.",
+      "help": "Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal."
+    },
+    "voiceroles-add": {
+      "help": "Ordnet einen Sprachkanal einer Rolle zu, die beim Beitreten vergeben wird."
+    },
+    "voiceroles-disable": {
+      "help": "Deaktiviert Sprachrollen für diesen Server."
+    },
+    "voiceroles-enable": {
+      "help": "Aktiviert Sprachrollen für diesen Server."
+    },
+    "voiceroles-remove": {
+      "help": "Entfernt eine Kanal-zu-Rolle-Zuordnung."
+    },
     "vundeafen": {
       "help": "Legacy-Prefix-Alias für `/ses undeafen` (gleiche Funktion)."
     },
@@ -4603,5 +4619,26 @@
     "whitelist_placeholder": "✅ Erlaubte Benutzer auswählen (Whitelist)",
     "whitelist_success_one": "✅ {count} Benutzer wurde Zugang zum Raum gewährt.",
     "whitelist_success_other": "✅ {count} Benutzer wurde Zugang zum Raum gewährt."
+  },
+  "voiceroles": {
+    "added_ok": "🎧 Sprachrolle gesetzt: Mitglieder in {channel} erhalten {role}.",
+    "already_mapped": "🎧 Dieser Sprachkanal ist bereits {role} zugeordnet.",
+    "channel_wrong_guild": "Dieser Kanal gehört zu einem anderen Server und wurde abgelehnt.",
+    "disabled_ok": "🎧 Sprachrollen deaktiviert. Bereits vergebene Rollen werden beim Verlassen weiterhin entfernt.",
+    "enabled_ok": "🎧 Sprachrollen aktiviert.",
+    "guild_only": "Sprachrollen können nur innerhalb eines Servers konfiguriert werden.",
+    "mapping_line": "{channel} → {role}",
+    "no_mappings": "Noch ist kein Sprachkanal einer Rolle zugeordnet.",
+    "no_permission": "Du brauchst die Berechtigung „Server verwalten“, um Sprachrollen zu konfigurieren.",
+    "not_mapped": "🎧 {channel} ist nicht {role} zugeordnet.",
+    "removed_ok": "🎧 Sprachrolle entfernt: Mitglieder in {channel} erhalten {role} nicht mehr.",
+    "role_everyone": "Die Rolle @everyone kann nicht als Sprachrolle verwendet werden.",
+    "role_hierarchy": "Diese Rolle liegt auf oder über meiner höchsten Rolle, sodass ich sie nie vergeben könnte. Sie wurde abgelehnt.",
+    "role_managed": "Verwaltete Rollen (z. B. Bot- oder Integrationsrollen) können nicht als Sprachrollen verwendet werden.",
+    "role_wrong_guild": "Diese Rolle gehört zu einem anderen Server und wurde abgelehnt.",
+    "state_off": "aus",
+    "state_on": "an",
+    "status_body": "Status: {state}\n{mappings}",
+    "title_status": "🎧 Sprachrollen"
   }
 }
