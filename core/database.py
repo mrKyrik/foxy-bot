@@ -2033,7 +2033,7 @@ class Database:
     @staticmethod
     def _custom_command_record(row):
         """Map one custom_commands row (dict or tuple) to a record dict."""
-        if row is None:
+        if row is None or isinstance(row, (str, bytes)):
             return None
         record = {}
         for index, column in enumerate(CUSTOM_COMMAND_COLUMNS):

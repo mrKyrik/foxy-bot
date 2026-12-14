@@ -2436,8 +2436,13 @@ class CustomCommandCreate(BaseModel):
 
 
 def _builtin_command_names() -> set:
-    """First-word command names from the commands_list snapshot."""
-    names = set()
+    """First-word command names from the commands_list snapshot.
+
+    The snapshot has no ``help`` entry (the bot replaces the built-in
+    help command at load time), so the always-reserved names are
+    seeded explicitly.
+    """
+    names = {"help", "ozelkomut"}
     try:
         path = Path(__file__).resolve().parent / "commands_list.json"
         data = json.loads(path.read_text(encoding="utf-8"))
