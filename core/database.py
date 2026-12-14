@@ -4,6 +4,9 @@ import re
 import itertools
 import oracledb
 
+_UNSET = object()  # sentinel: "argument not supplied" for partial upserts
+
+
 class DBRow(dict):
     def __init__(self, cols, vals):
         self.vals = vals
