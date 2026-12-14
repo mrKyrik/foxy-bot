@@ -213,19 +213,31 @@ def build_welcome_embed(
     custom_message=None,
     mention=None,
 ) -> discord.Embed:
-    """Welcome embed. When ``custom_message`` is empty, the legacy fixed body is used verbatim.
+    """Welcome embed. When ``custom_message`` is empty, the legacy fixed body is used.
 
     With custom text (guild setting) the body is that text; the
     ``{member}``/``{guild}``/``{mention}`` placeholders are filled.
+    Both paths then append the localized first-steps guidance block
+    (``tour.welcome_guidance``: reopen the tour with ``/tur``, full
+    list via ``f.help``, language via ``/language``, invite button),
+    so a newcomer always sees the same next steps; the guild text
+    itself stays verbatim as the prefix and yields to the guidance
+    only when the 4000-char embed limit would be exceeded.
     The title is always the localized default (the setup panel shows it).
     """
     loc = _loc(locale)
     custom = str(custom_message).strip() if custom_message is not None else ""
-    description = (
-        _format_welcome_text(custom, member_name, guild_name, mention)[:4000]
-        if custom
-        else _t("tour.welcome_body", loc)
-    )
+    guidance = _t("tour.welcome_guidance", loc) if has_key("tour.welcome_guidance", loc) else ""
+    if custom:
+        body = _format_welcome_text(custom, member_name, guild_name, mention)
+        if guidance:
+            budget = max(0, 4000 - len(guidance) - 2)
+            description = f"{body[:budget]}\n\n{guidance}"
+        else:
+            description = body[:4000]
+    else:
+        base = _t("tour.welcome_body", loc)
+        description = f"{base}\n\n{guidance}" if guidance else base
     embed = build_landing_embed(
         _t("tour.welcome_title", loc, guild=guild_name, member=member_name),
         description,
