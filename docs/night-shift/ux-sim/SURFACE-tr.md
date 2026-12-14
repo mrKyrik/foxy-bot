@@ -583,6 +583,7 @@ Form sisteminin kurulum panelini açar.
 f.[form|basvuru|app] ```
 - Kullanılabilir Alt Komutlar: `form mesaj` - Form tetik mesajını bu kanala gönderir
 `form olustur` - Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu).
+`form sablon` - Installs the ready-made appeal form (case number, reason, evidence questions).
 `form sil` - Bir formu ve sorularını veritabanından siler
 
 - Kısayol Takma Adları: `basvuru` `app`
@@ -1980,6 +1981,7 @@ Form sisteminin kurulum panelini açar.
 f.[form|basvuru|app] ```
 - Kullanılabilir Alt Komutlar: `form mesaj` - Form tetik mesajını bu kanala gönderir
 `form olustur` - Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu).
+`form sablon` - Installs the ready-made appeal form (case number, reason, evidence questions).
 `form sil` - Bir formu ve sorularını veritabanından siler
 
 - Kısayol Takma Adları: `basvuru` `app`
@@ -2036,6 +2038,25 @@ f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [s
   - - Soru Sayısı: 3
   - - Hedef Kanal: <#2003>
   - - Yayın Kanalı: <#2002>
+
+#### `f.form sablon`
+**📝 form sablon 📝**
+Installs the ready-made appeal form (case number, reason, evidence questions).
+
+        Creates the appeals category, the staff review log channel and
+        the ``appeal-1`` form, then posts the form button in the log
+        channel. Appeals always go through staff review (approve /
+        reject buttons, decision DM to the author).
+
+**Usage:** `/form sablon` • `{prefix}form sablon`
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.form [sablon|template] ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `template`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/form sablon`
 
 #### `f.form sil`
 **📝 form sil 📝**

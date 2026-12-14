@@ -583,6 +583,7 @@ Opens the form system setup panel.
 f.[form|basvuru|app] ```
 - Available Subcommands: `form mesaj` - Posts the form button/menu in this channel so users can fill it out
 `form olustur` - Creates a new custom form (log, role application, or confession form).
+`form sablon` - Installs the ready-made appeal form (case number, reason, evidence questions).
 `form sil` - Deletes a form and its questions from the database
 
 - Shortcut Aliases: `basvuru` `app`
@@ -1980,6 +1981,7 @@ Opens the form system setup panel.
 f.[form|basvuru|app] ```
 - Available Subcommands: `form mesaj` - Posts the form button/menu in this channel so users can fill it out
 `form olustur` - Creates a new custom form (log, role application, or confession form).
+`form sablon` - Installs the ready-made appeal form (case number, reason, evidence questions).
 `form sil` - Deletes a form and its questions from the database
 
 - Shortcut Aliases: `basvuru` `app`
@@ -2036,6 +2038,25 @@ f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [s
   - - Question Count: 3
   - - Target Channel: <#2003>
   - - Publish Channel: <#2002>
+
+#### `f.form sablon`
+**📝 form sablon 📝**
+Installs the ready-made appeal form (case number, reason, evidence questions).
+
+        Creates the appeals category, the staff review log channel and
+        the ``appeal-1`` form, then posts the form button in the log
+        channel. Appeals always go through staff review (approve /
+        reject buttons, decision DM to the author).
+
+**Usage:** `/form sablon` • `{prefix}form sablon`
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.form [sablon|template] ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+- Shortcut Aliases: `template`
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/form sablon`
 
 #### `f.form sil`
 **📝 form sil 📝**
