@@ -47,6 +47,10 @@
     "value_on": "On"
   },
   "automod": {
+    "action_delete": "Delete message",
+    "action_kick": "Kick member",
+    "action_timeout": "Timeout member",
+    "action_warn": "Warn member",
     "btn_add": "Add",
     "btn_cancel": "Cancel",
     "btn_confirm": "Confirm",
@@ -61,12 +65,18 @@
     "duplicate_log_body": "**User:** {user}\\n**Channel:** {channel}\\n**Content:** `{content}`",
     "duplicate_log_title": "🔁 AutoMod: Duplicate Message Detected",
     "duplicate_msg": "❌ {user}, please do not repeat the same message!",
+    "exempt_add_body": "The **{filter_key}** filter now exempts {target}.",
     "exempt_log_body": "**User:** {user}\n**Channel:** {channel}\n**Filter:** {rule}\n**Status:** exempt (staff) — message passed.\n**Content:** `{content}`",
     "exempt_log_title": "🛡️ AutoMod: exempt (staff)",
-    "exempt_note": "Members with the Manage Messages permission (staff) are exempt from AutoMod; a sampled \u0027exempt (staff)\u0027 line is written to the mod-log when an enabled filter would have caught their message.",
+    "exempt_note": "Members with the Manage Messages permission (staff) are exempt from AutoMod; a sampled 'exempt (staff)' line is written to the mod-log when an enabled filter would have caught their message.",
+    "exempt_remove_body": "The **{filter_key}** filter no longer exempts {target}.",
+    "exempt_title": "🛡️ Exemption Updated",
     "field_domain": "Domain",
     "field_exemption": "Staff Exemption",
+    "field_exemptions": "Exemptions (channels · roles)",
     "field_filter": "Filter",
+    "field_ladder": "Ladder",
+    "field_punishment": "Punishment",
     "field_server": "Server",
     "field_status": "Status",
     "field_threshold": "Threshold",
@@ -81,6 +91,18 @@
     "group_body": "**AutoMod System Settings**\nYou can toggle antispam, antilink, profanity and zalgo protection from a single panel here.",
     "group_subcommands_field": "Sub-commands",
     "group_title": "🤖 AutoMod Setup",
+    "ladder_added_body": "**{filter_key}** ladder: violation **{count}** now applies **{action}**.",
+    "ladder_added_title": "🪜 Ladder Step Saved",
+    "ladder_base_line": "Base punishment: {action}",
+    "ladder_empty_line": "No ladder steps set.",
+    "ladder_panel_body": "Base punishment per filter and the violation count at which the punishment escalates.",
+    "ladder_panel_title": "🪜 AutoMod Punishment Ladder",
+    "ladder_removed_body": "The **{filter_key}** ladder step at violation **{count}** was removed.",
+    "ladder_removed_title": "🪜 Ladder Step Removed",
+    "ladder_reset_body": "The **{filter_key}** violation counter for {user} was reset to zero.",
+    "ladder_reset_title": "🪜 Counter Reset",
+    "ladder_step_line": "• Violation {count}: {action}{suffix}",
+    "ladder_step_timeout": " ({minutes} min)",
     "link_log_body": "**User:** {user}\n**Channel:** {channel}\n**Content:** `{content}`",
     "link_log_title": "🔗 AutoMod: Link/Invite Detected",
     "link_msg": "❌ {user}, links/invites are not allowed!",
@@ -100,13 +122,22 @@
     "panel_footer": "Kumiho • AutoMod Whitelist",
     "panel_title": "🛡️ AutoMod Whitelist Panel",
     "param_action": "Filter state: Enable or Disable",
+    "param_channel_exempt": "Channel to exempt from this filter",
     "param_domain_add": "Domain to allow (e.g. google.com)",
     "param_domain_remove": "Domain to remove (e.g. google.com)",
+    "param_filter": "Filter name: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo",
+    "param_ladder_count": "Violation count at which this step applies",
+    "param_ladder_user": "Member whose counter is reset",
+    "param_mode": "Mode: add or remove",
+    "param_punishment_action": "Punishment: delete, warn, timeout or kick",
+    "param_role_exempt": "Role to exempt from this filter",
     "param_threshold": "Maximum allowed value for this filter",
     "param_timeout_minutes": "Optional timeout in minutes after a violation (0 = no timeout)",
     "profanity_log_body": "**User:** {user}\n**Channel:** {channel}\n**Word:** `{word}`",
     "profanity_log_title": "🤬 AutoMod: Profanity Detected",
     "profanity_msg": "❌ {user}, please watch your language!",
+    "punishment_body": "The **{filter_key}** filter punishment is now **{action}**.",
+    "punishment_title": "🛡️ Punishment Updated",
     "remove_body": "Select the domain to remove from the list; you will then be asked to confirm.",
     "remove_title": "🗑️ Remove Domain",
     "select_notfound_body": "The selected domain was not found on the whitelist; the list may have been updated.",
@@ -115,6 +146,7 @@
     "spam_log_title": "🛡️ AutoMod: Spam Detected",
     "spam_muted_msg": "❌ {user} has been muted for 10 minutes due to spamming.",
     "spam_stop_msg": "❌ {user}, please stop spamming!",
+    "stage_log_line": "**Punishment stage:** violation {count} → {action}",
     "status_active": "`Active`",
     "status_disabled": "`Disabled`",
     "toggle_disable": "Disable",
@@ -122,10 +154,15 @@
     "toggle_enable": "Enable",
     "toggle_enabled_body": "**{label}** filter **enabled**.",
     "toggle_updated_title": "🛡️ AutoMod Updated",
-    "toggle_usage_body": "**{label}**: the `action` value must be `enable` or `disable` (`ac`/`on` also enable, `kapat`/`off` also disable).",
+    "toggle_usage_body": "**{label}**: the `action` value must be `enable` (on) or `disable` (off).",
     "toggle_usage_line": "/automod {filter_key} action:<enable|disable>",
     "unauthorized_body": "Only the authorized user who opened this panel can use it.",
     "unauthorized_title": "❌ Unauthorized",
+    "usage_exempt_channel_line": "/automod exemptchannel <filter> <add|remove> <#channel>",
+    "usage_exempt_role_line": "/automod exemptrole <filter> <add|remove> <@role>",
+    "usage_filter_body": "Filter must be one of: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo. Punishment must be one of: delete, warn, timeout, kick.",
+    "usage_ladder_line": "/automod ladder add <filter> <count> <action> [timeout_minutes]",
+    "usage_punishment_line": "/automod punishment <filter> [delete|warn|timeout|kick] [timeout_minutes]",
     "whitelist_add_missing_body": "Enter the domain to add to the whitelist. Example: `google.com`",
     "whitelist_add_usage_line": "/automod whitelist add domain:<domain>",
     "whitelist_added_body": "`{domain}` was added to the whitelist; the anti-link filter will not block this domain.",
@@ -201,6 +238,27 @@
     },
     "automod": {
       "help": "Manages the auto-moderation filters."
+    },
+    "automod-exempt-channel": {
+      "help": "Exempts a channel from one AutoMod filter."
+    },
+    "automod-exempt-role": {
+      "help": "Exempts a role from one AutoMod filter."
+    },
+    "automod-ladder": {
+      "help": "Shows the AutoMod punishment ladder table."
+    },
+    "automod-ladder-add": {
+      "help": "Adds a punishment ladder step for an AutoMod filter."
+    },
+    "automod-ladder-remove": {
+      "help": "Removes a punishment ladder step."
+    },
+    "automod-ladder-reset": {
+      "help": "Resets a member's AutoMod violation counter for a filter."
+    },
+    "automod-punishment": {
+      "help": "Sets or shows the punishment applied by one AutoMod filter."
     },
     "automod-whitelist-add": {
       "help": "Adds a domain to the whitelist."
@@ -4052,21 +4110,6 @@
       "setup_desc": "Set up the support ticket system.",
       "setup_title": "🎫 Ticket System Setup"
     },
-    "voice": {
-      "cat_placeholder": "📁 Select the category rooms will open in",
-      "category_name": "🎙️ Private Rooms",
-      "hub_channel_name": "➕ Create Room",
-      "hub_placeholder": "🎙️ Select the Room Hub Channel",
-      "quick_done_body": "✅ Quick setup complete!\n\nWhen users join the `➕ Create Room` channel, manageable rooms of their own will open automatically.",
-      "reset_confirm_body": "The private voice room (hub) link will be deleted from the database.",
-      "reset_confirm_title": "🗑️ Reset the Private Voice System?",
-      "reset_done_body": "The private voice room (hub) link was deleted from the database.",
-      "reset_done_title": "🗑️ Private Voice System Reset",
-      "saved_body": "✅ Custom setup complete!\n\n**Hub Channel:** <#{hub}>\n**Category:** <#{category}>",
-      "saved_title": "🎙️ Private Voice Rooms",
-      "setup_desc": "Set up the system where users can create their own voice rooms.",
-      "setup_title": "🎙️ Private Voice Rooms Setup"
-    },
     "verify": {
       "channel_line": "Gate channel: {channel}",
       "channel_none": "No channel selected yet",
@@ -4087,6 +4130,21 @@
       "role_placeholder": "Select the verified role",
       "save_btn": "Save",
       "saved_body": "Verification saved. The button posts in {channel}, grants {role}, and expires after {hold}."
+    },
+    "voice": {
+      "cat_placeholder": "📁 Select the category rooms will open in",
+      "category_name": "🎙️ Private Rooms",
+      "hub_channel_name": "➕ Create Room",
+      "hub_placeholder": "🎙️ Select the Room Hub Channel",
+      "quick_done_body": "✅ Quick setup complete!\n\nWhen users join the `➕ Create Room` channel, manageable rooms of their own will open automatically.",
+      "reset_confirm_body": "The private voice room (hub) link will be deleted from the database.",
+      "reset_confirm_title": "🗑️ Reset the Private Voice System?",
+      "reset_done_body": "The private voice room (hub) link was deleted from the database.",
+      "reset_done_title": "🗑️ Private Voice System Reset",
+      "saved_body": "✅ Custom setup complete!\n\n**Hub Channel:** <#{hub}>\n**Category:** <#{category}>",
+      "saved_title": "🎙️ Private Voice Rooms",
+      "setup_desc": "Set up the system where users can create their own voice rooms.",
+      "setup_title": "🎙️ Private Voice Rooms Setup"
     },
     "welcome": {
       "auto_btn": "Automatic Channel",
@@ -4246,9 +4304,9 @@
     "confirm_already_used": "This confirmation has already been used.",
     "confirm_close_button": "Yes, Close",
     "confirm_no_permission": "❌ You don't have permission to use this confirmation.",
-    "depth_rating_set_body": "The satisfaction rating DM is now **{state}**.",
     "depth_rating_invalid_body": "Valid values: `on`/`enable` (open) or `off`/`disable` (closed).",
     "depth_rating_invalid_title": "Invalid Rating Setting",
+    "depth_rating_set_body": "The satisfaction rating DM is now **{state}**.",
     "depth_rating_set_title": "Rating setting updated",
     "depth_reminder_disabled": "Stale ticket reminders are now disabled.",
     "depth_reminder_set": "Open tickets untouched for more than {hours} hour(s) will now get one staff reminder.",
@@ -4647,7 +4705,7 @@
     "already_mapped": "🎧 That voice channel is already mapped to {role}.",
     "args_invalid": "❌ Invalid arguments. Accepted forms: `voiceroles add <#voice-channel> <@&role>` — channel: voice channel mention, ID, or exact name; role: `<@&role>` mention, ID, or exact name.",
     "args_missing": "❌ Missing arguments. Use `voiceroles add <#voice-channel> <@&role>`: channel = voice channel mention/ID/exact name, role = `<@&role>` mention/ID/exact name.",
-    "channel_invalid": "❌ Channel rejected: `{argument}` was not found as a **voice channel** in this server. Accepted channel forms: `<#channel>` mention, channel ID, or the channel\u0027s exact name. Example: `voiceroles add <#voice-channel> <@&role>`",
+    "channel_invalid": "❌ Channel rejected: `{argument}` was not found as a **voice channel** in this server. Accepted channel forms: `<#channel>` mention, channel ID, or the channel's exact name. Example: `voiceroles add <#voice-channel> <@&role>`",
     "channel_not_voice": "❌ Channel rejected: {channel} is not a **voice channel**. Accepted channel forms: `<#channel>` mention, channel ID, or exact name (voice channels only).",
     "channel_wrong_guild": "That channel belongs to another server, so it was rejected.",
     "disabled_ok": "🎧 Voice roles disabled. Roles already granted are still removed when members leave.",
@@ -4660,7 +4718,7 @@
     "removed_ok": "🎧 Voice role removed: members in {channel} no longer receive {role}.",
     "role_everyone": "The @everyone role cannot be used as a voice role.",
     "role_hierarchy": "That role is at or above my highest role, so I could never grant it. It was rejected.",
-    "role_invalid": "❌ Role rejected: `{argument}` was not found in this server. Accepted role forms: `<@&role>` mention, role ID, or the role\u0027s exact name. Example: `voiceroles add <#voice-channel> <@&role>`",
+    "role_invalid": "❌ Role rejected: `{argument}` was not found in this server. Accepted role forms: `<@&role>` mention, role ID, or the role's exact name. Example: `voiceroles add <#voice-channel> <@&role>`",
     "role_managed": "Managed roles (for example bot or integration roles) cannot be used as voice roles.",
     "role_wrong_guild": "That role belongs to another server, so it was rejected.",
     "state_off": "off",

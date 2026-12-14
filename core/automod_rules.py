@@ -225,6 +225,137 @@ def domain_whitelisted(domain, whitelist):
     return False
 
 
+# ---------------------------------------------------------------------------
+# Per-rule punishment, exemptions, and the escalation ladder (GAP-G4R)
+# ---------------------------------------------------------------------------
+
+# Every filter name the listener dispatches on, in dispatch order.
+RULE_KEYS = (
+    "antispam", "antimention", "anticaps", "antiduplicate",
+    "antilink", "antiprofanity", "antizalgo",
+)
+
+# Punishment actions a rule (or a ladder step) can apply on a violation.
+ACTION_DELETE = "delete"
+ACTION_WARN = "warn"
+ACTION_TIMEOUT = "timeout"
+ACTION_KICK = "kick"
+PUNISHMENT_ACTIONS = (
+    ACTION_DELETE, ACTION_WARN, ACTION_TIMEOUT, ACTION_KICK)
+DEFAULT_ACTION = ACTION_DELETE
+
+# Human spellings accepted in commands (canonical values stay English).
+ACTION_ALIASES = {
+    "delete": ACTION_DELETE, "sil": ACTION_DELETE, "silme": ACTION_DELETE,
+    "warn": ACTION_WARN, "uyari": ACTION_WARN, "uyarı": ACTION_WARN,
+    "timeout": ACTION_TIMEOUT, "sustur": ACTION_TIMEOUT,
+    "susturma": ACTION_TIMEOUT, "mute": ACTION_TIMEOUT,
+    "kick": ACTION_KICK, "tekme": ACTION_KICK, "at": ACTION_KICK,
+}
+
+LADDER_MAX_COUNT = 1000      # largest violation count a step may target
+LADDER_MAX_STEPS = 20        # steps kept per filter
+
+
+def normalize_action(value):
+    """Canonical punishment action for ``value`` or None when unknown."""
+    if not isinstance(value, str):
+        return None
+    return ACTION_ALIASES.get(value.strip().lower())
+
+
+def _id_list(value):
+    """Slug list of snowflake strings: ints/numeric strings, deduped."""
+    out = []
+    for item in value or []:
+        try:
+            ivalue = int(item)
+        except (TypeError, ValueError):
+            continue
+        sid = str(ivalue)
+        if sid not in out:
+            out.append(sid)
+    return out
+
+
+def parse_punishment_config(raw):
+    """Normalize one stored punishment entry.
+
+    Shape: ``{"action": str, "timeout_minutes": int,
+    "exempt_channels": [snowflake], "exempt_roles": [snowflake]}``.
+    Missing/invalid action falls back to delete; the id lists keep
+    only int-like entries, in first-seen order without duplicates.
+    """
+    raw = raw if isinstance(raw, dict) else {}
+    action = normalize_action(raw.get("action")) or DEFAULT_ACTION
+    return {
+        "action": action,
+        "timeout_minutes": _clamped_int(
+            raw.get("timeout_minutes", raw.get("timeout", 0)),
+            0, 0, MAX_TIMEOUT_MINUTES),
+        "exempt_channels": _id_list(raw.get("exempt_channels")),
+        "exempt_roles": _id_list(raw.get("exempt_roles")),
+    }
+
+
+def validate_punishment_config(raw):
+    """Full normalization seam for one punishment entry (parse + clamp)."""
+    return parse_punishment_config(raw)
+
+
+def is_exempt(punishment_cfg, channel_id, role_ids):
+    """True when the channel or any author role exempts this filter."""
+    cfg = punishment_cfg or {}
+    if channel_id is not None and str(channel_id) in (
+            cfg.get("exempt_channels") or []):
+        return True
+    exempt_roles = set(cfg.get("exempt_roles") or [])
+    if not exempt_roles:
+        return False
+    return any(str(r) in exempt_roles for r in role_ids or [])
+
+
+def parse_ladder(raw):
+    """Normalize stored ladder steps for one filter.
+
+    Accepts a list of ``{"count", "action", "timeout_minutes"}`` dicts.
+    Steps with an invalid count/action are dropped, counts above the
+    cap are clamped away, duplicates keep the last entry, and the
+    result is sorted by count ascending (capped at LADDER_MAX_STEPS).
+    """
+    by_count = {}
+    for step in raw or []:
+        if not isinstance(step, dict):
+            continue
+        action = normalize_action(step.get("action"))
+        if action is None:
+            continue
+        count = _clamped_int(step.get("count"), 0, 0, LADDER_MAX_COUNT)
+        if count < 1:
+            continue
+        by_count[count] = {
+            "count": count,
+            "action": action,
+            "timeout_minutes": _clamped_int(
+                step.get("timeout_minutes", step.get("timeout", 0)),
+                0, 0, MAX_TIMEOUT_MINUTES),
+        }
+    return [by_count[c] for c in sorted(by_count)][:LADDER_MAX_STEPS]
+
+
+def validate_ladder(raw):
+    """Full normalization seam for one filter's ladder (parse + clamp)."""
+    return parse_ladder(raw)
+
+
+def ladder_step_at(steps, count):
+    """The step firing exactly at ``count`` violations, or None."""
+    for step in steps or []:
+        if step.get("count") == count:
+            return step
+    return None
+
+
 def link_verdict(content, whitelist):
     """Classify a message's links: ``(has_link, allowed)``.
 

@@ -47,6 +47,10 @@
     "value_on": "An"
   },
   "automod": {
+    "action_delete": "Nachricht löschen",
+    "action_kick": "Mitglied kicken",
+    "action_timeout": "Mitglied timeouten",
+    "action_warn": "Mitglied verwarnen",
     "btn_add": "Hinzufügen",
     "btn_cancel": "Abbrechen",
     "btn_confirm": "Bestätigen",
@@ -61,12 +65,18 @@
     "duplicate_log_body": "**Benutzer:** {user}\\n**Kanal:** {channel}\\n**Inhalt:** `{content}`",
     "duplicate_log_title": "🔁 AutoMod: Doppelte Nachricht erkannt",
     "duplicate_msg": "❌ {user}, bitte wiederholen Sie nicht dieselbe Nachricht!",
+    "exempt_add_body": "Der Filter **{filter_key}** nimmt {target} jetzt aus.",
     "exempt_log_body": "**Benutzer:** {user}\n**Kanal:** {channel}\n**Filter:** {rule}\n**Status:** ausgenommen (Staff) — Nachricht durchgelassen.\n**Inhalt:** `{content}`",
     "exempt_log_title": "🛡️ AutoMod: ausgenommen (Staff)",
-    "exempt_note": "Mitglieder mit der Berechtigung \u0027Nachrichten verwalten\u0027 (Staff) sind von AutoMod ausgenommen; eine stichprobenartige \u0027ausgenommen (Staff)\u0027-Zeile wird ins Mod-Log geschrieben, wenn ein aktiver Filter ihre Nachricht gefangen hätte.",
+    "exempt_note": "Mitglieder mit der Berechtigung 'Nachrichten verwalten' (Staff) sind von AutoMod ausgenommen; eine stichprobenartige 'ausgenommen (Staff)'-Zeile wird ins Mod-Log geschrieben, wenn ein aktiver Filter ihre Nachricht gefangen hätte.",
+    "exempt_remove_body": "Der Filter **{filter_key}** nimmt {target} nicht mehr aus.",
+    "exempt_title": "🛡️ Ausnahme aktualisiert",
     "field_domain": "Domain",
     "field_exemption": "Staff-Ausnahme",
+    "field_exemptions": "Ausnahmen (Kanäle · Rollen)",
     "field_filter": "Filter",
+    "field_ladder": "Strafleiter",
+    "field_punishment": "Strafe",
     "field_server": "Server",
     "field_status": "Status",
     "field_threshold": "Schwelle",
@@ -81,6 +91,18 @@
     "group_body": "**AutoMod-Systemeinstellungen**\nDu kannst den Schutz vor Antispam, Antilink, Schimpfwörtern und Zalgo hier in einem einzigen Panel ein- oder ausschalten.",
     "group_subcommands_field": "Unterbefehle",
     "group_title": "🤖 AutoMod-Einrichtung",
+    "ladder_added_body": "**{filter_key}**-Leiter: Verstoß **{count}** wendet jetzt **{action}** an.",
+    "ladder_added_title": "🪜 Leiterstufe gespeichert",
+    "ladder_base_line": "Basisstrafe: {action}",
+    "ladder_empty_line": "Keine Leiterstufen gesetzt.",
+    "ladder_panel_body": "Basisstrafe pro Filter und die Verstoßzahl, ab der die Strafe steigt.",
+    "ladder_panel_title": "🪜 AutoMod-Strafleiter",
+    "ladder_removed_body": "Die **{filter_key}**-Leiterstufe bei Verstoß **{count}** wurde entfernt.",
+    "ladder_removed_title": "🪜 Leiterstufe entfernt",
+    "ladder_reset_body": "Der **{filter_key}**-Verstoßzähler für {user} wurde auf null zurückgesetzt.",
+    "ladder_reset_title": "🪜 Zähler zurückgesetzt",
+    "ladder_step_line": "• Verstoß {count}: {action}{suffix}",
+    "ladder_step_timeout": " ({minutes} Min.)",
     "link_log_body": "**Benutzer:** {user}\n**Kanal:** {channel}\n**Inhalt:** `{content}`",
     "link_log_title": "🔗 AutoMod: Link/Einladung erkannt",
     "link_msg": "❌ {user}, Links/Einladungen sind nicht erlaubt!",
@@ -100,13 +122,22 @@
     "panel_footer": "Kumiho • AutoMod-Whitelist",
     "panel_title": "🛡️ AutoMod-Whitelist-Panel",
     "param_action": "Filterstatus: Aktivieren oder Deaktivieren",
+    "param_channel_exempt": "Von diesem Filter auszunehmender Kanal",
     "param_domain_add": "Domain, die erlaubt werden soll (z. B. google.com)",
     "param_domain_remove": "Domain, die entfernt werden soll (z. B. google.com)",
+    "param_filter": "Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo",
+    "param_ladder_count": "Verstoßzahl, ab der diese Stufe gilt",
+    "param_ladder_user": "Mitglied, dessen Zähler zurückgesetzt wird",
+    "param_mode": "Modus: add oder remove",
+    "param_punishment_action": "Strafe: delete, warn, timeout oder kick",
+    "param_role_exempt": "Von diesem Filter auszunehmende Rolle",
     "param_threshold": "Maximal erlaubter Wert für diesen Filter",
     "param_timeout_minutes": "Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)",
     "profanity_log_body": "**Benutzer:** {user}\n**Kanal:** {channel}\n**Wort:** `{word}`",
     "profanity_log_title": "🤬 AutoMod: Schimpfwort erkannt",
     "profanity_msg": "❌ {user}, bitte achte auf deine Sprache!",
+    "punishment_body": "Die Strafe des Filters **{filter_key}** ist jetzt **{action}**.",
+    "punishment_title": "🛡️ Strafe aktualisiert",
     "remove_body": "Wähle die Domain aus der Liste aus, die entfernt werden soll; danach wirst du um Bestätigung gebeten.",
     "remove_title": "🗑️ Domain entfernen",
     "select_notfound_body": "Die ausgewählte Domain wurde auf der Whitelist nicht gefunden; die Liste wurde möglicherweise aktualisiert.",
@@ -115,6 +146,7 @@
     "spam_log_title": "🛡️ AutoMod: Spam erkannt",
     "spam_muted_msg": "❌ {user} wurde wegen Spam für 10 Minuten stummgeschaltet.",
     "spam_stop_msg": "❌ {user}, bitte hör auf zu spammen!",
+    "stage_log_line": "**Strafstufe:** Verstoß {count} → {action}",
     "status_active": "`Active`",
     "status_disabled": "`Disabled`",
     "toggle_disable": "Deaktivieren",
@@ -122,10 +154,15 @@
     "toggle_enable": "Aktivieren",
     "toggle_enabled_body": "**{label}**-Filter **aktiviert**.",
     "toggle_updated_title": "🛡️ AutoMod aktualisiert",
-    "toggle_usage_body": "**{label}**: Der Wert `action` muss `enable` oder `disable` sein (`ac`/`on` = enable, `kapat`/`off` = disable).",
+    "toggle_usage_body": "**{label}**: Der Wert `action` muss `enable` (an) oder `disable` (aus) sein.",
     "toggle_usage_line": "/automod {filter_key} action:<enable|disable>",
     "unauthorized_body": "Nur der berechtigte Benutzer, der dieses Panel geöffnet hat, kann es verwenden.",
     "unauthorized_title": "❌ Nicht berechtigt",
+    "usage_exempt_channel_line": "/automod exemptchannel <filter> <add|remove> <#kanal>",
+    "usage_exempt_role_line": "/automod exemptrole <filter> <add|remove> <@rolle>",
+    "usage_filter_body": "Filter muss eines sein von: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo. Strafe muss eines sein von: delete, warn, timeout, kick.",
+    "usage_ladder_line": "/automod ladder add <filter> <anzahl> <strafe> [timeout_minuten]",
+    "usage_punishment_line": "/automod punishment <filter> [delete|warn|timeout|kick] [timeout_minuten]",
     "whitelist_add_missing_body": "Gib die Domain ein, die zur Whitelist hinzugefügt werden soll. Beispiel: `google.com`",
     "whitelist_add_usage_line": "/automod whitelist add domain:<domain>",
     "whitelist_added_body": "`{domain}` wurde zur Whitelist hinzugefügt; der Anti-Link-Filter wird diese Domain nicht blockieren.",
@@ -201,6 +238,27 @@
     },
     "automod": {
       "help": "Verwaltet die Auto-Moderations-Filter."
+    },
+    "automod-exempt-channel": {
+      "help": "Nimmt einen Kanal von einem AutoMod-Filter aus."
+    },
+    "automod-exempt-role": {
+      "help": "Nimmt eine Rolle von einem AutoMod-Filter aus."
+    },
+    "automod-ladder": {
+      "help": "Zeigt die AutoMod-Strafleitertabelle."
+    },
+    "automod-ladder-add": {
+      "help": "Fügt einem AutoMod-Filter eine Strafleiterstufe hinzu."
+    },
+    "automod-ladder-remove": {
+      "help": "Entfernt eine Strafleiterstufe."
+    },
+    "automod-ladder-reset": {
+      "help": "Setzt den AutoMod-Verstoßzähler eines Mitglieds für einen Filter zurück."
+    },
+    "automod-punishment": {
+      "help": "Setzt oder zeigt die Strafe eines AutoMod-Filters."
     },
     "automod-whitelist-add": {
       "help": "Fügt eine Domain zur Whitelist hinzu."
@@ -4039,21 +4097,6 @@
       "setup_desc": "Richte das Support-Ticket-System ein.",
       "setup_title": "🎫 Ticket-System einrichten"
     },
-    "voice": {
-      "cat_placeholder": "📁 Wähle die Kategorie, in der Räume geöffnet werden",
-      "category_name": "🎙️ Private Räume",
-      "hub_channel_name": "➕ Raum erstellen",
-      "hub_placeholder": "🎙️ Raum-Hub-Kanal auswählen",
-      "quick_done_body": "✅ Schnelleinrichtung abgeschlossen!\n\nWenn Nutzer dem Kanal `➕ Raum erstellen` beitreten, öffnen sich automatisch ihre eigenen, verwaltbaren Räume.",
-      "reset_confirm_body": "Die Verknüpfung zum privaten Voice-Raum (Hub) wird aus der Datenbank gelöscht.",
-      "reset_confirm_title": "🗑️ Privates Voice-System zurücksetzen?",
-      "reset_done_body": "Die Verknüpfung zum privaten Voice-Raum (Hub) wurde aus der Datenbank gelöscht.",
-      "reset_done_title": "🗑️ Privates Voice-System zurückgesetzt",
-      "saved_body": "✅ Benutzerdefinierte Einrichtung abgeschlossen!\n\n**Hub-Kanal:** <#{hub}>\n**Kategorie:** <#{category}>",
-      "saved_title": "🎙️ Private Voice-Räume",
-      "setup_desc": "Richte das System ein, in dem Nutzer ihre eigenen Voice-Räume erstellen können.",
-      "setup_title": "🎙️ Private Voice-Räume einrichten"
-    },
     "verify": {
       "channel_line": "Tor-Kanal: {channel}",
       "channel_none": "Noch kein Kanal gewählt",
@@ -4074,6 +4117,21 @@
       "role_placeholder": "Verifizierte Rolle wählen",
       "save_btn": "Speichern",
       "saved_body": "Verifizierung gespeichert. Der Button wird in {channel} gepostet, verleiht {role} und läuft nach {hold} ab."
+    },
+    "voice": {
+      "cat_placeholder": "📁 Wähle die Kategorie, in der Räume geöffnet werden",
+      "category_name": "🎙️ Private Räume",
+      "hub_channel_name": "➕ Raum erstellen",
+      "hub_placeholder": "🎙️ Raum-Hub-Kanal auswählen",
+      "quick_done_body": "✅ Schnelleinrichtung abgeschlossen!\n\nWenn Nutzer dem Kanal `➕ Raum erstellen` beitreten, öffnen sich automatisch ihre eigenen, verwaltbaren Räume.",
+      "reset_confirm_body": "Die Verknüpfung zum privaten Voice-Raum (Hub) wird aus der Datenbank gelöscht.",
+      "reset_confirm_title": "🗑️ Privates Voice-System zurücksetzen?",
+      "reset_done_body": "Die Verknüpfung zum privaten Voice-Raum (Hub) wurde aus der Datenbank gelöscht.",
+      "reset_done_title": "🗑️ Privates Voice-System zurückgesetzt",
+      "saved_body": "✅ Benutzerdefinierte Einrichtung abgeschlossen!\n\n**Hub-Kanal:** <#{hub}>\n**Kategorie:** <#{category}>",
+      "saved_title": "🎙️ Private Voice-Räume",
+      "setup_desc": "Richte das System ein, in dem Nutzer ihre eigenen Voice-Räume erstellen können.",
+      "setup_title": "🎙️ Private Voice-Räume einrichten"
     },
     "welcome": {
       "auto_btn": "Automatischer Kanal",
@@ -4233,9 +4291,9 @@
     "confirm_already_used": "Diese Bestätigung wurde bereits verwendet.",
     "confirm_close_button": "Ja, schließen",
     "confirm_no_permission": "❌ Du hast keine Berechtigung, diese Bestätigung zu verwenden.",
-    "depth_rating_set_body": "Die Bewertungs-DM ist jetzt **{state}**.",
     "depth_rating_invalid_body": "Gültige Werte: `on`/`enable` (an) oder `off`/`disable` (aus).",
     "depth_rating_invalid_title": "Ungültige Bewertungseinstellung",
+    "depth_rating_set_body": "Die Bewertungs-DM ist jetzt **{state}**.",
     "depth_rating_set_title": "Bewertungseinstellung aktualisiert",
     "depth_reminder_disabled": "Erinnerungen an überfällige Tickets sind jetzt deaktiviert.",
     "depth_reminder_set": "Offene Tickets, die länger als {hours} Stunde(n) unberührt bleiben, erhalten jetzt eine einmalige Team-Erinnerung.",

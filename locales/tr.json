@@ -47,6 +47,10 @@
     "value_on": "Açık"
   },
   "automod": {
+    "action_delete": "Mesajı sil",
+    "action_kick": "Üyeyi at",
+    "action_timeout": "Üyeye zaman aşımı uygula",
+    "action_warn": "Üyeyi uyar",
     "btn_add": "Ekle",
     "btn_cancel": "Vazgeç",
     "btn_confirm": "Onayla",
@@ -61,12 +65,18 @@
     "duplicate_log_body": "**Kullanıcı:** {user}\\n**Kanal:** {channel}\\n**İçerik:** `{content}`",
     "duplicate_log_title": "🔁 AutoMod: Tekrarlanan Mesaj Algılandı",
     "duplicate_msg": "❌ {user}, lütfen aynı mesajı tekrarlamayın!",
+    "exempt_add_body": "**{filter_key}** filtresi artık {target} hedefini muaf tutuyor.",
     "exempt_log_body": "**Kullanıcı:** {user}\n**Kanal:** {channel}\n**Filtre:** {rule}\n**Durum:** muaf (personel) — mesaj geçti.\n**İçerik:** `{content}`",
     "exempt_log_title": "🛡️ AutoMod: muaf (personel)",
-    "exempt_note": "Mesajları Yönet iznine sahip üyeler (personel) AutoMod\u0027dan muaftır; etkin bir filtre mesajlarını yakalayacakken örneklenmiş bir \u0027muaf (personel)\u0027 satırı mod-log\u0027a yazılır.",
+    "exempt_note": "Mesajları Yönet iznine sahip üyeler (personel) AutoMod'dan muaftır; etkin bir filtre mesajlarını yakalayacakken örneklenmiş bir 'muaf (personel)' satırı mod-log'a yazılır.",
+    "exempt_remove_body": "**{filter_key}** filtresi artık {target} hedefini muaf tutmuyor.",
+    "exempt_title": "🛡️ Muafiyet Güncellendi",
     "field_domain": "Alan Adı",
     "field_exemption": "Personel Muafiyeti",
+    "field_exemptions": "Muafiyetler (kanal · rol)",
     "field_filter": "Filtre",
+    "field_ladder": "Ceza Merdiveni",
+    "field_punishment": "Ceza",
     "field_server": "Sunucu",
     "field_status": "Durum",
     "field_threshold": "Eşik",
@@ -81,6 +91,18 @@
     "group_body": "**Oto-Moderasyon Sistemleri Ayarları**\nAntispam, antilink, küfür ve zalgo korumasını buradan tek panelden açıp kapatabilirsiniz.",
     "group_subcommands_field": "Alt Komutlar",
     "group_title": "🤖 Oto-Moderasyon Kurulumu",
+    "ladder_added_body": "**{filter_key}** merdiveni: **{count}.** ihlalde artık **{action}** uygulanacak.",
+    "ladder_added_title": "🪜 Merdiven Basamağı Kaydedildi",
+    "ladder_base_line": "Temel ceza: {action}",
+    "ladder_empty_line": "Merdiven basamağı tanımlı değil.",
+    "ladder_panel_body": "Her filtrenin temel cezası ve cezanın hangi ihlal sayısında ağırlaşacağı.",
+    "ladder_panel_title": "🪜 AutoMod Ceza Merdiveni",
+    "ladder_removed_body": "**{filter_key}** merdiveninin **{count}.** ihlal basamağı kaldırıldı.",
+    "ladder_removed_title": "🪜 Merdiven Basamağı Kaldırıldı",
+    "ladder_reset_body": "**{filter_key}** ihlal sayacı {user} için sıfırlandı.",
+    "ladder_reset_title": "🪜 Sayaç Sıfırlandı",
+    "ladder_step_line": "• {count}. ihlal: {action}{suffix}",
+    "ladder_step_timeout": " ({minutes} dk)",
     "link_log_body": "**Kullanıcı:** {user}\n**Kanal:** {channel}\n**İçerik:** `{content}`",
     "link_log_title": "🔗 AutoMod: Link/Reklam Algılandı",
     "link_msg": "❌ {user}, bağlantı/davet paylaşmak yasak!",
@@ -100,13 +122,22 @@
     "panel_footer": "Kumiho • AutoMod Beyaz Liste",
     "panel_title": "🛡️ AutoMod Beyaz Liste Paneli",
     "param_action": "Filtre durumu: Aç veya Kapat",
+    "param_channel_exempt": "Bu filtreden muaf tutulacak kanal",
     "param_domain_add": "İzin verilecek alan adı (örn. google.com)",
     "param_domain_remove": "Kaldırılacak alan adı (örn. google.com)",
+    "param_filter": "Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo",
+    "param_ladder_count": "Bu basamağın uygulanacağı ihlal sayısı",
+    "param_ladder_user": "Sayacı sıfırlanacak üye",
+    "param_mode": "Mod: add (ekle) veya remove (kaldır)",
+    "param_punishment_action": "Ceza: delete, warn, timeout veya kick",
+    "param_role_exempt": "Bu filtreden muaf tutulacak rol",
     "param_threshold": "Bu filtre için izin verilen en yüksek değer",
     "param_timeout_minutes": "İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)",
     "profanity_log_body": "**Kullanıcı:** {user}\n**Kanal:** {channel}\n**Kelime:** `{word}`",
     "profanity_log_title": "🤬 AutoMod: Küfür/Kötü Söz Algılandı",
     "profanity_msg": "❌ {user}, lütfen diline dikkat et!",
+    "punishment_body": "**{filter_key}** filtresinin cezası artık **{action}**.",
+    "punishment_title": "🛡️ Ceza Güncellendi",
     "remove_body": "Kaldırılacak alan adını listeden seçin; ardından onay istenecektir.",
     "remove_title": "🗑️ Alan Adı Kaldır",
     "select_notfound_body": "Seçilen alan adı beyaz listede bulunamadı; liste güncellenmiş olabilir.",
@@ -115,6 +146,7 @@
     "spam_log_title": "🛡️ AutoMod: Spam Algılandı",
     "spam_muted_msg": "❌ {user} spam yaptığı için 10 dakika susturuldu.",
     "spam_stop_msg": "❌ {user}, lütfen spam yapmayı bırak!",
+    "stage_log_line": "**Ceza aşaması:** {count}. ihlal → {action}",
     "status_active": "`Aktif`",
     "status_disabled": "`Devre Dışı`",
     "toggle_disable": "Kapat",
@@ -122,10 +154,15 @@
     "toggle_enable": "Aç",
     "toggle_enabled_body": "**{label}** filtresi **aktif** bırakıldı.",
     "toggle_updated_title": "🛡️ AutoMod Güncellendi",
-    "toggle_usage_body": "**{label}** için `action` değeri `enable` veya `disable` olmalıdır (`aç`/`on` = enable, `kapat`/`off` = disable).",
-    "toggle_usage_line": "/automod {filter_key} action:<enable|disable>",
+    "toggle_usage_body": "**{label}** için `action` değeri `enable` (aç) veya `disable` (kapat) olmalıdır.",
+    "toggle_usage_line": "/automod {filter_key} action:<aç|kapat>",
     "unauthorized_body": "Bu paneli yalnızca komutu çalıştıran yetkili kullanıcı kullanabilir.",
     "unauthorized_title": "❌ Yetkisiz",
+    "usage_exempt_channel_line": "/automod exemptchannel <filtre> <add|remove> <#kanal>",
+    "usage_exempt_role_line": "/automod exemptrole <filtre> <add|remove> <@rol>",
+    "usage_filter_body": "Filtre şunlardan biri olmalı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo. Ceza şunlardan biri olmalı: delete, warn, timeout, kick.",
+    "usage_ladder_line": "/automod ladder add <filtre> <sayı> <ceza> [süre_dakika]",
+    "usage_punishment_line": "/automod punishment <filtre> [delete|warn|timeout|kick] [süre_dakika]",
     "whitelist_add_missing_body": "Beyaz listeye eklenecek alan adını girin. Örnek: `google.com`",
     "whitelist_add_usage_line": "/automod whitelist add domain:<alan>",
     "whitelist_added_body": "`{domain}` adresi beyaz listeye eklendi; anti-link filtresi bu alan adını engellemeyecek.",
@@ -201,6 +238,27 @@
     },
     "automod": {
       "help": "Otomatik moderasyon filtrelerini yönetir."
+    },
+    "automod-exempt-channel": {
+      "help": "Bir kanalı bir AutoMod filtresinden muaf tutar."
+    },
+    "automod-exempt-role": {
+      "help": "Bir rolü bir AutoMod filtresinden muaf tutar."
+    },
+    "automod-ladder": {
+      "help": "AutoMod ceza merdiveni tablosunu gösterir."
+    },
+    "automod-ladder-add": {
+      "help": "Bir AutoMod filtresine ceza merdiveni basamağı ekler."
+    },
+    "automod-ladder-remove": {
+      "help": "Bir ceza merdiveni basamağını kaldırır."
+    },
+    "automod-ladder-reset": {
+      "help": "Bir üyenin bir filtredeki AutoMod ihlal sayacını sıfırlar."
+    },
+    "automod-punishment": {
+      "help": "Bir AutoMod filtresinin cezasını ayarlar veya gösterir."
     },
     "automod-whitelist-add": {
       "help": "Beyaz listeye alan adı ekler."
@@ -4038,21 +4096,6 @@
       "setup_desc": "Destek talepleri sistemini kurabilirsiniz.",
       "setup_title": "🎫 Ticket Sistemi Kurulumu"
     },
-    "voice": {
-      "cat_placeholder": "📁 Odaların Açılacağı Kategoriyi Seç",
-      "category_name": "🎙️ Özel Odalar",
-      "hub_channel_name": "➕ Oda Oluştur",
-      "hub_placeholder": "🎙️ Oda Oluşturma (Hub) Kanalı Seç",
-      "quick_done_body": "✅ Hızlı kurulum tamamlandı!\n\nKullanıcılar `➕ Oda Oluştur` kanalına katıldığında otomatik olarak kendilerine ait yönetilebilir odalar açılacaktır.",
-      "reset_confirm_body": "Özel ses odası (hub) bağlantısı veritabanından silinecek.",
-      "reset_confirm_title": "🗑️ Özel Ses Sistemi Sıfırlansın mı?",
-      "reset_done_body": "Özel ses odası (hub) bağlantısı veritabanından silindi.",
-      "reset_done_title": "🗑️ Özel Ses Sistemi Sıfırlandı",
-      "saved_body": "✅ Özel kurulum tamamlandı!\n\n**Hub Kanalı:** <#{hub}>\n**Kategori:** <#{category}>",
-      "saved_title": "🎙️ Özel Ses Odaları",
-      "setup_desc": "Kullanıcıların kendi ses odalarını oluşturabileceği sistemi kurabilirsiniz.",
-      "setup_title": "🎙️ Özel Ses Odaları Kurulumu"
-    },
     "verify": {
       "channel_line": "Kapı kanalı: {channel}",
       "channel_none": "Henüz kanal seçilmedi",
@@ -4073,6 +4116,21 @@
       "role_placeholder": "Doğrulanmış rolü seç",
       "save_btn": "Kaydet",
       "saved_body": "Doğrulama kaydedildi. Buton {channel} kanalına gönderiliyor, {role} rolünü veriyor ve süresi {hold} sonra doluyor."
+    },
+    "voice": {
+      "cat_placeholder": "📁 Odaların Açılacağı Kategoriyi Seç",
+      "category_name": "🎙️ Özel Odalar",
+      "hub_channel_name": "➕ Oda Oluştur",
+      "hub_placeholder": "🎙️ Oda Oluşturma (Hub) Kanalı Seç",
+      "quick_done_body": "✅ Hızlı kurulum tamamlandı!\n\nKullanıcılar `➕ Oda Oluştur` kanalına katıldığında otomatik olarak kendilerine ait yönetilebilir odalar açılacaktır.",
+      "reset_confirm_body": "Özel ses odası (hub) bağlantısı veritabanından silinecek.",
+      "reset_confirm_title": "🗑️ Özel Ses Sistemi Sıfırlansın mı?",
+      "reset_done_body": "Özel ses odası (hub) bağlantısı veritabanından silindi.",
+      "reset_done_title": "🗑️ Özel Ses Sistemi Sıfırlandı",
+      "saved_body": "✅ Özel kurulum tamamlandı!\n\n**Hub Kanalı:** <#{hub}>\n**Kategori:** <#{category}>",
+      "saved_title": "🎙️ Özel Ses Odaları",
+      "setup_desc": "Kullanıcıların kendi ses odalarını oluşturabileceği sistemi kurabilirsiniz.",
+      "setup_title": "🎙️ Özel Ses Odaları Kurulumu"
     },
     "welcome": {
       "auto_btn": "Otomatik Kanal",
@@ -4232,9 +4290,9 @@
     "confirm_already_used": "Bu onay zaten kullanıldı.",
     "confirm_close_button": "Evet, Kapat",
     "confirm_no_permission": "❌ Bu onayı kullanma yetkiniz yok.",
-    "depth_rating_set_body": "Memnuniyet oyu DM'i artık **{state}**.",
     "depth_rating_invalid_body": "Geçerli değerler: `on`/`aç` (aç) veya `off`/`kapat` (kapat).",
     "depth_rating_invalid_title": "Geçersiz Oy Ayarı",
+    "depth_rating_set_body": "Memnuniyet oyu DM'i artık **{state}**.",
     "depth_rating_set_title": "Oy ayarı güncellendi",
     "depth_reminder_disabled": "Süresi dolan bilet hatırlatmaları artık kapalı.",
     "depth_reminder_set": "{hours} saattir dokunulmayan açık biletler artık tek seferlik bir staff hatırlatması alacak.",
@@ -4629,10 +4687,10 @@
   "voiceroles": {
     "added_ok": "🎧 Ses rolü ayarlandı: {channel} kanalındaki üyeler {role} rolünü alır.",
     "already_mapped": "🎧 Bu ses kanalı zaten {role} rolüne eşlenmiş.",
-    "args_invalid": "❌ Geçersiz argümanlar. Kabul edilen biçimler: `voiceroles add <#ses-kanalı> <@&rol>` — kanal: ses kanalı mention\u0027ı, ID\u0027si veya tam adı; rol: `<@&rol>` mention\u0027ı, ID\u0027si veya tam adı.",
-    "args_missing": "❌ Eksik argümanlar. `voiceroles add <#ses-kanalı> <@&rol>` biçiminde kullanın: kanal = ses kanalı mention\u0027ı/ID\u0027si/tam adı, rol = `<@&rol>` mention\u0027ı/ID\u0027si/tam adı.",
-    "channel_invalid": "❌ Kanal reddedildi: `{argument}` bu sunucuda bir **ses kanalı** olarak bulunamadı. Kabul edilen kanal biçimleri: `<#kanal>` mention\u0027ı, kanal ID\u0027si veya kanalın tam adı. Örnek: `voiceroles add <#ses-kanalı> <@&rol>`",
-    "channel_not_voice": "❌ Kanal reddedildi: {channel} bir **ses kanalı** değil. Kabul edilen kanal biçimleri: `<#kanal>` mention\u0027ı, kanal ID\u0027si veya kanalın tam adı (ses kanalı olmalı).",
+    "args_invalid": "❌ Geçersiz argümanlar. Kabul edilen biçimler: `voiceroles add <#ses-kanalı> <@&rol>` — kanal: ses kanalı mention'ı, ID'si veya tam adı; rol: `<@&rol>` mention'ı, ID'si veya tam adı.",
+    "args_missing": "❌ Eksik argümanlar. `voiceroles add <#ses-kanalı> <@&rol>` biçiminde kullanın: kanal = ses kanalı mention'ı/ID'si/tam adı, rol = `<@&rol>` mention'ı/ID'si/tam adı.",
+    "channel_invalid": "❌ Kanal reddedildi: `{argument}` bu sunucuda bir **ses kanalı** olarak bulunamadı. Kabul edilen kanal biçimleri: `<#kanal>` mention'ı, kanal ID'si veya kanalın tam adı. Örnek: `voiceroles add <#ses-kanalı> <@&rol>`",
+    "channel_not_voice": "❌ Kanal reddedildi: {channel} bir **ses kanalı** değil. Kabul edilen kanal biçimleri: `<#kanal>` mention'ı, kanal ID'si veya kanalın tam adı (ses kanalı olmalı).",
     "channel_wrong_guild": "Bu kanal başka bir sunucuya ait, bu yüzden reddedildi.",
     "disabled_ok": "🎧 Ses rolleri kapatıldı. Zaten verilmiş roller üyeler ayrıldığında yine kaldırılır.",
     "enabled_ok": "🎧 Ses rolleri açıldı.",
@@ -4644,7 +4702,7 @@
     "removed_ok": "🎧 Ses rolü kaldırıldı: {channel} kanalındaki üyeler artık {role} rolünü almıyor.",
     "role_everyone": "@everyone rolü ses rolü olarak kullanılamaz.",
     "role_hierarchy": "Bu rol benim en yüksek rolümde ya da üzerinde; onu asla veremem, bu yüzden reddedildi.",
-    "role_invalid": "❌ Rol reddedildi: `{argument}` bu sunucuda bulunamadı. Kabul edilen rol biçimleri: `<@&rol>` mention\u0027ı, rol ID\u0027si veya rolün tam adı. Örnek: `voiceroles add <#ses-kanalı> <@&rol>`",
+    "role_invalid": "❌ Rol reddedildi: `{argument}` bu sunucuda bulunamadı. Kabul edilen rol biçimleri: `<@&rol>` mention'ı, rol ID'si veya rolün tam adı. Örnek: `voiceroles add <#ses-kanalı> <@&rol>`",
     "role_managed": "Yönetilen roller (örneğin bot ya da entegrasyon rolleri) ses rolü olarak kullanılamaz.",
     "role_wrong_guild": "Bu rol başka bir sunucuya ait, bu yüzden reddedildi.",
     "state_off": "kapalı",
