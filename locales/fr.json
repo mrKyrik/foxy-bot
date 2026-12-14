@@ -6,14 +6,25 @@
     "btn_remove": "Retirer",
     "cancelled_body": "`{domain}` reste dans la liste blanche.",
     "cancelled_title": "↩️ Annulé",
+    "caps_log_body": "**Utilisateur :** {user}\\n**Salon :** {channel}\\n**Contenu :** `{content}`",
+    "caps_log_title": "🔠 AutoMod : Majuscules détectées",
+    "caps_msg": "❌ {user}, merci de ne pas écrire entièrement en majuscules !",
     "confirm_prompt_body": "`{domain}` sera retiré de la liste blanche ; le filtre anti-liens bloquera de nouveau ce domaine. Confirmez-vous ?",
     "confirm_prompt_title": "⚠️ Confirmation du retrait",
+    "duplicate_log_body": "**Utilisateur :** {user}\\n**Salon :** {channel}\\n**Contenu :** `{content}`",
+    "duplicate_log_title": "🔁 AutoMod : Message en double détecté",
+    "duplicate_msg": "❌ {user}, merci de ne pas répéter le même message !",
     "field_domain": "Domaine",
     "field_filter": "Filtre",
     "field_server": "Serveur",
     "field_status": "Statut",
+    "field_threshold": "Seuil",
+    "field_timeout": "Délai (minutes)",
     "filter_antilink": "Anti-liens",
     "filter_antispam": "Anti-spam",
+    "filter_caps": "Majuscules",
+    "filter_duplicate": "Doublons",
+    "filter_mention": "Limite de mentions",
     "filter_profanity": "Insultes",
     "filter_zalgo": "Zalgo",
     "group_body": "**Paramètres du système AutoMod**\nVous pouvez activer ou désactiver ici, depuis un seul panneau, la protection anti-spam, anti-liens, contre les insultes et le zalgo.",
@@ -24,6 +35,9 @@
     "link_msg": "❌ {user}, les liens/invitations ne sont pas autorisés !",
     "list_empty_body": "Il n'y a aucun domaine à retirer de la liste blanche. Ajoutez-en d'abord un avec **Ajouter**.",
     "list_empty_title": "ℹ️ Liste vide",
+    "mention_log_body": "**Utilisateur :** {user}\\n**Salon :** {channel}\\n**Mentions dans le message :** {count}",
+    "mention_log_title": "📣 AutoMod : Limite de mentions dépassée",
+    "mention_msg": "❌ {user}, merci de ne pas mentionner autant de personnes à la fois !",
     "modal_invalid_body": "Saisissez un domaine valide ; exemple : `google.com`. Les espaces, les astérisques et les extensions manquantes ne sont pas acceptés.",
     "modal_invalid_title": "❌ Domaine invalide",
     "modal_label_domain": "Domaine",
@@ -37,6 +51,8 @@
     "param_action": "État du filtre : activer ou désactiver",
     "param_domain_add": "Domaine à autoriser (par ex. google.com)",
     "param_domain_remove": "Domaine à retirer (par ex. google.com)",
+    "param_threshold": "Valeur maximale autorisée pour ce filtre",
+    "param_timeout_minutes": "Délai optionnel en minutes après une infraction (0 = aucun délai)",
     "profanity_log_body": "**Utilisateur :** {user}\n**Salon :** {channel}\n**Mot :** `{word}`",
     "profanity_log_title": "🤬 AutoMod : insulte détectée",
     "profanity_msg": "❌ {user}, veuillez surveiller votre langage !",
@@ -89,8 +105,17 @@
     "about": {
       "help": "Affiche la version du bot, sa latence et les infos d'utilisation du système."
     },
+    "anticaps": {
+      "help": "Active ou désactive le filtre anti-majuscules."
+    },
+    "antiduplicate": {
+      "help": "Active ou désactive le filtre anti-doublons."
+    },
     "antilink": {
       "help": "Active ou désactive le filtre anti-liens."
+    },
+    "antimention": {
+      "help": "Active ou désactive le filtre de limite de mentions."
     },
     "antiprofanity": {
       "help": "Active ou désactive le filtre anti-gros mots."
