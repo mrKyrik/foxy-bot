@@ -29,3 +29,22 @@ Friction: suggestion engine steers a role-menu seeker to `rolesync` (a sync util
 and the plain `f.help rol` error gives no pointer. SURFACE-tr setup panel describes
 role menus ("Rol Menuleri ve Oto-Rol Kurulumu", oto-rol kapali in fixture), but the
 member-facing published panel is absent in this emu guild state.
+
+## Scenario 2 — Poll: vote, double vote, percentages
+
+No pre-seeded poll existed, so as a member I opened one myself (also tests member
+poll creation). Adaptation noted; the scenario's "someone opened" leg is absent here.
+
+| Step | Expected | Actual | Result |
+|---|---|---|---|
+| 2.0 Find existing poll | Poll greeting/vote buttons in transcript | `f.poll list`: "Aktif Anket Yok" | FAIL (no seeded poll) |
+| 2.1 Open poll (member) | Poll posted with options | Posted, %0 bars, "uye basina tek oy", Cancel button | PASS |
+| 2.2 Vote | Vote counted, % updates | "Gecersiz Anket / Bu anket kapali" on every option/form (with/without message_id, 1h, 72saat) while poll list says ACTIVE, 0 votes | FAIL |
+| 2.3 Double vote | Rejected / single vote kept | Blocked: first vote never lands | FAIL/blocked |
+| 2.4 Read percentages | % per option | Readable at creation (%0) and in end-results embed (%0/%0) | PASS (read-only) |
+| 2.5 End poll | Usage hint if malformed; results if ended | `f.poll end` -> exact usage; `f.poll end 99053` -> results embed | PASS |
+
+Likely cause (surface-level, not source-verified): poll expiry timestamps render
+~7h in the past vs the real clock, so the vote handler sees "closed" while the
+stored active flag (used by list) still says active. Duration format is nowhere
+exampled in `f.help poll`.
