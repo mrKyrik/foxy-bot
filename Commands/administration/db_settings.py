@@ -89,7 +89,10 @@ class DBSettings(commands.Cog):
             value=(
                 f"{t('logsys.row_mod_role', loc, state=sw('mod_role_on'))}\n"
                 f"{t('logsys.row_mod_channel', loc, state=sw('mod_channel_on'))}\n"
-                f"{t('logsys.row_mod_msg', loc, state=sw('mod_msg_on'))}"
+                f"{t('logsys.row_mod_msg', loc, state=sw('mod_msg_on'))}\n"
+                f"{t('logsys.row_member_nick', loc, state=sw('member_nick_on'))}\n"
+                f"{t('logsys.row_member_avatar', loc, state=sw('member_avatar_on'))}\n"
+                f"{t('logsys.row_thread_state', loc, state=sw('thread_state_on'))}"
             ),
             inline=True
         )
@@ -206,6 +209,18 @@ class DBSettings(commands.Cog):
     async def db_mod_msg(self, ctx: commands.Context, state: str) -> None:
         await self._toggle_db_log(ctx, "mod_msg_on", state, "logsys.label_mod_msg")
 
+    @db_mod.command(name="nick")
+    async def db_mod_nick(self, ctx: commands.Context, state: str) -> None:
+        await self._toggle_db_log(ctx, "member_nick_on", state, "logsys.label_member_nick")
+
+    @db_mod.command(name="avatar")
+    async def db_mod_avatar(self, ctx: commands.Context, state: str) -> None:
+        await self._toggle_db_log(ctx, "member_avatar_on", state, "logsys.label_member_avatar")
+
+    @db_mod.command(name="thread")
+    async def db_mod_thread(self, ctx: commands.Context, state: str) -> None:
+        await self._toggle_db_log(ctx, "thread_state_on", state, "logsys.label_thread_state")
+
     # SERVER
     @db.group(name="server", invoke_without_command=True)
     async def db_server(self, ctx: commands.Context) -> None:
@@ -309,7 +324,8 @@ class DBSettings(commands.Cog):
                 "srv_update", "srv_emoji", "srv_role", "srv_perm",
                 "warn_add", "warn_remove", "ticket_create", "ticket_close",
                 "app_create", "app_accept", "app_reject",
-                "invite_create", "invite_use", "role_add", "role_remove"
+                "invite_create", "invite_use", "role_add", "role_remove",
+                "member_nick", "member_avatar", "thread_create", "thread_delete", "thread_archived", "thread_unarchived"
             ]
             return await ctx.send(t("logsys.dblog_need_type", loc, types=", ".join(types)))
 

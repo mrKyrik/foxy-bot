@@ -1854,11 +1854,22 @@ f.db invite use <state>```
 Veritabanı kaydı için moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
 - Grup Temel İmzası: ```json
 f.db mod ```
-- Kullanılabilir Alt Komutlar: `db mod channel` - Yetkili kanal oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+- Kullanılabilir Alt Komutlar: `db mod avatar` - Açıklama yok.
+`db mod channel` - Yetkili kanal oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 `db mod msg` - Yetkili başkasının mesajını silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db mod nick` - Açıklama yok.
 `db mod role` - Yetkili rol verme/alma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db mod thread` - Açıklama yok.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
+#### `f.db mod avatar`
+**⚙️ db mod avatar ⚙️**
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
+f.db mod avatar <state>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 
 #### `f.db mod channel`
 **⚙️ db mod channel ⚙️**
@@ -1876,11 +1887,27 @@ f.db mod msg <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 
+#### `f.db mod nick`
+**⚙️ db mod nick ⚙️**
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
+f.db mod nick <state>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
 #### `f.db mod role`
 **⚙️ db mod role ⚙️**
 Yetkili rol verme/alma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db mod role <state>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.db mod thread`
+**⚙️ db mod thread ⚙️**
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
+f.db mod thread <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 
@@ -3604,11 +3631,22 @@ f.log invite use <state>```
 Moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
 - Grup Temel İmzası: ```json
 f.log mod ```
-- Kullanılabilir Alt Komutlar: `log mod channel` - Yetkili kanal oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+- Kullanılabilir Alt Komutlar: `log mod avatar` - Açıklama yok.
+`log mod channel` - Yetkili kanal oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 `log mod msg` - Yetkili başkasının mesajını silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log mod nick` - Açıklama yok.
 `log mod role` - Yetkili rol verme/alma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log mod thread` - Açıklama yok.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
+#### `f.log mod avatar`
+**⚙️ log mod avatar ⚙️**
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
+f.log mod avatar <state>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 
 #### `f.log mod channel`
 **⚙️ log mod channel ⚙️**
@@ -3626,11 +3664,27 @@ f.log mod msg <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 
+#### `f.log mod nick`
+**⚙️ log mod nick ⚙️**
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
+f.log mod nick <state>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
 #### `f.log mod role`
 **⚙️ log mod role ⚙️**
 Yetkili rol verme/alma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log mod role <state>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.log mod thread`
+**⚙️ log mod thread ⚙️**
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
+f.log mod thread <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 

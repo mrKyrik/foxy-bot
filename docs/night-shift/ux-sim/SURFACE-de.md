@@ -1854,11 +1854,22 @@ f.db invite use <state>```
 Datenbank-Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
 - Basissignatur der Gruppe: ```json
 f.db mod ```
-- Verfügbare Unterbefehle: `db mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+- Verfügbare Unterbefehle: `db mod avatar` - Keine Beschreibung.
+`db mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 `db mod msg` - Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db mod nick` - Keine Beschreibung.
 `db mod role` - Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db mod thread` - Keine Beschreibung.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
+#### `f.db mod avatar`
+**⚙️ db mod avatar ⚙️**
+Keine umfassende Beschreibung vorhanden.
+- Syntaxformat: ```
+f.db mod avatar <state>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod channel`
 **⚙️ db mod channel ⚙️**
@@ -1876,11 +1887,27 @@ f.db mod msg <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
+#### `f.db mod nick`
+**⚙️ db mod nick ⚙️**
+Keine umfassende Beschreibung vorhanden.
+- Syntaxformat: ```
+f.db mod nick <state>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
 #### `f.db mod role`
 **⚙️ db mod role ⚙️**
 Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db mod role <state>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.db mod thread`
+**⚙️ db mod thread ⚙️**
+Keine umfassende Beschreibung vorhanden.
+- Syntaxformat: ```
+f.db mod thread <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
@@ -3604,11 +3631,22 @@ f.log invite use <state>```
 Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
 - Basissignatur der Gruppe: ```json
 f.log mod ```
-- Verfügbare Unterbefehle: `log mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+- Verfügbare Unterbefehle: `log mod avatar` - Keine Beschreibung.
+`log mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 `log mod msg` - Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log mod nick` - Keine Beschreibung.
 `log mod role` - Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log mod thread` - Keine Beschreibung.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
+#### `f.log mod avatar`
+**⚙️ log mod avatar ⚙️**
+Keine umfassende Beschreibung vorhanden.
+- Syntaxformat: ```
+f.log mod avatar <state>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod channel`
 **⚙️ log mod channel ⚙️**
@@ -3626,11 +3664,27 @@ f.log mod msg <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
+#### `f.log mod nick`
+**⚙️ log mod nick ⚙️**
+Keine umfassende Beschreibung vorhanden.
+- Syntaxformat: ```
+f.log mod nick <state>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
 #### `f.log mod role`
 **⚙️ log mod role ⚙️**
 Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log mod role <state>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.log mod thread`
+**⚙️ log mod thread ⚙️**
+Keine umfassende Beschreibung vorhanden.
+- Syntaxformat: ```
+f.log mod thread <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
