@@ -1309,6 +1309,7 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
     total_warns = 0
     total_admin_actions = 0
     recent_logs = []
+    top_channels = []
 
     conn = await get_db_connection()
     if not conn or not getattr(conn, "conn", None):
@@ -1318,6 +1319,7 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
             "total_warns": 0,
             "total_admin_actions": 0,
             "recent_logs": [],
+            "top_channels": [],
             "guild_permission": guild_permission,
         }
 
@@ -1338,6 +1340,29 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
         await c.execute("SELECT COUNT(*) as c FROM warns WHERE guild_id = :1", (guild_id,))
         row = await c.fetchone()
         total_warns = row["c"] if row else 0
+
+        # Community analytics (G17): busiest channels by counted
+        # messages. Wrapped on its own so an older database without
+        # channel_message_stats yet degrades to an empty list instead
+        # of failing the whole stats payload.
+        top_channels = []
+        try:
+            await c.execute(
+                "SELECT channel_id, SUM(message_count) AS total "
+                "FROM channel_message_stats WHERE guild_id = :1 "
+                "GROUP BY channel_id ORDER BY total DESC FETCH FIRST 5 ROWS ONLY",
+                (guild_id,),
+            )
+            for r in await c.fetchall():
+                r_dict = dict(r)
+                top_channels.append(
+                    {
+                        "channel_id": str(r_dict.get("channel_id", "")),
+                        "total": int(r_dict.get("total") or 0),
+                    }
+                )
+        except Exception as channels_exc:
+            logger.warning(f"stats: top_channels unavailable: {channels_exc}")
 
         union_query = """
             SELECT * FROM (
@@ -1406,7 +1431,8 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
         "total_warns": total_warns,
         "total_admin_actions": total_admin_actions,
         "recent_logs": recent_logs,
-        "guild_permission": guild_permission
+        "top_channels": top_channels,
+        "guild_permission": guild_permission,
     }
 
 
