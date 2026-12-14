@@ -1665,6 +1665,43 @@
     },
     "yeet": {
       "help": "Birini fırlatır."
+    },
+    "joingate": {
+      "help": "Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.",
+      "desc": "Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar."
+    },
+    "joingate-status": {
+      "help": "Geçerli katılım kapısı ayarlarını gösterir."
+    },
+    "joingate-enable": {
+      "help": "Bu sunucu için katılım kapısını açar."
+    },
+    "joingate-disable": {
+      "help": "Bu sunucu için katılım kapısını kapatır."
+    },
+    "joingate-age": {
+      "help": "Katılımlar için en küçük hesap yaşını ayarlar."
+    },
+    "joingate-avatar": {
+      "help": "Varsayılan avatar filtresini açar ya da kapatır."
+    },
+    "joingate-action": {
+      "help": "Engellenen katılımların bekletilip bekletilmeyeceğini ya da atılacağını seçer."
+    },
+    "joingate-spike": {
+      "help": "Ani artış korumasını açar ya da kapatır ve ayarlar."
+    },
+    "joingate-holdrole": {
+      "help": "Bekletilen üyelere verilen karantina rolünü ayarlar."
+    },
+    "joingate-pattern": {
+      "help": "Engellenen isim desenlerini ekler, kaldırır ya da listeler."
+    },
+    "joingate-holds": {
+      "help": "Katılım kapısı tarafından bekletilen üyeleri listeler."
+    },
+    "joingate-release": {
+      "help": "Bekletilen bir üyeyi katılım kapısından serbest bırakır."
     }
   },
   "setup": {
@@ -4116,5 +4153,77 @@
     "log_removed": "{role} rolü rol menüsüyle kaldırıldı.",
     "auto_reason": "Katılım oto-rolü",
     "auto_log_text": "{role} rolü üyeye katıldığı anda otomatik olarak verildi."
+  },
+  "joingate": {
+    "group_title": "Katılım kapısı",
+    "group_body": "Yeni üyeler yerleşmeden denetlenebilir: çok yeni hesaplar, varsayılan avatarlar ve şüpheli isimler incelemeye alınabilir ya da sunucudan atılabilir ve ani katılım artışında yeni girişler otomatik olarak duraklatılır.",
+    "group_subcommands_field": "`/joingate status` · `/joingate enable` · `/joingate disable` · `/joingate age` · `/joingate avatar` · `/joingate action` · `/joingate spike` · `/joingate pattern` · `/joingate holdrole` · `/joingate holds` · `/joingate release`",
+    "field_enabled": "Katılım kapısı",
+    "field_age": "En küçük hesap yaşı",
+    "field_avatar": "Varsayılan avatarı engelle",
+    "field_action": "Engellenen katılımda ne olur",
+    "field_name_patterns": "Engellenen isim desenleri",
+    "field_spike": "Ani artış koruması",
+    "field_pause": "Girişler şu zamana kadar duraklatıldı",
+    "field_server": "Sunucu",
+    "value_on": "Açık",
+    "value_off": "Kapalı",
+    "days_value": "{days} gün",
+    "spike_value": "{window} saniyede {threshold} katılım",
+    "patterns_value_none": "Özel desen yok (kapı açıkken yerleşik reklam desenleri uygulanır).",
+    "status_paused_body": "Yeni katılımlar şu anda {when} zamanına kadar duraklatıldı.",
+    "saved_title": "Katılım kapısı güncellendi",
+    "saved_body": "Katılım kapısı ayarı kaydedildi.",
+    "age_body": "{days} günden daha genç hesaplar artık katılımda engelleniyor.",
+    "avatar_on_body": "Varsayılan avatarlı katılımlar artık engelleniyor.",
+    "avatar_off_body": "Varsayılan avatarlı katılımlar artık avatar filtresiyle engellenmiyor.",
+    "action_body": "Engellenen katılımlar artık {action}.",
+    "action_hold": "yetkililerin incelemesi için bekletiliyor",
+    "action_kick": "sunucudan atılıyor",
+    "spike_on_body": "Ani artış koruması açık: {window} saniye içinde {threshold} katılım, yeni girişleri {pause} saniyeliğine duraklatır.",
+    "spike_off_body": "Ani artış koruması artık kapalı.",
+    "holdrole_set_body": "Bekletme rolü artık {role}.",
+    "holdrole_cleared_body": "Bekletme rolü temizlendi; bekletilen üyeler karantina rolü olmadan kaydedilip günlüğe yazılacak.",
+    "pattern_added_body": "`{pattern}` isim deseni katılım kapısına eklendi.",
+    "pattern_removed_body": "`{pattern}` isim deseni katılım kapısından kaldırıldı.",
+    "pattern_not_found_body": "`{pattern}` isim deseni katılım kapısı listesinde yoktu.",
+    "pattern_invalid_body": "`{pattern}` deseni kaydedilemedi çünkü geçerli bir arama deseni değil.",
+    "pattern_empty_body": "Lütfen eklenecek ya da kaldırılacak bir isim deseni yazın.",
+    "pattern_list_field": "Özel isim desenleri",
+    "pattern_add_label": "Desen ekle",
+    "pattern_remove_label": "Deseni kaldır",
+    "pattern_list_label": "Desenleri listele",
+    "usage_body": "Lütfen komut kullanımını kontrol edip tekrar deneyin.",
+    "holds_empty_title": "Bekletilen üye yok",
+    "holds_empty_body": "Katılım kapısı tarafından bekletilen üye bulunmuyor.",
+    "holds_title": "Katılım kapısı tarafından bekletilen üyeler",
+    "hold_released_body": "{member} artık bekletilmiyor ve {moderator} tarafından serbest bırakıldı.",
+    "hold_not_found_body": "{member} şu anda katılım kapısı tarafından bekletilmiyor.",
+    "release_admin_reason": "{moderator} tarafından katılım kapısı bekletmesinden serbest bırakıldı.",
+    "spike_admin_reason": "Ani katılım artışı algılandı; yeni katılımlar {seconds} saniyeliğine duraklatıldı.",
+    "spike_log_title": "Ani artış — yeni girişler duraklatıldı",
+    "spike_log_body": "Kısa sürede çok sayıda hesap katıldığı için yeni katılımlar {seconds} saniyeliğine duraklatıldı.",
+    "hold_log_title": "Katılım kapısı üyeyi bekletti",
+    "kick_log_title": "Katılım kapısı üyeyi attı",
+    "hold_reason": "Katılım kapısı bekletmesi: {reasons}",
+    "kick_reason": "Katılım kapısı atması: {reasons}",
+    "reason_account_age": "{days} günden genç hesap",
+    "reason_default_avatar": "varsayılan avatar",
+    "reason_name_pattern": "engellenen isim deseni",
+    "reason_join_spike": "ani artış sonrası girişler duraklatıldı",
+    "reason_join_spike_trigger": "ani katılım artışı algılandı",
+    "log_reasons_field": "Sebepler",
+    "log_action_field": "İşlem",
+    "param_action": "Filtreyi etkinleştirin ya da devre dışı bırakın",
+    "param_days": "Gün cinsinden en küçük hesap yaşı (0 filtreyi kapatır)",
+    "param_value": "Engellenen katılımda ne olacağı: beklet ya da at",
+    "param_pattern": "Eklenecek ya da kaldırılacak isim deseni",
+    "param_pattern_action": "İsim desenlerini ekleyin, kaldırın ya da listeleyin",
+    "param_member": "Serbest bırakılacak bekletilmiş üye",
+    "param_threshold": "Duraklatmayı tetikleyen, pencere içindeki katılım sayısı",
+    "param_window": "Ani artış penceresi (saniye)",
+    "param_pause": "Duraklatma süresi (saniye)",
+    "enable_body": "Katılım kapısı artık açık. Yeni üyeler yapılandırılmış filtrelerle denetleniyor.",
+    "disable_body": "Katılım kapısı artık kapalı. Yeni üyeler eskisi gibi katılıyor."
   }
 }

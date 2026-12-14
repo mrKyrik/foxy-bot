@@ -15,7 +15,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **Kontroller:**
 - Komutları görmek için bir kategori seç...
   - ⚙️ Yönetim ve Ayarlar — Yönetim ve Ayarlar kategorisinde 19 komut.
-  - 🔨 Moderasyon — Moderasyon kategorisinde 27 komut.
+  - 🔨 Moderasyon — Moderasyon kategorisinde 28 komut.
   - 🛡️ Yetkilendirme — Yetkilendirme kategorisinde 5 komut.
   - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 16 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
@@ -82,49 +82,50 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.clearwarn <warn_id>`: `/kayit uyari-sil` için eski prefix takma adı (aynı işlev).
 - `f.create_channel <channel_name>`: `/kanal olustur` için eski prefix takma adı (aynı işlev).
 - `f.delete_channel <channel>`: `/kanal sil` için eski prefix takma adı (aynı işlev).
-- `f.kanal `: Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 2
 **🔨 Moderasyon 🔨**
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.kanal `: Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)
 - `f.kayit `: Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)
 - `f.kick [user] [reason]`: Bir üyeyi sunucudan atar (kick)
 - `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: `/kayit liste` için eski prefix takma adı (aynı işlev).
 - `f.[modpanel|mod_panel] `: Butonlu moderatör kontrol panelini açar
 - `f.nuke [channel]`: Kanalı klonlayıp eski kanalı silerek sıfırlar
-- `f.purge [amount]`: Kanaldan belirtilen sayıda mesajı toplu olarak siler
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 3
 **🔨 Moderasyon 🔨**
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.purge [amount]`: Kanaldan belirtilen sayıda mesajı toplu olarak siler
 - `f.ses `: Ses kanali komutlarini yonetir (mute, deafen, move vb.)
 - `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Kanalın yavaş mod (slowmode) süresini ayarlar
 - `f.softban [user] [days=7] [reason]`: Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
 - `f.timeout [user] [minutes] [reason]`: Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
 - `f.unban <user_id> [reason]`: Banlı bir kullanıcının sunucu banını kaldırır
-- `f.untimeout [user] [reason]`: Bir üyenin susturmasını (timeout) kaldırır
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 4
 **🔨 Moderasyon 🔨**
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.untimeout [user] [reason]`: Bir üyenin susturmasını (timeout) kaldırır
 - `f.vdeafen <user> [reason]`: `/ses deafen` için eski prefix takma adı (aynı işlev).
 - `f.vdisconnect <user> [reason]`: `/ses disconnect` için eski prefix takma adı (aynı işlev).
 - `f.vmove <user> <channel> [reason]`: `/ses move` için eski prefix takma adı (aynı işlev).
 - `f.vmute <user> [reason]`: `/ses mute` için eski prefix takma adı (aynı işlev).
 - `f.vundeafen <user> [reason]`: `/ses undeafen` için eski prefix takma adı (aynı işlev).
-- `f.vunmute <user> [reason]`: `/ses unmute` için eski prefix takma adı (aynı işlev).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 5
 **🔨 Moderasyon 🔨**
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.vunmute <user> [reason]`: `/ses unmute` için eski prefix takma adı (aynı işlev).
 - `f.warn <user> [reason]`: Bir üyeye uyarı verir ve veritabanına kaydeder
 - `f.[warns|warnlist] [user]`: `/kayit uyarilar` için eski prefix takma adı (aynı işlev).
 - `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
@@ -398,6 +399,10 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.[giveawaypanel|cekilispanel] `: Çekiliş başlatma panelini açar (buton -> form -> onay).
 
 
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.[language|dil] `: Dil panelini açar (yalnızca size görünür).
@@ -637,6 +642,11 @@ f.[inventory|inv] [kullanici]```
 
 - Kısayol Takma Adları: `inv`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
+#### `f.joingate`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
 
 #### `f.kanal`
 **🔨 KANAL 🔨**
@@ -2557,6 +2567,92 @@ f.iq [member]```
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `iq` çalıştırıldı; sonuç gösterildi.
+
+#### `f.joingate`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate`
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `joingate` çalıştırıldı; sonuç gösterildi.
+
+#### `f.joingate action`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate action [value: yetkililerin incelemesi için bekletiliyor|sunucudan atılıyor]` (boş → panel/kullanım açılır)
+  - `value`: Engellenen katılımda ne olacağı: beklet ya da at
+
+#### `f.joingate age`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate age <days>`
+  - `days`: Gün cinsinden en küçük hesap yaşı (0 filtreyi kapatır)
+
+#### `f.joingate avatar`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate avatar [action: Aç|Kapat]` (boş → panel/kullanım açılır)
+  - `action`: Filtreyi etkinleştirin ya da devre dışı bırakın
+
+#### `f.joingate disable`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate disable`
+
+#### `f.joingate enable`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate enable`
+
+#### `f.joingate holdrole`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate holdrole [role]` (boş → panel/kullanım açılır)
+  - `role`: Serbest bırakılacak bekletilmiş üye
+
+#### `f.joingate holds`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate holds`
+
+#### `f.joingate pattern`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate pattern [action: Desen ekle|Deseni kaldır|Desenleri listele] [pattern]` (boş → panel/kullanım açılır)
+  - `action`: İsim desenlerini ekleyin, kaldırın ya da listeleyin
+  - `pattern`: Eklenecek ya da kaldırılacak isim deseni
+
+#### `f.joingate release`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate release [member]` (boş → panel/kullanım açılır)
+  - `member`: Serbest bırakılacak bekletilmiş üye
+
+#### `f.joingate spike`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate spike [action: Aç|Kapat] [threshold] [window] [pause]` (boş → panel/kullanım açılır)
+  - `action`: Filtreyi etkinleştirin ya da devre dışı bırakın
+  - `threshold`: Duraklatmayı tetikleyen, pencere içindeki katılım sayısı
+  - `window`: Ani artış penceresi (saniye)
+  - `pause`: Duraklatma süresi (saniye)
+
+#### `f.joingate status`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate status`
 
 #### `f.joke`
 **🎮 joke 🎮**

@@ -4011,6 +4011,43 @@
     },
     "yeet": {
       "help": "Lance quelqu'un au loin."
+    },
+    "joingate": {
+      "help": "Vérifie les nouveaux membres : âge, avatar, motifs de nom et pics.",
+      "desc": "Vérifie les nouveaux membres : âge, avatar, motifs de nom et pics."
+    },
+    "joingate-status": {
+      "help": "Affiche les réglages actuels de la porte d’entrée."
+    },
+    "joingate-enable": {
+      "help": "Active la porte d’entrée pour ce serveur."
+    },
+    "joingate-disable": {
+      "help": "Désactive la porte d’entrée pour ce serveur."
+    },
+    "joingate-age": {
+      "help": "Définit l’âge minimal du compte pour les entrées."
+    },
+    "joingate-avatar": {
+      "help": "Active ou désactive le filtre d’avatar par défaut."
+    },
+    "joingate-action": {
+      "help": "Choisit si les entrées bloquées sont mises en attente ou expulsées."
+    },
+    "joingate-spike": {
+      "help": "Active ou désactive la protection anti-pic et la règle."
+    },
+    "joingate-holdrole": {
+      "help": "Définit le rôle de quarantaine donné aux membres en attente."
+    },
+    "joingate-pattern": {
+      "help": "Ajoute, retire ou liste les motifs de nom bloqués."
+    },
+    "joingate-holds": {
+      "help": "Liste les membres actuellement mis en attente par la porte d’entrée."
+    },
+    "joingate-release": {
+      "help": "Libère un membre en attente de la porte d’entrée."
     }
   },
   "logsys": {
@@ -4119,5 +4156,77 @@
     "log_removed": "Le rôle {role} a été retiré via le menu de rôles.",
     "auto_reason": "Rôle automatique à l'arrivée",
     "auto_log_text": "Le rôle {role} a été attribué automatiquement lorsque le membre a rejoint."
+  },
+  "joingate": {
+    "group_title": "Porte d’entrée",
+    "group_body": "Les nouveaux membres peuvent être vérifiés avant de s’installer : les comptes trop récents, les avatars par défaut et les noms suspects peuvent être mis en attente pour examen ou expulsés, et un pic de connexions met automatiquement les nouvelles entrées en pause.",
+    "group_subcommands_field": "`/joingate status` · `/joingate enable` · `/joingate disable` · `/joingate age` · `/joingate avatar` · `/joingate action` · `/joingate spike` · `/joingate pattern` · `/joingate holdrole` · `/joingate holds` · `/joingate release`",
+    "field_enabled": "Porte d’entrée",
+    "field_age": "Âge minimal du compte",
+    "field_avatar": "Bloquer l’avatar par défaut",
+    "field_action": "Quand une entrée est bloquée",
+    "field_name_patterns": "Motifs de nom bloqués",
+    "field_spike": "Protection anti-pic",
+    "field_pause": "Entrées en pause jusqu’à",
+    "field_server": "Serveur",
+    "value_on": "Activé",
+    "value_off": "Désactivé",
+    "days_value": "{days} jours",
+    "spike_value": "{threshold} entrées en {window} secondes",
+    "patterns_value_none": "Aucun motif personnalisé (les motifs publicitaires intégrés s’appliquent pendant que la porte est activée).",
+    "status_paused_body": "Les nouvelles entrées sont actuellement en pause jusqu’à {when}.",
+    "saved_title": "Porte d’entrée mise à jour",
+    "saved_body": "Le réglage de la porte d’entrée a été enregistré.",
+    "age_body": "Les comptes de moins de {days} jours sont maintenant bloqués à l’entrée.",
+    "avatar_on_body": "Les entrées avec l’avatar par défaut sont maintenant bloquées.",
+    "avatar_off_body": "Les entrées avec l’avatar par défaut ne sont plus bloquées par le filtre d’avatar.",
+    "action_body": "Les entrées bloquées sont maintenant {action}.",
+    "action_hold": "mis en attente pour examen",
+    "action_kick": "expulsées du serveur",
+    "spike_on_body": "La protection anti-pic est activée : {threshold} entrées en {window} secondes mettent les nouvelles entrées en pause pendant {pause} secondes.",
+    "spike_off_body": "La protection anti-pic est maintenant désactivée.",
+    "holdrole_set_body": "Le rôle de mise en attente est maintenant {role}.",
+    "holdrole_cleared_body": "Le rôle de mise en attente a été effacé ; les membres mis en attente sont enregistrés et journalisés sans rôle de quarantaine.",
+    "pattern_added_body": "Le motif de nom `{pattern}` a été ajouté à la porte d’entrée.",
+    "pattern_removed_body": "Le motif de nom `{pattern}` a été retiré de la porte d’entrée.",
+    "pattern_not_found_body": "Le motif de nom `{pattern}` ne figurait pas sur la liste de la porte d’entrée.",
+    "pattern_invalid_body": "Le motif `{pattern}` n’a pas pu être enregistré car ce n’est pas un motif de recherche valide.",
+    "pattern_empty_body": "Veuillez saisir un motif de nom à ajouter ou à retirer.",
+    "pattern_list_field": "Motifs de nom personnalisés",
+    "pattern_add_label": "Ajouter le motif",
+    "pattern_remove_label": "Retirer le motif",
+    "pattern_list_label": "Lister les motifs",
+    "usage_body": "Veuillez vérifier l’utilisation de la commande et réessayer.",
+    "holds_empty_title": "Aucun membre en attente",
+    "holds_empty_body": "Aucun membre n’est actuellement mis en attente par la porte d’entrée.",
+    "holds_title": "Membres mis en attente par la porte d’entrée",
+    "hold_released_body": "{member} n’est plus en attente et a été libéré par {moderator}.",
+    "hold_not_found_body": "{member} n’est actuellement pas mis en attente par la porte d’entrée.",
+    "release_admin_reason": "Libéré d’une mise en attente par la porte d’entrée par {moderator}.",
+    "spike_admin_reason": "Pic de connexions détecté ; les nouvelles entrées sont en pause pendant {seconds} secondes.",
+    "spike_log_title": "Pic de connexions — nouvelles entrées en pause",
+    "spike_log_body": "De nombreux comptes ont rejoint en peu de temps, les nouvelles entrées sont donc en pause pendant {seconds} secondes.",
+    "hold_log_title": "Membre mis en attente par la porte d’entrée",
+    "kick_log_title": "Membre expulsé par la porte d’entrée",
+    "hold_reason": "Mise en attente par la porte d’entrée : {reasons}",
+    "kick_reason": "Expulsion par la porte d’entrée : {reasons}",
+    "reason_account_age": "compte de moins de {days} jours",
+    "reason_default_avatar": "avatar par défaut",
+    "reason_name_pattern": "motif de nom bloqué",
+    "reason_join_spike": "entrées en pause après un pic de connexions",
+    "reason_join_spike_trigger": "pic de connexions détecté",
+    "log_reasons_field": "Motifs",
+    "log_action_field": "Action",
+    "param_action": "Activer ou désactiver le filtre",
+    "param_days": "Âge minimal du compte en jours (0 désactive le filtre)",
+    "param_value": "Que se passe-t-il pour une entrée bloquée : attente ou expulsion",
+    "param_pattern": "Motif de nom à ajouter ou à retirer",
+    "param_pattern_action": "Ajouter, retirer ou lister les motifs de nom",
+    "param_member": "Le membre en attente à libérer",
+    "param_threshold": "Entrées dans la fenêtre qui déclenchent une pause",
+    "param_window": "Fenêtre du pic en secondes",
+    "param_pause": "Durée de la pause en secondes",
+    "enable_body": "La porte d’entrée est maintenant activée. Les nouveaux membres sont vérifiés avec les filtres configurés.",
+    "disable_body": "La porte d’entrée est maintenant désactivée. Les nouveaux membres rejoignent exactement comme avant."
   }
 }
