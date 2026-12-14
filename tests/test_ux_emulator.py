@@ -537,20 +537,21 @@ def test_reply_meta_carried_on_message_act(emu):
 
 
 def test_mention_act_dispatches_via_when_mentioned_or(emu):
-    # DEC-D1: product prefix is when_mentioned_or("f."), so a mention
-    # act now dispatches through the real get_context. The double
-    # prefix form "<@bot> f.help" invokes the word "f.help", which is
-    # not a command; the existing CommandNotFound suggestion embed
-    # answers it (suggesting "help") instead of staying silent.
+    # DEC-D1 + CONF-1: product prefix resolves the mention forms, so
+    # the double-prefix mention act "<@bot> f.help" now dispatches
+    # the help command itself (the invoker word is "help", not
+    # "f.help") and opens the help center instead of answering with
+    # the CommandNotFound suggestion embed.
     s = emu.create_session("p1", "tr")
     _act(s, {"type": "mention", "content": "f.help"})
     # FIX-R6-HB (H5): session creation fires on_member_join -> welcome DM
-    # is the first bot message. DEC-D1: the mention act now dispatches
-    # via when_mentioned_or and the CommandNotFound suggestion embed
-    # answers it (no silence).
+    # is the first bot message. CONF-1: the mention act dispatches via
+    # the prefix callable and lands on the real help center embed.
     bots = _bot_messages(s)
     assert bots and bots[0].get("channel_id") == "dm"
-    assert "help" in _all_text(s)
+    embed = _last_bot_embed(s)
+    assert "Yardım Merkezi" in embed["title"]
+    assert embed["selects"] and embed["selects"][0]["id"] == "help:category"
     user_msgs = [m for m in s.state()["messages"] if not m["author"]["bot"]]
     assert user_msgs[0]["content"].startswith("<@")
     assert "mention" in emu.transcript(s)
@@ -1709,6 +1710,66 @@ def test_he_plain_text_still_not_dispatched(emu):
     bots_before = len(_bot_messages(s))
     _act(s, {"type": "message", "content": "merhaba ping"})
     assert len(_bot_messages(s)) == bots_before
+
+
+# CONF-1: the double-prefix mention form ("@bot f.help") must dispatch
+# the bare command. The product prefix callable resolves the
+# mention+"f." variants longest-first; these pins cover every
+# acceptance surface on the real dispatch path (bot member id 1009).
+def test_conf1_typed_mention_f_help_opens_help_center(emu):
+    for content in ("<@1009> f.help", "<@!1009> f.help"):
+        s = emu.create_session("uye", "tr")
+        _act(s, {"type": "message", "content": content})
+        embed = _last_bot_embed(s)
+        assert "Yardım Merkezi" in embed["title"], content
+        assert embed["selects"] and embed["selects"][0]["id"] == "help:category", content
+
+
+def test_conf1_mention_help_and_f_help_land_on_same_center(emu):
+    titles = []
+    for content in ("f.help", "<@1009> help", "<@1009> f.help"):
+        s = emu.create_session("uye", "tr")
+        _act(s, {"type": "message", "content": content})
+        titles.append(_last_bot_embed(s)["title"])
+    assert titles[0] == titles[1] == titles[2]
+    assert "Yardım Merkezi" in titles[0]
+
+
+def test_conf1_typed_mention_f_ping_pongs(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "<@1009> f.ping"})
+    assert "Pong" in _last_bot_embed(s)["title"]
+
+
+def test_conf1_typed_mention_pnig_gets_suggestion_embed(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "<@1009> pnig"})
+    embed = _last_bot_embed(s)
+    assert "Bunu mu demek istediniz" in embed["title"]
+    assert "<@1009> ping" in embed["description"]
+
+
+def test_conf1_typed_mention_unknown_word_gets_not_found_text(emu):
+    # DEC-D1 preserved: a mention word with no near command still gets
+    # the plain CommandNotFound text, not the suggestion embed.
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "<@1009> merhaba"})
+    text = _all_text(s)
+    assert "Komut bulunamadı" in text
+    assert "Bunu mu demek istediniz" not in text
+    assert "Yardım Merkezi" not in text
+
+
+def test_conf1_prefix_and_slash_regressions(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.ping"})
+    assert "Pong" in _last_bot_embed(s)["title"]
+    s2 = emu.create_session("uye", "tr")
+    _act(s2, {"type": "slash", "command": "ping"})
+    assert "Pong" in _last_bot_embed(s2)["title"]
+    s3 = emu.create_session("uye", "tr")
+    _act(s3, {"type": "slash", "command": "help"})
+    assert "Yardım Merkezi" in _last_bot_embed(s3)["title"]
 
 
 # FIX-R7-HE (H-R7-6): directed captures render under their DESTINATION
