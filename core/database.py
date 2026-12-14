@@ -293,6 +293,7 @@ class Database:
                 await self._ensure_channel_cache_columns()
                 await self._ensure_i18n_tables()
                 await self._ensure_welcome_settings()
+                await self._ensure_suggestion_log_column()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -378,6 +379,29 @@ class Database:
                 pass
             else:
                 log.error("welcome_settings table could not be created: %s", e)
+
+    async def _ensure_suggestion_log_column(self) -> None:
+        """Add suggestion_config.log_channel_id when missing. Idempotent.
+
+        Copies the ``_ensure_channel_cache_columns`` pattern: attempt the
+        ALTER, swallow ORA-00955 (column already exists), log any other
+        error, and never raise -- a missing column must not block bot
+        startup (the decision log simply falls back to the pre-migration
+        behaviour: no log channel configured, silent skip). Existing
+        rows keep NULL, which the suggestion flow treats as "no log
+        channel set".
+        """
+        try:
+            await self.execute(
+                "ALTER TABLE suggestion_config ADD (log_channel_id VARCHAR2(20))"
+            )
+            log.info("suggestion_config.log_channel_id column added.")
+        except Exception as e:
+            msg = str(e)
+            if "00955" in msg or "already exists" in msg.lower():
+                pass
+            else:
+                log.error("suggestion_config.log_channel_id could not be added: %s", e)
 
     async def get_welcome_settings(self, guild_id) -> tuple[str | None, str | None] | None:
         """Return ``(welcome_channel_id, welcome_message)`` or None if unset."""

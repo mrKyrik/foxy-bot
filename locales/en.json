@@ -1426,6 +1426,9 @@
     "suggest-channel": {
       "help": "Sets the server's suggestion channel."
     },
+    "suggest-logchannel": {
+      "help": "Sets the suggestion decision log channel"
+    },
     "log-set": {
       "help": "Sets the channel for a log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",
       "desc": "Sets the channel for a log type."
@@ -3525,8 +3528,12 @@
     "channel_not_set_title": "❌ Suggestion Channel Not Set",
     "channel_set_body": "The suggestion board is now the {mention} channel.",
     "channel_set_title": "✅ Suggestion Channel Set",
+    "decision_log_title": "📋 Suggestion Decision #{id}",
+    "field_author": "Suggestion Author",
     "field_channel": "Channel",
+    "field_new_status": "New Status",
     "field_note": "Note",
+    "field_old_status": "Previous Status",
     "field_server": "Server",
     "field_staff": "Moderator",
     "field_staff_note": "Staff Note",
@@ -3534,6 +3541,8 @@
     "field_suggestion_no": "Suggestion No",
     "field_vote": "Voting",
     "footer": "Kumiho • Suggestion System",
+    "log_channel_set_body": "Decision records will now be posted to {mention}.",
+    "log_channel_set_title": "✅ Suggestion Log Channel Set",
     "message_unreachable_body": "The suggestion message could not be reached. Please try again later.",
     "message_unreachable_title": "❌ Suggestion Message Unreachable",
     "modal_missing_panel": "❌ Panel message not found; please reopen the panel.",
@@ -3557,6 +3566,7 @@
     "panel_select_placeholder": "Select the suggestion to review",
     "panel_title": "💡 Suggestion Review Panel",
     "param_channel": "Text channel to use as the suggestion board",
+    "param_log_channel": "Text channel that receives decision records",
     "param_metin": "Suggestion text",
     "param_reason_approve": "Staff note shown to the suggestion owner (optional)",
     "param_reason_consider": "Note shown to the suggestion owner (optional)",
@@ -3580,6 +3590,7 @@
     "usage_channel": "{prefix}suggest channel <#channel>",
     "usage_consider": "{prefix}suggest consider <id> [reason]",
     "usage_deny": "{prefix}suggest deny <id> [reason]",
+    "usage_logchannel": "{prefix}suggest logchannel <#channel>",
     "usage_send": "{prefix}suggest <your suggestion>",
     "usage_send_description": "Type your suggestion text together with the command to submit it."
   },
