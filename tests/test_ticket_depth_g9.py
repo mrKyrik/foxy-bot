@@ -223,13 +223,16 @@ def test_database_depth_settings_sentinel_merge():
     db, calls, state = _db_with_database_stub()
     state["fetchone"] = {"rating_enabled": 1, "reminder_hours": 24}
     asyncio.run(db.set_ticket_depth_settings("999", reminder_hours=48))
-    # rating_enabled left as _UNSET keeps the stored value (1).
-    assert calls["execute"][0][1] == ("999", 1, 48)
+    # rating_enabled left as _UNSET keeps the stored value (1); the G9R
+    # auto-close fields keep their defaults (0 / 24).
+    assert calls["execute"][0][1] == ("999", 1, 48, 0, 24)
     settings = asyncio.run(db.get_ticket_depth_settings("999"))
-    assert settings == {"rating_enabled": True, "reminder_hours": 24}
+    assert settings == {"rating_enabled": True, "reminder_hours": 24,
+                        "autoclose_hours": 0, "autoclose_grace_hours": 24}
     state["fetchone"] = None
     assert asyncio.run(db.get_ticket_depth_settings("999")) == {
-        "rating_enabled": True, "reminder_hours": 0}
+        "rating_enabled": True, "reminder_hours": 0,
+        "autoclose_hours": 0, "autoclose_grace_hours": 24}
 
 
 def test_database_recent_tickets_parsing_and_pk_map():
