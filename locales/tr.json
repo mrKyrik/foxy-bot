@@ -637,6 +637,9 @@
     "ignore_remove": {
       "help": "Bir kanalın XP muafiyetini kaldırır."
     },
+    "intent-summary": {
+      "help": "Faz 0'ın saydığı en çok kaçırılan amaçları gösterir (yalnızca sahipler)."
+    },
     "inventory": {
       "help": "Envanterinizi gösterir."
     },
@@ -3609,6 +3612,15 @@
     "field_subject_user": "Kullanıcı",
     "field_synced": "Senkronize",
     "field_system": "Sistem",
+    "intent_summary": {
+      "body_empty": "Henüz veri kaydedilmedi.",
+      "label_help_hit": "Açılan yardım sayfaları",
+      "label_help_miss": "Eşleşme bulunamayan yardım aramaları",
+      "label_invalid_argument": "Geçersiz argüman tekrarları",
+      "label_unknown_command": "Denenen bilinmeyen komutlar",
+      "line_value": "`{intent}` ×{count}",
+      "title": "📊 Kaçırılan amaçlar (Faz 0)"
+    },
     "only_owner_body": "Bu komutlar yalnızca bot sahipleri tarafından kullanılabilir.",
     "only_owner_footer": "Kumiho • Sahip",
     "only_owner_title": "Yetki Yok",
@@ -3620,7 +3632,7 @@
       "success_title": "Slash Komutları Senkronize Edildi"
     },
     "unresolved_user": "User (ID: {user_id})",
-    "usage_body": "Sub-commands: `eco-give` (add coins), `eco-take` (remove coins), `ban` (system: eco|bot, action: ban|unban).",
+    "usage_body": "Sub-commands: `eco-give` (add coins), `eco-take` (remove coins), `ban` (system: eco|bot, action: ban|unban), `intent-summary` (Faz 0 kaçırılan amaçlar).",
     "user_not_found_body": "Belirtilen hedef kullanıcı çözümlenemedi. Etiket, ID veya sunucudaki kullanıcı adını deneyin.",
     "user_not_found_title": "Kullanıcı Bulunamadı"
   },
