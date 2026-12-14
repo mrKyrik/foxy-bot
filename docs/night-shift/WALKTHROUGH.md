@@ -5258,3 +5258,11 @@ this log.
 - First-slice surface (curated keys, welcome/onboarding only): `tour.welcome_title`, `tour.welcome_body`, `tour.welcome_guidance`, `tour.footer_private`, `events.welcome_ping`. All are rendered from the join path where `guild.id` is known. Everything else stays ready-but-unwired (documented extension point in `core/string_overrides.py`).
 - Setup surface: `WelcomeSetupView` in `Commands/administration/setup.py` already owns welcome channel/text; the override editor (key select + edit modal + reset) attaches there as a sub-panel, reusing the panel's save/reset confirm patterns.
 
+
+## GAP-G16 — step 1: core override store + t() registry + welcome wiring
+
+- New `core/string_overrides.py`: curated key list (welcome/onboarding slice) + extension-point docstring.
+- `core/i18n.py`: `_GUILD_OVERRIDES` sync registry (`set/get/clear_guild_overrides`); `t()` gained keyword-only `guild_id=None` with override priority over locale catalog; no-`guild_id` calls are unchanged.
+- `core/i18n_store.py`: TTL cache (`_guild_override_cache`, OVERRIDE_TTL=1800, ERROR_TTL negative cache, MAX_OVERRIDE_LENGTH=1000), `refresh/get/set/delete_guild_string_override(s)` with curated-key validation (`ValueError` before any write), fail-open DB access mirroring `fetch_welcome_settings`.
+- `core/database.py`: `_ensure_guild_string_overrides()` called last in the `connect()` ensure block; `guild_string_overrides` table (guild_id, string_key, text, updated_at; PK guild+key) + get/set/delete accessors. Existing `welcome_settings` SQL untouched.
+- Wiring: `build_welcome_embed(..., guild_id=)` + `build_landing_embed(..., guild_id=)` apply overrides to title/default body/guidance/footer; `Events/onboarding.py` refreshes overrides for `member.guild` before rendering the ping line and embed. Precedence documented: custom welcome text > override > locale default.

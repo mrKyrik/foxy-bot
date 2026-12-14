@@ -312,6 +312,7 @@ class Database:
                 await self._ensure_suggestion_log_column()
                 await self._ensure_ticket_depth_tables()
                 await self._ensure_voice_role_tables()
+                await self._ensure_guild_string_overrides()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -431,6 +432,71 @@ class Database:
             "(guild_id, welcome_channel_id, welcome_message, updated_at) "
             "VALUES (?, ?, ?, SYSTIMESTAMP)",
             str(guild_id), channel_value, message_value,
+        )
+
+    async def _ensure_guild_string_overrides(self) -> None:
+        """Create the per-guild string override table when missing.
+
+        Idempotent, copies ``_ensure_welcome_settings``: CREATE TABLE is
+        attempted and ORA-00955 ("name already used") swallowed; any
+        other error is logged and never raised -- a missing table must
+        not block startup (welcome/onboarding text then simply uses the
+        locale defaults). This runs only from ``connect()``; no schema
+        change is applied to a live DB by hand here.
+        """
+        ddl = (
+            "CREATE TABLE guild_string_overrides "
+            "(guild_id VARCHAR2(20) NOT NULL, "
+            "string_key VARCHAR2(80) NOT NULL, "
+            "text VARCHAR2(1000) NOT NULL, "
+            "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+            "PRIMARY KEY (guild_id, string_key))"
+        )
+        try:
+            await self.execute(ddl)
+            log.info("guild_string_overrides table created by _ensure_guild_string_overrides.")
+        except Exception as e:
+            msg = str(e)
+            if "00955" in msg or "already exists" in msg.lower():
+                pass
+            else:
+                log.error("guild_string_overrides table could not be created: %s", e)
+
+    async def get_guild_string_overrides(self, guild_id) -> dict:
+        """Return ``{string_key: text}`` overrides stored for one guild."""
+        rows = await self.fetchall(
+            "SELECT string_key, text FROM guild_string_overrides WHERE guild_id = ?",
+            str(guild_id),
+        )
+        overrides: dict[str, str] = {}
+        for row in rows or []:
+            try:
+                key = row["string_key"]
+                text = row["text"]
+            except (KeyError, IndexError, TypeError):
+                key, text = row[0], row[1]
+            if key is not None and text is not None:
+                overrides[str(key)] = str(text)
+        return overrides
+
+    async def set_guild_string_override(self, guild_id, string_key, text) -> None:
+        """Upsert one guild string override; blank text deletes the row."""
+        cleaned = str(text).strip() if text is not None else ""
+        if not cleaned:
+            await self.delete_guild_string_override(guild_id, string_key)
+            return
+        await self.execute(
+            "INSERT OR REPLACE INTO guild_string_overrides "
+            "(guild_id, string_key, text, updated_at) "
+            "VALUES (?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), str(string_key), cleaned,
+        )
+
+    async def delete_guild_string_override(self, guild_id, string_key) -> None:
+        """Delete one guild string override (no-op when absent)."""
+        await self.execute(
+            "DELETE FROM guild_string_overrides WHERE guild_id = ? AND string_key = ?",
+            str(guild_id), str(string_key),
         )
 
     async def _ensure_role_menu_tables(self) -> None:
