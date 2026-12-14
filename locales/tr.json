@@ -1052,6 +1052,9 @@
     "reroll": {
       "help": "Bitmiş bir çekiliş için yeniden kazanan seçer"
     },
+    "restore": {
+      "help": "Silinen rolleri, kategorileri ve kanalları anlık görüntüden yeniden oluşturur (yalnızca sahibi)."
+    },
     "reward_add": {
       "help": "Bir seviye için rol ödülü tanımlar."
     },
@@ -1122,6 +1125,9 @@
     },
     "slowmode": {
       "help": "Kanalın yavaş mod (slowmode) süresini ayarlar"
+    },
+    "snapshot": {
+      "help": "Bu sunucunun yapısının kurtarma görüntüsünü saklar (yalnızca sahibi)."
     },
     "social": {
       "help": "Sosyal ekonomi komutları: soygun ve evlilik."
@@ -3691,6 +3697,23 @@
     "vote_recorded_body": "**{option}** seçimine verdiğin oy kaydedildi.",
     "vote_recorded_title": "🗳️ Oy Kaydedildi",
     "winner_line": "🏆 Kazanan: {options}"
+  },
+  "restore": {
+    "counts_value": "{roles} rol, {categories} kategori ve {channels} kanal oluşturuldu. {unchanged} kayıt zaten vardı ve dokunulmadı.",
+    "done_body": "Geri yükleme tamamlandı. Yalnızca eksik kayıtlar yeniden oluşturuldu; hiçbir şey silinmedi.",
+    "field_counts": "Oluşturulanlar",
+    "field_errors": "Hatalar",
+    "field_skipped": "Atlanan roller (botun üzerinde/üstünde veya yönetilen)",
+    "field_summary": "Anlık görüntü içeriği",
+    "field_truncated": "Saklanmayanlar (belgeli sınırlar)",
+    "no_snapshot_body": "Bu sunucu için henüz anlık görüntü yok. Önce /snapshot çalıştırın (yalnızca sahibi) — altı saatlik otomatik anlık görüntü henüz alınmamış olabilir.",
+    "nothing_body": "Eksik bir şey yok: anlık görüntüdeki her kayıt hâlâ mevcut, bu yüzden hiçbir şey oluşturulmadı.",
+    "snapshot_body": "Anlık görüntü saklandı. Bu artık bu sunucunun tek etkin kurtarma görüntüsü; sonraki bir anlık görüntü bunun üzerine yazar.",
+    "summary_value": "{roles} rol, {categories} kategori, {channels} kanal.",
+    "title": "Sunucu anlık görüntüsü / geri yükleme",
+    "truncated_note": "Bazı kayıtlar belgeli sınırları aştı (500 kanal / 250 rol / 50 kategori) ve saklanmadı.",
+    "truncated_value": "{roles} rol, {categories} kategori, {channels} kanal saklanmadı.",
+    "unavailable_body": "Anlık görüntü saklama şu anda kullanılamıyor (veritabanı hazır değil). Birazdan tekrar deneyin."
   },
   "role_menu": {
     "applied": "✅ Rolleriniz güncellendi. Eklenenler: {added}. Kaldırılanlar: {removed}.",

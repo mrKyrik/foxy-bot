@@ -15,7 +15,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **Controls:**
 - Select a category to view commands...
   - ⚙️ Management & Settings — 19 commands in Management & Settings.
-  - 🔨 Moderation — 31 commands in Moderation.
+  - 🔨 Moderation — 33 commands in Moderation.
   - 🛡️ Permissions — 5 commands in Permissions.
   - 💰 Growth & Economy — 17 commands in Growth & Economy.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
@@ -105,38 +105,40 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.panic-lock `: Immediately panic-locks this server (owner only).
 - `f.panic-unlock `: Releases the panic lock (owner only).
 - `f.purge [amount]`: Bulk-deletes the given number of messages from the channel
+- `f.restore `: Recreates deleted roles, categories and channels from the snapshot (owner only).
 - `f.ses `: Manages voice channel commands (mute, deafen, move, etc.)
-- `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Sets the channel slowmode delay
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 4
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
+- `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Sets the channel slowmode delay
+- `f.snapshot `: Stores a recovery image of this server's structure (owner only).
 - `f.softban [user] [days=7] [reason]`: Bans a member, deletes their recent messages, then instantly unbans
 - `f.timeout [user] [minutes] [reason]`: Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
 - `f.unban <user_id> [reason]`: Removes a banned user's server ban
 - `f.untimeout [user] [reason]`: Removes a member's timeout
-- `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
-- `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 5
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
+- `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
+- `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
 - `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
 - `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
 - `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
 - `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
-- `f.warn <user> [reason]`: Warns a member and records it in the database
-- `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 6
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
+- `f.warn <user> [reason]`: Warns a member and records it in the database
+- `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 - `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 *Use f.help [command] for precise argument rules.*
 #### Permissions — Page 1
@@ -516,6 +518,11 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 *No category description specified.*
 - `f.[sync_roles|rol_senkronize|rolesync] `: Syncs user roles with the database (legacy prefix path).
 
+
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.restore `: Recreates deleted roles, categories and channels from the snapshot (owner only).
+- `f.snapshot `: Stores a recovery image of this server's structure (owner only).
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
@@ -4334,6 +4341,18 @@ f.rank [member]```
   - - alex — Level 4
   - - XP Progress: `320 / 500 XP — 180 left`
 
+#### `f.restore`
+**🛡️ restore 🛡️**
+Recreates deleted roles, categories and channels from the snapshot (owner only).
+- Syntax Format: ```
+f.restore ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/restore`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `restore` ran; the result was shown.
+
 #### `f.roll`
 **🎮 roll 🎮**
 Roll a dice.
@@ -4546,6 +4565,18 @@ f.[slowmode|yavasmod|slow] [seconds=0] [channel]```
 - **Example result (static fixture):**
   - **⏳ Slowmode enabled**
   - - Message interval in #genel is now 5 seconds.
+
+#### `f.snapshot`
+**🛡️ snapshot 🛡️**
+Stores a recovery image of this server's structure (owner only).
+- Syntax Format: ```
+f.snapshot ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/snapshot`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `snapshot` ran; the result was shown.
 
 #### `f.social`
 **💰 SOCIAL 💰**

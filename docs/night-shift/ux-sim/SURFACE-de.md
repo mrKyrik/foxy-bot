@@ -15,7 +15,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Steuerung:**
 - Wähle eine Kategorie, um Befehle anzusehen...
   - ⚙️ Verwaltung & Einstellungen — 19 Befehle in Verwaltung & Einstellungen.
-  - 🔨 Moderation — 31 Befehle in Moderation.
+  - 🔨 Moderation — 33 Befehle in Moderation.
   - 🛡️ Berechtigungen — 5 Befehle in Berechtigungen.
   - 💰 Wachstum & Wirtschaft — 17 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
@@ -105,38 +105,40 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.panic-lock `: Sperrt diesen Server sofort panik (nur Besitzer).
 - `f.panic-unlock `: Hebt die Panik-Sperre auf (nur Besitzer).
 - `f.purge [amount]`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
+- `f.restore `: Erstellt gelöschte Rollen, Kategorien und Kanäle aus dem Snapshot neu (nur Serverinhaber).
 - `f.ses `: Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)
-- `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Stellt die Slowmode-Verzögerung des Kanals ein
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 4
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Stellt die Slowmode-Verzögerung des Kanals ein
+- `f.snapshot `: Speichert ein Wiederherstellungsbild der Serverstruktur (nur Serverinhaber).
 - `f.softban [user] [days=7] [reason]`: Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
 - `f.timeout [user] [minutes] [reason]`: Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
 - `f.unban <user_id> [reason]`: Hebt die Sperre eines gebannten Benutzers auf
 - `f.untimeout [user] [reason]`: Hebt die Auszeit eines Mitglieds auf
-- `f.vdeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses deafen` (gleiche Funktion).
-- `f.vdisconnect <user> [reason]`: Legacy-Prefix-Alias für `/ses disconnect` (gleiche Funktion).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 5
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.vdeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses deafen` (gleiche Funktion).
+- `f.vdisconnect <user> [reason]`: Legacy-Prefix-Alias für `/ses disconnect` (gleiche Funktion).
 - `f.vmove <user> <channel> [reason]`: Legacy-Prefix-Alias für `/ses move` (gleiche Funktion).
 - `f.vmute <user> [reason]`: Legacy-Prefix-Alias für `/ses mute` (gleiche Funktion).
 - `f.vundeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses undeafen` (gleiche Funktion).
 - `f.vunmute <user> [reason]`: Legacy-Prefix-Alias für `/ses unmute` (gleiche Funktion).
-- `f.warn <user> [reason]`: Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
-- `f.[warns|warnlist] [user]`: Legacy-Prefix-Alias für `/kayit uyarilar` (gleiche Funktion).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 6
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.warn <user> [reason]`: Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
+- `f.[warns|warnlist] [user]`: Legacy-Prefix-Alias für `/kayit uyarilar` (gleiche Funktion).
 - `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Berechtigungen — Seite 1
@@ -516,6 +518,11 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.[sync_roles|rol_senkronize|rolesync] `: Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg).
 
+
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.restore `: Erstellt gelöschte Rollen, Kategorien und Kanäle aus dem Snapshot neu (nur Serverinhaber).
+- `f.snapshot `: Speichert ein Wiederherstellungsbild der Serverstruktur (nur Serverinhaber).
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -4334,6 +4341,18 @@ f.rank [member]```
   - - alex — Level 4
   - - XP-Fortschritt: `320 / 500 XP — 180 übrig`
 
+#### `f.restore`
+**🛡️ restore 🛡️**
+Erstellt gelöschte Rollen, Kategorien und Kanäle aus dem Snapshot neu (nur Serverinhaber).
+- Syntaxformat: ```
+f.restore ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/restore`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `restore` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
 #### `f.roll`
 **🎮 roll 🎮**
 Würfelt.
@@ -4546,6 +4565,18 @@ f.[slowmode|yavasmod|slow] [seconds=0] [channel]```
 - **Beispielergebnis (statische Fixture):**
   - **⏳ Langsamer Modus an**
   - - Nachrichtenintervall in #genel jetzt 5 Sekunden.
+
+#### `f.snapshot`
+**🛡️ snapshot 🛡️**
+Speichert ein Wiederherstellungsbild der Serverstruktur (nur Serverinhaber).
+- Syntaxformat: ```
+f.snapshot ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/snapshot`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `snapshot` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.social`
 **💰 SOCIAL 💰**
