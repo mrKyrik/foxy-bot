@@ -1189,6 +1189,8 @@
       "opt_level_label": "Level-System",
       "opt_log_desc": "Logkanäle und Schalter-Einstellungen",
       "opt_log_label": "Log-System",
+      "opt_roles_desc": "Selbstbedienungs-Rollenpanels und die Beitritts-Auto-Rolle",
+      "opt_roles_label": "Rollenmenüs",
       "opt_suggestion_desc": "System zum Einreichen und Abstimmen von Vorschlägen",
       "opt_suggestion_label": "Vorschlagssystem",
       "opt_ticket_desc": "Einstellungen des Support-Ticket-Systems",
@@ -1201,9 +1203,7 @@
       "status_installed": "✅ Installiert",
       "status_not_installed": "⬜ Nicht installiert",
       "status_title": "📊 Systemstatus",
-      "status_unknown": "❔ Unbekannt",
-      "opt_roles_label": "Rollenmenüs",
-      "opt_roles_desc": "Selbstbedienungs-Rollenpanels und die Beitritts-Auto-Rolle"
+      "status_unknown": "❔ Unbekannt"
     },
     "reset": {
       "already_used": "ℹ️ Diese Bestätigung wurde bereits verwendet.",

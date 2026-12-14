@@ -1948,6 +1948,8 @@
       "opt_log_label": "Log System",
       "opt_permissions_desc": "Special command permissions for roles",
       "opt_permissions_label": "Permissions",
+      "opt_roles_desc": "Self-service role panels and the join auto-role",
+      "opt_roles_label": "Role Menus",
       "opt_suggestion_desc": "Suggestion intake and voting system",
       "opt_suggestion_label": "Suggestion System",
       "opt_ticket_desc": "Support ticket system settings",
@@ -1960,9 +1962,7 @@
       "status_installed": "✅ Installed",
       "status_not_installed": "⬜ Not installed",
       "status_title": "📊 System Status",
-      "status_unknown": "❔ Unknown",
-      "opt_roles_label": "Role Menus",
-      "opt_roles_desc": "Self-service role panels and the join auto-role"
+      "status_unknown": "❔ Unknown"
     },
     "reset": {
       "already_used": "ℹ️ This confirmation has already been used.",
