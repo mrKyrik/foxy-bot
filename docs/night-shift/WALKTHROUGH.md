@@ -5271,3 +5271,10 @@ this log.
 - Tests: tuple pin updated; normalize cases es-ES/es_ES/ES-ES/es + `discord.Locale.spain_spanish`; `t("common.yes","es") == "Si"`; new `test_es_is_exact_en_parity` (exact key-set + placeholder equality vs EN). Store/prompt tests that used `es` as the unsupported example now use `pt`/`pt-PT`. Emu-a5b panel pin updated to the 5-language tuple + row layout.
 - Deliberately NOT included (separate notes, per load-path analysis): setup-panel `LanguageSelect` stays en/tr-only (de/fr never added there); web API `SUPPORTED_GUILD_LANGUAGES` and dashboard i18n bundles untouched (own surfaces/bundles); emu tooling locale tuples untouched; `main.py _LANG_ENDONYM` stays tr/en-only (de/fr already fall back to the code — pre-existing); `locale_prompt.ask_de/fr/es` dynamic keys do not exist in any catalog (EN fallback with warning — pre-existing gap for de/fr, es follows it).
 - Relevant suites green: test_i18n_core + test_language_cog + test_i18n_store + test_events_messages_i18n + test_i18n_surfaces + test_emu_a5b_texts = 213 passed.
+
+## GAP-G19-ES (t_67aeb932) — Step 3: finish gate
+
+- Final parity script (parent-run): en=3660 es=3660 leaves, key symmetric difference 0, placeholder mismatches 0. `locales/es.json` is valid JSON (loaded by core/i18n in the test suite).
+- Relevant suites: 213 passed (step 2). Full suite `C:/Python314/python.exe -m pytest -q` = 2357 passed, 7 skipped, 0 failed (no new failures). `compileall core Commands main.py` OK. No push.
+- Language-choice surface verdict (load-path analysis): INCLUDED for the bot — `core/i18n.SUPPORTED_LOCALES` + `/language` panel buttons (personal and guild-default) now offer Espanol. NOT included (separate follow-up notes): setup-panel language select (en/tr legacy, de/fr also absent), web API guild-language list + dashboard i18n bundles (own JS catalogs), emu tooling tuples, `main.py _LANG_ENDONYM` (tr/en only, pre-existing) and `locale_prompt.ask_*` dynamic keys for de/fr/es (pre-existing EN fallback).
+- Scope: only `locales/es.json` (new), `core/i18n.py`, `Commands/administration/language.py`, 4 test files, this walkthrough. No DB/schema/.env changes; no push.
