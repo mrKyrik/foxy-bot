@@ -2060,7 +2060,7 @@
     "enable_denied": "Cannot enable yet ({reason}). Run a dry-run first: `f.akıs test <name>`.",
     "enabled_ok": "Flow **{name}** enabled.",
     "guild_only": "Logic flows can only be managed inside a server.",
-    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft; `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs liste` lists; `f.akıs sil <name>` deletes. Events: level_up, voice_join, voice_leave, member_join. Actions: send_message, grant_role, revoke_role, timeout (max 60 min).",
+    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft; `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs liste` lists; `f.akıs sil <name>` deletes; `f.akıs son [N] [rule]` lists recent runs; `f.akıs istatistik [rule]` shows counters. Events: level_up, voice_join, voice_leave, member_join. Actions: send_message, grant_role, revoke_role, timeout (max 60 min).",
     "invalid_rule": "Rule rejected ({reason}).",
     "list_empty": "No flow rules in this server yet.",
     "list_line": "**{name}** — {event} (state: {state}, tier: {tier})",
@@ -2073,7 +2073,18 @@
     "rule_cap": "This server already has the maximum number of flow rules (50).",
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Dry-run matched nothing (conditions not met for the synthetic event).",
-    "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=."
+    "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=.",
+    "notice_breaker": "⚠️ Flow **{name}** was suspended by a circuit breaker ({reason}). It will not fire until an admin re-enables it: `f.akıs enable {name}`.",
+    "notice_kill_switch": "⚠️ Flow **{name}** was denied by a kill switch ({reason}). Flows stay off until the switch is lifted.",
+    "recent_empty": "No recent flow runs recorded for this server.",
+    "recent_line": "**{rule}** · {event} -> {action} · {outcome} ({reason}) · {when}",
+    "recent_title": "Recent flow runs",
+    "stats_denial_line": "• denied ({reason}): {count}",
+    "stats_line": "**{name}** — fires: {fires}, dry-runs: {dry_runs}, denials: {denials}, breaker trips: {trips}, Discord errors: {errors}; last fire: {last}",
+    "stats_list_line": "**{name}** — fires {fires} · denials {denials} · breaker trips {trips} · last fire {last}",
+    "stats_never": "never",
+    "stats_no_denials": "No denials recorded.",
+    "stats_title": "Flow counters"
   },
   "forms": {
     "admin_settings": {

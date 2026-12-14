@@ -2060,7 +2060,7 @@
     "enable_denied": "Cannot enable yet ({reason}). Run a dry-run first: `f.akıs test <name>`.",
     "enabled_ok": "Flow **{name}** enabled.",
     "guild_only": "Logic flows can only be managed inside a server.",
-    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft; `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs liste` lists; `f.akıs sil <name>` deletes. Events: level_up, voice_join, voice_leave, member_join. Actions: send_message, grant_role, revoke_role, timeout (max 60 min).",
+    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft; `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs liste` lists; `f.akıs sil <name>` deletes; `f.akıs son [N] [rule]` lists recent runs; `f.akıs istatistik [rule]` shows counters. Events: level_up, voice_join, voice_leave, member_join. Actions: send_message, grant_role, revoke_role, timeout (max 60 min).",
     "invalid_rule": "Rule rejected ({reason}).",
     "list_empty": "No flow rules in this server yet.",
     "list_line": "**{name}** — {event} (state: {state}, tier: {tier})",
@@ -2073,7 +2073,19 @@
     "rule_cap": "This server already has the maximum number of flow rules (50).",
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Dry-run matched nothing (conditions not met for the synthetic event).",
-    "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=."
+    "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=.",
+    "notice_breaker": "⚠️ El flujo **{name}** fue suspendido por un disyuntor ({reason}). No se activará hasta que un administrador lo reactive: `f.akıs enable {name}`.",
+    "notice_kill_switch": "⚠️ El flujo **{name}** fue denegado por un interruptor de parada ({reason}). Los flujos permanecen desactivados hasta quitarlo.",
+    "recent_empty": "No hay ejecuciones recientes de flujos registradas para este servidor.",
+    "recent_line": "**{rule}** · {event} -> {action} · {outcome} ({reason}) · {when}",
+    "recent_title": "Ejecuciones recientes de flujos",
+    "stats_denial_line": "• denegado ({reason}): {count}",
+    "stats_line": "**{name}** — ejecuciones: {fires}, pruebas: {dry_runs}, denegaciones: {denials}, disyuntores: {trips}, errores de Discord: {errors}; última ejecución: {last}",
+    "stats_list_line": "**{name}** — ejecuciones {fires} · denegaciones {denials} · disyuntores {trips} · última ejecución {last}",
+    "stats_never": "nunca",
+    "stats_no_denials": "Sin denegaciones registradas.",
+    "stats_title": "Contadores de flujos"
+
   },
   "forms": {
     "admin_settings": {
