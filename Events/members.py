@@ -701,6 +701,12 @@ class Members(commands.Cog):
         # here and never reaches saved-role restore or the welcome flow.
         if await self._apply_join_gate(member):
             return
+        try:
+            from Commands.flows import emit_flow_event
+
+            await emit_flow_event(self.bot, "member_join", member.guild, member)
+        except Exception:
+            log.exception("flows: member_join emission failed (member listener unaffected)")
         db = self.bot.db
         guild_id = str(member.guild.id)
         user_id = str(member.id)
