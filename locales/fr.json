@@ -960,6 +960,19 @@
     "owners": {
       "help": "Liste les propriétaires du bot."
     },
+    "ozelkomut": {
+      "desc": "Commandes personnalisées : réponses statiques déclenchées par f.<mot>.",
+      "help": "Définit des déclencheurs de réponse statique (préfixe uniquement, jamais de commandes slash) ; gérez-les avec ekle, sil et liste."
+    },
+    "ozelkomut-ekle": {
+      "help": "Définit une réponse statique pour un mot déclencheur à préfixe."
+    },
+    "ozelkomut-liste": {
+      "help": "Liste les déclencheurs de réponse statique définis sur ce serveur."
+    },
+    "ozelkomut-sil": {
+      "help": "Supprime un déclencheur de réponse statique de ce serveur."
+    },
     "panel-ekle": {
       "desc": "Donne l'accès au panneau web à un rôle ou un membre (pas les commandes du bot).",
       "help": "Accorde l'accès au panneau web à un rôle ou un membre (pas l'autorisation de commande du bot ; utilise role-add pour cela)."
@@ -1292,6 +1305,38 @@
     "no": "Non",
     "retry": "Réessayer",
     "yes": "Oui"
+  },
+  "customcommands": {
+    "added_ok": "⌨️ Commande personnalisée enregistrée : tape `{prefix}{trigger}` dans le chat et j'enverrai la réponse enregistrée.",
+    "cooldown_invalid": "Le délai doit être un nombre entier de secondes entre 0 et {max}.",
+    "embed_invalid": "L'option embed attend une valeur oui/non, par exemple `embed=oui`.",
+    "embed_no": "texte brut",
+    "embed_yes": "intégré",
+    "guild_only": "Les commandes personnalisées ne peuvent être configurées que dans un serveur.",
+    "list_empty": "Aucune commande personnalisée n'est encore définie sur ce serveur. Ajoutez-en une avec la commande ozelkomut ekle ou depuis le panneau.",
+    "list_line": "`{prefix}{trigger}` · {embed} · délai {cooldown}s ({scope}) · rôle {role}",
+    "list_title": "⌨️ Commandes personnalisées",
+    "no_permission": "Vous avez besoin de la permission Gérer le serveur pour gérer les commandes personnalisées.",
+    "not_found": "Aucune commande personnalisée nommée `{trigger}` n'existe sur ce serveur.",
+    "option_invalid": "Cette option n'est pas reconnue. Utilisez embed=, cooldown=, scope= ou role= après le texte de réponse.",
+    "removed_ok": "⌨️ Commande personnalisée `{trigger}` supprimée.",
+    "response_empty": "Le texte de réponse est vide. Écrivez la réponse après le mot déclencheur.",
+    "response_too_long": "La réponse dépasse {limit} caractères. Raccourcissez-la et réessayez.",
+    "role_everyone": "Le rôle @everyone ne peut pas être utilisé comme rôle requis ; laissez le rôle vide pour autoriser tout le monde.",
+    "role_managed": "Les rôles gérés (par exemple les rôles de bot ou d'intégration) ne peuvent pas être utilisés comme rôle requis.",
+    "role_none": "tout le monde",
+    "role_not_found": "Je n'ai pas trouvé ce rôle sur ce serveur. Mentionnez-le ou utilisez son nom exact.",
+    "role_wrong_guild": "Ce rôle appartient à un autre serveur et a donc été rejeté.",
+    "scope_channel": "par salon",
+    "scope_invalid": "La portée doit être user (par membre) ou channel (par salon).",
+    "scope_user": "par membre",
+    "trigger_bad_chars": "Ce déclencheur n'est pas un mot unique. Utilisez uniquement des lettres, des chiffres, _ ou -, sans espaces.",
+    "trigger_collision": "`{trigger}` est déjà une commande de bot intégrée ou un alias, il ne peut donc pas être une commande personnalisée.",
+    "trigger_empty": "Donnez le mot déclencheur, par exemple `duyuru`.",
+    "trigger_invalid": "Ce déclencheur n'est pas valide. Utilisez un mot unique d'au plus {limit} caractères.",
+    "trigger_reserved": "Ce mot est réservé à la gestion des commandes personnalisées elles-mêmes et ne peut pas être un déclencheur.",
+    "trigger_too_long": "Ce déclencheur dépasse {limit} caractères. Raccourcissez-le et réessayez.",
+    "updated_ok": "⌨️ Commande personnalisée `{prefix}{trigger}` mise à jour avec la nouvelle définition."
   },
   "economy": {
     "beg_fail_1": "Rico vous a grogné dessus. Pas de pièce ! ❌",

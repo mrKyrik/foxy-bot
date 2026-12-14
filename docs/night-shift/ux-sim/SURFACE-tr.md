@@ -20,7 +20,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
   - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 17 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
   - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 38 komut.
-  - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 14 komut.
+  - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 15 komut.
   - 🎙️ Özel Ses Odaları — Özel Ses Odaları kategorisinde 1 komut.
   - 🎫 Destek ve İletişim — Destek ve İletişim kategorisinde 1 komut.
   - 📜 General — General kategorisinde 1 komut.
@@ -296,17 +296,18 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 **Komut Listesi:**
 - `f.owners `: Botun sahiplerini listeler
+- `f.ozelkomut `: Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet.
 - `f.ping `: Botun yanıt gecikmesini ölçer.
 - `f.[poll|anket] [text]`: Düğmeyle oy kullanılan anket: soru | seçenek1 | seçenek2 (başta isteğe bağlı süre).
 - `f.starboard `: Starboard settings (Manage Server).
 - `f.[suggest|oneri] [text]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
-- `f.[tur|yardim-panel|rehber|baslangic] `: Yeni üyeler için butonlu hızlı yardım turunu açar.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Genel Araçlar — Sayfa 3
 **🎉 Genel Araçlar 🎉**
 **Genel Araçlar komutları.**
 
 **Komut Listesi:**
+- `f.[tur|yardim-panel|rehber|baslangic] `: Yeni üyeler için butonlu hızlı yardım turunu açar.
 - `f.[userinfo|ui|whois] [member]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
 - `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
 *Kesin argüman kuralları için f.help [command] kullan.*
@@ -343,6 +344,10 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+
+**⌨️ Genel Araçlar ⌨️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.ozelkomut `: Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet.
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
@@ -824,6 +829,17 @@ f.[market|shop|store] ```
 - `f.owner `: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
 - `f.sync `: Slash komutlarını bu sunucuya senkronize eder.
 - `f.[takemoney|ecotake] [target] [amount]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
+
+#### `f.ozelkomut`
+**⌨️ OZELKOMUT ⌨️**
+Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet.
+- Grup Temel İmzası: ```json
+f.ozelkomut ```
+- Kullanılabilir Alt Komutlar: `ozelkomut ekle` - Bir önek tetikleyici kelimesi için statik yanıt tanımlar.
+`ozelkomut liste` - Bu sunucuda tanımlı statik yanıt tetikleyicilerini listeler.
+`ozelkomut sil` - Bu sunucudaki statik yanıt tetikleyicisini siler.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
@@ -4053,6 +4069,51 @@ f.owners ```
 - **Örnek sonuç (statik fixture):**
   - **✅ Sonuç**
   - - `owners` çalıştırıldı; sonuç gösterildi.
+
+#### `f.ozelkomut`
+**⌨️ OZELKOMUT ⌨️**
+Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet.
+- Grup Temel İmzası: ```json
+f.ozelkomut ```
+- Kullanılabilir Alt Komutlar: `ozelkomut ekle` - Bir önek tetikleyici kelimesi için statik yanıt tanımlar.
+`ozelkomut liste` - Bu sunucuda tanımlı statik yanıt tetikleyicilerini listeler.
+`ozelkomut sil` - Bu sunucudaki statik yanıt tetikleyicisini siler.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+- Eğik çizgili kullanım: `/ozelkomut`
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `ozelkomut` çalıştırıldı; sonuç gösterildi.
+
+#### `f.ozelkomut ekle`
+**⌨️ ozelkomut ekle ⌨️**
+Bir önek tetikleyici kelimesi için statik yanıt tanımlar.
+- Sözdizimi Biçimi: ```
+f.ozelkomut ekle <trigger> [rest]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/ozelkomut ekle <trigger> [rest]` (boş → panel/kullanım açılır)
+  - `trigger`: …
+  - `rest`: …
+
+#### `f.ozelkomut liste`
+**⌨️ ozelkomut liste ⌨️**
+Bu sunucuda tanımlı statik yanıt tetikleyicilerini listeler.
+- Sözdizimi Biçimi: ```
+f.ozelkomut liste ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/ozelkomut liste`
+
+#### `f.ozelkomut sil`
+**⌨️ ozelkomut sil ⌨️**
+Bu sunucudaki statik yanıt tetikleyicisini siler.
+- Sözdizimi Biçimi: ```
+f.ozelkomut sil <trigger>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/ozelkomut sil <trigger>`
+  - `trigger`: …
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
