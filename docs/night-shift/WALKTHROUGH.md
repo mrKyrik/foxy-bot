@@ -5234,3 +5234,11 @@ this log.
 - Fixture guild has NO voice channel; created one via `f.oda-kurulum` quick-setup button (9002 type=voice). Afterwards every mapping form (`<#9002> Destek`, `9002 4004`, `<#9002> <@&4004>`, `<#9002> @Destek`) still returns identical generic "❌ Geçersiz bilgi" with no indication which argument failed; guidance points to `f.help voiceroles add` = another stub.
 - Join/leave untestable: six candidate voice act types all silent no-ops (ok:true, absent from transcript) — emu protocol has no voice act.
 - `disable` reply is informative ("already-granted roles still removed on leave") but next status still reads "Durum: açık" (stale-status pattern, same as anti-nuke). Score 2/5. Details: report Scenario 3.
+
+## EMU-GAP-P3 — step 4: Edit/delete log scenario + final scoreboard (emu-23, emu-2)
+
+- Setup blind-accepted: `f.log text edit/delete on`, `f.log set mesaj mod-log`, `f.log set mod mod-log` all ✅.
+- Edit leg exemplary: mod-log (channel_id=2003) embed "✏️ Mesaj Düzenlendi" fully localized (R7 raw i18n keys gone), author+source channel+message link, exact Eski/Yeni fields, new Değişiklikler word-diff field. Toggle-off→no log, toggle-on→log returns (causality both directions).
+- Blind cap probe: edit to 1500 chars → Yeni Mesaj field exactly 1000 chars ending "..."; diff field truncated likewise.
+- Direct delete: no emu delete act (3 shapes silent no-ops, message intact) — untestable. Purge path: kayit PURGE rows now include "Silinen mesaj örnekleri" with author+content (improved vs R7 count-only), but NO delete-log embed lands in #mod-log.
+- Final scoreboard: S1 AutoMod 3/6, S2 Panic lock 3/7, S3 Voice roles 2/5, S4 Edit/delete logs 5/7 → total 13/25. Top frictions: help dead-ends/stubs, stale readouts (thresholds/status), silent protective-feature failures from moderator seat, arg-blind generic errors + contradictory usage/unlock embeds, silent API no-ops for unsupported acts. Full report: persona-gap-p3-report.md. No push.
