@@ -5653,3 +5653,11 @@ this log.
   - Spanish `flows.*` strings were verbatim English copies; this pass localizes those three keys to Spanish like the other locales.
 - `Commands/flows.py` parser docstring gained two English lines documenting the `kanal=` legacy alias and the timeout owner-moderate + >=1h floor, so source docs match the guide. No parser/behavior change.
 - New pin test `test_flows_help_matches_parser_and_guide`: asserts every subcommand, event (`fc.EVENTS`), condition token, action token, template variable (`fc.TEMPLATE_VARS`) and headline cap (`MAX_RULES_PER_GUILD`/`MAX_ACTIONS_PER_RULE`/`MAX_CONDITIONS_PER_RULE`) appears in both the English help text and the MDX guide, plus the shared Moderate Members / once-per-hour timeout terms. It caught one wording drift on first run (help "once/hour" vs guide "once per hour") — help aligned. Suite: 49 passed.
+
+## FLOW-NIGHT-7 (t_ff696b4f) — step 4: verification
+
+- Docs build: `npm ci --no-audit --no-fund` in `web/docs` (1295 packages, Node v22.22.1) then `npm run build` (`docusaurus build`) — SUCCESS, client and server compiled; the new page is emitted at `build/yonetim/flows/`. Only pre-existing deprecation warnings about `onBrokenMarkdownLinks`. `node_modules/` and `build/` are untracked/ignored (working tree clean apart from this walkthrough).
+- `python3 -m compileall -q core Commands Events main.py` -> COMPILE_OK.
+- `tests/test_flows_impl1.py`: 49 passed (48 inherited + 1 new help/guide/parser alignment pin).
+- Full `pytest -q`: **2680 passed, 7 skipped, 668 subtests passed, 0 failed** (2679 baseline + 1 new pin; no new failures).
+- No behavior change shipped: only the MDX guide, `flows.help`/`enable_denied`/`missing_name` locale strings (x5), one parser docstring note, and one pin test. Sandbox rule honored throughout — no live Discord/production testing, no emulator needed for text/doc work. No push.
