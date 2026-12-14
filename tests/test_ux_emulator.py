@@ -353,11 +353,17 @@ def test_dm_help_works_session_alive_and_spam_free(emu):
     # filter_commands (can_run per command) sends nothing; DM f.help
     # renders only the real help center landing.
     # FIX-R6-HB (H5): the join welcome DM precedes the act replies.
+    # EMU-HB2: the seeded guild poll/starboard posts (channel-tagged
+    # 2001/2002) also precede the act — the DM assertions below scope
+    # to dm-tagged messages only.
     assert titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
     assert titles.count("❓ Etkileşimli Yardım Merkezi ❓") == 1
     # DM messages carry the dm tag (including the welcome DM)
-    assert state["messages"] and all(m.get("channel_id") == "dm"
-                                     for m in state["messages"])
+    dm_titles = [m["embeds"][0]["title"] for m in state["messages"]
+                 if m.get("channel_id") == "dm" and m["author"]["bot"]
+                 and m["embeds"]]
+    assert dm_titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
+    assert dm_titles.count("❓ Etkileşimli Yardım Merkezi ❓") == 1
     # The session did not drop: work can continue in the guild context
     state = _act(s, {"type": "message", "content": "f.ping"})
     assert "Pong" in _bot_titles(state)[-1]
@@ -379,7 +385,11 @@ def test_dm_guild_only_rank_pinned(emu):
     state = _act_dm(s, "f.rank")
     titles = _bot_titles(state)
     # FIX-R6-HB (H5): post-join titles only (welcome DM is titles[0]).
-    assert titles[1:] == ["❌ İşlem yapılamadı"]
+    # EMU-HB2: scope to dm-tagged titles (seeded guild posts excluded).
+    dm_titles = [m["embeds"][0]["title"] for m in state["messages"]
+                 if m.get("channel_id") == "dm" and m["author"]["bot"]
+                 and m["embeds"]]
+    assert dm_titles[1:] == ["❌ İşlem yapılamadı"]
     assert "rank" not in titles
 
 
@@ -390,7 +400,11 @@ def test_dm_daily_pinned(emu):
     s = emu.create_session("uye", "tr")
     state = _act_dm(s, "f.daily")
     # FIX-R6-HB (H5): post-join titles only (welcome DM is titles[0]).
-    assert _bot_titles(state)[1:] == ["Sunucu Gerekli"]
+    # EMU-HB2: scope to dm-tagged titles (seeded guild posts excluded).
+    dm_titles = [m["embeds"][0]["title"] for m in state["messages"]
+                 if m.get("channel_id") == "dm" and m["author"]["bot"]
+                 and m["embeds"]]
+    assert dm_titles[1:] == ["Sunucu Gerekli"]
 
 
 
@@ -403,9 +417,14 @@ def test_no_channel_id_guild_behavior_regression(emu):
     assert titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
     # FIX-R6-HB (H5): the join welcome DM (messages[0]) is the only
     # channel-tagged message; act replies stay tag-free as before.
+    # EMU-HB2: the seeded poll (2001) / starboard (2002) posts are the
+    # only other channel-tagged messages; the channel-less act reply
+    # itself (last message) stays tag-free.
     assert "channel_id" not in state["messages"][0] or \
         state["messages"][0].get("channel_id") == "dm"
-    assert all("channel_id" not in m for m in state["messages"][1:])
+    assert all(m.get("channel_id") in (None, "2001", "2002")
+               for m in state["messages"][1:])
+    assert "channel_id" not in state["messages"][-1]
 
 
 def test_unknown_channel_keeps_session(emu):

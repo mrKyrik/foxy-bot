@@ -105,14 +105,24 @@ class EmuHandler(BaseHTTPRequestHandler):
             # included), so HTTP persona sessions can request e.g.
             # giveaway_grant+suggest_channel or moderator_grant in
             # one go.
-            session = EMULATOR.create_session(
-                body.get("persona_id") or "uye", body.get("locale") or "tr",
-                moderator_grant=bool(body.get("moderator_grant", False)),
-                automod_grant=bool(body.get("automod_grant", False)),
-                giveaway_grant=bool(body.get("giveaway_grant", False)),
-                suggest_channel=bool(body.get("suggest_channel", False)),
-                hidden_channel=bool(body.get("hidden_channel", False)),
-                forum_channel=bool(body.get("forum_channel", False)))
+            # EMU-HB2: actor_role is forwarded when present; an
+            # unknown role is refused with 400 + reason (the engine
+            # raises ValueError) — never silently fallen back.
+            _actor_role = body.get("actor_role")
+            try:
+                session = EMULATOR.create_session(
+                    body.get("persona_id") or "uye", body.get("locale") or "tr",
+                    moderator_grant=bool(body.get("moderator_grant", False)),
+                    automod_grant=bool(body.get("automod_grant", False)),
+                    giveaway_grant=bool(body.get("giveaway_grant", False)),
+                    suggest_channel=bool(body.get("suggest_channel", False)),
+                    hidden_channel=bool(body.get("hidden_channel", False)),
+                    forum_channel=bool(body.get("forum_channel", False)),
+                    actor_role=_actor_role)
+            except ValueError as exc:
+                return self._send_json(400, {
+                    "ok": False, "error": "invalid_actor_role",
+                    "reason": str(exc)})
             return self._send_json(200, {
                 "session_id": session.session_id,
                 "state": session.state(),
@@ -126,7 +136,18 @@ class EmuHandler(BaseHTTPRequestHandler):
                 EMULATOR.act(session, body)
             except Exception as exc:  # callback hatasi oturumu dusurmez
                 EMULATOR._log(session, "act hatasi", repr(exc))
-                return self._send_json(200, {"ok": True, "state": session.state()})
+                # EMU-HB2: a crashed act refuses loudly instead of
+                # reporting ok:true (P3 friction 5).
+                return self._send_json(200, {
+                    "ok": False, "reason": f"act failed: {exc!r}",
+                    "state": session.state()})
+            # EMU-HB2: refused acts (unknown type, unknown target, ...)
+            # answer ok:false + reason from the engine's _last_act.
+            last = getattr(session, "_last_act", None) or {}
+            if last.get("ok") is False:
+                return self._send_json(200, {
+                    "ok": False, "reason": last.get("reason"),
+                    "state": session.state()})
             return self._send_json(200, {"ok": True, "state": session.state()})
         return self._send_json(404, {"ok": False, "error": "not_found"})
 

@@ -63,15 +63,57 @@ def _norm_locale(locale) -> str:
     return loc if loc in SUPPORTED_LOCALES else "tr"
 
 
+# EMU-HB2: actor_role aliases -> (canonical role, persona_id _make_server
+# understands). Unknown roles are refused at session creation — never
+# silently fallen back (P3 probed actor_role=moderator|admin and got
+# the default member alex with no signal).
+_ACTOR_ROLE_PERSONAS = {
+    "kurucu": ("kurucu", "kurucu"), "owner": ("kurucu", "kurucu"),
+    "founder": ("kurucu", "kurucu"), "mayasem": ("kurucu", "kurucu"),
+    "p2": ("kurucu", "kurucu"),
+    "moderator": ("moderator", "moderator"), "moderatör": ("moderator", "moderator"),
+    "moderatör": ("moderator", "moderator"), "mod": ("moderator", "moderator"),
+    "deniz": ("moderator", "moderator"), "p3": ("moderator", "moderator"),
+    "uye": ("uye", "uye"), "üye": ("uye", "uye"), "member": ("uye", "uye"),
+    "alex": ("uye", "uye"), "p1": ("uye", "uye"),
+    "uye2": ("uye2", "mert"), "mert": ("uye2", "mert"),
+    "yonetici": ("yonetici", "p4"), "yönetici": ("yonetici", "p4"),
+    "admin": ("yonetici", "p4"), "administrator": ("yonetici", "p4"),
+    "p4": ("yonetici", "p4"),
+    "etkinlik": ("etkinlik", "p5"), "p5": ("etkinlik", "p5"),
+}
+
+
+def _resolve_actor_role(actor_role):
+    """Map an actor_role alias to (canonical, persona_id) or refuse."""
+    if actor_role is None:
+        return None, None
+    key = str(actor_role).strip().lower()
+    if key not in _ACTOR_ROLE_PERSONAS:
+        raise ValueError(
+            f"unknown actor_role: {actor_role!r}; supported roles: "
+            "kurucu, moderator, uye, uye2, yonetici, etkinlik "
+            "(aliases: owner, admin, member, mod)"
+        )
+    return _ACTOR_ROLE_PERSONAS[key]
+
+
 def _style_name(style) -> str:
     name = getattr(style, "name", None) or str(style)
     return name.rsplit(".", 1)[-1].lower()
 
 
 class Session:
-    def __init__(self, session_id, persona_id, locale, server, member, db=None):
+    def __init__(self, session_id, persona_id, locale, server, member, db=None,
+                 actor_role=None):
         self.session_id = session_id
         self.persona_id = persona_id
+        # EMU-HB2: canonical applied actor_role (None = persona default).
+        self.actor_role = actor_role
+        # EMU-HB2: structured result of the last act (ok/reason/type);
+        # refusals set _act_refusal while the act runs.
+        self._last_act = {"ok": True, "reason": None, "type": None}
+        self._act_refusal = None
         self.locale = locale
         self.server = server
         self.member = member
@@ -144,6 +186,7 @@ class Session:
     def state(self):
         return {
             "session_id": self.session_id,
+            "actor_role": self.actor_role,
             "guild": self.guild_dict,
             "bot": {"id": str(BOT_MEMBER_ID), "name": BOT_NAME,
                     "mention": BOT_MENTION},
@@ -187,6 +230,17 @@ class _BotHandle:
         bot.db = fx.FakeDB(locale="tr")
         fx.pin_fake_latency(bot)
         await main_module.load_cogs()
+        # EMU-HB2: pin the polls JSON store to the emu fixture file so
+        # seeded/live poll records resolve identically regardless of
+        # the server process cwd (the product path is cwd-relative).
+        try:
+            from pathlib import Path as _Path
+
+            import Commands.polls as _polls_mod
+
+            _polls_mod.DB_FILE = _Path(EMU_DIR) / "Data" / "polls.json"
+        except Exception:
+            pass
         # dispatch() self.loop kullanir; baglanmis botta loop login'de
         # dolar, emulatore handle loop'unu bagla.
         try:
@@ -622,32 +676,39 @@ def _view_controls(session: Session, view, message_id=None):
     import discord
 
     for idx, child in enumerate(getattr(view, "children", []) or []):
-        cid = _control_id(session, view, child, idx)
-        is_select = isinstance(child, discord.ui.Select) or \
+        # EMU-HB2: DynamicItem[Button/Select] children (the form trigger
+        # buttons) wrap the real component as ``.item`` — render and
+        # id the inner component, but register the wrapper so its
+        # callback dispatches like discord.py does.
+        target = child
+        if isinstance(child, discord.ui.DynamicItem):
+            target = getattr(child, "item", None) or child
+        cid = _control_id(session, view, target, idx)
+        is_select = isinstance(target, discord.ui.Select) or \
             type(child).__name__.endswith(("Select", "DynamicSelect")) or \
-            (hasattr(child, "options") and not isinstance(child, discord.ui.Button))
+            (hasattr(target, "options") and not isinstance(target, discord.ui.Button))
         if is_select:
             options = [
                 {"label": o.label, "value": o.value,
                  "description": getattr(o, "description", "") or "",
                  "emoji": _emoji_text(getattr(o, "emoji", None))}
-                for o in (getattr(child, "options", None) or [])
+                for o in (getattr(target, "options", None) or [])
             ]
             if not options:
-                options = _native_select_options(session, child)
+                options = _native_select_options(session, target)
             selects.append({
                 "id": cid,
-                "placeholder": getattr(child, "placeholder", "") or "",
+                "placeholder": getattr(target, "placeholder", "") or "",
                 "options": options,
             })
             entries.append(_register_control(
                 session, cid, view, child, "select", message_id))
-        elif isinstance(child, discord.ui.Button):
+        elif isinstance(target, discord.ui.Button):
             buttons.append({
                 "id": cid,
-                "label": child.label or "",
-                "style": _style_name(child.style),
-                "disabled": bool(child.disabled),
+                "label": target.label or "",
+                "style": _style_name(target.style),
+                "disabled": bool(target.disabled),
             })
             entries.append(_register_control(
                 session, cid, view, child, "button", message_id))
@@ -1004,6 +1065,12 @@ def _dest_tagged_send(outputs, raw_send, channel_id, channel_name):
     return _send
 
 
+class _PatchedChannels(list):
+    """List of capture-patched channels carrying the guild unwrap state."""
+
+    _emu_guild_state = None
+
+
 def _install_capture(session: Session, outputs):
     """Act boyunca tum sahte kanal/uye send'lerini outputs'a yonlendir.
 
@@ -1011,13 +1078,21 @@ def _install_capture(session: Session, outputs):
     channel (members -> the session DM channel, bot-authored), so
     captured sends register in that channel's ``_sent_messages``
     and stay fetchable by the id product code stored, across acts.
+
+    EMU-HB2: guild channel creators are wrapped too, so a channel
+    created mid-act (setup quick-setup, the appeal template log
+    channel, private-voice rooms) is capture-patched the moment it
+    exists — its first panel post renders into this act's STATE
+    instead of vanishing. The wrapped names ride on the returned
+    channels list for _restore_capture.
     """
-    patched_channels, patched_members = [], []
+    patched_channels, patched_members = _PatchedChannels(), []
     seen = set()
     bot_member = getattr(session.server.guild, "me", None)
-    for ch in list(session.server.guild.channels) + [session.dm_channel]:
+
+    def _patch_channel(ch):
         if id(ch) in seen:
-            continue
+            return
         seen.add(id(ch))
         raw_send = make_capture_send(
             outputs, sent_log=getattr(ch, "sent", None), channel=ch,
@@ -1027,6 +1102,36 @@ def _install_capture(session: Session, outputs):
         ch.typing = lambda: _TypingCM()
         ch.trigger_typing = _noop
         patched_channels.append(ch)
+
+    for ch in list(session.server.guild.channels) + [session.dm_channel]:
+        _patch_channel(ch)
+    guild = getattr(session.server, "guild", None)
+    guild_state = {}
+    if guild is not None:
+        for _name in ("create_text_channel", "create_voice_channel",
+                      "create_category"):
+            _orig = getattr(guild, _name, None)
+            if _orig is None:
+                continue
+
+            def _make_wrapper(orig=_orig):
+                async def _create(*args, **kwargs):
+                    created = await orig(*args, **kwargs)
+                    if created is not None:
+                        _patch_channel(created)
+                    return created
+
+                return _create
+
+            try:
+                setattr(guild, _name, _make_wrapper())
+                guild_state[_name] = _orig
+            except Exception:
+                guild_state.pop(_name, None)
+    try:
+        patched_channels._emu_guild_state = (guild, guild_state)
+    except Exception:
+        pass
     for m in [session.member, *session.server.guild.members]:
         if id(m) in seen:
             continue
@@ -1047,6 +1152,25 @@ def _restore_capture(patched_channels, patched_members):
             ch.__dict__.pop(attr, None)
     for m in patched_members:
         m.__dict__.pop("send", None)
+    # EMU-HB2: unwrap the guild creators wrapped by _install_capture
+    # (recorded on the channels list, so the 2-tuple shape callers
+    # unpack is unchanged).
+    guild_state = getattr(patched_channels, "_emu_guild_state", None)
+    if guild_state:
+        guild, names = guild_state
+        if guild is not None:
+            for name in names:
+                guild.__dict__.pop(name, None)
+
+
+@contextmanager
+def _capture(session: Session, outputs):
+    """Install capture for one act leg and restore it afterwards (EMU-HB2)."""
+    patched = _install_capture(session, outputs)
+    try:
+        yield patched
+    finally:
+        _restore_capture(*patched)
 
 
 async def _drain_dispatched(before):
@@ -1183,6 +1307,18 @@ def _error_output(session: Session, outputs, cmd, error):
             "embeds": None, "view": view, "modal": None}
 
 
+def _refuse(session: Session, reason: str) -> str:
+    """Mark the running act refused (EMU-HB2) and return its summary text.
+
+    The summary keeps the exact wording handlers used before (transcript
+    pins stay valid); the refusal also lands in ``session._last_act`` so
+    the HTTP envelope can answer ok:false with this reason instead of
+    silently reporting success for an act that never ran.
+    """
+    session._act_refusal = reason
+    return reason
+
+
 async def _handle_message(session: Session, content: str, channel_id=None,
                           reply_to=None):
     """Mesaj turu: channel_id yoksa varsayilan guild kanali (birebir eski
@@ -1198,7 +1334,7 @@ async def _handle_message(session: Session, content: str, channel_id=None,
         if resolved is None:
             session._active_channel_id = None
             session.messages.append(_user_message(session, content))
-            return f"bilinmeyen kanal: {channel_id}"
+            return _refuse(session, f"bilinmeyen kanal: {channel_id}")
         kind, _ch = resolved
         session._active_channel_id = DM_CHANNEL_ID if kind == "dm" else str(_ch.id)
     else:
@@ -1336,7 +1472,7 @@ async def _handle_slash(session: Session, payload: dict):
     options = payload.get("options") or {}
     parts = raw.split()
     if not parts and not options:
-        return "bos slash interaction"
+        return _refuse(session, "bos slash interaction")
     opt_tokens = [str(v) for v in options.values()] if isinstance(options, dict) \
         else [str(v) for v in options]
     tokens = parts + opt_tokens
@@ -1439,13 +1575,29 @@ async def _handle_voice(session: Session, payload: dict, *, join: bool):
     channel_id = payload.get("channel_id") or payload.get("channel")
     channel = _guild_channel(session, channel_id) if channel_id else None
     if channel is None and channel_id is not None:
-        return f"voice act reddedildi: bilinmeyen kanal: {channel_id}"
+        return _refuse(session, f"voice act reddedildi: bilinmeyen kanal: {channel_id}")
     if channel is None:
         channel = session.server.kanal_genel
         channel_id = str(channel.id)
     before = _voice_state(None if join else channel)
     after = _voice_state(channel if join else None)
     session.member.voice = after
+    # EMU-HB2: keep the channel occupancy list the real listeners read
+    # (channel.members) in step with the act — private_voice decides
+    # empty-room deletion and ownership transfer from it.
+    try:
+        _occupants = channel._fake_members
+    except Exception:
+        _occupants = None
+        try:
+            channel._fake_members = _occupants = []
+        except Exception:
+            pass
+    if _occupants is not None:
+        _occupants[:] = [m for m in _occupants
+                         if getattr(m, "id", None) != session.member.id]
+        if join:
+            _occupants.append(session.member)
     outputs: list = []
     session._active_channel_id = str(channel_id)
     try:
@@ -1456,6 +1608,38 @@ async def _handle_voice(session: Session, payload: dict, *, join: bool):
     summaries = _outputs_to_messages(session, outputs)
     verb = "voice_join" if join else "voice_leave"
     note = f"{verb} kanal={channel_id} (on_voice_state_update tetiklendi)"
+    return note + ("; " + "; ".join(summaries) if summaries else "")
+
+
+async def _handle_delete(session: Session, payload: dict):
+    """delete act (EMU-HB2): the member deletes their own STATE message.
+
+    Payload: {"type": "delete"|"message_delete", "message_id": "mN"}.
+    The message leaves STATE and the real ``on_message_delete``
+    listeners fire with a fake carrying its content/author/channel —
+    exactly the gateway path a self-delete takes (the delete-log leg
+    P3 could not exercise). Unknown or bot-authored ids are refused.
+    """
+    mid = payload.get("message_id") or payload.get("message") or payload.get("id")
+    if mid is None:
+        return _refuse(session, "delete reddedildi: message_id gerekli")
+    target = next((m for m in session.messages
+                   if m["id"] == str(mid) and not m["author"]["bot"]), None)
+    if target is None:
+        return _refuse(session, f"delete reddedildi: bilinmeyen mesaj: {mid}")
+    content = target.get("content") or ""
+    channel_id = target.get("channel_id")
+    session.messages.remove(target)
+    outputs: list = []
+    msg = _fake_message(session, outputs, content, channel_id=channel_id,
+                        message_id=target["id"])
+    session._active_channel_id = channel_id
+    try:
+        await _dispatch_event(session, outputs, "message_delete", msg)
+    finally:
+        session._active_channel_id = None
+    summaries = _outputs_to_messages(session, outputs)
+    note = f"mesaj silindi: {mid} (on_message_delete tetiklendi)"
     return note + ("; " + "; ".join(summaries) if summaries else "")
 
 
@@ -1472,9 +1656,9 @@ async def _handle_reaction(session: Session, payload: dict):
     mid = payload.get("message_id")
     target = next((m for m in session.messages if m["id"] == str(mid)), None)
     if not emoji:
-        return "reaction reddedildi: emoji bos"
+        return _refuse(session, "reaction reddedildi: emoji bos")
     if target is None:
-        return f"reaction reddedildi: bilinmeyen mesaj: {mid}"
+        return _refuse(session, f"reaction reddedildi: bilinmeyen mesaj: {mid}")
     reactions = target.setdefault("reactions", [])
     reactions.append({"emoji": emoji,
                       "user": session.member.display_name,
@@ -1546,9 +1730,9 @@ def _handle_advance_time(session: Session, payload: dict):
     try:
         seconds = float(raw)  # type: ignore[arg-type]
     except (TypeError, ValueError):
-        return f"advance_time reddedildi: gecersiz sure {raw!r}"
+        return _refuse(session, f"advance_time reddedildi: gecersiz sure {raw!r}")
     if not math.isfinite(seconds) or seconds <= 0:
-        return f"advance_time reddedildi: sure pozitif olmali ({raw!r})"
+        return _refuse(session, f"advance_time reddedildi: sure pozitif olmali ({raw!r})")
     return f"sanal saat ilerletildi: +{seconds:g}sn -> {session.advance(seconds)}"
 
 
@@ -1622,11 +1806,19 @@ def _interaction_for(session: Session, entry, outputs, data):
             _member = guild.get_member(int(_mid))
             if _member is not None:
                 mentions.append(_member)
+    # EMU-HB2: when this STATE row was rendered from a captured send,
+    # carry that send's real message id on the interaction message —
+    # product handlers look records up by interaction.message.id
+    # (poll votes/reaction reads), and the synthetic default id made
+    # every such lookup miss ("Bu anket kapalı" on live polls).
+    _bound_sent = getattr(session, "_capture_by_state", {}).get(
+        str(entry.get("message_id")))
     return FakeInteraction(
         user=session.member, guild=guild, channel=channel,
         bot=_HANDLE.bot, locale=session.locale, outputs=outputs, data=data,
         message=FakeMessage(
-            outputs, state_message_id=entry.get("message_id"),
+            outputs, message_id=getattr(_bound_sent, "id", 99001),
+            state_message_id=entry.get("message_id"),
             content=content, author=session.member, channel=channel,
             guild=guild, mentions=mentions),
     )
@@ -1635,98 +1827,103 @@ def _interaction_for(session: Session, entry, outputs, data):
 async def _handle_button(session: Session, button_id: str, message_id=None):
     entry, refusal = _resolve_control(session, button_id, "button", message_id)
     if entry is None:
-        return refusal
+        return _refuse(session, refusal)
     view, child = entry["view"], entry["child"]
     session._active_channel_id = entry["channel_id"]
     outputs: list = []
     interaction = _interaction_for(
         session, entry, outputs, {"custom_id": button_id})
-    check = getattr(view, "interaction_check", None)
-    if check is not None:
-        try:
-            ok = await check(interaction)
-        except Exception:
-            ok = True
-        if ok is False and outputs:
-            return "; ".join(_outputs_to_messages(session, outputs))
-    await _invoke_child(child, interaction)
+    # EMU-HB2: capture runs around interaction acts too — setup flows
+    # post panels via interaction.channel.send from button callbacks,
+    # which previously bypassed STATE entirely.
+    with _capture(session, outputs):
+        check = getattr(view, "interaction_check", None)
+        if check is not None:
+            try:
+                ok = await check(interaction)
+            except Exception:
+                ok = True
+            if ok is False and outputs:
+                return "; ".join(_outputs_to_messages(session, outputs))
+        await _invoke_child(child, interaction)
     return "; ".join(_outputs_to_messages(session, outputs, replace_last=True)) or "buton islendidi (cikti yok)"
 
 
 async def _handle_select(session: Session, select_id: str, values, message_id=None):
     entry, refusal = _resolve_control(session, select_id, "select", message_id)
     if entry is None:
-        return refusal
+        return _refuse(session, refusal)
     view, child = entry["view"], entry["child"]
     session._active_channel_id = entry["channel_id"]
     outputs: list = []
     interaction = _interaction_for(
         session, entry, outputs,
         {"custom_id": select_id, "values": list(values or [])})
-    check = getattr(view, "interaction_check", None)
-    if check is not None:
-        try:
-            ok = await check(interaction)
-        except Exception:
-            ok = True
-        if ok is False and outputs:
-            return "; ".join(_outputs_to_messages(session, outputs))
-    # discord.py dispatch sirasinda Select.values'i doldurur; biz de ayni.
-    # UserSelect'te degerler discord.Member nesneleridir (tests/ deseni:
-    # MagicMock(spec=discord.Member) fake uyeyle doldurulur).
-    # ChannelSelect/RoleSelect degerleri de gercekte nesnedir
-    # (setup.py callback'leri self.values[0].id okur) — fake guild
-    # nesneleriyle cozeriz.
-    resolved = list(values or [])
-    import discord as _discord
+    with _capture(session, outputs):
+        check = getattr(view, "interaction_check", None)
+        if check is not None:
+            try:
+                ok = await check(interaction)
+            except Exception:
+                ok = True
+            if ok is False and outputs:
+                return "; ".join(_outputs_to_messages(session, outputs))
+        # discord.py dispatch sirasinda Select.values'i doldurur; biz de ayni.
+        # UserSelect'te degerler discord.Member nesneleridir (tests/ deseni:
+        # MagicMock(spec=discord.Member) fake uyeyle doldurulur).
+        # ChannelSelect/RoleSelect degerleri de gercekte nesnedir
+        # (setup.py callback'leri self.values[0].id okur) — fake guild
+        # nesneleriyle cozeriz.
+        resolved = list(values or [])
+        import discord as _discord
 
-    tname = type(child).__name__
-    if tname in ("UserSelect", "MemberSelect"):
-        resolved = []
-        for v in (values or []):
-            m = session.server.guild.get_member(int(v)) if str(v).isdigit() else None
-            if m is not None:
-                mock = MagicMock(spec=_discord.Member)
-                mock.id = m.id
-                mock.name = m.name
-                mock.display_name = m.display_name
-                mock.mention = m.mention
-                mock.guild = session.server.guild
-                mock.roles = m.roles
-                mock.guild_permissions = m.guild_permissions
-                mock.bot = False
-                # FIX-R3-H1: can_moderate compares top_role.position;
-                # a spec-only MagicMock returns a MagicMock there and
-                # the int comparison dies (panel warn confirm failed).
-                mock.top_role = (
-                    getattr(m, "top_role", None)
-                    or (m.roles[0] if m.roles else session.server.rol_uye))
-                mock.is_timed_out = lambda: False
-                resolved.append(mock)
-    elif isinstance(child, _discord.ui.ChannelSelect):
-        resolved = []
-        for v in (values or []):
-            ch = (session.server.guild.get_channel(int(v))
-                  if str(v).isdigit() else None)
-            resolved.append(ch if ch is not None else v)
-    elif isinstance(child, _discord.ui.RoleSelect):
-        resolved = []
-        for v in (values or []):
-            role = (session.server.guild.get_role(int(v))
-                    if str(v).isdigit() else None)
-            resolved.append(role if role is not None else v)
-    try:
-        child._values = resolved
-    except Exception:
-        pass
-    await _invoke_child(child, interaction)
+        tname = type(child).__name__
+        if tname in ("UserSelect", "MemberSelect"):
+            resolved = []
+            for v in (values or []):
+                m = session.server.guild.get_member(int(v)) if str(v).isdigit() else None
+                if m is not None:
+                    mock = MagicMock(spec=_discord.Member)
+                    mock.id = m.id
+                    mock.name = m.name
+                    mock.display_name = m.display_name
+                    mock.mention = m.mention
+                    mock.guild = session.server.guild
+                    mock.roles = m.roles
+                    mock.guild_permissions = m.guild_permissions
+                    mock.bot = False
+                    # FIX-R3-H1: can_moderate compares top_role.position;
+                    # a spec-only MagicMock returns a MagicMock there and
+                    # the int comparison dies (panel warn confirm failed).
+                    mock.top_role = (
+                        getattr(m, "top_role", None)
+                        or (m.roles[0] if m.roles else session.server.rol_uye))
+                    mock.is_timed_out = lambda: False
+                    resolved.append(mock)
+        elif isinstance(child, _discord.ui.ChannelSelect):
+            resolved = []
+            for v in (values or []):
+                ch = (session.server.guild.get_channel(int(v))
+                      if str(v).isdigit() else None)
+                resolved.append(ch if ch is not None else v)
+        elif isinstance(child, _discord.ui.RoleSelect):
+            resolved = []
+            for v in (values or []):
+                role = (session.server.guild.get_role(int(v))
+                        if str(v).isdigit() else None)
+                resolved.append(role if role is not None else v)
+        try:
+            child._values = resolved
+        except Exception:
+            pass
+        await _invoke_child(child, interaction)
     return "; ".join(_outputs_to_messages(session, outputs, replace_last=True)) or "select islendi (cikti yok)"
 
 
 async def _handle_modal(session: Session, modal_id: str, values: dict):
     entry = session.modals.get(modal_id)
     if entry is None:
-        return f"bilinmeyen modal: {modal_id}"
+        return _refuse(session, f"bilinmeyen modal: {modal_id}")
     session.modals.pop(modal_id, None)
     if isinstance(entry, tuple):
         modal, chan_id = entry
@@ -1770,8 +1967,113 @@ async def _handle_modal(session: Session, modal_id: str, values: dict):
     )
     on_submit = getattr(modal, "on_submit", None)
     if on_submit is not None:
-        await on_submit(interaction)
+        with _capture(session, outputs):
+            await on_submit(interaction)
     return "; ".join(_outputs_to_messages(session, outputs)) or "modal islendi (cikti yok)"
+
+
+# ---------------------------------------------------------------------------
+# EMU-HB2 seeded examples: one open poll + one starboard post in STATE
+# ---------------------------------------------------------------------------
+def _seeded_poll_record(session: Session):
+    """Upsert the seeded open poll into the polls JSON store (idempotent)."""
+    import Commands.polls as polls_mod
+
+    created_at = session._clock.timestamp()
+    record = {
+        "guild_id": session.server.guild.id,
+        "channel_id": fx.EXAMPLE_POLL_CHANNEL_ID,
+        "message_id": fx.EXAMPLE_POLL_MESSAGE_ID,
+        "author_id": fx.EXAMPLE_POLL_AUTHOR_ID,
+        "question": fx.EXAMPLE_POLL_QUESTION,
+        "options": list(fx.EXAMPLE_POLL_OPTIONS),
+        "votes": {},
+        "created_at": created_at,
+        "end_time": created_at + 7 * 24 * 3600,
+        "duration_secs": 7 * 24 * 3600,
+        "locale": session.locale,
+        "status": "active",
+    }
+    data = polls_mod._load()
+    data["active"] = [
+        r for r in data.get("active", [])
+        if not (r.get("message_id") == record["message_id"]
+                and r.get("guild_id") == record["guild_id"])
+    ] + [record]
+    data.setdefault("history", [])
+    polls_mod.json_save(polls_mod.DB_FILE, data)
+    return record
+
+
+def _render_seeded_examples(session: Session):
+    """Render the seeded poll + starboard post into the session STATE.
+
+    Both rows are built by the real product embed builders and bound
+    to captured fakes carrying the fixture message ids, so product
+    lookups by message id (poll vote, starboard sync) find them and
+    the buttons are clickable acts. Failures are logged, never hidden:
+    a session without its seeded examples must say so in the log.
+    """
+    import logging
+
+    from fakes import _register_sent
+
+    bot = _HANDLE.bot
+    guild = session.server.guild
+    bot_member = getattr(guild, "me", None)
+    # Seeded open poll in #genel (2001).
+    try:
+        import Commands.polls as polls_mod
+
+        record = _seeded_poll_record(session)
+        embed = polls_mod.build_poll_embed(bot, record, session.locale, state="live")
+        view = polls_mod.PollView(
+            bot, options=list(record["options"]), locale=session.locale)
+        channel = session.server.kanal_genel
+        sent = FakeMessage(
+            [], message_id=fx.EXAMPLE_POLL_MESSAGE_ID, content="",
+            author=bot_member, channel=channel, guild=guild)
+        sent.embed = embed
+        sent.embeds = [embed]
+        _register_sent(channel, sent)
+        session._active_channel_id = str(channel.id)
+        _outputs_to_messages(session, [{
+            "kind": "send", "content": None, "embed": embed, "embeds": None,
+            "view": view, "modal": None, "file": None,
+            "message_id": sent.id, "sent_message": sent}])
+    except Exception:
+        logging.getLogger(__name__).exception(
+            "emu: seeded poll render failed (session=%s)", session.session_id)
+    finally:
+        session._active_channel_id = None
+    # Seeded starboard post in #duyurular (2002).
+    try:
+        from Commands.starboard import build_starboard_embed
+
+        origin_author = getattr(session.server, "uye2", None) or session.member
+        original = _fake_message(
+            session, [], fx.STARBOARD_EXAMPLE_CONTENT,
+            channel_id=str(fx.STARBOARD_ORIGIN_CHANNEL_ID),
+            author=origin_author, message_id=fx.STARBOARD_MESSAGE_ID)
+        embed = build_starboard_embed(
+            original, fx.STARBOARD_STAR_COUNT, session.locale)
+        channel = session.server.kanal_duyurular
+        sent = FakeMessage(
+            [], message_id=fx.STARBOARD_POST_MESSAGE_ID, content="",
+            author=bot_member, channel=channel, guild=guild)
+        sent.embed = embed
+        sent.embeds = [embed]
+        _register_sent(channel, sent)
+        session._active_channel_id = str(channel.id)
+        _outputs_to_messages(session, [{
+            "kind": "send", "content": None, "embed": embed, "embeds": None,
+            "view": None, "modal": None, "file": None,
+            "message_id": sent.id, "sent_message": sent}])
+    except Exception:
+        logging.getLogger(__name__).exception(
+            "emu: seeded starboard render failed (session=%s)", session.session_id)
+    finally:
+        session._active_channel_id = None
 
 
 # ---------------------------------------------------------------------------
@@ -1789,7 +2091,12 @@ class Emulator:
                        giveaway_grant: bool = False,
                        suggest_channel: bool = False,
                        hidden_channel: bool = False,
-                       forum_channel: bool = False) -> Session:
+                       forum_channel: bool = False,
+                       actor_role=None) -> Session:
+        # EMU-HB2: an explicit actor_role selects the acting member;
+        # unknown roles raise before anything is created (no silent
+        # fallback to the default member).
+        canonical_role, role_persona = _resolve_actor_role(actor_role)
         _HANDLE.ensure()
         _reset_cooldowns(_HANDLE.bot)
         # FIX-R6-HB (H6): every session owns a fresh FakeDB instead of
@@ -1805,11 +2112,11 @@ class Emulator:
         with self._lock:
             self._seq += 1
             sid = f"emu-{self._seq}"
-        server, member = _make_server(persona_id or "uye",
+        server, member = _make_server(role_persona or (persona_id or "uye"),
                                       include_hidden=hidden_channel,
                                       include_forum=forum_channel)
         session = Session(sid, persona_id or "uye", locale_norm, server,
-                          member, db=db)
+                          member, db=db, actor_role=canonical_role)
         # FIX-R6-HC (H8): record the explicit seed opt-ins on the
         # session so scenarios/tests can assert which universe was
         # requested (defaults stay off for automod/hidden/forum).
@@ -1849,6 +2156,9 @@ class Emulator:
         if suggest_channel:
             _HANDLE.run(fx.seed_suggestion_channel(session.db))
         _HANDLE.run(fx.seed_example_ticket(session.db))
+        # EMU-HB2 (P1): seeded starboard settings+entry join every
+        # session's fixture universe, like the example ticket row.
+        _HANDLE.run(fx.seed_example_starboard(session.db))
         _set_session_locale(session)  # seed only at opening (EMU-17)
         # FIX-R6-HB (H5): opening a session IS the persona joining the
         # server, so the real on_member_join listeners fire here: the
@@ -1869,6 +2179,10 @@ class Emulator:
 
         with _session_clock_time(session):
             join_summaries = _HANDLE.run(_join())
+        # EMU-HB2 (P1): the seeded open poll + starboard post render
+        # right after the welcome DM so every session opens with a
+        # findable poll and starboard example in STATE.
+        _render_seeded_examples(session)
         join_note = ("on_member_join dispatched"
                      + ("; " + "; ".join(join_summaries) if join_summaries
                         else " (no listener output)"))
@@ -1886,6 +2200,7 @@ class Emulator:
         _sync_session_locale(session)  # adopt mid-session changes; no reseed
         atype = payload.get("type")
         started = session.tick()
+        session._act_refusal = None
 
         async def _run():
             if atype == "message":
@@ -1898,6 +2213,8 @@ class Emulator:
                 return await _handle_mention(session, payload)
             if atype in ("edit", "message_edit"):
                 return await _handle_edit(session, payload)
+            if atype in ("delete", "message_delete"):
+                return await _handle_delete(session, payload)
             if atype in ("voice_join", "voice_leave"):
                 return await _handle_voice(session, payload,
                                            join=atype == "voice_join")
@@ -1915,7 +2232,15 @@ class Emulator:
             if atype == "modal_submit":
                 return await _handle_modal(session, str(payload.get("modal_id") or ""),
                                             payload.get("values") or {})
-            return f"bilinmeyen eylem turu: {atype}"
+            # EMU-HB2: unknown acts are refused loudly (ok:false +
+            # reason via _last_act) instead of silently passing as
+            # ok:true with zero effect (P3 friction 5).
+            return _refuse(session, (
+                f"bilinmeyen eylem turu: {atype!r} (unknown act type); "
+                "supported types: message, slash, mention, edit, "
+                "message_edit, delete, message_delete, voice_join, "
+                "voice_leave, reaction, advance_time, time_advance, "
+                "button, select, modal_submit"))
 
         # FIX-R3-H2: cooldowns read the session virtual clock during
         # the whole act (message/slash/mention dispatch AND button/
@@ -1923,6 +2248,12 @@ class Emulator:
         # tick the same clock outside this patch.
         with _session_clock_time(session):
             summary = _HANDLE.run(_run())
+        session._last_act = {
+            "ok": session._act_refusal is None,
+            "reason": session._act_refusal,
+            "type": atype,
+        }
+        session._act_refusal = None
         chan_note = f" kanal={payload.get('channel_id')}" if payload.get("channel_id") else ""
         self._log(session, f"{atype}{chan_note} @ {started}", summary)
         return session
