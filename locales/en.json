@@ -4643,6 +4643,10 @@
   "voiceroles": {
     "added_ok": "🎧 Voice role set: members in {channel} receive {role}.",
     "already_mapped": "🎧 That voice channel is already mapped to {role}.",
+    "args_invalid": "❌ Invalid arguments. Accepted forms: `voiceroles add <#voice-channel> <@&role>` — channel: voice channel mention, ID, or exact name; role: `<@&role>` mention, ID, or exact name.",
+    "args_missing": "❌ Missing arguments. Use `voiceroles add <#voice-channel> <@&role>`: channel = voice channel mention/ID/exact name, role = `<@&role>` mention/ID/exact name.",
+    "channel_invalid": "❌ Channel rejected: `{argument}` was not found as a **voice channel** in this server. Accepted channel forms: `<#channel>` mention, channel ID, or the channel\u0027s exact name. Example: `voiceroles add <#voice-channel> <@&role>`",
+    "channel_not_voice": "❌ Channel rejected: {channel} is not a **voice channel**. Accepted channel forms: `<#channel>` mention, channel ID, or exact name (voice channels only).",
     "channel_wrong_guild": "That channel belongs to another server, so it was rejected.",
     "disabled_ok": "🎧 Voice roles disabled. Roles already granted are still removed when members leave.",
     "enabled_ok": "🎧 Voice roles enabled.",
@@ -4654,6 +4658,7 @@
     "removed_ok": "🎧 Voice role removed: members in {channel} no longer receive {role}.",
     "role_everyone": "The @everyone role cannot be used as a voice role.",
     "role_hierarchy": "That role is at or above my highest role, so I could never grant it. It was rejected.",
+    "role_invalid": "❌ Role rejected: `{argument}` was not found in this server. Accepted role forms: `<@&role>` mention, role ID, or the role\u0027s exact name. Example: `voiceroles add <#voice-channel> <@&role>`",
     "role_managed": "Managed roles (for example bot or integration roles) cannot be used as voice roles.",
     "role_wrong_guild": "That role belongs to another server, so it was rejected.",
     "state_off": "off",

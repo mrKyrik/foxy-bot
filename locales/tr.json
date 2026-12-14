@@ -4627,6 +4627,10 @@
   "voiceroles": {
     "added_ok": "🎧 Ses rolü ayarlandı: {channel} kanalındaki üyeler {role} rolünü alır.",
     "already_mapped": "🎧 Bu ses kanalı zaten {role} rolüne eşlenmiş.",
+    "args_invalid": "❌ Geçersiz argümanlar. Kabul edilen biçimler: `voiceroles add <#ses-kanalı> <@&rol>` — kanal: ses kanalı mention\u0027ı, ID\u0027si veya tam adı; rol: `<@&rol>` mention\u0027ı, ID\u0027si veya tam adı.",
+    "args_missing": "❌ Eksik argümanlar. `voiceroles add <#ses-kanalı> <@&rol>` biçiminde kullanın: kanal = ses kanalı mention\u0027ı/ID\u0027si/tam adı, rol = `<@&rol>` mention\u0027ı/ID\u0027si/tam adı.",
+    "channel_invalid": "❌ Kanal reddedildi: `{argument}` bu sunucuda bir **ses kanalı** olarak bulunamadı. Kabul edilen kanal biçimleri: `<#kanal>` mention\u0027ı, kanal ID\u0027si veya kanalın tam adı. Örnek: `voiceroles add <#ses-kanalı> <@&rol>`",
+    "channel_not_voice": "❌ Kanal reddedildi: {channel} bir **ses kanalı** değil. Kabul edilen kanal biçimleri: `<#kanal>` mention\u0027ı, kanal ID\u0027si veya kanalın tam adı (ses kanalı olmalı).",
     "channel_wrong_guild": "Bu kanal başka bir sunucuya ait, bu yüzden reddedildi.",
     "disabled_ok": "🎧 Ses rolleri kapatıldı. Zaten verilmiş roller üyeler ayrıldığında yine kaldırılır.",
     "enabled_ok": "🎧 Ses rolleri açıldı.",
@@ -4638,6 +4642,7 @@
     "removed_ok": "🎧 Ses rolü kaldırıldı: {channel} kanalındaki üyeler artık {role} rolünü almıyor.",
     "role_everyone": "@everyone rolü ses rolü olarak kullanılamaz.",
     "role_hierarchy": "Bu rol benim en yüksek rolümde ya da üzerinde; onu asla veremem, bu yüzden reddedildi.",
+    "role_invalid": "❌ Rol reddedildi: `{argument}` bu sunucuda bulunamadı. Kabul edilen rol biçimleri: `<@&rol>` mention\u0027ı, rol ID\u0027si veya rolün tam adı. Örnek: `voiceroles add <#ses-kanalı> <@&rol>`",
     "role_managed": "Yönetilen roller (örneğin bot ya da entegrasyon rolleri) ses rolü olarak kullanılamaz.",
     "role_wrong_guild": "Bu rol başka bir sunucuya ait, bu yüzden reddedildi.",
     "state_off": "kapalı",
