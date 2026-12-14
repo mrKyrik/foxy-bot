@@ -1788,6 +1788,7 @@
       "welcome_title": "📥 Neues Mitglied beigetreten"
     },
     "messages": {
+      "attachments_field": "Anhänge",
       "bulk_deleted_one": "**{count}** Nachricht wurde in {channel} gelöscht.",
       "bulk_deleted_other": "**{count}** Nachrichten wurden in {channel} gelöscht.",
       "bulk_deleted_title": "🗑️ Nachrichten gelöscht",
@@ -1795,6 +1796,7 @@
       "content_field": "Nachrichteninhalt",
       "deleted_desc": "Eine Nachricht von {author} wurde in {channel} gelöscht.",
       "deleted_title": "🗑️ Nachricht gelöscht",
+      "diff_field": "Änderungen",
       "edited_desc": "{author} hat eine Nachricht in {channel} bearbeitet. [Zur Nachricht]({url})",
       "edited_title": "✏️ Nachricht bearbeitet",
       "footer_ids": "Benutzer-ID: {user_id} • Nachrichten-ID: {message_id}",
@@ -1802,7 +1804,8 @@
       "mod_deleted_title": "🗑️ Nachricht von einem Moderator gelöscht",
       "new_message_field": "Neue Nachricht",
       "no_content": "(kein Inhalt)",
-      "old_message_field": "Alte Nachricht"
+      "old_message_field": "Alte Nachricht",
+      "suppressed_note": "+{count} ähnliche Ereignisse durch Ratenlimit unterdrückt"
     },
     "moderation": {
       "action_ban": "Manueller Bann",
