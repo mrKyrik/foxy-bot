@@ -1070,11 +1070,36 @@ class KumihoBot(commands.Bot):
 
 bot_owner_ids = {int(x.strip()) for x in OWNER_IDS_RAW.split(",") if x.strip().isdigit()}
 
+
+def _command_prefix(bot_inst, message):
+    """Resolve command prefixes, mention forms first.
+
+    The mention-plus-``f.`` variants (``"<@bot> f."``) must precede the
+    plain mention variants (``"<@bot> "``): discord.py takes the first
+    prefix that matches, so a plain mention first would parse
+    ``"@bot f.help"`` as the (unknown) command ``"f.help"`` instead of
+    ``"help"``. When the bot user is not known yet (before login),
+    fall back to the plain ``"f."`` prefix instead of raising.
+    """
+    user = getattr(bot_inst, "user", None)
+    if user is None:
+        return ["f."]
+    bot_id = user.id
+    return [
+        f"<@{bot_id}> f.",
+        f"<@!{bot_id}> f.",
+        f"<@{bot_id}> ",
+        f"<@!{bot_id}> ",
+        "f.",
+    ]
+
+
 bot = KumihoBot(
-    # DEC-D1: the bot also answers when mentioned ("@Kumiho ping");
-    # the "f." prefix stays exactly as before. Unknown mention
-    # commands fall through the existing CommandNotFound error path.
-    command_prefix=commands.when_mentioned_or("f."),
+    # DEC-D1 + CONF-1: the bot also answers when mentioned ("@Kumiho ping"
+    # and "@Kumiho f.ping"); the "f." prefix stays exactly as before.
+    # Unknown mention commands fall through the existing
+    # CommandNotFound error path.
+    command_prefix=_command_prefix,
     intents=intents,
     help_command=MyHelp(),
     owner_ids=bot_owner_ids if bot_owner_ids else None,
