@@ -80,13 +80,18 @@ class TestWelcomeEmbedText(unittest.TestCase):
             custom_message="Hoş geldin {mention} ({member}) — {guild}!",
             mention="<@4242>",
         )
-        self.assertEqual(embed.description, "Hoş geldin <@4242> (yeniuye) — Test Sunucusu!")
+        # CONF-3: the guild text stays verbatim as the prefix; the localized
+        # first-steps guidance block is appended after it.
+        self.assertTrue(embed.description.startswith("Hoş geldin <@4242> (yeniuye) — Test Sunucusu!"))
+        self.assertIn("/tur", embed.description)
+        self.assertIn("/language", embed.description)
 
     def test_bilinmeyen_suslu_parantez_cokmez(self):
         embed = ob.build_welcome_embed(
             "yeniuye", "G", custom_message="selam {bilinmeyen} {}"
         )
-        self.assertEqual(embed.description, "selam {bilinmeyen} {}")
+        # CONF-3: unknown braces stay untouched in the custom prefix.
+        self.assertTrue(embed.description.startswith("selam {bilinmeyen} {}"))
 
 
 class TestPickWelcomeChannelWithSetting(unittest.TestCase):
@@ -153,7 +158,7 @@ class TestWelcomeFlowWithSettings(unittest.IsolatedAsyncioTestCase):
         member.send.assert_not_called()
         configured.send.assert_awaited_once()
         embed = configured.send.call_args.kwargs["embed"]
-        self.assertEqual(embed.description, "Hoş geldin yeniuye!")
+        self.assertTrue(embed.description.startswith("Hoş geldin yeniuye!"))
 
     async def test_kanal_ayari_yoksa_dm_ozel_metinle(self):
         guild = fake_guild(channels=[fake_channel(5)])
@@ -164,7 +169,7 @@ class TestWelcomeFlowWithSettings(unittest.IsolatedAsyncioTestCase):
         cog = self.make_cog(db)
         self.assertTrue(await cog._send_welcome(member))
         embed = member.send.call_args.kwargs["embed"]
-        self.assertEqual(embed.description, "DM ozel metni")
+        self.assertTrue(embed.description.startswith("DM ozel metni"))
 
     async def test_bayat_kanal_ayari_dm_acikken_kaybettirmez(self):
         guild = fake_guild(channels=[fake_channel(5)])

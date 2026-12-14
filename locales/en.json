@@ -610,6 +610,7 @@
     "landing_body": "No need to worry: pick a category from the buttons below, see what the commands do, then look at a safe example with **Try Example**.\n\n🔒 All answers in this panel are visible **only to you** (ephemeral). Nothing breaks even if you press the wrong button; you can return anytime with **↩️ Categories**.\n\nFor a detailed list, `f.help` is also there.",
     "welcome_title": "🎉 Welcome to {guild}, {member}!",
     "welcome_body": "I'm **Kumiho** 🤖 I'm here to help you manage the community, have fun and level up.\n\n👇 **Pick a category** — let me show you the commands for you. Then you can look at a safe example with the **Try Example** button.\n\n🔒 Don't worry: only **you** see the answers when you press the buttons; nothing is written to the channel.\n\nTip: just type `/` and pick the command name; no long typing needed.",
+    "welcome_guidance": "**First steps:** Reopen this tour anytime with `/tur`, see every command with `f.help`, and change the bot's language with `/language`. Use the invite button to add Kumiho to another server too.",
     "footer_private": "Answers are only visible to you • Kumiho Tour",
     "category_title": "{emoji} {label} Commands{emoji}",
     "category_footer": "You can look at a safe example with Try Example • Kumiho Tour",
