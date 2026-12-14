@@ -577,6 +577,7 @@ class Flows(commands.Cog):
             siblings = await db.get_flow_rules(str(ctx.guild.id))
         except Exception:
             siblings = []
+        siblings = siblings or []  # a None-returning backend must not crash the + below
         cycle = flow_core.find_cycle(siblings + [record])
         if cycle:
             await ctx.send(t("flows.cycle_rejected", loc, cycle=" -> ".join(str(c) for c in cycle)))
@@ -712,6 +713,8 @@ class Flows(commands.Cog):
             )
         except Exception:
             siblings, dry_runs = [], 0
+        siblings = siblings or []
+        dry_runs = dry_runs or 0
         cycle = flow_core.find_cycle(siblings)
         if cycle:
             await ctx.send(t("flows.cycle_rejected", loc, cycle=" -> ".join(str(c) for c in cycle)))
