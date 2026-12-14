@@ -821,7 +821,8 @@
       "help": "Envanterdeki bir eşyayı satar."
     },
     "set": {
-      "help": "Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+      "help": "Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",
+      "desc": "Belirtilen log türünün kanalını ayarlar."
     },
     "slots": {
       "help": "Slot makinesinde bahis oynar."
@@ -857,7 +858,8 @@
       "help": "Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır"
     },
     "timeout": {
-      "help": "Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika."
+      "help": "Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.",
+      "desc": "Bir üyeyi verilen süreyle susturur (panel: `1d2h30m`; komut: yalnız dakika)."
     },
     "unban": {
       "help": "Banlı bir kullanıcının sunucu banını kaldırır"
@@ -971,13 +973,15 @@
       "help": "Forum kanallarını oluşturur ve yönetir"
     },
     "suggest": {
-      "help": "Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar."
+      "help": "Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.",
+      "desc": "Metinle önerini gönder; metinsiz `/suggest` kurulum panelini veya kullanım bilgisini açar."
     },
     "db": {
       "help": "Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir."
     },
     "db-app": {
-      "help": "Veritabanı kaydı için başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject)."
+      "help": "Veritabanı kaydı için başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).",
+      "desc": "Başvuru logları için veritabanı kaydını açar/kapatır."
     },
     "db-app-accept": {
       "help": "Başvuru kabul şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -989,7 +993,8 @@
       "help": "Başvuru red şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "db-invite": {
-      "help": "Veritabanı kaydı için davet logları şalterlerini aç/kapat (alt komutlar: create/use)."
+      "help": "Veritabanı kaydı için davet logları şalterlerini aç/kapat (alt komutlar: create/use).",
+      "desc": "Davet logları için veritabanı kaydını açar/kapatır."
     },
     "db-invite-create": {
       "help": "Davet oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -998,19 +1003,22 @@
       "help": "Davet kullanma şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "db-mod": {
-      "help": "Veritabanı kaydı için moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role)."
+      "help": "Veritabanı kaydı için moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).",
+      "desc": "Moderasyon logları için veritabanı kaydını açar/kapatır."
     },
     "db-mod-channel": {
       "help": "Yetkili kanal oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "db-mod-msg": {
-      "help": "Yetkili başkasının mesajını silme şalterini aç/kapat. Kabul değeri: `on`/`off`."
+      "help": "Yetkili başkasının mesajını silme şalterini aç/kapat. Kabul değeri: `on`/`off`.",
+      "desc": "Yetkilinin başkasının mesajını silmesini açar/kapatır (`on`/`off`)."
     },
     "db-mod-role": {
       "help": "Yetkili rol verme/alma şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "db-role": {
-      "help": "Veritabanı kaydı için rol logları şalterlerini aç/kapat (alt komutlar: add/remove)."
+      "help": "Veritabanı kaydı için rol logları şalterlerini aç/kapat (alt komutlar: add/remove).",
+      "desc": "Rol logları için veritabanı kaydını açar/kapatır."
     },
     "db-role-add": {
       "help": "Rol verilme şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -1019,7 +1027,8 @@
       "help": "Rol alınma şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "db-server": {
-      "help": "Veritabanı kaydı için sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update)."
+      "help": "Veritabanı kaydı için sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update).",
+      "desc": "Sunucu logları için veritabanı kaydını açar/kapatır."
     },
     "db-server-emoji": {
       "help": "Emoji ekleme/çıkarma şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -1034,7 +1043,8 @@
       "help": "Sunucu ayar şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "db-text": {
-      "help": "Veritabanı kaydı için mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit)."
+      "help": "Veritabanı kaydı için mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit).",
+      "desc": "Mesaj logları için veritabanı kaydını açar/kapatır."
     },
     "db-text-delete": {
       "help": "Silinen mesaj şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -1043,7 +1053,8 @@
       "help": "Düzenlenen mesaj şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "db-ticket": {
-      "help": "Veritabanı kaydı için ticket logları şalterlerini aç/kapat (alt komutlar: close/create)."
+      "help": "Veritabanı kaydı için ticket logları şalterlerini aç/kapat (alt komutlar: close/create).",
+      "desc": "Ticket logları için veritabanı kaydını açar/kapatır."
     },
     "db-ticket-close": {
       "help": "Ticket kapatma şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -1052,7 +1063,8 @@
       "help": "Ticket oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "db-voice": {
-      "help": "Veritabanı kaydı için ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch)."
+      "help": "Veritabanı kaydı için ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).",
+      "desc": "Ses logları için veritabanı kaydını açar/kapatır."
     },
     "db-voice-join": {
       "help": "Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -1064,7 +1076,8 @@
       "help": "Kanal değiştirme şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "db-warn": {
-      "help": "Veritabanı kaydı için uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove)."
+      "help": "Veritabanı kaydı için uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove).",
+      "desc": "Uyarı logları için veritabanı kaydını açar/kapatır."
     },
     "db-warn-add": {
       "help": "Uyarı ekleme şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -1106,7 +1119,8 @@
       "help": "Yetkili kanal oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "log-mod-msg": {
-      "help": "Yetkili başkasının mesajını silme şalterini aç/kapat. Kabul değeri: `on`/`off`."
+      "help": "Yetkili başkasının mesajını silme şalterini aç/kapat. Kabul değeri: `on`/`off`.",
+      "desc": "Yetkilinin başkasının mesajını silmesini açar/kapatır (`on`/`off`)."
     },
     "log-mod-role": {
       "help": "Yetkili rol verme/alma şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -1175,7 +1189,8 @@
       "help": "Uyarı silme şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "category-permissions": {
-      "help": "Kategorinin izin overwrite'larını kanallarına kopyalar / rolün görünürlüğünü ayarlar."
+      "help": "Kategorinin izin overwrite'larını kanallarına kopyalar / rolün görünürlüğünü ayarlar.",
+      "desc": "Kategori izin yazmalarını kanallara kopyalar veya rol görünürlüğünü ayarlar."
     },
     "command-disable": {
       "help": "Belirtilen komutu sunucu genelinde kapatır. (prefix)"
@@ -1190,7 +1205,8 @@
       "help": "Belirtilen komutu sunucu genelinde kapatır."
     },
     "panel-ekle": {
-      "help": "Belirli bir role veya üyeye web paneli yetkisi tanımlar (bot komut yetkisi değildir; komutlar için rol-ekle)."
+      "help": "Belirli bir role veya üyeye web paneli yetkisi tanımlar (bot komut yetkisi değildir; komutlar için rol-ekle).",
+      "desc": "Bir role veya üyeye web paneli erişimi verir (bot komutları değil)."
     },
     "panel-liste": {
       "help": "Web panel yetkisi olan kişi ve rolleri listeler."
@@ -1202,7 +1218,8 @@
       "help": "Belirli bir rolün veya üyenin web panel yetkisini kaldırır."
     },
     "rol-ekle": {
-      "help": "Bir role bot komutlarını kullanma yetkisi verir (web paneli yetkisi değildir; panel için panel-ekle)"
+      "help": "Bir role bot komutlarını kullanma yetkisi verir (web paneli yetkisi değildir; panel için panel-ekle)",
+      "desc": "Bir role bot komutlarını kullanma yetkisi verir (web paneli değil)."
     },
     "rol-kaldir": {
       "help": "Bir komutun yetkisini belirli bir rolden alır"
@@ -1304,7 +1321,8 @@
       "help": "Bir kanalın XP muafiyetini kaldırır."
     },
     "level": {
-      "help": "Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar."
+      "help": "Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar.",
+      "desc": "Yöneticiler için kurulum, üyeler için seviye panelini açar."
     },
     "level-add": {
       "help": "Bir üyeye manuel XP ekler."
@@ -1394,7 +1412,8 @@
       "help": "Bir öneriyi reddeder."
     },
     "oneripanel": {
-      "help": "Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar."
+      "help": "Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar.",
+      "desc": "Bekleyen önerileri onaylamak, reddetmek veya değerlendirmek için panel açar."
     },
     "send": {
       "help": "Sunucuya yeni bir öneri gönderir."
@@ -1403,7 +1422,8 @@
       "help": "Önerilerin gönderileceği kanalı ayarlar."
     },
     "log-set": {
-      "help": "Bir log türü için kanal ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+      "help": "Bir log türü için kanal ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",
+      "desc": "Bir log türü için kanal ayarlar."
     },
     "end": {
       "help": "Aktif bir çekilişi erken bitirir."
@@ -2992,6 +3012,7 @@
       "param_form_turu": "Form türü: yalnız log, rol seçimi veya otomatik yayın",
       "param_hedef_kanal": "Başvuruların/logların gideceği kanal (log ve rol formları için zorunlu)",
       "param_hedef_roller": "Rol seçimi formu için rol ID'leri (virgülle ayrılmış, en fazla 5; ör. 123456789012345678)",
+      "param_hedef_roller_desc": "Rol seçim formu için rol ID'leri (virgülle ayrılmış, en fazla 5).",
       "param_soru_1": "Formun 1. sorusu (zorunlu)",
       "param_soru_2": "Formun 2. sorusu (isteğe bağlı)",
       "param_soru_3": "Formun 3. sorusu (isteğe bağlı)",
@@ -3716,6 +3737,7 @@
     "param_duration": "Çekiliş süresi (örn. 30s, 15m, 2h, 1d)",
     "param_message_id_edit": "Zorunlu. Başlatma onayından ya da /giveaway list'ten mesaj ID'si (yazarken öneriler görünür)",
     "param_message_id_end": "Zorunlu. Mesaj ID başlatma onayından veya /giveaway list'ten alınır (yazarken öneriler görünür)",
+    "param_message_id_end_desc": "Zorunlu. Mesaj ID'si başlatma onayından veya /giveaway list'ten alınır.",
     "param_message_id_reroll": "Yeniden çekilecek çekiliş mesajının ID'si (yazarken geçmiş çekilişler gelir)",
     "param_prize": "Verilecek ödül",
     "param_winners": "Kaç kazanan seçilecek (varsayılan 1)",
