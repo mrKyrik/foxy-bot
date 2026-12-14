@@ -3980,7 +3980,8 @@
       "help": "Lance quelqu'un au loin."
     },
     "joingate": {
-      "help": "Vérifie les nouveaux membres à l’entrée : âge du compte, avatar, motifs de nom et pics de connexions."
+      "help": "Vérifie les nouveaux membres : âge, avatar, motifs de nom et pics.",
+      "desc": "Vérifie les nouveaux membres : âge, avatar, motifs de nom et pics."
     },
     "joingate-status": {
       "help": "Affiche les réglages actuels de la porte d’entrée."

@@ -1671,7 +1671,8 @@
       "help": "Yeet someone."
     },
     "joingate": {
-      "help": "Checks new members at join: account age, avatar, name patterns and join spikes."
+      "help": "Checks new members at join: account age, avatar, name patterns and join spikes.",
+      "desc": "Checks new members at join: account age, avatar, name patterns and join spikes."
     },
     "joingate-status": {
       "help": "Shows the current join gate settings."
