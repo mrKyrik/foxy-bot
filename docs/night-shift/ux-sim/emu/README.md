@@ -65,8 +65,16 @@ Body (one of):
   {"type": "button", "button_id": "help:page:2"}
   {"type": "select", "select_id": "...", "values": ["..."]}
   {"type": "modal_submit", "modal_id": "...", "values": {...}}
+  {"type": "delete", "message_id": "m3"}
+  {"type": "voice_join", "channel_id": "2001"}
 -> {"ok": true, "state": STATE_FULL}
 ```
+
+Unknown act types and refused acts (unknown channel/message/control)
+answer `{"ok": false, "reason": "...", "state": STATE_FULL}` — never a
+silent `ok: true`. Session creation accepts an optional `actor_role`
+(`kurucu|moderator|uye|uye2|yonetici|etkinlik`) selecting the acting
+member; unknown roles answer HTTP 400 `invalid_actor_role`.
 
 ### Get the turn record
 
