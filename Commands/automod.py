@@ -18,6 +18,7 @@ from core.embed import EmbedBuilder, bot_thumbnail, panel_denial_text, standard_
 from core.i18n import normalize_locale, t
 from discord.app_commands import locale_str
 import datetime
+import inspect
 import logging
 import re
 import time
@@ -29,19 +30,25 @@ from discord.ext import commands, tasks
 
 from core.utils import json_load, json_save
 from core.automod_rules import (
+    RULE_KEYS,
     caps_exceeded,
     count_in_window,
     count_message_mentions,
     duplicate_count,
+    is_exempt,
+    ladder_step_at,
     link_verdict,
+    normalize_action,
     normalize_duplicate,
+    validate_ladder,
+    validate_punishment_config,
     validate_rule_config,
 )
 
 log = logging.getLogger(__name__)
 
 DB_FILE = Path("Data/automod.json")
-_DEFAULT = lambda: {"antilink": {}, "antispam": {}, "antiprofanity": {}, "antizalgo": {}, "antimention": {}, "anticaps": {}, "antiduplicate": {}, "whitelist": {}, "log_channels": {}, "ignored_roles": {}}
+_DEFAULT = lambda: {"antilink": {}, "antispam": {}, "antiprofanity": {}, "antizalgo": {}, "antimention": {}, "anticaps": {}, "antiduplicate": {}, "whitelist": {}, "log_channels": {}, "ignored_roles": {}, "punishments": {}, "ladders": {}, "ladder_counts": {}}
 
 _AUTOMOD_COLOR = discord.Color.orange()
 _TOGGLE_CHOICES = [
@@ -86,7 +93,7 @@ async def _ctx_loc(ctx) -> str:
 
 def _load() -> dict:
     data = json_load(DB_FILE)
-    for key in ("antilink", "antispam", "antiprofanity", "antizalgo", "antimention", "anticaps", "antiduplicate", "whitelist", "log_channels", "ignored_roles"):
+    for key in ("antilink", "antispam", "antiprofanity", "antizalgo", "antimention", "anticaps", "antiduplicate", "whitelist", "log_channels", "ignored_roles", "punishments", "ladders", "ladder_counts"):
         data.setdefault(key, {})
     return data
 
@@ -181,13 +188,119 @@ class AutoMod(commands.Cog):
                         guild.id, channel_id,
                     )
 
+    def _punishment_for(self, data, g_id, rule_key, legacy_timeout=0):
+        """Effective punishment config for one filter (GAP-G4R).
+
+        An explicit ``punishments`` entry wins; with none stored, the
+        legacy behaviour is reproduced (a GAP-B2 ``timeout_minutes``
+        -- or antispam's hard-coded 10 -- becomes a timeout action,
+        everything else stays a plain delete).
+        """
+        stored = (data.get("punishments", {}) or {}).get(g_id, {})
+        raw = stored.get(rule_key) if isinstance(stored, dict) else None
+        cfg = validate_punishment_config(raw)
+        if raw is None and legacy_timeout:
+            cfg["action"] = "timeout"
+            cfg["timeout_minutes"] = int(legacy_timeout)
+        return cfg
+
+    def _message_exempt(self, cfg, message) -> bool:
+        """True when this filter's exemptions cover the message."""
+        role_ids = [getattr(r, "id", None)
+                    for r in getattr(message.author, "roles", None) or []]
+        return is_exempt(cfg, getattr(message.channel, "id", None), role_ids)
+
+    def _bump_ladder(self, data, g_id, rule_key, u_id) -> int:
+        """Increment and return the user's violation count for a rule."""
+        counts = data.setdefault("ladder_counts", {}).setdefault(g_id, {})
+        per_rule = counts.setdefault(rule_key, {})
+        try:
+            current = int(per_rule.get(u_id, 0))
+        except (TypeError, ValueError):
+            current = 0
+        per_rule[u_id] = current + 1
+        return current + 1
+
+    async def _record_warn(self, message, reason) -> bool:
+        """Insert a warns row (same table as the moderation warn path).
+
+        Best-effort like the timeout path: a missing/failing DB layer
+        never blocks the delete, warning message, or mod-log.
+        """
+        db = getattr(self.bot, "db", None)
+        execute = getattr(db, "execute", None)
+        if execute is None:
+            return False
+        bot_id = getattr(getattr(self.bot, "user", None), "id", 0) or 0
+        try:
+            result = execute(
+                "INSERT INTO warns (guild_id, user_id, mod_id, reason) "
+                "VALUES (?, ?, ?, ?)",
+                str(message.guild.id), str(message.author.id),
+                str(bot_id), (reason or "AutoMod")[:1000],
+            )
+            if inspect.isawaitable(result):
+                await result
+            return True
+        except Exception:
+            log.exception(
+                "AutoMod warn record failed (guild=%s user=%s)",
+                message.guild.id, message.author.id,
+            )
+            return False
+
+    async def _handle_violation(self, message, data, loc, rule_key, *,
+                                title_key, body_key, body_kwargs=None,
+                                msg_key=None, legacy_timeout=0,
+                                timeout_reason="AutoMod"):
+        """Shared GAP-G4R decision point for every filter.
+
+        Bumps the ladder counter, lets a ladder step firing at this
+        exact count override the rule punishment, applies the result
+        through `_punish`, and persists the counter. Returns whether
+        the message was deleted.
+        """
+        g_id, u_id = str(message.guild.id), str(message.author.id)
+        cfg = self._punishment_for(data, g_id, rule_key, legacy_timeout)
+        count = self._bump_ladder(data, g_id, rule_key, u_id)
+        steps = validate_ladder(
+            (data.get("ladders", {}) or {}).get(g_id, {}).get(rule_key))
+        step = ladder_step_at(steps, count)
+        if step is not None:
+            action = step["action"]
+            minutes = step["timeout_minutes"]
+        else:
+            action = cfg["action"]
+            minutes = cfg["timeout_minutes"]
+        punished = await self._punish(
+            message, data, loc,
+            title_key=title_key, body_key=body_key,
+            body_kwargs=body_kwargs, msg_key=msg_key,
+            action=action,
+            timeout_minutes=minutes if action == "timeout" else 0,
+            timeout_reason=timeout_reason,
+            ladder_stage=(count, action) if step is not None else None,
+        )
+        try:
+            json_save(DB_FILE, data)
+        except Exception:
+            log.exception(
+                "AutoMod ladder counter could not be saved (guild=%s user=%s rule=%s)",
+                g_id, u_id, rule_key,
+            )
+        return punished
+
     async def _punish(self, message, data, loc, *, title_key, body_key,
                       body_kwargs=None, msg_key=None, msg_kwargs=None,
-                      timeout_minutes=0, timeout_reason="AutoMod"):
-        """Shared GAP-B2 action: delete + warn + optional timeout + log.
+                      timeout_minutes=0, timeout_reason="AutoMod",
+                      action="delete", ladder_stage=None):
+        """Shared violation action: delete + per-rule punishment + log.
 
-        The timeout is best-effort: a Forbidden/missing-permission
-        failure is logged but never blocks the warning and mod-log.
+        The punishment beyond the delete (GAP-G4R) is chosen by
+        ``action``: ``warn`` records a warns row, ``timeout`` times
+        the author out for ``timeout_minutes``, ``kick`` kicks them.
+        Warn/timeout/kick are all best-effort: a failure is logged but
+        never blocks the warning message and mod-log.
         """
         g_id, u_id = str(message.guild.id), str(message.author.id)
         try:
@@ -198,7 +311,9 @@ class AutoMod(commands.Cog):
                 g_id, u_id, message.id,
             )
             return False
-        if timeout_minutes:
+        if action == "warn":
+            await self._record_warn(message, timeout_reason)
+        if action == "timeout" and timeout_minutes:
             try:
                 await message.author.timeout(
                     datetime.timedelta(minutes=int(timeout_minutes)),
@@ -208,6 +323,14 @@ class AutoMod(commands.Cog):
                 log.exception(
                     "AutoMod timeout failed (guild=%s user=%s minutes=%s)",
                     g_id, u_id, timeout_minutes,
+                )
+        if action == "kick":
+            try:
+                await message.author.kick(reason=timeout_reason)
+            except Exception:
+                log.exception(
+                    "AutoMod kick failed (guild=%s user=%s)",
+                    g_id, u_id,
                 )
         if msg_key:
             try:
@@ -224,9 +347,15 @@ class AutoMod(commands.Cog):
         body_kwargs = dict(body_kwargs or {})
         body_kwargs.setdefault("user", message.author.mention)
         body_kwargs.setdefault("channel", message.channel.mention)
+        description = t(body_key, loc, **body_kwargs)
+        if ladder_stage is not None:
+            stage_count, stage_action = ladder_stage
+            description += "\n" + t(
+                "automod.stage_log_line", loc, count=stage_count,
+                action=t(f"automod.action_{stage_action}", loc))
         embed = discord.Embed(
             title=t(title_key, loc),
-            description=t(body_key, loc, **body_kwargs),
+            description=description,
             color=discord.Color.red(),
         )
         await self._send_log(message.guild, data, embed)
@@ -256,7 +385,8 @@ class AutoMod(commands.Cog):
                 return
 
         # ── 1. ANTISPAM ──────────────────────────────────────────────
-        if data["antispam"].get(g_id, False):
+        if data["antispam"].get(g_id, False) and not self._message_exempt(
+                self._punishment_for(data, g_id, "antispam", 10), message):
             now = time.time()
             self.spam_history.setdefault(g_id, {}).setdefault(u_id, [])
             self.spam_history[g_id][u_id].append(now)
@@ -264,36 +394,23 @@ class AutoMod(commands.Cog):
                 t for t in self.spam_history[g_id][u_id] if now - t <= 4.0
             ]
             if len(self.spam_history[g_id][u_id]) >= 5:
-                try:
-                    await message.delete()
-                except Exception:
-                    log.exception(
-                        "AutoMod spam message could not be deleted (guild=%s user=%s message=%s)",
-                        g_id, u_id, message.id,
-                    )
-                try:
-                    await message.author.timeout(
-                        datetime.timedelta(minutes=10), reason="AutoMod: Spam"
-                    )
-                    await message.channel.send(
-                        t("automod.spam_muted_msg", loc, user=message.author.mention)
-                    )
-                    embed = discord.Embed(
-                        title=t("automod.spam_log_title", loc),
-                        description=t("automod.spam_log_body", loc, user=message.author.mention),
-                        color=discord.Color.red()
-                    )
-                    await self._send_log(message.guild, data, embed)
-                except Exception:
-                    await message.channel.send(
-                        t("automod.spam_stop_msg", loc, user=message.author.mention)
-                    )
+                await self._handle_violation(
+                    message, data, loc, "antispam",
+                    title_key="automod.spam_log_title",
+                    body_key="automod.spam_log_body",
+                    msg_key="automod.spam_muted_msg",
+                    legacy_timeout=10,
+                    timeout_reason="AutoMod: Spam",
+                )
                 return
 
         # ── 1b. ANTI-MENTION (GAP-B2) ────────────────────────────────
         mention_cfg = validate_rule_config(
             data.get("antimention", {}).get(g_id), "antimention")
-        if mention_cfg["enabled"]:
+        if mention_cfg["enabled"] and not self._message_exempt(
+                self._punishment_for(
+                    data, g_id, "antimention", mention_cfg["timeout_minutes"]),
+                message):
             weight = count_message_mentions(
                 len(getattr(message, "mentions", None) or []),
                 len(getattr(message, "role_mentions", None) or []),
@@ -305,13 +422,13 @@ class AutoMod(commands.Cog):
                 history.extend([now] * weight)
                 if count_in_window(history, now, mention_cfg["window"]) > mention_cfg["threshold"]:
                     self.mention_history[g_id][u_id] = []
-                    await self._punish(
-                        message, data, loc,
+                    await self._handle_violation(
+                        message, data, loc, "antimention",
                         title_key="automod.mention_log_title",
                         body_key="automod.mention_log_body",
                         body_kwargs={"count": weight},
                         msg_key="automod.mention_msg",
-                        timeout_minutes=mention_cfg["timeout_minutes"],
+                        legacy_timeout=mention_cfg["timeout_minutes"],
                         timeout_reason="AutoMod: Mention spam",
                     )
                     return
@@ -319,14 +436,17 @@ class AutoMod(commands.Cog):
         # ── 1c. ANTI-CAPS (GAP-B2) ───────────────────────────────────
         caps_cfg = validate_rule_config(
             data.get("anticaps", {}).get(g_id), "anticaps")
-        if caps_cfg["enabled"] and caps_exceeded(message.content, caps_cfg["threshold"]):
-            await self._punish(
-                message, data, loc,
+        if caps_cfg["enabled"] and not self._message_exempt(
+                self._punishment_for(
+                    data, g_id, "anticaps", caps_cfg["timeout_minutes"]),
+                message) and caps_exceeded(message.content, caps_cfg["threshold"]):
+            await self._handle_violation(
+                message, data, loc, "anticaps",
                 title_key="automod.caps_log_title",
                 body_key="automod.caps_log_body",
                 body_kwargs={"content": message.content[:500]},
                 msg_key="automod.caps_msg",
-                timeout_minutes=caps_cfg["timeout_minutes"],
+                legacy_timeout=caps_cfg["timeout_minutes"],
                 timeout_reason="AutoMod: Caps",
             )
             return
@@ -334,7 +454,10 @@ class AutoMod(commands.Cog):
         # ── 1d. ANTI-DUPLICATE (GAP-B2) ──────────────────────────────
         dup_cfg = validate_rule_config(
             data.get("antiduplicate", {}).get(g_id), "antiduplicate")
-        if dup_cfg["enabled"]:
+        if dup_cfg["enabled"] and not self._message_exempt(
+                self._punishment_for(
+                    data, g_id, "antiduplicate", dup_cfg["timeout_minutes"]),
+                message):
             normalized = normalize_duplicate(message.content)
             if normalized:
                 now = time.time()
@@ -342,19 +465,20 @@ class AutoMod(commands.Cog):
                 repeats = duplicate_count(history, normalized, now, dup_cfg["window"])
                 if repeats > dup_cfg["threshold"]:
                     self.duplicate_history[g_id][u_id] = []
-                    await self._punish(
-                        message, data, loc,
+                    await self._handle_violation(
+                        message, data, loc, "antiduplicate",
                         title_key="automod.duplicate_log_title",
                         body_key="automod.duplicate_log_body",
                         body_kwargs={"content": message.content[:500]},
                         msg_key="automod.duplicate_msg",
-                        timeout_minutes=dup_cfg["timeout_minutes"],
+                        legacy_timeout=dup_cfg["timeout_minutes"],
                         timeout_reason="AutoMod: Duplicate message",
                     )
                     return
 
         # ── 2. ANTILINK ──────────────────────────────────────────────
-        if data["antilink"].get(g_id, False):
+        if data["antilink"].get(g_id, False) and not self._message_exempt(
+                self._punishment_for(data, g_id, "antilink"), message):
             content = message.content
             # GAP-B2: every detected domain must be whitelisted (proper
             # subdomain matching); invites are never whitelisted.
@@ -362,67 +486,44 @@ class AutoMod(commands.Cog):
                 content, data["whitelist"].get(g_id, []))
             if has_link:
                 if not whitelisted:
-                    try:
-                        await message.delete()
-                        await message.channel.send(
-                            t("automod.link_msg", loc, user=message.author.mention),
-                            delete_after=5,
-                        )
-                        embed = discord.Embed(
-                            title=t("automod.link_log_title", loc),
-                            description=t("automod.link_log_body", loc, user=message.author.mention, channel=message.channel.mention, content=content),
-                            color=discord.Color.red()
-                        )
-                        await self._send_log(message.guild, data, embed)
-                    except Exception:
-                        log.exception("AutoMod antilink operation failed (guild=%s user=%s message=%s)",
-                            g_id, u_id, message.id,
-                        )
+                    await self._handle_violation(
+                        message, data, loc, "antilink",
+                        title_key="automod.link_log_title",
+                        body_key="automod.link_log_body",
+                        body_kwargs={"content": content},
+                        msg_key="automod.link_msg",
+                        timeout_reason="AutoMod: Link",
+                    )
                     return
 
         # ── 3. ANTIPROFANITY ─────────────────────────────────────────
-        if data["antiprofanity"].get(g_id, False):
+        if data["antiprofanity"].get(g_id, False) and not self._message_exempt(
+                self._punishment_for(data, g_id, "antiprofanity"), message):
             content_lower = message.content.lower()
             clean_content = re.sub(r'[\W_]+', '', content_lower)
             word = next((w for w in self.bad_words if w in clean_content), None)
             if word:
-                try:
-                    await message.delete()
-                    await message.channel.send(
-                        t("automod.profanity_msg", loc, user=message.author.mention),
-                        delete_after=5,
-                    )
-                    embed = discord.Embed(
-                        title=t("automod.profanity_log_title", loc),
-                        description=t("automod.profanity_log_body", loc, user=message.author.mention, channel=message.channel.mention, word=word),
-                        color=discord.Color.red()
-                    )
-                    await self._send_log(message.guild, data, embed)
-                except Exception:
-                    log.exception("AutoMod antiprofanity operation failed (guild=%s user=%s message=%s)",
-                        g_id, u_id, message.id,
-                    )
+                await self._handle_violation(
+                    message, data, loc, "antiprofanity",
+                    title_key="automod.profanity_log_title",
+                    body_key="automod.profanity_log_body",
+                    body_kwargs={"word": word},
+                    msg_key="automod.profanity_msg",
+                    timeout_reason="AutoMod: Profanity",
+                )
                 return
 
         # ── 4. ANTIZALGO ─────────────────────────────────────────────
-        if data.get("antizalgo", {}).get(g_id, False):
+        if data.get("antizalgo", {}).get(g_id, False) and not self._message_exempt(
+                self._punishment_for(data, g_id, "antizalgo"), message):
             if re.search(r'[\u0300-\u036f]{4,}', message.content):
-                try:
-                    await message.delete()
-                    await message.channel.send(
-                        t("automod.zalgo_msg", loc, user=message.author.mention),
-                        delete_after=5,
-                    )
-                    embed = discord.Embed(
-                        title=t("automod.zalgo_log_title", loc),
-                        description=t("automod.zalgo_log_body", loc, user=message.author.mention, channel=message.channel.mention),
-                        color=discord.Color.red()
-                    )
-                    await self._send_log(message.guild, data, embed)
-                except Exception:
-                    log.exception("AutoMod antizalgo operation failed (guild=%s user=%s message=%s)",
-                        g_id, u_id, message.id,
-                    )
+                await self._handle_violation(
+                    message, data, loc, "antizalgo",
+                    title_key="automod.zalgo_log_title",
+                    body_key="automod.zalgo_log_body",
+                    msg_key="automod.zalgo_msg",
+                    timeout_reason="AutoMod: Zalgo",
+                )
                 return
 
     # ── Admin commands ────────────────────────────────────────────────
@@ -609,6 +710,258 @@ Deletes (and optionally times out) messages when a member repeats the same messa
 **Usage:** `{prefix}automod antiduplicate <enable|disable> [threshold] [timeout_minutes]` • `/automod antiduplicate action:<Enable|Disable> threshold:<max repeats>`"""
         await ctx.defer(ephemeral=True)
         await self._toggle_threshold(ctx, "antiduplicate", action, "automod.filter_duplicate", threshold=threshold, timeout_minutes=timeout_minutes)
+
+    # ── GAP-G4R: per-rule punishment, exemptions, ladder ─────────────
+
+    def _rule_or_usage(self, ctx, loc, rule):
+        """Validate a filter name; on failure send usage and return None."""
+        if rule in RULE_KEYS:
+            return rule
+        return None
+
+    async def _send_filter_usage(self, ctx, loc, usage_line_key):
+        await _send(ctx, embed=usage_embed(
+            t(usage_line_key, loc),
+            description=t("automod.usage_filter_body", loc),
+            locale=loc,
+        ))
+
+    def _stored_punishment(self, data, g_id, rule_key):
+        """Validated stored punishment entry for one filter."""
+        stored = (data.get("punishments", {}) or {}).get(g_id, {})
+        raw = stored.get(rule_key) if isinstance(stored, dict) else None
+        return validate_punishment_config(raw)
+
+    def _action_label(self, action, loc):
+        return t(f"automod.action_{action}", loc)
+
+    @automod_group.command(name="punishment", description=app_commands.locale_str("cmd.automod-punishment.help"))
+    @kumiho_check("owner")
+    @app_commands.describe(rule=locale_str("automod.param_filter"), action=locale_str("automod.param_punishment_action"), timeout_minutes=locale_str("automod.param_timeout_minutes"))
+    async def automod_punishment(self, ctx: commands.Context, rule: str = None, action: str = None, timeout_minutes: int = None) -> None:
+        """Sets or shows the punishment applied by one filter.
+
+        Actions: `delete` (default), `warn`, `timeout`, `kick`.
+        Omitting `action` shows the current setting for the filter.
+
+**Usage:** `{prefix}automod punishment <filter> [delete|warn|timeout|kick] [timeout_minutes]` • `/automod punishment rule:<filter> action:<action>`"""
+        await ctx.defer(ephemeral=True)
+        loc = await _ctx_loc(ctx)
+        if self._rule_or_usage(ctx, loc, rule) is None:
+            return await self._send_filter_usage(ctx, loc, "automod.usage_punishment_line")
+        data = _load()
+        g_id = str(ctx.guild.id)
+        cfg = self._stored_punishment(data, g_id, rule)
+        if action is not None:
+            canonical = normalize_action(action)
+            if canonical is None:
+                return await self._send_filter_usage(ctx, loc, "automod.usage_punishment_line")
+            cfg["action"] = canonical
+        if timeout_minutes is not None:
+            cfg["timeout_minutes"] = timeout_minutes
+        cfg = validate_punishment_config(cfg)
+        data.setdefault("punishments", {}).setdefault(g_id, {})[rule] = cfg
+        json_save(DB_FILE, data)
+        exempt_value = (
+            f"{len(cfg['exempt_channels'])} · {len(cfg['exempt_roles'])}")
+        await _send(ctx, embed=standard_embed(
+            t("automod.punishment_title", loc),
+            t("automod.punishment_body", loc, filter_key=rule,
+              action=self._action_label(cfg["action"], loc)),
+            discord.Color.green() if action is not None else _AUTOMOD_COLOR,
+            footer="Kumiho • /automod punishment",
+            fields=[
+                (t("automod.field_filter", loc), rule, True),
+                (t("automod.field_punishment", loc),
+                 self._action_label(cfg["action"], loc), True),
+                (t("automod.field_timeout", loc), f"`{cfg['timeout_minutes']}`", True),
+                (t("automod.field_exemptions", loc), exempt_value, True),
+            ],
+        ))
+
+    async def _exempt_toggle(self, ctx, rule, mode, kind, target_id, target_label):
+        """Shared add/remove path for per-filter channel/role exemptions."""
+        loc = await _ctx_loc(ctx)
+        if self._rule_or_usage(ctx, loc, rule) is None or mode not in ("add", "remove"):
+            usage_key = ("automod.usage_exempt_channel_line"
+                         if kind == "exempt_channels"
+                         else "automod.usage_exempt_role_line")
+            return await self._send_filter_usage(ctx, loc, usage_key)
+        data = _load()
+        g_id = str(ctx.guild.id)
+        cfg = self._stored_punishment(data, g_id, rule)
+        target = str(target_id)
+        if mode == "add" and target not in cfg[kind]:
+            cfg[kind].append(target)
+        elif mode == "remove" and target in cfg[kind]:
+            cfg[kind].remove(target)
+        data.setdefault("punishments", {}).setdefault(g_id, {})[rule] = cfg
+        json_save(DB_FILE, data)
+        body_key = (f"automod.exempt_{mode}_body")
+        await _send(ctx, embed=standard_embed(
+            t("automod.exempt_title", loc),
+            t(body_key, loc, filter_key=rule, target=target_label),
+            discord.Color.green() if mode == "add" else discord.Color.red(),
+            footer=f"Kumiho • /automod {kind}",
+            fields=[
+                (t("automod.field_filter", loc), rule, True),
+                (t("automod.field_exemptions", loc),
+                 f"{len(cfg[kind])}", True),
+            ],
+        ))
+
+    @automod_group.command(name="exemptchannel", description=app_commands.locale_str("cmd.automod-exempt-channel.help"))
+    @kumiho_check("owner")
+    @app_commands.describe(rule=locale_str("automod.param_filter"), mode=locale_str("automod.param_mode"), channel=locale_str("automod.param_channel_exempt"))
+    async def automod_exempt_channel(self, ctx: commands.Context, rule: str = None, mode: str = "add", channel: discord.TextChannel = None) -> None:
+        """Exempts (or un-exempts) a channel from one filter.
+
+**Usage:** `{prefix}automod exemptchannel <filter> <add|remove> <#channel>` • `/automod exemptchannel rule:<filter> mode:<add|remove> channel:<#channel>`"""
+        await ctx.defer(ephemeral=True)
+        if channel is None:
+            loc = await _ctx_loc(ctx)
+            return await self._send_filter_usage(ctx, loc, "automod.usage_exempt_channel_line")
+        await self._exempt_toggle(ctx, rule, mode, "exempt_channels",
+                                  channel.id, channel.mention)
+
+    @automod_group.command(name="exemptrole", description=app_commands.locale_str("cmd.automod-exempt-role.help"))
+    @kumiho_check("owner")
+    @app_commands.describe(rule=locale_str("automod.param_filter"), mode=locale_str("automod.param_mode"), role=locale_str("automod.param_role_exempt"))
+    async def automod_exempt_role(self, ctx: commands.Context, rule: str = None, mode: str = "add", role: discord.Role = None) -> None:
+        """Exempts (or un-exempts) a role from one filter.
+
+**Usage:** `{prefix}automod exemptrole <filter> <add|remove> <@role>` • `/automod exemptrole rule:<filter> mode:<add|remove> role:<@role>`"""
+        await ctx.defer(ephemeral=True)
+        if role is None:
+            loc = await _ctx_loc(ctx)
+            return await self._send_filter_usage(ctx, loc, "automod.usage_exempt_role_line")
+        await self._exempt_toggle(ctx, rule, mode, "exempt_roles",
+                                  role.id, role.mention)
+
+    def _ladder_rows(self, data, g_id, loc):
+        """One `filter: steps` block per rule for the ladder panel."""
+        blocks = []
+        for rule_key in RULE_KEYS:
+            cfg = self._stored_punishment(data, g_id, rule_key)
+            steps = validate_ladder(
+                (data.get("ladders", {}) or {}).get(g_id, {}).get(rule_key))
+            lines = [t("automod.ladder_base_line", loc,
+                       action=self._action_label(cfg["action"], loc))]
+            for step in steps:
+                suffix = ""
+                if step["action"] == "timeout" and step["timeout_minutes"]:
+                    suffix = t("automod.ladder_step_timeout", loc,
+                               minutes=step["timeout_minutes"])
+                lines.append(t("automod.ladder_step_line", loc,
+                               count=step["count"],
+                               action=self._action_label(step["action"], loc),
+                               suffix=suffix))
+            if not steps:
+                lines.append(t("automod.ladder_empty_line", loc))
+            blocks.append(f"**{rule_key}**\n" + "\n".join(lines))
+        return blocks
+
+    @automod_group.group(name="ladder", invoke_without_command=True, description=app_commands.locale_str("cmd.automod-ladder.help"))
+    @kumiho_check("owner")
+    async def ladder_group(self, ctx: commands.Context) -> None:
+        """Shows the punishment ladder table for every filter.
+
+**Usage:** `{prefix}automod ladder` • `/automod ladder`"""
+        await ctx.defer(ephemeral=True)
+        loc = await _ctx_loc(ctx)
+        data = _load()
+        fields = [
+            (t("automod.field_ladder", loc), block, False)
+            for block in self._ladder_rows(data, str(ctx.guild.id), loc)
+        ]
+        await _send(ctx, embed=standard_embed(
+            t("automod.ladder_panel_title", loc),
+            t("automod.ladder_panel_body", loc),
+            _AUTOMOD_COLOR,
+            footer="Kumiho • /automod ladder",
+            fields=fields,
+        ))
+
+    @ladder_group.command(name="add", description=app_commands.locale_str("cmd.automod-ladder-add.help"))
+    @kumiho_check("owner")
+    @app_commands.describe(rule=locale_str("automod.param_filter"), count=locale_str("automod.param_ladder_count"), action=locale_str("automod.param_punishment_action"), timeout_minutes=locale_str("automod.param_timeout_minutes"))
+    async def ladder_add(self, ctx: commands.Context, rule: str = None, count: int = None, action: str = None, timeout_minutes: int = None) -> None:
+        """Adds or replaces a ladder step: at violation `count`, apply `action`.
+
+**Usage:** `{prefix}automod ladder add <filter> <count> <delete|warn|timeout|kick> [timeout_minutes]` • `/automod ladder add rule:<filter> count:<n> action:<action>`"""
+        await ctx.defer(ephemeral=True)
+        loc = await _ctx_loc(ctx)
+        canonical = normalize_action(action) if action else None
+        if self._rule_or_usage(ctx, loc, rule) is None or canonical is None or not count:
+            return await self._send_filter_usage(ctx, loc, "automod.usage_ladder_line")
+        data = _load()
+        g_id = str(ctx.guild.id)
+        steps = validate_ladder(
+            (data.get("ladders", {}) or {}).get(g_id, {}).get(rule))
+        steps = [s for s in steps if s["count"] != int(count)]
+        steps.append({
+            "count": int(count),
+            "action": canonical,
+            "timeout_minutes": int(timeout_minutes or 0),
+        })
+        data.setdefault("ladders", {}).setdefault(g_id, {})[rule] = validate_ladder(steps)
+        json_save(DB_FILE, data)
+        await _send(ctx, embed=standard_embed(
+            t("automod.ladder_added_title", loc),
+            t("automod.ladder_added_body", loc, filter_key=rule,
+              count=int(count), action=self._action_label(canonical, loc)),
+            discord.Color.green(),
+            footer="Kumiho • /automod ladder add",
+        ))
+
+    @ladder_group.command(name="remove", description=app_commands.locale_str("cmd.automod-ladder-remove.help"))
+    @kumiho_check("owner")
+    @app_commands.describe(rule=locale_str("automod.param_filter"), count=locale_str("automod.param_ladder_count"))
+    async def ladder_remove(self, ctx: commands.Context, rule: str = None, count: int = None) -> None:
+        """Removes the ladder step at violation `count` for a filter.
+
+**Usage:** `{prefix}automod ladder remove <filter> <count>` • `/automod ladder remove rule:<filter> count:<n>`"""
+        await ctx.defer(ephemeral=True)
+        loc = await _ctx_loc(ctx)
+        if self._rule_or_usage(ctx, loc, rule) is None or not count:
+            return await self._send_filter_usage(ctx, loc, "automod.usage_ladder_line")
+        data = _load()
+        g_id = str(ctx.guild.id)
+        steps = validate_ladder(
+            (data.get("ladders", {}) or {}).get(g_id, {}).get(rule))
+        steps = [s for s in steps if s["count"] != int(count)]
+        data.setdefault("ladders", {}).setdefault(g_id, {})[rule] = steps
+        json_save(DB_FILE, data)
+        await _send(ctx, embed=standard_embed(
+            t("automod.ladder_removed_title", loc),
+            t("automod.ladder_removed_body", loc, filter_key=rule, count=int(count)),
+            discord.Color.red(),
+            footer="Kumiho • /automod ladder remove",
+        ))
+
+    @ladder_group.command(name="reset", description=app_commands.locale_str("cmd.automod-ladder-reset.help"))
+    @kumiho_check("owner")
+    @app_commands.describe(rule=locale_str("automod.param_filter"), user=locale_str("automod.param_ladder_user"))
+    async def ladder_reset(self, ctx: commands.Context, rule: str = None, user: discord.Member = None) -> None:
+        """Resets a member's violation counter for one filter to zero.
+
+**Usage:** `{prefix}automod ladder reset <filter> <@member>` • `/automod ladder reset rule:<filter> user:<@member>`"""
+        await ctx.defer(ephemeral=True)
+        loc = await _ctx_loc(ctx)
+        if self._rule_or_usage(ctx, loc, rule) is None or user is None:
+            return await self._send_filter_usage(ctx, loc, "automod.usage_ladder_line")
+        data = _load()
+        g_id = str(ctx.guild.id)
+        counts = data.setdefault("ladder_counts", {}).setdefault(g_id, {})
+        if rule in counts:
+            counts[rule].pop(str(user.id), None)
+        json_save(DB_FILE, data)
+        await _send(ctx, embed=standard_embed(
+            t("automod.ladder_reset_title", loc),
+            t("automod.ladder_reset_body", loc, filter_key=rule, user=user.mention),
+            discord.Color.green(),
+            footer="Kumiho • /automod ladder reset",
+        ))
 
     @automod_group.group(name="whitelist", invoke_without_command=True, description=app_commands.locale_str("cmd.whitelist.help"))
     @kumiho_check("owner")
