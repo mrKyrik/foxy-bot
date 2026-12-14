@@ -3533,7 +3533,7 @@
       "success_title": "Slash-Befehle synchronisiert"
     },
     "unresolved_user": "Benutzer (ID: {user_id})",
-    "usage_body": "Unterbefehle: `eco-give` (Münzen hinzufügen), `eco-take` (Münzen entfernen), `ban` (System: eco|bot, Aktion: ban|unban).",
+    "usage_body": "Unterbefehle: `eco-give` (Münzen hinzufügen), `eco-take` (Münzen entfernen), `ban` (System: eco|bot, Aktion: ban|unban), `intent-summary` (Verpasste Absichten aus Phase 0).",
     "user_not_found_body": "Der angegebene Zielbenutzer konnte nicht aufgelöst werden. Versuche eine Erwähnung, eine ID oder den Benutzernamen auf diesem Server.",
     "user_not_found_title": "Benutzer nicht gefunden"
   },

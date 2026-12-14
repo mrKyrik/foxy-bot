@@ -3533,7 +3533,7 @@
       "success_title": "Slash Commands Synced"
     },
     "unresolved_user": "User (ID: {user_id})",
-    "usage_body": "Sub-commands: `eco-give` (add coins), `eco-take` (remove coins), `ban` (system: eco|bot, action: ban|unban).",
+    "usage_body": "Sub-commands: `eco-give` (add coins), `eco-take` (remove coins), `ban` (system: eco|bot, action: ban|unban), `intent-summary` (Phase 0 missed intents).",
     "user_not_found_body": "The specified target user could not be resolved. Try a mention, ID, or the username on this server.",
     "user_not_found_title": "User Not Found"
   },

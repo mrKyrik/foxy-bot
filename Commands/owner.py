@@ -12,8 +12,8 @@ Economy coin operations go through the Economy cog when available.
 
 Slash grouping (FINAL5-G6): the `/givemoney`, `/takemoney`, `/ecoban`,
 `/ecounban`, `/botban` and `/botunban` top-level slots merge into one
-hybrid group `/owner` with leaves `eco-give`, `eco-take` and `ban`
-(choices: system eco|bot, action ban|unban). `/sync` stays top-level
+hybrid group `/owner` with leaves `eco-give`, `eco-take`, `ban` and
+`intent-summary` (GAP-G15-P0 Phase 0 counters). `/sync` stays top-level
 on purpose. No guild-admin permission check is added here: the bot-owner
 `cog_check` below remains the only gate. Legacy flat prefix names
 keep working via prefix-only shims (no slash slot consumed).
@@ -199,16 +199,16 @@ class Owner(commands.Cog):
     async def owner_group(self, ctx: commands.Context) -> None:
         """Owner group entry point.
 
-        Slash: pick a sub-command (`/owner eco-give|eco-take|ban`).
+        Slash: pick a sub-command (`/owner eco-give|eco-take|ban|intent-summary`).
         Bare invocation shows the available sub-commands.
 
-        **Usage:** `{prefix}owner` • `/owner eco-give|eco-take|ban`
+        **Usage:** `{prefix}owner` • `/owner eco-give|eco-take|ban|intent-summary`
         Legacy flat prefix names (`f.givemoney`, `f.ecoban`, ...) keep
         working via the prefix-only shims below."""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc(ctx)
         await _send(ctx, embed=usage_embed(
-            "/owner eco-give|eco-take|ban",
+            "/owner eco-give|eco-take|ban|intent-summary",
             description=t("owner.usage_body", loc),
             locale=loc,
         ))
