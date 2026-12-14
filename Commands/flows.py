@@ -299,6 +299,19 @@ def _synthetic_member(ctx):
     return member
 
 
+def _notice_safe_name(name) -> str:
+    """Sanitize a rule name for a notice line (no pings, no new lines)."""
+    text = str(name or "?").replace("\r", " ").replace("\n", " ")
+    text = text.replace("@everyone", "@\u200beveryone").replace("@here", "@\u200bhere")
+    return text[:64]
+
+
+def _fmt_ts(value, loc) -> str:
+    if not value:
+        return t("flows.stats_never", loc)
+    return str(value)[:19]
+
+
 class Flows(commands.Cog):
     """Logic flows: rule management commands and the live executor."""
 
@@ -309,6 +322,7 @@ class Flows(commands.Cog):
         self.bot_ref = bot
         self.limiter = flow_core.FlowLimiter()
         self.breakers = flow_core.BreakerTracker()
+        self.notices = flow_core.NoticeRateLimiter()
         # FLOW-NIGHT-6: per-guild execution serialization (item 3) —
         # one event's dispatch+execution completes before the next
         # event in the same guild reads counters or fires, so the
@@ -634,6 +648,16 @@ class Flows(commands.Cog):
         if decision.get("suspend_rule") and rule_id and not decision.get("dry_run") \
                 and outcome != "breaker_trip":
             await self._suspend_rule(guild, rule, "ceiling")
+        # Kill-switch denials (§4.8 layers 1-2) are notice-worthy, but a
+        # global kill switch denies EVERY fire in EVERY guild: the
+        # notice limiter coalesces repeats per guild/reason so a flood
+        # yields one notice per window, never a storm. Dry-runs never
+        # notify. Denials stay silent to members (§4.3) — this notice
+        # goes to the mod-log / rule owner only, never to chat.
+        if (not decision.get("dry_run") and rule_id
+                and reason in flow_core.KILL_SWITCH_REASONS):
+            await self._notify_safeguard(
+                guild, rule, "kill_switch", f"kill_switch:{reason}")
         await self._audit(guild, rule, action, outcome, reason, decision, event, member)
 
     async def _load_rule(self, guild_id, rule_id):
@@ -657,6 +681,11 @@ class Flows(commands.Cog):
                 await updater(str(guild.id), str(rule["id"]), rule)
             except Exception:
                 log.exception("flows: suspend persist failed for rule %s", rule.get("id"))
+        # Breaker trips must never suspend silently (§4.3): post the
+        # rate-limited notice. Ceiling suspensions are audit-visible
+        # via the denied_ceiling row; only breaker reasons notify here.
+        if why in flow_core.BREAKER_SUSPEND_REASONS:
+            await self._notify_safeguard(guild, rule, "breaker", why)
 
     async def _audit(self, guild, rule, action, outcome, reason, decision, event, member):
         recorder = getattr(self.bot.db, "record_flow_execution", None)
@@ -1302,6 +1331,231 @@ class Flows(commands.Cog):
                     states = {}
                 for rule_id, snapshot in (states or {}).items():
                     self.breakers.restore(rule_id, snapshot)
+
+    async def _modlog_channel(self, guild):
+        """Resolved mod-log channel, or None when not configured/found."""
+        db = getattr(self.bot, "db", None)
+        fetchone = getattr(db, "fetchone", None) if db is not None else None
+        if fetchone is None:
+            return None
+        try:
+            row = await fetchone(
+                "SELECT mod_channel FROM log_settings WHERE guild_id=?",
+                str(guild.id),
+            )
+        except Exception:
+            return None
+        channel_id = None
+        if row:
+            try:
+                channel_id = row["mod_channel"]
+            except Exception:
+                channel_id = None
+        if not channel_id or not str(channel_id).isdigit():
+            return None
+        try:
+            return guild.get_channel(int(channel_id))
+        except Exception:
+            return None
+
+    async def _notify_safeguard(self, guild, rule, kind, detail):
+        """Post a rate-limited breaker/kill-switch notice (best effort).
+
+        Destination: the guild mod-log channel (``log_settings
+        .mod_channel``, the same setting anti-nuke/members use), else
+        the rule owner's DM. Loop-safe by construction: the notice is
+        a direct ``send`` that emits no flow event, and flow actions
+        are bot-origin suppressed anyway (§4.2); mentions are off and
+        the rule name is sanitized so it cannot ping or inject lines.
+        Never raises into the dispatcher.
+        """
+        try:
+            if rule is None or guild is None:
+                return
+            key = (str(guild.id), kind, str(detail or ""),
+                   str(rule.get("id") or "") if kind == "breaker" else "")
+            if not self.notices.allow(key):
+                return
+            loc = await _resolve_loc(self.bot, guild_id=str(guild.id))
+            key_name = "flows.notice_breaker" if kind == "breaker" else "flows.notice_kill_switch"
+            text = t(key_name, loc,
+                     name=_notice_safe_name(rule.get("name") or rule.get("id")),
+                     reason=str(detail or ""))
+            mentions = discord.AllowedMentions(
+                everyone=False, users=False, roles=False)
+            channel = await self._modlog_channel(guild)
+            if channel is not None:
+                await channel.send(content=text[:2000], allowed_mentions=mentions)
+                return
+            owner_id = str(rule.get("created_by") or "")
+            owner = None
+            if owner_id.isdigit():
+                owner = guild.get_member(int(owner_id))
+                if owner is None and self.bot is not None:
+                    getter = getattr(self.bot, "get_user", None)
+                    owner = getter(int(owner_id)) if getter else None
+            if owner is not None and getattr(owner, "send", None) is not None:
+                await owner.send(content=text[:2000], allowed_mentions=mentions)
+        except Exception:
+            log.exception("flows: safeguard notice failed (kind=%s detail=%s)",
+                          kind, detail)
+
+    @akis.command(name="istatistik", aliases=("stats", "counters", "sayac"))
+    async def akis_istatistik(self, ctx, *, name=""):
+        """Per-rule counters derived from the audit table (no silent state)."""
+        if not await self._require_manager(ctx):
+            return
+        db = await self._db_or_none(ctx)
+        if db is None:
+            return
+        loc = await self._loc(ctx)
+        counter_getter = getattr(db, "get_flow_rule_counters", None)
+        if counter_getter is None:
+            await ctx.send(t("flows.db_unavailable", loc))
+            return
+        try:
+            rules = await db.get_flow_rules(str(ctx.guild.id))
+        except Exception:
+            rules = []
+        record = None
+        grouped = []
+        if name:
+            record = await self._find_rule(db, ctx.guild.id, name)
+            if record is None:
+                await ctx.send(t("flows.not_found", loc, name=name))
+                return
+            try:
+                grouped = await counter_getter(
+                    str(ctx.guild.id), rule_id=str(record["id"]))
+            except TypeError:
+                try:
+                    grouped = await counter_getter(str(ctx.guild.id))
+                except Exception:
+                    grouped = []
+            except Exception:
+                grouped = []
+        else:
+            try:
+                grouped = await counter_getter(str(ctx.guild.id))
+            except Exception:
+                grouped = []
+        counters = flow_core.summarize_execution_rows(grouped)
+        if record is not None:
+            entry = counters.get(str(record["id"]), flow_core.empty_counters())
+            lines = [t(
+                "flows.stats_line", loc,
+                name=record.get("name") or record.get("id"),
+                fires=entry["fires"], dry_runs=entry["dry_runs"],
+                denials=entry["denials"], trips=entry["breaker_trips"],
+                errors=entry["discord_errors"],
+                last=_fmt_ts(entry.get("last_fire_at"), loc),
+            )]
+            by_reason = entry.get("denials_by_reason") or {}
+            if by_reason:
+                for reason, count in sorted(by_reason.items(), key=lambda kv: -kv[1]):
+                    lines.append(t("flows.stats_denial_line", loc,
+                                   reason=reason, count=count))
+            else:
+                lines.append(t("flows.stats_no_denials", loc))
+            await ctx.send("\n".join(lines)[:4000])
+            return
+        if not rules and not counters:
+            await ctx.send(t("flows.list_empty", loc))
+            return
+        names = {str(r.get("id")): (r.get("name") or r.get("id")) for r in rules}
+        lines = []
+        seen = set()
+        for rule in rules:
+            rid = str(rule.get("id"))
+            seen.add(rid)
+            entry = counters.get(rid, flow_core.empty_counters())
+            lines.append(t(
+                "flows.stats_list_line", loc,
+                name=names.get(rid, rid), fires=entry["fires"],
+                denials=entry["denials"], trips=entry["breaker_trips"],
+                last=_fmt_ts(entry.get("last_fire_at"), loc),
+            ))
+        for rid, entry in counters.items():
+            if rid in seen:
+                continue
+            lines.append(t(
+                "flows.stats_list_line", loc,
+                name=names.get(rid, rid), fires=entry["fires"],
+                denials=entry["denials"], trips=entry["breaker_trips"],
+                last=_fmt_ts(entry.get("last_fire_at"), loc),
+            ))
+        embed = discord.Embed(
+            title=t("flows.stats_title", loc), description="\n".join(lines)[:4000])
+        await ctx.send(embed=embed)
+
+    @akis.command(name="son", aliases=("recent", "executions", "gecmis"))
+    async def akis_son(self, ctx, *, rest=""):
+        """Show recent flow runs (rule, event, action, outcome, reason)."""
+        if not await self._require_manager(ctx):
+            return
+        db = await self._db_or_none(ctx)
+        if db is None:
+            return
+        loc = await self._loc(ctx)
+        fetcher = getattr(db, "get_recent_flow_executions", None)
+        if fetcher is None:
+            await ctx.send(t("flows.db_unavailable", loc))
+            return
+        tokens = str(rest or "").split()
+        limit = flow_core.DEFAULT_RECENT_LIMIT
+        if tokens and tokens[0].isdigit():
+            limit = flow_core.clamp_recent_limit(tokens[0])
+            tokens = tokens[1:]
+        rule_filter = None
+        query = " ".join(tokens).strip()
+        if query:
+            record = await self._find_rule(db, ctx.guild.id, query)
+            if record is None:
+                await ctx.send(t("flows.not_found", loc, name=query))
+                return
+            rule_filter = str(record["id"])
+        try:
+            if rule_filter:
+                rows = await fetcher(str(ctx.guild.id), limit, rule_id=rule_filter)
+            else:
+                rows = await fetcher(str(ctx.guild.id), limit)
+        except TypeError:
+            try:
+                rows = await fetcher(str(ctx.guild.id), limit)
+            except Exception:
+                rows = []
+        except Exception:
+            rows = []
+        if not rows:
+            await ctx.send(t("flows.recent_empty", loc))
+            return
+        try:
+            rules = await db.get_flow_rules(str(ctx.guild.id))
+        except Exception:
+            rules = []
+        names = {str(r.get("id")): (r.get("name") or r.get("id")) for r in rules}
+        lines = []
+        for row in rows:
+            reason = str(row.get("reason_code") or "")
+            outcome = str(row.get("outcome") or "")
+            if not reason:
+                reason = "-"
+            lines.append(t(
+                "flows.recent_line", loc,
+                rule=names.get(str(row.get("rule_id") or ""), row.get("rule_id") or "?"),
+                event=row.get("trigger_type") or "?",
+                action=row.get("action_kind") or "-",
+                outcome=outcome,
+                reason=reason,
+                when=_fmt_ts(row.get("created_at"), loc),
+            ))
+        embed = discord.Embed(
+            title=t("flows.recent_title", loc), description="\n".join(lines)[:4000])
+        await ctx.send(embed=embed)
+
+
+
+
 
 
 
