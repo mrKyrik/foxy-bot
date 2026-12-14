@@ -15,7 +15,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **Kontroller:**
 - Komutları görmek için bir kategori seç...
   - ⚙️ Yönetim ve Ayarlar — Yönetim ve Ayarlar kategorisinde 19 komut.
-  - 🔨 Moderasyon — Moderasyon kategorisinde 31 komut.
+  - 🔨 Moderasyon — Moderasyon kategorisinde 33 komut.
   - 🛡️ Yetkilendirme — Yetkilendirme kategorisinde 5 komut.
   - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 17 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
@@ -105,38 +105,40 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.panic-lock `: Bu sunucuyu hemen panik kilitler (yalnızca sahibi).
 - `f.panic-unlock `: Panik kilidini kaldırır (yalnızca sahibi).
 - `f.purge [amount]`: Kanaldan belirtilen sayıda mesajı toplu olarak siler
+- `f.restore `: Silinen rolleri, kategorileri ve kanalları anlık görüntüden yeniden oluşturur (yalnızca sahibi).
 - `f.ses `: Ses kanali komutlarini yonetir (mute, deafen, move vb.)
-- `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Kanalın yavaş mod (slowmode) süresini ayarlar
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 4
 **🔨 Moderasyon 🔨**
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Kanalın yavaş mod (slowmode) süresini ayarlar
+- `f.snapshot `: Bu sunucunun yapısının kurtarma görüntüsünü saklar (yalnızca sahibi).
 - `f.softban [user] [days=7] [reason]`: Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
 - `f.timeout [user] [minutes] [reason]`: Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
 - `f.unban <user_id> [reason]`: Banlı bir kullanıcının sunucu banını kaldırır
 - `f.untimeout [user] [reason]`: Bir üyenin susturmasını (timeout) kaldırır
-- `f.vdeafen <user> [reason]`: `/ses deafen` için eski prefix takma adı (aynı işlev).
-- `f.vdisconnect <user> [reason]`: `/ses disconnect` için eski prefix takma adı (aynı işlev).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 5
 **🔨 Moderasyon 🔨**
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.vdeafen <user> [reason]`: `/ses deafen` için eski prefix takma adı (aynı işlev).
+- `f.vdisconnect <user> [reason]`: `/ses disconnect` için eski prefix takma adı (aynı işlev).
 - `f.vmove <user> <channel> [reason]`: `/ses move` için eski prefix takma adı (aynı işlev).
 - `f.vmute <user> [reason]`: `/ses mute` için eski prefix takma adı (aynı işlev).
 - `f.vundeafen <user> [reason]`: `/ses undeafen` için eski prefix takma adı (aynı işlev).
 - `f.vunmute <user> [reason]`: `/ses unmute` için eski prefix takma adı (aynı işlev).
-- `f.warn <user> [reason]`: Bir üyeye uyarı verir ve veritabanına kaydeder
-- `f.[warns|warnlist] [user]`: `/kayit uyarilar` için eski prefix takma adı (aynı işlev).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 6
 **🔨 Moderasyon 🔨**
 **Moderasyon komutları.**
 
 **Komut Listesi:**
+- `f.warn <user> [reason]`: Bir üyeye uyarı verir ve veritabanına kaydeder
+- `f.[warns|warnlist] [user]`: `/kayit uyarilar` için eski prefix takma adı (aynı işlev).
 - `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Yetkilendirme — Sayfa 1
@@ -516,6 +518,11 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 *Kategori açıklaması belirtilmemiş.*
 - `f.[sync_roles|rol_senkronize|rolesync] `: Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu).
 
+
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.restore `: Silinen rolleri, kategorileri ve kanalları anlık görüntüden yeniden oluşturur (yalnızca sahibi).
+- `f.snapshot `: Bu sunucunun yapısının kurtarma görüntüsünü saklar (yalnızca sahibi).
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
@@ -4268,6 +4275,18 @@ f.rank [member]```
   - - alex — Seviye 4
   - - XP İlerlemesi: `320 / 500 XP — 180 kaldı`
 
+#### `f.restore`
+**🛡️ restore 🛡️**
+Silinen rolleri, kategorileri ve kanalları anlık görüntüden yeniden oluşturur (yalnızca sahibi).
+- Sözdizimi Biçimi: ```
+f.restore ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/restore`
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `restore` çalıştırıldı; sonuç gösterildi.
+
 #### `f.roll`
 **🎮 roll 🎮**
 Zar atar.
@@ -4480,6 +4499,18 @@ f.[slowmode|yavasmod|slow] [seconds=0] [channel]```
 - **Örnek sonuç (statik fixture):**
   - **⏳ Yavaş mod açıldı**
   - - #genel kanalında mesaj aralığı 5 saniye oldu.
+
+#### `f.snapshot`
+**🛡️ snapshot 🛡️**
+Bu sunucunun yapısının kurtarma görüntüsünü saklar (yalnızca sahibi).
+- Sözdizimi Biçimi: ```
+f.snapshot ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/snapshot`
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `snapshot` çalıştırıldı; sonuç gösterildi.
 
 #### `f.social`
 **💰 SOCIAL 💰**
