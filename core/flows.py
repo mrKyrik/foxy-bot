@@ -787,6 +787,147 @@ class BreakerTracker:
 
 
 # ---------------------------------------------------------------------------
+# Owner-visible observability (FLOW-NIGHT-4): counters derived from the
+# append-only audit table, plus the notice rate limiter. No counter table
+# is kept: ``flow_executions`` already records every decision with its
+# outcome/reason, so per-rule counters are a GROUP BY over that table.
+# Duplicating them into a second table would create a drift surface for
+# no query the audit table cannot already answer.
+# ---------------------------------------------------------------------------
+
+# Outcomes that count as a denial of a rule fire. ``breaker_trip`` rows
+# are a denial that also suspended the rule (their reason_code keeps the
+# original denial reason), so they count under denials_by_reason too.
+DENIAL_OUTCOMES = frozenset({
+    "denied_rate", "denied_ceiling", "denied_loop", "denied_depth",
+    "denied_target",
+})
+# Kill-switch denial reasons (RES-1 §4.8 layers 1-2) and breaker-trip
+# suspension reasons (§4.3). These are the two notice-worthy signals.
+KILL_SWITCH_REASONS = frozenset({"kill_switch_global", "kill_switch_guild"})
+BREAKER_SUSPEND_REASONS = frozenset({"breaker_denials", "breaker_discord_errors"})
+# One notice per (guild, kind, rule/reason) key inside this window;
+# repeat trips inside it are coalesced, not re-posted (the audit row
+# still records every decision).
+NOTICE_WINDOW_SECONDS = 600
+DEFAULT_RECENT_LIMIT = 10
+MAX_RECENT_LIMIT = 25
+
+
+def clamp_recent_limit(value, default=DEFAULT_RECENT_LIMIT) -> int:
+    """Clamp a user-supplied recent-executions limit to 1..MAX."""
+    number = _coerce_int(value, 0)
+    if number <= 0:
+        number = _coerce_int(default, DEFAULT_RECENT_LIMIT) or DEFAULT_RECENT_LIMIT
+    return max(1, min(MAX_RECENT_LIMIT, number))
+
+
+def empty_counters() -> dict:
+    return {
+        "fires": 0, "dry_runs": 0, "denials": 0, "denials_by_reason": {},
+        "breaker_trips": 0, "discord_errors": 0, "suppressed": 0,
+        "queue_full": 0, "other": 0, "last_fire_at": None, "last_activity_at": None,
+    }
+
+
+def _row_field(row, *names):
+    for name in names:
+        try:
+            value = row.get(name) if isinstance(row, dict) else row[name]
+        except Exception:
+            continue
+        if value is not None:
+            return value
+    return None
+
+
+def summarize_execution_rows(rows) -> dict:
+    """Derive per-rule counters from audit rows.
+
+    Accepts raw rows (one per execution: ``rule_id``, ``outcome``,
+    ``reason_code``, ``created_at``/``ts``) and SQL-grouped rows
+    (``n`` + ``last_at`` from ``GROUP BY rule_id, outcome, reason_code``)
+    alike, so the DB can aggregate in SQL while the classification
+    rules live in one tested place. Definitions: ``fires`` counts live
+    ``executed`` rows only (dry-runs are separate); a ``breaker_trip``
+    row is a denial under its original reason_code plus one trip.
+    ``last_fire_at`` is the newest executed timestamp; string or
+    numeric timestamps compare lexicographically/numerically as-is.
+    """
+    counters = {}
+    for row in rows or ():
+        rule_id = str(_row_field(row, "rule_id", "id") or "")
+        if not rule_id:
+            continue
+        entry = counters.setdefault(rule_id, empty_counters())
+        outcome = str(_row_field(row, "outcome") or "")
+        reason = str(_row_field(row, "reason_code", "reason") or "")
+        stamp = _row_field(row, "created_at", "ts", "last_at")
+        count = _coerce_int(_row_field(row, "n", "count"), 1)
+        if count <= 0:
+            count = 1 if _row_field(row, "n", "count") is None else 0
+        if outcome == "executed":
+            entry["fires"] += count
+            if count and (entry["last_fire_at"] is None or str(stamp or "") > str(entry["last_fire_at"])):
+                entry["last_fire_at"] = stamp
+        elif outcome == "dry_run":
+            entry["dry_runs"] += count
+        elif outcome in DENIAL_OUTCOMES:
+            entry["denials"] += count
+            if reason:
+                entry["denials_by_reason"][reason] = entry["denials_by_reason"].get(reason, 0) + count
+        elif outcome == "breaker_trip":
+            entry["breaker_trips"] += count
+            entry["denials"] += count
+            if reason:
+                entry["denials_by_reason"][reason] = entry["denials_by_reason"].get(reason, 0) + count
+        elif outcome == "discord_error":
+            entry["discord_errors"] += count
+        elif outcome == "suppressed_bot_origin":
+            entry["suppressed"] += count
+        elif outcome == "queue_full":
+            entry["queue_full"] += count
+        else:
+            entry["other"] += count
+        if stamp is not None and (entry["last_activity_at"] is None
+                                  or str(stamp) > str(entry["last_activity_at"])):
+            entry["last_activity_at"] = stamp
+    return counters
+
+
+class NoticeRateLimiter:
+    """Fixed-window coalescer for breaker/kill-switch notices.
+
+    ``allow(key)`` returns True once per window per key; repeats inside
+    the window return False so a denial flood (voice flapping, a
+    kill-switch denying every fire) produces one notice, not a storm.
+    Keys are caller-built tuples, e.g. ``(guild_id, "breaker", rule_id)``
+    or ``(guild_id, "kill_switch", reason)``.
+    """
+
+    def __init__(self, clock=None, window=NOTICE_WINDOW_SECONDS):
+        self._clock = clock or time.time
+        self._window = float(window)
+        self._seen = {}
+
+    def allow(self, key, now=None) -> bool:
+        moment = float(self._clock() if now is None else now)
+        last = self._seen.get(key)
+        if last is not None and moment - float(last) < self._window:
+            return False
+        self._seen[key] = moment
+        # Opportunistic prune so a long-lived process does not grow the
+        # key set without bound under many guilds/rules.
+        if len(self._seen) > 4096:
+            cutoff = moment - self._window
+            self._seen = {k: v for k, v in self._seen.items() if v >= cutoff}
+        return True
+
+    def reset(self):
+        self._seen.clear()
+
+
+# ---------------------------------------------------------------------------
 # Enablement lifecycle (§4.5). Pure decisions over plain rule dicts:
 # a rule is {id, name, event_type, conditions, actions, state,
 # created_by, owner_role_ids_snapshot, dry_runs, version}.
