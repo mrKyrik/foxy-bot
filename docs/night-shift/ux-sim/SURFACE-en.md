@@ -473,6 +473,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 *No category description specified.*
 - `f.[room-setup|oda|oda-kurulum] `: Set up the private voice room system.
 
+
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
 - `f.[sync_roles|rol_senkronize|rolesync] `: Syncs user roles with the database (legacy prefix path).
@@ -4991,6 +4992,7 @@ Please select the system you want to configure from the menu below.
   - 🌐 Language — Server default language
   - 👋 Welcome — New member welcome text and channel
   - 🔑 Permissions — Special command permissions for roles
+  - 🎭 Role Menus — Self-service role panels and the join auto-role
 
 #### Setup sub-views
 **📝 Log System**
@@ -5217,6 +5219,27 @@ No special command permission has been granted yet.
   - /farm
 - 💾 Save [disabled]
 - 🔙 Back to Main Menu
+**🎭 Role Menus**
+**🎭 Role Menus & Auto-Role Setup**
+Publish a panel where members pick their own roles from a dropdown or buttons, and optionally grant one role automatically to everyone who joins.
+
+**Roles members can pick:** No roles selected yet. Pick at least one role above before publishing.
+
+**Panel channel:** This channel (where you opened the panel)
+
+**Panel style:** Dropdown menu
+
+**Join auto-role:** None (auto-role is off)
+**Controls:**
+- ① Roles members can pick (up to 25)...
+- ② Panel channel (leave empty for this channel)...
+- ③ Panel style...
+  - 📋 Dropdown menu
+  - 🔘 Toggle buttons (max 5 roles)
+- Join auto-role (leave empty for none)...
+- 🚀 Publish Panel
+- 👋 Save Auto-Role
+- ↩️ 🔙 Back to Main Menu
 **Status summary — after saving**
 **⚙️ Kumiho System Setup Menu**
 Please select the system you want to configure from the menu below.
