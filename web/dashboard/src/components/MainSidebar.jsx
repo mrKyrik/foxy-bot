@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import axios from 'axios';
 import { NavLink } from 'react-router-dom';
 import { API_BASE_URL } from '../config';
-import { LayoutDashboard, Terminal, LogOut, Activity, Server, Shield, FileText, Keyboard } from 'lucide-react';
+import { LayoutDashboard, Terminal, LogOut, Activity, Server, Shield, FileText, Keyboard, Workflow } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { GuildContext } from '../GuildContext';
 import TailMark from './TailMark';
@@ -16,6 +16,7 @@ const MainSidebar = ({ setAuthToken }) => {
     { to: "/commands", icon: <Terminal size={18} />, label: "Komut Yönetimi" },
     { to: "/forms", icon: <FileText size={18} />, label: "Form Yönetimi" },
     { to: "/custom-commands", icon: <Keyboard size={18} />, label: "Özel Komutlar" },
+    { to: "/flows", icon: <Workflow size={18} />, label: "Akışlar" },
     { to: "/logs/ses", icon: <Activity size={18} />, label: "Log Sistemi" },
   ];
 
