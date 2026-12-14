@@ -1,0 +1,824 @@
+"""Logic flows (FLOW-IMPL-1, Phase 1): closed event -> action automations.
+
+An admin defines a rule (trigger + <=3 AND conditions + <=3 actions);
+when the event occurs the deterministic dispatcher decides whether the
+rule may fire and the bot executes only allowlisted, bounded actions.
+The rule proposes; this code authorizes, bounds, and executes. There
+is deliberately no "run a command" action, no scripting, no regex and
+no template re-parsing in Phase 1 (see
+``docs/night-shift/flows/FLOW-SECURITY-RESEARCH.md`` §4 and
+``FLOW-EVENTS-CATALOG.md`` §5/§6).
+
+Guardrails implemented here (each pinned by tests):
+
+- Permission ceiling (RES-1 §4.1): effective authority at fire time is
+  bot ∩ rule-owner ∩ enable-time snapshot. Elevated-permission roles
+  are never grantable by flows; timeout additionally needs the owner
+  to hold Moderate Members at fire time.
+- Loop prevention (RES-1 §4.2): bot-origin events never fire flows;
+  a static cycle check runs at save; runtime depth cap 3 plus a
+  per-trace visited set make re-entry a hard denial.
+- Rate limits + breakers (RES-1 §4.3): token buckets per
+  (rule,actor), per rule and per guild; rules fired per single event
+  capped; denial/error storms suspend the rule.
+- Kill switches (RES-1 §4.8): global env ``FLOW_ENABLED`` (default
+  off), per-guild suspend flag and per-rule state — any one halts.
+- Dry-run lifecycle (RES-1 §4.5): rules start as drafts, must pass a
+  dry-run, and any edit returns an enabled rule to testing.
+- Template safety (RES-1 §4.6): closed variable allowlist parsed at
+  save, single-pass rendering at fire time, user-derived values
+  escaped, rendered length re-checked, sends carry no mentions.
+- Audit (RES-1 §4.7): every decision appends one ``flow_executions``
+  row with metadata + hashes only (rendered content is never stored).
+
+This module stays Discord-free: events, rules and ceiling contexts
+are plain dicts so the security decisions can be pinned without a
+gateway. ``Commands/flows.py`` resolves ids to Discord objects,
+builds the ceiling context, and executes the allowed actions.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import re
+import time
+
+log = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Closed vocabularies (Phase 1). Anything outside these sets is rejected
+# at save time or denied at fire time — never silently ignored.
+# ---------------------------------------------------------------------------
+
+EVENTS = ("level_up", "voice_join", "voice_leave", "member_join")
+ACTIONS = ("send_message", "grant_role", "revoke_role", "timeout_member")
+ACTION_TIERS = {
+    "send_message": "L0",
+    "grant_role": "L1",
+    "revoke_role": "L1",
+    # The owner's "leave voice -> timeout" example ships capped in
+    # Phase 1 (see catalog §5): <=60 min, >=1h per-(rule,user)
+    # cooldown, bot-initiated-leave suppression, panic fail-closed.
+    "timeout_member": "L2",
+}
+CONDITION_KINDS = ("level_at_least", "actor_has_role", "actor_lacks_role", "channel_is")
+RULE_STATES = ("draft", "testing", "enabled", "suspended", "disabled")
+# Rule states in which a rule may fire live.
+LIVE_STATE = "enabled"
+# Rule states a dry-run may evaluate.
+DRY_RUN_STATES = ("testing", "enabled", "suspended")
+
+# Hard bounds (RES-1 §4.3/§4.8 + catalog §6.7). These live in code, not
+# in rule rows, so tightening them is a code change.
+MAX_RULES_PER_GUILD = 50
+MAX_ENABLED_RULES_PER_GUILD = 50
+MAX_ACTIONS_PER_RULE = 3
+MAX_ROLE_OPS_PER_FIRE = 3
+MAX_CONDITIONS_PER_RULE = 3
+MAX_TEMPLATE_CHARS = 2000
+MAX_NAME_CHARS = 100
+TIMEOUT_MAX_MINUTES = 60
+TIMEOUT_MIN_USER_COOLDOWN = 3600
+DEPTH_CAP = 3
+RULE_ACTOR_MIN_INTERVAL = 5
+RULE_RATE_PER_MIN = 10
+RULE_BURST = 20
+GUILD_RATE_PER_MIN = 120
+GUILD_BURST = 240
+MAX_RULES_PER_EVENT = 5
+DAILY_GUILD_CAP = 10000
+DENIAL_BREAKER_COUNT = 50
+DENIAL_BREAKER_WINDOW = 60
+ERROR_BREAKER_COUNT = 10
+
+# Discord permission flags that make a role never grantable by flows,
+# regardless of snapshot (RES-1 §4.1.1 / §4.4 forbidden tier).
+ELEVATED_ROLE_PERMISSIONS = frozenset({
+    "administrator", "manage_guild", "manage_roles",
+    "kick_members", "ban_members", "mention_everyone",
+})
+
+# Closed template variable allowlist (RES-1 §4.6.1).
+TEMPLATE_VARS = ("user", "user.id", "user.name", "server.name", "channel", "role", "level")
+_TEMPLATE_VAR_RE = re.compile(r"\{([^{}]*)\}")
+_MASS_MENTION_RE = re.compile(r"@(everyone|here)", re.IGNORECASE)
+_MD_SPECIALS = ("\\", "`", "*", "_", "~", "|", ">")
+
+# Gate: a punitive-class action (timeout) is blocked while the guild
+# is panic-locked; unknown lock state fails closed (catalog §6.2).
+PUNITIVE_ACTIONS = frozenset({"timeout_member"})
+
+# Reference action -> events-it-can-emit table for the static cycle
+# check (RES-1 §4.2 Layer 2). Phase-1 triggers are user-originated
+# only, so no Phase-1 action can emit a Phase-1 trigger; the table
+# still exists so a future event type reuses one checked path.
+ACTION_EMITTED_EVENTS = {
+    "send_message": (),
+    "grant_role": (),
+    "revoke_role": (),
+    "timeout_member": (),
+}
+
+
+def global_kill_switch_active(env=None) -> bool:
+    """True when flows are globally off (``FLOW_ENABLED`` unset/off).
+
+    Default is OFF at first deploy (RES-1 §4.8): the bot owner flips
+    the env deliberately per rollout stage.
+    """
+    env = os.environ if env is None else env
+    return str(env.get("FLOW_ENABLED", "")).strip().lower() not in ("1", "true", "yes", "on")
+
+
+def _is_snowflake(value) -> bool:
+    text = str(value or "")
+    return text.isdigit() and len(text) <= 32
+
+
+def _coerce_int(value, default=0):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+# ---------------------------------------------------------------------------
+# Rule validation (save-time; deny by absence, RES-1 §3/§4.4)
+# ---------------------------------------------------------------------------
+
+def validate_rule(data) -> tuple:
+    """Validate a proposed rule dict.
+
+    Returns ``(ok, reason, normalised)``. Reasons are stable enum
+    strings: ``ok``, ``bad_shape``, ``bad_event``, ``too_many_actions``,
+    ``action_not_allowlisted``, ``bad_action_params``, ``too_many_conditions``,
+    ``bad_condition``, ``bad_template``, ``unknown_template_var``,
+    ``template_too_long``.
+    """
+    if not isinstance(data, dict):
+        return False, "bad_shape", None
+    event_type = str(data.get("event_type") or "").strip()
+    if event_type not in EVENTS:
+        return False, "bad_event", None
+
+    raw_actions = data.get("actions")
+    if not isinstance(raw_actions, (list, tuple)) or not raw_actions:
+        return False, "bad_shape", None
+    if len(raw_actions) > MAX_ACTIONS_PER_RULE:
+        return False, "too_many_actions", None
+    actions = []
+    for raw in raw_actions:
+        if not isinstance(raw, dict):
+            return False, "bad_shape", None
+        kind = str(raw.get("kind") or "").strip()
+        if kind not in ACTIONS:
+            return False, "action_not_allowlisted", None
+        action, reason = _validate_action(kind, raw)
+        if action is None:
+            return False, reason, None
+        actions.append(action)
+
+    raw_conditions = data.get("conditions") or []
+    if not isinstance(raw_conditions, (list, tuple)):
+        return False, "bad_shape", None
+    if len(raw_conditions) > MAX_CONDITIONS_PER_RULE:
+        return False, "too_many_conditions", None
+    conditions = []
+    for raw in raw_conditions:
+        condition, reason = _validate_condition(raw)
+        if condition is None:
+            return False, reason, None
+        conditions.append(condition)
+
+    name = str(data.get("name") or "").strip()[:64]
+    normalised = {
+        "name": name,
+        "event_type": event_type,
+        "conditions": conditions,
+        "actions": actions,
+    }
+    return True, "ok", normalised
+
+
+def _validate_action(kind, raw) -> tuple:
+    if kind == "send_message":
+        template = raw.get("template")
+        if not isinstance(template, str) or not template.strip():
+            return None, "bad_action_params"
+        if len(template) > MAX_TEMPLATE_CHARS:
+            return None, "template_too_long"
+        ok, reason = validate_template(template)
+        if not ok:
+            return None, reason
+        channel_id = raw.get("channel_id")
+        if channel_id is not None and not _is_snowflake(channel_id):
+            return None, "bad_action_params"
+        return {
+            "kind": kind,
+            "template": template,
+            "channel_id": str(channel_id) if channel_id else None,
+        }, "ok"
+    if kind in ("grant_role", "revoke_role"):
+        role_id = raw.get("role_id")
+        if not _is_snowflake(role_id):
+            return None, "bad_action_params"
+        return {"kind": kind, "role_id": str(role_id)}, "ok"
+    # timeout_member
+    minutes = _coerce_int(raw.get("minutes"), 0)
+    if minutes < 1 or minutes > TIMEOUT_MAX_MINUTES:
+        return None, "bad_action_params"
+    return {"kind": kind, "minutes": minutes}, "ok"
+
+
+def _validate_condition(raw) -> tuple:
+    if not isinstance(raw, dict):
+        return None, "bad_condition"
+    kind = str(raw.get("kind") or "").strip()
+    if kind not in CONDITION_KINDS:
+        return None, "bad_condition"
+    if kind == "level_at_least":
+        level = _coerce_int(raw.get("level"), 0)
+        if level < 1:
+            return None, "bad_condition"
+        return {"kind": kind, "level": level}, "ok"
+    if kind == "channel_is":
+        if not _is_snowflake(raw.get("channel_id")):
+            return None, "bad_condition"
+        return {"kind": kind, "channel_id": str(raw.get("channel_id"))}, "ok"
+    # actor_has_role / actor_lacks_role
+    if not _is_snowflake(raw.get("role_id")):
+        return None, "bad_condition"
+    return {"kind": kind, "role_id": str(raw.get("role_id"))}, "ok"
+
+
+def validate_template(template) -> tuple:
+    """Save-time template check: closed variables only (RES-1 §4.6.1)."""
+    if not isinstance(template, str) or not template.strip():
+        return False, "bad_template"
+    if len(template) > MAX_TEMPLATE_CHARS:
+        return False, "template_too_long"
+    for match in _TEMPLATE_VAR_RE.finditer(template):
+        if match.group(1).strip() not in TEMPLATE_VARS:
+            return False, "unknown_template_var"
+    # A stray unclosed brace is a template error, not a runtime surprise.
+    residue = _TEMPLATE_VAR_RE.sub("", template)
+    if "{" in residue or "}" in residue:
+        return False, "bad_template"
+    return True, "ok"
+
+
+# ---------------------------------------------------------------------------
+# Template rendering (single-pass, RES-1 §4.6.2-4)
+# ---------------------------------------------------------------------------
+
+def _escape_value(value, *, multiline_ok=False) -> str:
+    """Escape one user-derived value before substitution."""
+    text = str(value if value is not None else "")
+    if not multiline_ok:
+        text = text.replace("\r", " ").replace("\n", " ")
+    text = _MASS_MENTION_RE.sub(lambda m: "@\u200b" + m.group(1), text)
+    for char in _MD_SPECIALS:
+        text = text.replace(char, "\\" + char)
+    return text
+
+
+def render_template(template, values) -> str:
+    """Render ``template`` single-pass.
+
+    The template is scanned once; substituted values are data and are
+    never re-parsed, so a display name of ``{level}`` stays inert
+    text. Unknown variables render empty (save-time validation is the
+    rejecting layer; fire time stays total).
+    """
+    values = values or {}
+
+    def _sub(match):
+        var = match.group(1).strip()
+        if var == "user.id":
+            raw = str(values.get("user_id") or "")
+            return raw if raw.isdigit() else ""
+        if var == "user":
+            raw = str(values.get("user_id") or "")
+            return f"<@{raw}>" if raw.isdigit() else ""
+        if var == "user.name":
+            return _escape_value(str(values.get("user_name") or "")[:MAX_NAME_CHARS])
+        if var == "server.name":
+            return _escape_value(str(values.get("server_name") or "")[:MAX_NAME_CHARS])
+        if var == "channel":
+            raw = str(values.get("channel_id") or "")
+            return f"<#{raw}>" if raw.isdigit() else _escape_value(values.get("channel_name") or "")
+        if var == "role":
+            raw = str(values.get("role_id") or "")
+            return f"<@&{raw}>" if raw.isdigit() else _escape_value(values.get("role_name") or "")
+        if var == "level":
+            return str(_coerce_int(values.get("level"), 0))
+        return ""
+
+    return _TEMPLATE_VAR_RE.sub(_sub, str(template or ""))
+
+
+def rendered_too_long(rendered) -> bool:
+    """Post-render length re-check (RES-1 §4.6.4)."""
+    return len(str(rendered or "")) > MAX_TEMPLATE_CHARS
+
+
+# ---------------------------------------------------------------------------
+# Conditions (closed enum, AND-ed, crossing semantics live in callers:
+# a level_up event carries old/new level and the level_at_least
+# condition additionally requires the threshold to be crossed, so
+# re-leveling past an already-held threshold does not re-fire.)
+# ---------------------------------------------------------------------------
+
+def condition_matches(condition, event) -> bool:
+    kind = condition.get("kind")
+    if kind == "level_at_least":
+        threshold = _coerce_int(condition.get("level"), 0)
+        new_level = _coerce_int(event.get("level"), 0)
+        old_level = _coerce_int(event.get("old_level"), new_level)
+        return new_level >= threshold and old_level < threshold
+    if kind == "actor_has_role":
+        return str(condition.get("role_id")) in {str(r) for r in (event.get("actor_role_ids") or ())}
+    if kind == "actor_lacks_role":
+        return str(condition.get("role_id")) not in {str(r) for r in (event.get("actor_role_ids") or ())}
+    if kind == "channel_is":
+        return str(event.get("channel_id") or "") == str(condition.get("channel_id") or "")
+    return False
+
+
+def conditions_match(conditions, event) -> bool:
+    return all(condition_matches(c, event) for c in (conditions or ()))
+
+
+# ---------------------------------------------------------------------------
+# Permission ceiling (RES-1 §4.1). The context is a plain dict built by
+# the caller from live Discord objects:
+#   owner_is_member, owner_is_guild_owner, owner_top_position,
+#   owner_role_ids (snapshotted at enable), bot_top_position,
+#   bot_permissions (set of flags the bot holds right now),
+#   target_role_position, target_role_permissions (set of flags),
+#   owner_permissions (set of flags), panic_locked (None = unknown).
+# ---------------------------------------------------------------------------
+
+ELEVATED = ELEVATED_ROLE_PERMISSIONS
+
+
+def ceiling_denial(rule, action, ctx):
+    """Return a stable denial reason, or ``None`` when the ceiling passes.
+
+    Fail-closed: a missing/unknown fact denies.
+    """
+    kind = action.get("kind")
+    ctx = ctx or {}
+    if not ctx.get("owner_is_member"):
+        return "ceiling_owner_lost"
+    # Panic lock blocks punitive actions while locked; unknown = locked.
+    if kind in PUNITIVE_ACTIONS and ctx.get("panic_locked") is not False:
+        return "panic_locked"
+
+    # Snapshot bound: the owner must still hold every snapshotted role
+    # that vouched for this rule (a promotion never widens silently).
+    snapshot_roles = {str(r) for r in (ctx.get("snapshot_owner_role_ids") or ())}
+    current_roles = {str(r) for r in (ctx.get("owner_role_ids") or ())}
+    if snapshot_roles and not snapshot_roles.issubset(current_roles):
+        return "ceiling_owner_lost"
+
+    bot_perms = {str(p) for p in (ctx.get("bot_permissions") or ())}
+    owner_perms = {str(p) for p in (ctx.get("owner_permissions") or ())}
+    owner_is_owner = bool(ctx.get("owner_is_guild_owner"))
+    owner_top = ctx.get("owner_top_position")
+    bot_top = ctx.get("bot_top_position")
+
+    if kind in ("grant_role", "revoke_role"):
+        role_flags = {str(p) for p in (ctx.get("target_role_permissions") or ())}
+        if kind == "grant_role" and role_flags & ELEVATED:
+            return "ceiling_role_elevated"
+        if "manage_roles" not in bot_perms:
+            return "ceiling_bot_lost"
+        position = ctx.get("target_role_position")
+        if position is None or bot_top is None:
+            return "ceiling_bot_lost"
+        if not (int(position) < int(bot_top)):
+            return "ceiling_bot_lost"
+        if not owner_is_owner:
+            if owner_top is None:
+                return "ceiling_owner_lost"
+            if not (int(position) < int(owner_top)):
+                return "ceiling_owner_lost"
+        return None
+
+    if kind == "timeout_member":
+        if "moderate_members" not in bot_perms:
+            return "ceiling_bot_lost"
+        if not owner_is_owner and "moderate_members" not in owner_perms \
+                and "administrator" not in owner_perms:
+            return "ceiling_owner_lost"
+        return None
+
+    if kind == "send_message":
+        if "send_messages" not in bot_perms or "view_channel" not in bot_perms:
+            return "ceiling_bot_lost"
+        return None
+
+    return "action_not_allowlisted"
+
+
+# ---------------------------------------------------------------------------
+# Static cycle check (RES-1 §4.2 Layer 2)
+# ---------------------------------------------------------------------------
+
+def find_cycle(rules, emitted_map=None):
+    """Return a cycle (list of rule ids) in the rule graph, or None.
+
+    Edge R1 -> R2 exists when an action of R1 can emit R2's trigger
+    event under ``emitted_map``. A self-loop counts as a cycle.
+    """
+    emitted_map = ACTION_EMITTED_EVENTS if emitted_map is None else emitted_map
+    rules = list(rules or ())
+    by_event = {}
+    for rule in rules:
+        by_event.setdefault(rule.get("event_type"), []).append(rule.get("id"))
+    graph = {rule.get("id"): set() for rule in rules}
+    for rule in rules:
+        for action in rule.get("actions") or ():
+            for emitted in emitted_map.get(action.get("kind"), ()):
+                for target_id in by_event.get(emitted, ()):
+                    graph[rule.get("id")].add(target_id)
+
+    visiting, done, stack = set(), set(), []
+
+    def _visit(node):
+        visiting.add(node)
+        stack.append(node)
+        for nxt in sorted(graph.get(node, ()), key=str):
+            if nxt in visiting:
+                start = stack.index(nxt)
+                return stack[start:] + [nxt]
+            if nxt not in done:
+                found = _visit(nxt)
+                if found:
+                    return found
+        visiting.discard(node)
+        stack.pop()
+        done.add(node)
+        return None
+
+    for rule in rules:
+        rid = rule.get("id")
+        if rid not in done:
+            found = _visit(rid)
+            if found:
+                return found
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Rate limiting (RES-1 §4.3): token buckets with an injectable clock.
+# ---------------------------------------------------------------------------
+
+class TokenBucket:
+    """Sustained-rate token bucket with burst allowance."""
+
+    def __init__(self, rate_per_min, burst):
+        self.rate = float(rate_per_min) / 60.0
+        self.capacity = float(burst)
+        self._tokens = float(burst)
+        self._last = None
+
+    def available(self, now, cost=1.0) -> bool:
+        """Peek without consuming (dry-run must not spend live budget)."""
+        now = float(now)
+        tokens = self._tokens
+        if self._last is not None:
+            elapsed = max(0.0, now - self._last)
+            tokens = min(self.capacity, tokens + elapsed * self.rate)
+        return tokens >= cost
+
+    def take(self, now, cost=1.0) -> bool:
+        now = float(now)
+        if self._last is None:
+            self._last = now
+        else:
+            elapsed = max(0.0, now - self._last)
+            self._tokens = min(self.capacity, self._tokens + elapsed * self.rate)
+            self._last = now
+        if self._tokens >= cost:
+            self._tokens -= cost
+            return True
+        return False
+
+
+class FlowLimiter:
+    """Per-(rule,actor) min-interval + per-rule + per-guild buckets."""
+
+    def __init__(self, clock=None):
+        self._clock = clock or time.time
+        self._actor_stamps = {}
+        self._rule_buckets = {}
+        self._guild_buckets = {}
+
+    def _bucket(self, store, key, rate, burst):
+        bucket = store.get(key)
+        if bucket is None:
+            bucket = TokenBucket(rate, burst)
+            store[key] = bucket
+        return bucket
+
+    def check(self, *, guild_id, rule_id, actor_id, min_interval=None,
+              extra_actor_cooldown=0, consume=True) -> tuple:
+        """Return ``(allowed, reason)``; stamps only when allowed.
+
+        ``consume=False`` (dry-run) peeks without spending tokens or
+        stamping the actor, so a test run never throttles a live fire.
+        The limiter is spent once per rule per event by the
+        dispatcher, never once per action (a multi-action rule's
+        second action must not be denied by its own first stamp).
+        """
+        now = float(self._clock())
+        interval = RULE_ACTOR_MIN_INTERVAL if min_interval is None else int(min_interval)
+        interval = max(interval, int(extra_actor_cooldown or 0))
+        if actor_id is not None and interval > 0:
+            key = (str(guild_id), str(rule_id), str(actor_id))
+            last = self._actor_stamps.get(key)
+            if last is not None and now - float(last) < interval:
+                return False, "rate_rule_actor"
+        rule_bucket = self._bucket(
+            self._rule_buckets, (str(guild_id), str(rule_id)),
+            RULE_RATE_PER_MIN, RULE_BURST,
+        )
+        guild_bucket = self._bucket(
+            self._guild_buckets, str(guild_id), GUILD_RATE_PER_MIN, GUILD_BURST,
+        )
+        if not consume:
+            if not rule_bucket.available(now):
+                return False, "rate_rule"
+            if not guild_bucket.available(now):
+                return False, "rate_guild"
+            return True, "ok"
+        if not rule_bucket.take(now):
+            return False, "rate_rule"
+        if not guild_bucket.take(now):
+            return False, "rate_guild"
+        if actor_id is not None:
+            self._actor_stamps[(str(guild_id), str(rule_id), str(actor_id))] = now
+        return True, "ok"
+
+    def reset(self):
+        self._actor_stamps.clear()
+        self._rule_buckets.clear()
+        self._guild_buckets.clear()
+
+
+# ---------------------------------------------------------------------------
+# Rule identity: content hash binds audit rows and enablement to the
+# exact rule text that fired (RES-1 §4.7, hash-bound approval §4.8).
+# ---------------------------------------------------------------------------
+
+def rule_version(rule) -> str:
+    canonical = {
+        "event_type": rule.get("event_type"),
+        "conditions": sorted(
+            (rule.get("conditions") or []),
+            key=lambda c: json.dumps(c, sort_keys=True),
+        ),
+        "actions": rule.get("actions") or [],
+    }
+    payload = json.dumps(canonical, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:32]
+
+
+def preview_hash(text) -> str:
+    return hashlib.sha256(str(text or "").encode("utf-8")).hexdigest()[:32]
+
+
+# ---------------------------------------------------------------------------
+# Dispatcher (decision only; the cog executes allowed actions).
+#
+# Event dict: {type, guild_id, actor_id, actor_is_bot, actor_role_ids,
+#   channel_id, level, old_level, trace_id, depth, origin}
+# Decision dict per action: {rule_id, action, outcome, reason,
+#   dry_run, rendered (send_message preview), suspend_rule}
+# Outcomes: executed (caller executes), dry_run, denied_rate,
+# denied_ceiling, denied_loop, denied_depth, denied_target,
+# suppressed_bot_origin, queue_full.
+# ---------------------------------------------------------------------------
+
+def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
+                       global_off=False, guild_suspended=False, panic_locked=None,
+                       visited=None, daily_count=0):
+    """Decide firing for every action of every matching rule.
+
+    ``ctx_for(rule, action, event)`` builds the ceiling context dict.
+    Returns ``(decisions, visited)`` where ``visited`` is the updated
+    per-trace visited set (callers thread it across chained hops).
+    Denials are silent to members by construction — nothing here
+    produces chat text; the caller audits every decision.
+    """
+    event = event or {}
+    decisions = []
+    visited: set = set(visited or ())
+    trace_id = str(event.get("trace_id") or "")
+    depth = _coerce_int(event.get("depth"), 0)
+    limiter = limiter or FlowLimiter()
+
+    # Layer 1: bot-origin (and flow-origin) events never fire rules.
+    if event.get("actor_is_bot") or event.get("origin") in ("bot", "flow"):
+        return [{
+            "rule_id": None, "action": None,
+            "outcome": "suppressed_bot_origin", "reason": "bot_origin",
+            "dry_run": bool(dry_run), "rendered": None, "suspend_rule": False,
+        }], visited
+
+    fired = 0
+    for rule in rules or ():
+        if str(rule.get("event_type")) != str(event.get("type")):
+            continue
+        if fired >= MAX_RULES_PER_EVENT:
+            decisions.append(_decision(rule, None, "queue_full", "event_rule_cap",
+                                       dry_run, None))
+            continue
+        if rule.get("state") not in (LIVE_STATE,) and not (
+                dry_run and rule.get("state") in DRY_RUN_STATES):
+            continue
+        if not conditions_match(rule.get("conditions"), event):
+            continue
+        # Trace re-entry (Layer 3): same rule twice in one trace denies.
+        trace_key = (trace_id, str(rule.get("id")))
+        if trace_id and trace_key in visited:
+            decisions.append(_decision(rule, None, "denied_loop", "trace_reentry",
+                                       dry_run, None))
+            continue
+        fired += 1
+        if trace_id:
+            visited.add(trace_key)
+
+        # Rate limits are spent once per rule per event (RES-1 §4.3),
+        # before any action runs; dry-runs peek without consuming.
+        # A timeout action raises the per-(rule,actor) floor to >=1h
+        # for the whole rule (stricter sibling actions are acceptable).
+        extra_cooldown = (
+            TIMEOUT_MIN_USER_COOLDOWN
+            if any(a.get("kind") == "timeout_member"
+                   for a in (rule.get("actions") or ()))
+            else 0
+        )
+        # Kill switches / depth / daily cap are checked per action
+        # below; never spend rate budget on an event that cannot fire.
+        rate_blocked = (
+            global_off or guild_suspended or depth > DEPTH_CAP
+            or _coerce_int(daily_count, 0) >= DAILY_GUILD_CAP
+        )
+        allowed, rate_reason = (True, "ok") if rate_blocked else limiter.check(
+            guild_id=event.get("guild_id"), rule_id=rule.get("id"),
+            actor_id=event.get("actor_id"),
+            min_interval=rule.get("cooldown_seconds") or RULE_ACTOR_MIN_INTERVAL,
+            extra_actor_cooldown=extra_cooldown,
+            consume=not dry_run,
+        )
+        if not allowed:
+            for action in rule.get("actions") or ():
+                decisions.append(_decision(rule, action, "denied_rate",
+                                           rate_reason, dry_run, None))
+            continue
+
+        for action in rule.get("actions") or ():
+            decisions.append(_decide_action(
+                rule, action, event,
+                ctx_for=ctx_for, limiter=limiter, dry_run=dry_run,
+                global_off=global_off, guild_suspended=guild_suspended,
+                panic_locked=panic_locked, depth=depth,
+                daily_count=daily_count,
+            ))
+    return decisions, visited
+
+
+def _decision(rule, action, outcome, reason, dry_run, rendered, suspend=False):
+    return {
+        "rule_id": rule.get("id") if rule else None,
+        "action": action,
+        "outcome": outcome,
+        "reason": reason,
+        "dry_run": bool(dry_run),
+        "rendered": rendered,
+        "suspend_rule": bool(suspend),
+    }
+
+
+def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
+                   global_off, guild_suspended, panic_locked, depth,
+                   daily_count):
+    kind = (action or {}).get("kind")
+    # Deny-by-default executor: unknown kinds fail closed (§4.4).
+    if kind not in ACTIONS:
+        return _decision(rule, action, "denied_target", "action_not_allowlisted", dry_run, None)
+    # Kill switches (§4.8): global env, then guild, then rule state.
+    if global_off:
+        return _decision(rule, action, "denied_ceiling", "kill_switch_global", dry_run, None)
+    if guild_suspended:
+        return _decision(rule, action, "denied_ceiling", "kill_switch_guild", dry_run, None)
+    # Depth cap (§4.2 Layer 3).
+    if depth > DEPTH_CAP:
+        return _decision(rule, action, "denied_depth", "depth_exceeded", dry_run, None)
+    # Daily guild cap: caller supplies today's execution count.
+    if _coerce_int(daily_count, 0) >= DAILY_GUILD_CAP:
+        return _decision(rule, action, "denied_rate", "daily_guild_cap", dry_run, None)
+    # Target-side guard: never act on the guild owner via flows (§4.1.3).
+    ctx = ctx_for(rule, action, event) or {}
+    if ctx.get("target_is_guild_owner"):
+        return _decision(rule, action, "denied_target", "target_guild_owner", dry_run, None)
+    # Bot-initiated voice leave never triggers a timeout (catalog §5).
+    if kind == "timeout_member" and event.get("bot_initiated"):
+        return _decision(rule, action, "denied_target", "bot_initiated_leave", dry_run, None)
+    if kind in PUNITIVE_ACTIONS:
+        ctx.setdefault("panic_locked", panic_locked)
+    # Permission ceiling (§4.1): bot ∩ owner ∩ snapshot at fire time.
+    denial = ceiling_denial(rule, action, ctx)
+    if denial:
+        suspend = denial in ("ceiling_owner_lost", "ceiling_role_elevated")
+        return _decision(rule, action, "denied_ceiling", denial, dry_run, None,
+                         suspend=suspend)
+    # Rate limits (§4.3) were spent once per rule by the dispatcher;
+    # dry-run peeks never reach execution here.
+    # Render the send_message preview with the same sanitiser as live
+    # sends, so what dry-run shows is what would send (§4.5/§4.6).
+    rendered = None
+    if kind == "send_message":
+        values = dict(event.get("values") or {})
+        if action.get("role_id") and not values.get("role_id"):
+            values["role_id"] = str(action["role_id"])
+        rendered = render_template(action.get("template"), values)
+        if rendered_too_long(rendered):
+            return _decision(rule, action, "denied_target", "rendered_too_long",
+                             dry_run, None)
+    return _decision(rule, action, "dry_run" if dry_run else "executed", "ok",
+                     dry_run, rendered)
+
+
+class BreakerTracker:
+    """Denial/error storm breakers (§4.3). ``suspend`` is advisory:
+    the caller persists the state change and writes the audit row."""
+
+    def __init__(self, clock=None):
+        self._clock = clock or time.time
+        self._denials = {}
+        self._error_streaks = {}
+
+    def record_denial(self, rule_id, now=None) -> bool:
+        now = float(self._clock() if now is None else now)
+        stamps = self._denials.setdefault(str(rule_id), [])
+        stamps.append(now)
+        cutoff = now - DENIAL_BREAKER_WINDOW
+        self._denials[str(rule_id)] = [s for s in stamps if s >= cutoff]
+        return len(self._denials[str(rule_id)]) >= DENIAL_BREAKER_COUNT
+
+    def record_error(self, rule_id, success=False) -> bool:
+        key = str(rule_id)
+        if success:
+            self._error_streaks[key] = 0
+            return False
+        streak = self._error_streaks.get(key, 0) + 1
+        self._error_streaks[key] = streak
+        return streak >= ERROR_BREAKER_COUNT
+
+    def reset(self):
+        self._denials.clear()
+        self._error_streaks.clear()
+
+
+# ---------------------------------------------------------------------------
+# Enablement lifecycle (§4.5). Pure decisions over plain rule dicts:
+# a rule is {id, name, event_type, conditions, actions, state,
+# created_by, owner_role_ids_snapshot, dry_runs, version}.
+# ---------------------------------------------------------------------------
+
+def rule_tier(rule) -> str:
+    tiers = [ACTION_TIERS.get(a.get("kind"), "L3") for a in (rule.get("actions") or ())]
+    for tier in ("L2", "L1", "L0"):
+        if tier in tiers:
+            return tier
+    return "L0"
+
+
+def can_enable(rule, *, dry_runs_for_version) -> tuple:
+    """Return ``(allowed, reason)`` for enabling ``rule``.
+
+    L1/L2 rules require at least one dry-run against the current
+    content hash — no bypass in Phase 1 (§4.5). L0 needs a dry-run or
+    an explicit audited bypass by the enabler (``allow_l0_bypass``).
+    """
+    if rule.get("state") not in ("testing", "suspended", "enabled"):
+        return False, "not_tested"
+    if _coerce_int(dry_runs_for_version, 0) >= 1:
+        return True, "ok"
+    if rule_tier(rule) == "L0" and rule.get("_l0_bypass"):
+        return True, "ok"
+    return False, "dry_run_required"
+
+
+def edited_rule_state(old_rule, new_version) -> str:
+    """Any edit to an enabled rule returns it to testing (§4.5):
+    edits never silently inherit a live state."""
+    if old_rule.get("state") == "enabled" and old_rule.get("version") != new_version:
+        return "testing"
+    return str(old_rule.get("state") or "draft")
