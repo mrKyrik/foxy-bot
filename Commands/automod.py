@@ -28,11 +28,20 @@ from discord import app_commands
 from discord.ext import commands, tasks
 
 from core.utils import json_load, json_save
+from core.automod_rules import (
+    caps_exceeded,
+    count_in_window,
+    count_message_mentions,
+    duplicate_count,
+    link_verdict,
+    normalize_duplicate,
+    validate_rule_config,
+)
 
 log = logging.getLogger(__name__)
 
 DB_FILE = Path("Data/automod.json")
-_DEFAULT = lambda: {"antilink": {}, "antispam": {}, "antiprofanity": {}, "whitelist": {}, "log_channels": {}, "ignored_roles": {}}
+_DEFAULT = lambda: {"antilink": {}, "antispam": {}, "antiprofanity": {}, "antizalgo": {}, "antimention": {}, "anticaps": {}, "antiduplicate": {}, "whitelist": {}, "log_channels": {}, "ignored_roles": {}}
 
 _AUTOMOD_COLOR = discord.Color.orange()
 _TOGGLE_CHOICES = [
@@ -77,7 +86,7 @@ async def _ctx_loc(ctx) -> str:
 
 def _load() -> dict:
     data = json_load(DB_FILE)
-    for key in ("antilink", "antispam", "antiprofanity", "antizalgo", "whitelist", "log_channels", "ignored_roles"):
+    for key in ("antilink", "antispam", "antiprofanity", "antizalgo", "antimention", "anticaps", "antiduplicate", "whitelist", "log_channels", "ignored_roles"):
         data.setdefault(key, {})
     return data
 
@@ -102,6 +111,10 @@ class AutoMod(commands.Cog):
         self.category_emoji = "🛡️"
         self.bot = bot
         self.spam_history: dict[str, dict[str, list[float]]] = {}
+        # GAP-B2 depth rules: mention timestamps and duplicate sightings,
+        # kept in memory like spam history (reset on restart).
+        self.mention_history: dict[str, dict[str, list[float]]] = {}
+        self.duplicate_history: dict[str, dict[str, list[tuple[str, float]]]] = {}
 
         self.invite_regex = re.compile(
             r"(discord\.gg|discord\.com/invite|discordapp\.com/invite)/[a-zA-Z0-9\-]+",
@@ -130,6 +143,23 @@ class AutoMod(commands.Cog):
                     del self.spam_history[g_id][u_id]
             if not self.spam_history[g_id]:
                 del self.spam_history[g_id]
+        # GAP-B2 histories: prune anything older than the maximum window.
+        for g_id, users in list(self.mention_history.items()):
+            for u_id, times in list(users.items()):
+                self.mention_history[g_id][u_id] = [
+                    t for t in times if now - t <= 300.0]
+                if not self.mention_history[g_id][u_id]:
+                    del self.mention_history[g_id][u_id]
+            if not self.mention_history[g_id]:
+                del self.mention_history[g_id]
+        for g_id, users in list(self.duplicate_history.items()):
+            for u_id, sightings in list(users.items()):
+                self.duplicate_history[g_id][u_id] = [
+                    pair for pair in sightings if now - pair[1] <= 300.0]
+                if not self.duplicate_history[g_id][u_id]:
+                    del self.duplicate_history[g_id][u_id]
+            if not self.duplicate_history[g_id]:
+                del self.duplicate_history[g_id]
 
     @commands.Cog.listener()
     async def on_message_edit(self, before: discord.Message, after: discord.Message) -> None:
@@ -150,6 +180,57 @@ class AutoMod(commands.Cog):
                         "AutoMod log channel send failed (guild=%s channel=%s)",
                         guild.id, channel_id,
                     )
+
+    async def _punish(self, message, data, loc, *, title_key, body_key,
+                      body_kwargs=None, msg_key=None, msg_kwargs=None,
+                      timeout_minutes=0, timeout_reason="AutoMod"):
+        """Shared GAP-B2 action: delete + warn + optional timeout + log.
+
+        The timeout is best-effort: a Forbidden/missing-permission
+        failure is logged but never blocks the warning and mod-log.
+        """
+        g_id, u_id = str(message.guild.id), str(message.author.id)
+        try:
+            await message.delete()
+        except Exception:
+            log.exception(
+                "AutoMod message could not be deleted (guild=%s user=%s message=%s)",
+                g_id, u_id, message.id,
+            )
+            return False
+        if timeout_minutes:
+            try:
+                await message.author.timeout(
+                    datetime.timedelta(minutes=int(timeout_minutes)),
+                    reason=timeout_reason,
+                )
+            except Exception:
+                log.exception(
+                    "AutoMod timeout failed (guild=%s user=%s minutes=%s)",
+                    g_id, u_id, timeout_minutes,
+                )
+        if msg_key:
+            try:
+                await message.channel.send(
+                    t(msg_key, loc, user=message.author.mention,
+                      **(msg_kwargs or {})),
+                    delete_after=5,
+                )
+            except Exception:
+                log.exception(
+                    "AutoMod warning send failed (guild=%s user=%s)",
+                    g_id, u_id,
+                )
+        body_kwargs = dict(body_kwargs or {})
+        body_kwargs.setdefault("user", message.author.mention)
+        body_kwargs.setdefault("channel", message.channel.mention)
+        embed = discord.Embed(
+            title=t(title_key, loc),
+            description=t(body_key, loc, **body_kwargs),
+            color=discord.Color.red(),
+        )
+        await self._send_log(message.guild, data, embed)
+        return True
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:
@@ -209,26 +290,77 @@ class AutoMod(commands.Cog):
                     )
                 return
 
+        # ── 1b. ANTI-MENTION (GAP-B2) ────────────────────────────────
+        mention_cfg = validate_rule_config(
+            data.get("antimention", {}).get(g_id), "antimention")
+        if mention_cfg["enabled"]:
+            weight = count_message_mentions(
+                len(getattr(message, "mentions", None) or []),
+                len(getattr(message, "role_mentions", None) or []),
+                bool(getattr(message, "mention_everyone", False)),
+            )
+            if weight:
+                now = time.time()
+                history = self.mention_history.setdefault(g_id, {}).setdefault(u_id, [])
+                history.extend([now] * weight)
+                if count_in_window(history, now, mention_cfg["window"]) > mention_cfg["threshold"]:
+                    self.mention_history[g_id][u_id] = []
+                    await self._punish(
+                        message, data, loc,
+                        title_key="automod.mention_log_title",
+                        body_key="automod.mention_log_body",
+                        body_kwargs={"count": weight},
+                        msg_key="automod.mention_msg",
+                        timeout_minutes=mention_cfg["timeout_minutes"],
+                        timeout_reason="AutoMod: Mention spam",
+                    )
+                    return
+
+        # ── 1c. ANTI-CAPS (GAP-B2) ───────────────────────────────────
+        caps_cfg = validate_rule_config(
+            data.get("anticaps", {}).get(g_id), "anticaps")
+        if caps_cfg["enabled"] and caps_exceeded(message.content, caps_cfg["threshold"]):
+            await self._punish(
+                message, data, loc,
+                title_key="automod.caps_log_title",
+                body_key="automod.caps_log_body",
+                body_kwargs={"content": message.content[:500]},
+                msg_key="automod.caps_msg",
+                timeout_minutes=caps_cfg["timeout_minutes"],
+                timeout_reason="AutoMod: Caps",
+            )
+            return
+
+        # ── 1d. ANTI-DUPLICATE (GAP-B2) ──────────────────────────────
+        dup_cfg = validate_rule_config(
+            data.get("antiduplicate", {}).get(g_id), "antiduplicate")
+        if dup_cfg["enabled"]:
+            normalized = normalize_duplicate(message.content)
+            if normalized:
+                now = time.time()
+                history = self.duplicate_history.setdefault(g_id, {}).setdefault(u_id, [])
+                repeats = duplicate_count(history, normalized, now, dup_cfg["window"])
+                if repeats > dup_cfg["threshold"]:
+                    self.duplicate_history[g_id][u_id] = []
+                    await self._punish(
+                        message, data, loc,
+                        title_key="automod.duplicate_log_title",
+                        body_key="automod.duplicate_log_body",
+                        body_kwargs={"content": message.content[:500]},
+                        msg_key="automod.duplicate_msg",
+                        timeout_minutes=dup_cfg["timeout_minutes"],
+                        timeout_reason="AutoMod: Duplicate message",
+                    )
+                    return
+
         # ── 2. ANTILINK ──────────────────────────────────────────────
         if data["antilink"].get(g_id, False):
             content = message.content
-            has_link = self.link_regex.search(content) or self.invite_regex.search(content)
+            # GAP-B2: every detected domain must be whitelisted (proper
+            # subdomain matching); invites are never whitelisted.
+            has_link, whitelisted = link_verdict(
+                content, data["whitelist"].get(g_id, []))
             if has_link:
-                whitelisted = False
-                if not self.invite_regex.search(content):
-                    m = self.link_regex.search(content)
-                    if m:
-                        domain = (
-                            m.group(0)
-                            .replace("http://", "")
-                            .replace("https://", "")
-                            .split("/")[0]
-                            .lower()
-                        )
-                        for wd in data["whitelist"].get(g_id, []):
-                            if wd in domain:
-                                whitelisted = True
-                                break
                 if not whitelisted:
                     try:
                         await message.delete()
