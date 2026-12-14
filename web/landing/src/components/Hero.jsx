@@ -21,9 +21,9 @@ const Hero = () => {
           transition={{ duration: 0.5, ease }}
           viewport={{ once: true, amount: 0.5 }}
         >
-          <div className="hero-subtitle">Discord Sunucu Botu</div>
+          <div className="hero-subtitle">Discord server bot</div>
           <h1 className="hero-title">
-            {['Sunucunuz', null, 'sizinle büyüyen bot'].map((line, i) => (
+            {['The bot that', null, 'with your server'].map((line, i) => (
               <span className="hero-line" key={i}>
                 <motion.span
                   className={line === null ? 'serif-accent' : undefined}
@@ -31,20 +31,20 @@ const Hero = () => {
                   animate={{ y: '0%' }}
                   transition={{ duration: 0.65, delay: 0.15 + i * 0.12, ease }}
                 >
-                  {line === null ? 'büyürken' : line}
+                  {line === null ? 'grows' : line}
                 </motion.span>
               </span>
             ))}
           </h1>
           <p className="hero-desc">
-            Moderasyon, seviye, ekonomi ve ticket — sunucu yönetiminin her katmanı tek botta, tarayıcıdan yönetilen web paneliyle.
+            Moderation, leveling, economy and tickets — every layer of server management in one bot, with a web panel you manage from your browser.
           </p>
           <div className="hero-actions">
             <a href="https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands" className="btn btn-primary" target="_blank" rel="noreferrer">
-              Sunucuna Ekle <ArrowUpRight size={16} />
+              Add to your server <ArrowUpRight size={16} />
             </a>
             <a href="#features" className="link-action">
-              Özellikleri Keşfet
+              Explore features
             </a>
           </div>
         </motion.div>
@@ -61,9 +61,9 @@ const Hero = () => {
           <div className="hero-frame"><img src="/foxy-bot-pp.webp" alt="Kumiho Logo" className="hero-image" /></div>
         </motion.div>
 
-        {/* Keşif işareti: sayfanın geri kalanını vaat eder */}
-        <a href="#features" className="scroll-cue" aria-label="Özelliklere kaydır">
-          <span>Keşfetmek için kaydır</span>
+        {/* Scroll cue: promises the rest of the page below */}
+        <a href="#features" className="scroll-cue" aria-label="Scroll to features">
+          <span>Scroll to explore</span>
           <span className="scroll-cue-line" />
         </a>
       </div>
