@@ -3645,6 +3645,68 @@ class Database:
             int(error_streak or 0), int(target_streak or 0),
         )
 
+    async def get_recent_flow_executions(self, guild_id, limit=10, rule_id=None) -> list:
+        """Return the newest audit rows for one guild (owner-visible view).
+
+        ``limit`` is clamped to 1..25 in Python before it is spliced
+        into FETCH FIRST (the house pattern at the log queries), so the
+        literal is always a small safe integer. Rows are newest first.
+        """
+        from core.flows import clamp_recent_limit
+
+        capped = clamp_recent_limit(limit)
+        sql = (
+            "SELECT execution_id, rule_id, rule_version, trigger_type, "
+            "trigger_actor_id, rule_owner_id, action_kind, action_tier, "
+            "target_member_id, target_channel_id, target_role_id, outcome, "
+            "reason_code, target_name, created_at FROM flow_executions "
+            "WHERE guild_id = ?"
+        )
+        params = [str(guild_id)]
+        if rule_id:
+            sql += " AND rule_id = ?"
+            params.append(str(rule_id))
+        sql += f" ORDER BY created_at DESC FETCH FIRST {capped} ROWS ONLY"
+        rows = await self.fetchall(sql, *params)
+        records = []
+        for row in rows or ():
+            record = self._flow_execution_record(row)
+            if record is not None:
+                records.append(record)
+        return records
+
+    async def get_flow_rule_counters(self, guild_id, rule_id=None) -> list:
+        """Return SQL-grouped audit counts for the counters surface.
+
+        One row per (rule_id, outcome, reason_code) with the count and
+        the newest timestamp in the group; ``core.flows``
+        ``summarize_execution_rows`` turns these into per-rule counters
+        (derived from the audit table — no duplicated counter state).
+        """
+        sql = (
+            "SELECT rule_id, outcome, reason_code, COUNT(*) AS n, "
+            "MAX(created_at) AS last_at FROM flow_executions "
+            "WHERE guild_id = ?"
+        )
+        params = [str(guild_id)]
+        if rule_id:
+            sql += " AND rule_id = ?"
+            params.append(str(rule_id))
+        sql += " GROUP BY rule_id, outcome, reason_code"
+        rows = await self.fetchall(sql, *params)
+        grouped = []
+        for row in rows or ():
+            record = {}
+            for column in ("rule_id", "outcome", "reason_code", "n", "last_at"):
+                try:
+                    record[column] = row[column]
+                except Exception:
+                    record[column] = None
+            grouped.append(record)
+        return grouped
+
+
+
 
 
 
