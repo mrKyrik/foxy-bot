@@ -20,7 +20,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
   - 💰 Wachstum & Wirtschaft — 16 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
   - 🎮 Spaß & Tools — 38 Befehle in Spaß & Tools.
-  - 🎉 Allgemeine Tools — 11 Befehle in Allgemeine Tools.
+  - 🎉 Allgemeine Tools — 12 Befehle in Allgemeine Tools.
   - 🎙️ Private Voice-Räume — 1 Befehle in Private Voice-Räume.
   - 🎫 Support & Kontakt — 1 Befehle in Support & Kontakt.
   - 📜 General — 1 Befehle in General.
@@ -284,6 +284,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Befehlsliste:**
 - `f.owners `: Listet die Bot-Besitzer auf.
 - `f.ping `: Misst die Antwortlatenz des Bots.
+- `f.[poll|anket] [text]`: Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
 - `f.[suggest|oneri] [text]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
 - `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 - `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
@@ -469,6 +470,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.[panel-permission|panel-yetki] `: Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
 - `f.[yetki|permission] `: Verwaltet Befehls- und Panel-Berechtigungen.
 
+**📊 Allgemeine Tools 📊**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.[poll|anket] [text]`: Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
+
 **🎙️ Private Voice-Räume 🎙️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.[room-setup|oda|oda-kurulum] `: Richtet das System für private Sprachräume ein.
@@ -619,7 +624,7 @@ Startet und verwaltet Gewinnspiele.
 - Basissignatur der Gruppe: ```json
 f.[giveaway|gway|cekilis] ```
 - Verfügbare Unterbefehle: `giveaway edit` - Edits an active giveaway before it ends.
-`giveaway end` - Beendet ein aktives Gewinnspiel vorzeitig.
+`giveaway end` - Ends an active giveaway early.
 `giveaway list` - Listet die aktiven Gewinnspiele auf diesem Server auf.
 `giveaway reroll` - Wählt einen neuen Gewinner für ein beendetes Gewinnspiel.
 `giveaway start` - Startet ein Gewinnspiel im aktuellen Kanal.
@@ -759,6 +764,17 @@ f.perk ```
 - Verfügbare Unterbefehle: `perk color` - Ändert die Farbe deiner obersten Rolle.
 `perk title` - Passt deinen Kontotitel an.
 
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
+#### `f.poll`
+**📊 POLL 📊**
+Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
+- Basissignatur der Gruppe: ```json
+f.[poll|anket] [text]```
+- Verfügbare Unterbefehle: `poll end` - Beendet oder bricht eine aktive Umfrage frühzeitig ab (Ersteller oder Moderatoren).
+`poll list` - Listet die aktiven Umfragen auf diesem Server.
+
+- Kurzform-Aliase: `anket`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.rage`
@@ -2329,7 +2345,7 @@ Startet und verwaltet Gewinnspiele.
 - Basissignatur der Gruppe: ```json
 f.[giveaway|gway|cekilis] ```
 - Verfügbare Unterbefehle: `giveaway edit` - Edits an active giveaway before it ends.
-`giveaway end` - Beendet ein aktives Gewinnspiel vorzeitig.
+`giveaway end` - Ends an active giveaway early.
 `giveaway list` - Listet die aktiven Gewinnspiele auf diesem Server auf.
 `giveaway reroll` - Wählt einen neuen Gewinner für ein beendetes Gewinnspiel.
 `giveaway start` - Startet ein Gewinnspiel im aktuellen Kanal.
@@ -2370,7 +2386,15 @@ f.giveaway edit <message_id> [duration] [winners_count] [prize]```
 
 #### `f.giveaway end`
 **🎉 giveaway end 🎉**
-Beendet ein aktives Gewinnspiel vorzeitig.
+Ends an active giveaway early.
+
+Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
+
+
+The message ID is required — copy it from the start confirmation's
+'Message ID' field or from `/giveaway list`.
+
+**Usage:** `{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`
 
 🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
@@ -3705,6 +3729,40 @@ f.poke [member]```
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
   - - `poke` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.poll`
+**📊 POLL 📊**
+Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
+- Basissignatur der Gruppe: ```json
+f.[poll|anket] [text]```
+- Verfügbare Unterbefehle: `poll end` - Beendet oder bricht eine aktive Umfrage frühzeitig ab (Ersteller oder Moderatoren).
+`poll list` - Listet die aktiven Umfragen auf diesem Server.
+
+- Kurzform-Aliase: `anket`
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+- Slash-Verwendung: `/poll [text]` (leer → Panel/Verwendung öffnet sich)
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `poll` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.poll end`
+**📊 poll end 📊**
+Beendet oder bricht eine aktive Umfrage frühzeitig ab (Ersteller oder Moderatoren).
+- Syntaxformat: ```
+f.poll end [message_id]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/poll end [message_id]` (leer → Panel/Verwendung öffnet sich)
+  - `message_id`: Nachrichten-ID der zu beendenden Umfrage
+
+#### `f.poll list`
+**📊 poll list 📊**
+Listet die aktiven Umfragen auf diesem Server.
+- Syntaxformat: ```
+f.poll list ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/poll list`
 
 #### `f.punch`
 **🎮 punch 🎮**
