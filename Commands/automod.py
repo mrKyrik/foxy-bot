@@ -91,6 +91,24 @@ def _load() -> dict:
     return data
 
 
+def parse_toggle_action(action):
+    """Normalize a toggle token to True/False, or None when unrecognized.
+
+    Accepted (case-insensitive): ``enable``/``disable``, ``ac``/``kapat``
+    (Turkish dotted forms included), ``on``/``off`` and ``1``/``0``.
+    The usage texts list ``enable|disable``; these aliases are accepted
+    so the text never promises a token the parser rejects.
+    """
+    if action is None:
+        return None
+    token = str(action).strip().lower().replace("ı", "i")
+    if token in ("enable", "on", "ac", "aç", "1", "true"):
+        return True
+    if token in ("disable", "off", "kapat", "0", "false"):
+        return False
+    return None
+
+
 async def _send(ctx: commands.Context, ephemeral: bool = True, **kwargs):
     """Reply after defer: followup on slash (visibility preserved), ctx.send on prefix."""
     interaction = getattr(ctx, "interaction", None)
@@ -115,6 +133,9 @@ class AutoMod(commands.Cog):
         # kept in memory like spam history (reset on restart).
         self.mention_history: dict[str, dict[str, list[float]]] = {}
         self.duplicate_history: dict[str, dict[str, list[tuple[str, float]]]] = {}
+        # Rate limit for sampled staff-exemption log lines:
+        # (guild_id, user_id) -> epoch of the last line posted.
+        self._exempt_log_at: dict[tuple[str, str], float] = {}
 
         self.invite_regex = re.compile(
             r"(discord\.gg|discord\.com/invite|discordapp\.com/invite)/[a-zA-Z0-9\-]+",
@@ -143,6 +164,11 @@ class AutoMod(commands.Cog):
                     del self.spam_history[g_id][u_id]
             if not self.spam_history[g_id]:
                 del self.spam_history[g_id]
+        # Prune sampled-exemption rate-limit stamps alongside the histories.
+        _now = time.time()
+        self._exempt_log_at = {
+            k: ts for k, ts in self._exempt_log_at.items() if _now - ts <= 3600.0
+        }
         # GAP-B2 histories: prune anything older than the maximum window.
         for g_id, users in list(self.mention_history.items()):
             for u_id, times in list(users.items()):
@@ -180,6 +206,80 @@ class AutoMod(commands.Cog):
                         "AutoMod log channel send failed (guild=%s channel=%s)",
                         guild.id, channel_id,
                     )
+
+    # Sampled staff-exemption transparency: at most one mod-log line per
+    # (guild, user) per 5 minutes, and only when an enabled stateless rule
+    # would have caught the (passed) staff message.
+    _EXEMPT_LOG_COOLDOWN = 300.0
+    _RULE_LABEL_KEYS = {
+        "anticaps": "automod.filter_caps",
+        "antimention": "automod.filter_mention",
+        "antilink": "automod.filter_antilink",
+        "antiprofanity": "automod.filter_profanity",
+        "antizalgo": "automod.filter_zalgo",
+    }
+
+    def _would_trigger_rule(self, message, data, g_id) -> str | None:
+        """Return the first enabled stateless rule this message would trip.
+
+        Stateful window rules (antispam/antiduplicate cumulative counts)
+        are intentionally not replayed for exempt staff: recording their
+        history would feed the very counters the exemption skips.
+        """
+        content = getattr(message, "content", "") or ""
+        caps_cfg = validate_rule_config(data.get("anticaps", {}).get(g_id), "anticaps")
+        if caps_cfg["enabled"] and caps_exceeded(content, caps_cfg["threshold"]):
+            return "anticaps"
+        mention_cfg = validate_rule_config(data.get("antimention", {}).get(g_id), "antimention")
+        if mention_cfg["enabled"]:
+            weight = count_message_mentions(
+                len(getattr(message, "mentions", None) or []),
+                len(getattr(message, "role_mentions", None) or []),
+                bool(getattr(message, "mention_everyone", False)),
+            )
+            if weight > mention_cfg["threshold"]:
+                return "antimention"
+        if data.get("antilink", {}).get(g_id, False):
+            has_link, allowed = link_verdict(content, data.get("whitelist", {}).get(g_id, []))
+            if has_link and not allowed:
+                return "antilink"
+        if data.get("antiprofanity", {}).get(g_id, False):
+            clean = re.sub(r"[\W_]+", "", content.lower())
+            if any(w in clean for w in self.bad_words):
+                return "antiprofanity"
+        if data.get("antizalgo", {}).get(g_id, False):
+            if re.search(r"[\u0300-\u036f]{4,}", content):
+                return "antizalgo"
+        return None
+
+    async def _maybe_log_exempt(self, message, g_id, loc) -> None:
+        """Post one sampled "exempt (staff)" line when a rule would have hit.
+
+        Rate-limited per (guild, user) so a talkative staff member never
+        floods the mod-log; failures are logged and swallowed.
+        """
+        key = (str(g_id), str(message.author.id))
+        now = time.time()
+        last = self._exempt_log_at.get(key)
+        if last is not None and now - last < self._EXEMPT_LOG_COOLDOWN:
+            return
+        data = _load()
+        rule = self._would_trigger_rule(message, data, str(g_id))
+        if rule is None:
+            return
+        self._exempt_log_at[key] = now
+        embed = discord.Embed(
+            title=t("automod.exempt_log_title", loc),
+            description=t(
+                "automod.exempt_log_body", loc,
+                user=message.author.mention,
+                channel=message.channel.mention,
+                rule=t(self._RULE_LABEL_KEYS[rule], loc),
+                content=(getattr(message, "content", "") or "")[:200],
+            ),
+            color=discord.Color.orange(),
+        )
+        await self._send_log(message.guild, data, embed)
 
     async def _punish(self, message, data, loc, *, title_key, body_key,
                       body_kwargs=None, msg_key=None, msg_kwargs=None,
@@ -236,8 +336,21 @@ class AutoMod(commands.Cog):
     async def on_message(self, message: discord.Message) -> None:
         if message.author.bot or not message.guild:
             return
-        # Staff is exempt
-        if message.author.guild_permissions.manage_messages:
+        # Staff is exempt: the message always passes, but a sampled,
+        # rate-limited "exempt (staff)" mod-log line is posted when an
+        # enabled rule would have caught it (transparency, no spam).
+        _perms = getattr(message.author, "guild_permissions", None)
+        if _perms is not None and getattr(_perms, "manage_messages", False):
+            try:
+                _loc = await _resolve_loc(
+                    self.bot,
+                    user_id=getattr(message.author, "id", None),
+                    guild_id=getattr(message.guild, "id", None),
+                )
+                await self._maybe_log_exempt(message, str(message.guild.id), _loc)
+            except Exception:
+                log.exception("AutoMod staff-exemption log failed (guild=%s user=%s)",
+                              message.guild.id, getattr(message.author, "id", "?"))
             return
 
         loc = await _resolve_loc(
@@ -448,6 +561,8 @@ class AutoMod(commands.Cog):
                  "`/automod antilink` · `/automod antispam` · `/automod antiprofanity` · "
                  "`/automod antizalgo` · `/automod antimention` · `/automod anticaps` · "
                  "`/automod antiduplicate` · `/automod whitelist`", False),
+                (t("automod.field_exemption", loc),
+                 t("automod.exempt_note", loc), False),
             ],
         )
         await _send(ctx, embed=with_save_hint(embed, loc), view=AutoModSetupView(self.bot, loc=loc))
@@ -455,14 +570,14 @@ class AutoMod(commands.Cog):
     async def _toggle(self, ctx: commands.Context, key: str, action: str, label_key: str) -> None:
         loc = await _ctx_loc(ctx)
         label = t(label_key, loc)
-        if not action or action.lower() not in ("enable", "disable"):
+        state = parse_toggle_action(action)
+        if state is None:
             return await _send(ctx, embed=usage_embed(
                 t("automod.toggle_usage_line", loc, filter_key=key),
                 description=t("automod.toggle_usage_body", loc, label=label),
                 locale=loc,
             ))
         data = _load()
-        state = action.lower() == "enable"
         data[key][str(ctx.guild.id)] = state
         json_save(DB_FILE, data)
         await _send(ctx, embed=standard_embed(
@@ -474,6 +589,7 @@ class AutoMod(commands.Cog):
                 (t("automod.field_filter", loc), key, True),
                 (t("automod.field_status", loc), t("automod.status_active" if state else "automod.status_disabled", loc), True),
                 (t("automod.field_server", loc), f"`{ctx.guild.name}`", True),
+                (t("automod.field_exemption", loc), t("automod.exempt_note", loc), False),
             ],
         ))
 
@@ -487,14 +603,14 @@ class AutoMod(commands.Cog):
         """
         loc = await _ctx_loc(ctx)
         label = t(label_key, loc)
-        if not action or action.lower() not in ("enable", "disable"):
+        state = parse_toggle_action(action)
+        if state is None:
             return await _send(ctx, embed=usage_embed(
                 t("automod.toggle_usage_line", loc, filter_key=key),
                 description=t("automod.toggle_usage_body", loc, label=label),
                 locale=loc,
             ))
         data = _load()
-        state = action.lower() == "enable"
         cfg = validate_rule_config(data[key].get(str(ctx.guild.id)), key)
         cfg["enabled"] = state
         if threshold is not None:
@@ -510,6 +626,7 @@ class AutoMod(commands.Cog):
             (t("automod.field_server", loc), f"`{ctx.guild.name}`", True),
             (t("automod.field_threshold", loc), f"`{cfg['threshold']}`", True),
             (t("automod.field_timeout", loc), f"`{cfg['timeout_minutes']}`", True),
+            (t("automod.field_exemption", loc), t("automod.exempt_note", loc), False),
         ]
         await _send(ctx, embed=standard_embed(
             t("automod.toggle_updated_title", loc),
