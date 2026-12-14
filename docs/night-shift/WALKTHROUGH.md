@@ -5210,3 +5210,8 @@ this log.
 ## GAP-B3-LogDepth (G21) — step 3: verification
 - Targeted: 37 passed. Full `pytest -q`: 2315 passed, 7 skipped, 0 failed (no new failures). `compileall` clean on touched files.
 - Acceptance: delete/edit events pinned by tests; toggle-off produces no Discord log (DB layer already gated by `log_db_event`/`db_log_settings`); bot-authored messages never logged (single + bulk); spam coalesced by the rate gate (suppressed-count footer note); content cap 1000 documented in code (`MESSAGE_LOG_CONTENT_CAP`) and applied to both layers. No push.
+
+## EMU-GAP-P1 (t_0a44a487) — Step 1: join, auto-role, role menu (member)
+- Step 1.1 (session opened, actor_role=member -> emu-10): Expected one welcome surface; actual exactly 1 message, welcome DM embed "Example Community sunucusuna hos geldin, alex!" with tur category buttons, no guild-channel message, no role granted/stated. Guild roles exist (Kurucu/Moderator/Uye/Destek). PASS for welcome, auto-role not announced.
+- Step 1.2 (`f.userinfo`, learned from tur): Expected to see whether an auto-role was granted; actual "Roller (0) = N/A", "Standart uye". Verdict: NO auto-role on this surface (cannot distinguish "never configured" from "configured later").
+- Step 1.3 (find role menu, blind): `f.help rol` -> plain "`rol` adinda bir komut bulunamadi", no suggestion/pointer. `f.tur` categories have no role item; `f.help` -> select "Yonetim ve Ayarlar" lists only db/dblog/language/log for a member — no role menu. Guesses `f.rolmenu` / `f.rol-menu` -> suggestion embed pointing at `f.rolesync` (DB role sync, not self-pick roles). No published role-menu panel exists in any channel state. FAIL (discoverability): a newcomer cannot find/pick/remove a self-role; pick+remove leg not executable here.
