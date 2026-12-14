@@ -164,6 +164,33 @@ const OverviewPage = () => {
             </div>
           </motion.section>
 
+          {stats.top_channels && stats.top_channels.length > 0 && (
+            <motion.section
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.06, duration: 0.3 }}
+              className="glass-panel"
+              style={{ marginTop: '26px', padding: '10px 26px 14px' }}
+              aria-label="En yoğun kanallar"
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 0 6px' }}>
+                <h2 style={{ fontSize: '1.35rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <MessageSquare size={18} color="var(--accent)" /> En Yoğun Kanallar
+                </h2>
+                <span className="kicker">mesaj sayaçları</span>
+              </div>
+              <div>
+                {stats.top_channels.map((entry, idx) => (
+                  <div key={entry.channel_id} className="activity-row">
+                    <span className="activity-icon"><MessageSquare size={16} color="var(--accent)" /></span>
+                    <span style={{ flex: 1 }}>&lt;#{entry.channel_id}&gt;</span>
+                    <span>{Number(entry.total || 0).toLocaleString('tr-TR')} mesaj</span>
+                  </div>
+                ))}
+              </div>
+            </motion.section>
+          )}
+
           {stats.recent_logs && stats.recent_logs.length > 0 ? (
             <motion.section
               initial={{ opacity: 0, y: 8 }}

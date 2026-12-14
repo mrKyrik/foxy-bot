@@ -208,6 +208,7 @@ ZERO_BODY = {
     "total_warns": 0,
     "total_admin_actions": 0,
     "recent_logs": [],
+    "top_channels": [],
 }
 
 
@@ -288,12 +289,17 @@ class TestGuildStatsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(body["total_warns"], 5)
         self.assertEqual(body["recent_logs"], [])
         self.assertEqual(body["guild_permission"], "owner")
+        self.assertEqual(body["top_channels"], [])
         # Query order and parameters are pinned (owner: no dependency DB).
+        # The G17 top-channels query is kind "unknown" to the fake between
+        # the warns count and the union.
         self.assertEqual(self._kinds(db),
-                         ["event_count", "admin_count", "warn_count", "union"])
+                         ["event_count", "admin_count", "warn_count", "unknown", "union"])
         for _, params in db.executed[:3]:
             self.assertEqual(params, (GUILD_ID,))
-        union_sql, union_params = db.executed[3]
+        self.assertEqual(db.executed[3][1], (GUILD_ID,))
+        self.assertIn("channel_message_stats", db.executed[3][0])
+        union_sql, union_params = db.executed[4]
         self.assertEqual(union_params, (GUILD_ID, GUILD_ID))
         self.assertIn("FETCH FIRST 6 ROWS ONLY", union_sql)
         self.assertEqual(db.close_calls, 1)  # finally (main.py:1032-1033)
