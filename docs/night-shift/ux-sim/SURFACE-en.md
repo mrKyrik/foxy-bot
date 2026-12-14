@@ -20,7 +20,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
   - 💰 Growth & Economy — 16 commands in Growth & Economy.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
   - 🎮 Fun & Tools — 38 commands in Fun & Tools.
-  - 🎉 General Tools — 11 commands in General Tools.
+  - 🎉 General Tools — 12 commands in General Tools.
   - 🎙️ Private Voice Rooms — 1 commands in Private Voice Rooms.
   - 🎫 Support & Contact — 1 commands in Support & Contact.
   - 📜 General — 1 commands in General.
@@ -285,6 +285,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **Command List:**
 - `f.owners `: Lists the bot owners.
 - `f.ping `: Measures the bot's response latency.
+- `f.[poll|anket] [text]`: Button-voting poll: question | option1 | option2 (optional leading duration).
 - `f.[suggest|oneri] [text]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
 - `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
 - `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
@@ -473,6 +474,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.[command-enable|komut-ac] <komut_adi>`: Re-enables a disabled command server-wide. (prefix)
 - `f.[panel-permission|panel-yetki] `: Manages web panel access permissions (prefix).
 - `f.[yetki|permission] `: Manages command and panel permissions.
+
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.[poll|anket] [text]`: Button-voting poll: question | option1 | option2 (optional leading duration).
 
 **🎙️ Private Voice Rooms 🎙️**
 *No category description specified.*
@@ -771,6 +776,17 @@ f.perk ```
 - Available Subcommands: `perk color` - Changes the color of your top role.
 `perk title` - Customizes your balance title.
 
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+
+#### `f.poll`
+**📊 POLL 📊**
+Button-voting poll: question | option1 | option2 (optional leading duration).
+- Base Group Signature: ```json
+f.[poll|anket] [text]```
+- Available Subcommands: `poll end` - Ends or cancels an active poll early (creator or moderators).
+`poll list` - Lists the active polls on this server.
+
+- Shortcut Aliases: `anket`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.rage`
@@ -2404,6 +2420,14 @@ f.giveaway edit <message_id> [duration] [winners_count] [prize]```
 **🎉 giveaway end 🎉**
 Ends an active giveaway early.
 
+Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
+
+
+The message ID is required — copy it from the start confirmation's
+'Message ID' field or from `/giveaway list`.
+
+**Usage:** `{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`
+
 🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.giveaway end <message_id>```
@@ -3823,6 +3847,40 @@ f.poke [member]```
 - **Example result (static fixture):**
   - **🎮 Result**
   - - `poke` ran; the result was shown.
+
+#### `f.poll`
+**📊 POLL 📊**
+Button-voting poll: question | option1 | option2 (optional leading duration).
+- Base Group Signature: ```json
+f.[poll|anket] [text]```
+- Available Subcommands: `poll end` - Ends or cancels an active poll early (creator or moderators).
+`poll list` - Lists the active polls on this server.
+
+- Shortcut Aliases: `anket`
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Slash usage: `/poll [text]` (empty → panel/usage opens)
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `poll` ran; the result was shown.
+
+#### `f.poll end`
+**📊 poll end 📊**
+Ends or cancels an active poll early (creator or moderators).
+- Syntax Format: ```
+f.poll end [message_id]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/poll end [message_id]` (empty → panel/usage opens)
+  - `message_id`: Message ID of the poll to end
+
+#### `f.poll list`
+**📊 poll list 📊**
+Lists the active polls on this server.
+- Syntax Format: ```
+f.poll list ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/poll list`
 
 #### `f.punch`
 **🎮 punch 🎮**

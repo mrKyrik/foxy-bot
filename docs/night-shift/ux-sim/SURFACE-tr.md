@@ -20,7 +20,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
   - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 16 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
   - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 38 komut.
-  - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 11 komut.
+  - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 12 komut.
   - 🎙️ Özel Ses Odaları — Özel Ses Odaları kategorisinde 1 komut.
   - 🎫 Destek ve İletişim — Destek ve İletişim kategorisinde 1 komut.
   - 📜 General — General kategorisinde 1 komut.
@@ -285,6 +285,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **Komut Listesi:**
 - `f.owners `: Botun sahiplerini listeler
 - `f.ping `: Botun yanıt gecikmesini ölçer.
+- `f.[poll|anket] [text]`: Düğmeyle oy kullanılan anket: soru | seçenek1 | seçenek2 (başta isteğe bağlı süre).
 - `f.[suggest|oneri] [text]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
 - `f.[tur|yardim-panel|rehber|baslangic] `: Yeni üyeler için butonlu hızlı yardım turunu açar.
 - `f.[userinfo|ui|whois] [member]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
@@ -474,6 +475,10 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.[panel-permission|panel-yetki] `: Web paneli erişim yetkilerini yönetin (prefix)
 - `f.[yetki|permission] `: Komut ve panel yetkilerini yönetin
 
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.[poll|anket] [text]`: Düğmeyle oy kullanılan anket: soru | seçenek1 | seçenek2 (başta isteğe bağlı süre).
+
 **🎙️ Özel Ses Odaları 🎙️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.[room-setup|oda|oda-kurulum] `: Özel ses odası sistemini kurar.
@@ -626,7 +631,7 @@ f.gamble ```
 - Grup Temel İmzası: ```json
 f.[giveaway|gway|cekilis] ```
 - Kullanılabilir Alt Komutlar: `giveaway edit` - Edits an active giveaway before it ends.
-`giveaway end` - Aktif bir çekilişi erken bitirir.
+`giveaway end` - Ends an active giveaway early.
 `giveaway list` - Bu sunucudaki aktif çekilişleri listeler.
 `giveaway reroll` - Bitmiş bir çekiliş için yeniden kazanan seçer
 `giveaway start` - Aktif kanalda çekiliş başlatır.
@@ -771,6 +776,17 @@ f.perk ```
 - Kullanılabilir Alt Komutlar: `perk color` - En üst rolünün rengini değiştirir.
 `perk title` - Bakiye başlığını özelleştirir.
 
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
+#### `f.poll`
+**📊 POLL 📊**
+Düğmeyle oy kullanılan anket: soru | seçenek1 | seçenek2 (başta isteğe bağlı süre).
+- Grup Temel İmzası: ```json
+f.[poll|anket] [text]```
+- Kullanılabilir Alt Komutlar: `poll end` - Aktif bir anketi erken bitirir veya iptal eder (açan kişi ya da yöneticiler).
+`poll list` - Bu sunucudaki aktif anketleri listeler.
+
+- Kısayol Takma Adları: `anket`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.rage`
@@ -2361,7 +2377,7 @@ f.gamble slots [bahis]```
 - Grup Temel İmzası: ```json
 f.[giveaway|gway|cekilis] ```
 - Kullanılabilir Alt Komutlar: `giveaway edit` - Edits an active giveaway before it ends.
-`giveaway end` - Aktif bir çekilişi erken bitirir.
+`giveaway end` - Ends an active giveaway early.
 `giveaway list` - Bu sunucudaki aktif çekilişleri listeler.
 `giveaway reroll` - Bitmiş bir çekiliş için yeniden kazanan seçer
 `giveaway start` - Aktif kanalda çekiliş başlatır.
@@ -2402,7 +2418,15 @@ f.giveaway edit <message_id> [duration] [winners_count] [prize]```
 
 #### `f.giveaway end`
 **🎉 giveaway end 🎉**
-Aktif bir çekilişi erken bitirir.
+Ends an active giveaway early.
+
+Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
+
+
+The message ID is required — copy it from the start confirmation's
+'Message ID' field or from `/giveaway list`.
+
+**Usage:** `{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`
 
 🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
@@ -3823,6 +3847,40 @@ f.poke [member]```
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `poke` çalıştırıldı; sonuç gösterildi.
+
+#### `f.poll`
+**📊 POLL 📊**
+Düğmeyle oy kullanılan anket: soru | seçenek1 | seçenek2 (başta isteğe bağlı süre).
+- Grup Temel İmzası: ```json
+f.[poll|anket] [text]```
+- Kullanılabilir Alt Komutlar: `poll end` - Aktif bir anketi erken bitirir veya iptal eder (açan kişi ya da yöneticiler).
+`poll list` - Bu sunucudaki aktif anketleri listeler.
+
+- Kısayol Takma Adları: `anket`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+- Eğik çizgili kullanım: `/poll [text]` (boş → panel/kullanım açılır)
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `poll` çalıştırıldı; sonuç gösterildi.
+
+#### `f.poll end`
+**📊 poll end 📊**
+Aktif bir anketi erken bitirir veya iptal eder (açan kişi ya da yöneticiler).
+- Sözdizimi Biçimi: ```
+f.poll end [message_id]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/poll end [message_id]` (boş → panel/kullanım açılır)
+  - `message_id`: Bitirilecek anketin mesaj ID'si
+
+#### `f.poll list`
+**📊 poll list 📊**
+Bu sunucudaki aktif anketleri listeler.
+- Sözdizimi Biçimi: ```
+f.poll list ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/poll list`
 
 #### `f.punch`
 **🎮 punch 🎮**

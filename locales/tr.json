@@ -719,6 +719,16 @@
     "declined_en": "Okay, I'll keep the current language. You can change it anytime with /language.\nTamam, mevcut dili koruyorum. /language ile istediğin an değiştirebilirsin."
   },
   "cmd": {
+    "poll": {
+      "help": "Düğmeyle oy kullanılan anket: soru | seçenek1 | seçenek2 (başta isteğe bağlı süre).",
+      "desc": "Süreli, düğmeyle oy kullanılan bir anket oluştur."
+    },
+    "poll-end": {
+      "help": "Aktif bir anketi erken bitirir veya iptal eder (açan kişi ya da yöneticiler)."
+    },
+    "poll-list": {
+      "help": "Bu sunucudaki aktif anketleri listeler."
+    },
     "ping": {
       "help": "Botun yanıt gecikmesini ölçer."
     },
@@ -4160,6 +4170,7 @@
     },
     "welcome_ping": "Hoş geldin {mention}! Sana küçük bir tur hazırladım 🧭"
   },
+<<<<<<< HEAD
   "role_menu": {
     "panel_title": "🎭 Rollerini Seç",
     "panel_body": "Aşağıdaki menüden rol ekleyip kaldırabilirsiniz. Seçiminiz anında kaydedilir ve istediğiniz zaman yeniden değiştirebilirsiniz.",
@@ -4244,5 +4255,56 @@
     "param_pause": "Duraklatma süresi (saniye)",
     "enable_body": "Katılım kapısı artık açık. Yeni üyeler yapılandırılmış filtrelerle denetleniyor.",
     "disable_body": "Katılım kapısı artık kapalı. Yeni üyeler eskisi gibi katılıyor."
+=======
+    "poll": {
+    "footer": "Kumiho • Anketler",
+    "embed_title": "📊 Anket",
+    "ended_title": "📊 Anket Bitti",
+    "cancelled_title": "📊 Anket İptal Edildi",
+    "error_title": "❌ Anket Hatası",
+    "invalid_title": "❌ Geçersiz Anket",
+    "started_title": "📊 Anket Başladı",
+    "started_body": "Anketin bu kanalda yayında (mesaj ID `{message_id}`) ve {ends} bitiyor.",
+    "field_channel": "Kanal",
+    "live_hint": "Oy vermek için bir seçenek düğmesine tıkla — üye başına tek oy.",
+    "ends_line": "{ends} bitiyor.",
+    "total_votes_line": "Toplam oy: {count}",
+    "result_line": "**{option}** {bar} %{pct} ({count})",
+    "winner_line": "🏆 Kazanan: {options}",
+    "no_votes_line": "Oy kullanılmadı.",
+    "announce_ended": "**📊 Anket bitti:** {question}\n{outcome}\n{results}",
+    "announce_cancelled": "**📊 Anket iptal edildi:** {question}\n{outcome}\n{results}",
+    "vote_recorded_title": "🗳️ Oy Kaydedildi",
+    "vote_recorded_body": "**{option}** seçimine verdiğin oy kaydedildi.",
+    "already_voted_body": "Zaten **{option}** için oy kullandın. Üye başına tek oy — oylar değiştirilemez.",
+    "closed_body": "Bu anket kapalı.",
+    "invalid_option_body": "Bu seçenek artık kullanılamıyor.",
+    "bot_cannot_vote_body": "Botlar anketlerde oy kullanamaz.",
+    "btn_cancel": "🛑 Anketi İptal Et",
+    "cancel_confirm_body": "Anket iptal edildi ve şu ana kadarki sonuçlar kanalda duyuruldu.",
+    "cancel_not_allowed_body": "Bu anketi yalnızca anketi açan kişi veya bir yönetici bitirebilir ya da iptal edebilir.",
+    "option_fallback": "Seçenek {n}",
+    "guild_only_body": "Anketler yalnızca sunucu kanalında kullanılabilir.",
+    "usage_line": "{prefix}poll <soru> | <seçenek1> | <seçenek2>",
+    "usage_body": "Bir soru ve `|` ile ayrılmış 2-5 seçenek ver. Örnek: `{prefix}poll Hangi gün? | Cuma | Cumartesi` — 24 saatlik varsayılanı değiştirmek için başına `1h` gibi bir süre belirteci ekle.",
+    "error_empty_body": "Bir soru ve `|` ile ayrılmış en az iki seçenek yaz.",
+    "error_format_body": "Şu biçimi kullan: `{prefix}poll <soru> | <seçenek1> | <seçenek2>` (2-5 boş olmayan seçenek).",
+    "error_duplicate_body": "Her seçenek farklı olmalıdır — yinelenen seçeneklere izin verilmez.",
+    "error_too_long_body": "Soru en fazla 256, her seçenek en fazla 80 karakter olabilir.",
+    "error_duration_body": "Süre 1 dakika ile 7 gün arasında olmalıdır (örneğin `30m`, `1h`, `2d`).",
+    "end_usage_line": "{prefix}poll end <message_id>",
+    "not_found_body": "Bu sunucuda `{message_id}` mesaj ID'li bir anket bulunmuyor.",
+    "not_active_body": "`{message_id}` anketi zaten bitti veya iptal edildi.",
+    "end_missing_body": "`{message_id}` anketi kapatıldı ancak mesajına ulaşılamadı (silindi mi?), bu yüzden sonuç duyurulamadı. Kayıt geçmişe alındı.",
+    "end_done_title": "📊 Anket Bitti",
+    "end_done_body": "`{message_id}` anketi bitirildi ve sonuçları kanalda duyuruldu.",
+    "list_title": "📊 Aktif Anketler",
+    "list_body": "Aktif anketler: {count}",
+    "list_none_title": "📊 Aktif Anket Yok",
+    "list_none_body": "Şu anda bu sunucuda aktif bir anket yok. `/poll` ile bir anket başlat.",
+    "list_entry_body": "**Kanal:** {channel}\n**Bitiş:** {ends}\n**Mesaj ID:** `{message_id}`\n**Oylar:** {count}",
+    "param_text": "Soru ve seçenekler | ile ayrılmış (başa isteğe bağlı süre, ör. 1h)",
+    "param_message_id": "Bitirilecek anketin mesaj ID'si"
+>>>>>>> kumiho/t_3b0f7286-gap-b1-polls-anket-komutu-g10
   }
 }
