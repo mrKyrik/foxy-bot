@@ -20,7 +20,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
   - 💰 Wachstum & Wirtschaft — 17 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
   - 🎮 Spaß & Tools — 38 Befehle in Spaß & Tools.
-  - 🎉 Allgemeine Tools — 14 Befehle in Allgemeine Tools.
+  - 🎉 Allgemeine Tools — 15 Befehle in Allgemeine Tools.
   - 🎙️ Private Voice-Räume — 1 Befehle in Private Voice-Räume.
   - 🎫 Support & Kontakt — 1 Befehle in Support & Kontakt.
   - 📜 General — 1 Befehle in General.
@@ -296,17 +296,18 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **Befehlsliste:**
 - `f.owners `: Listet die Bot-Besitzer auf.
+- `f.ozelkomut `: Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
 - `f.ping `: Misst die Antwortlatenz des Bots.
 - `f.[poll|anket] [text]`: Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
 - `f.starboard `: Starboard settings (Manage Server).
 - `f.[suggest|oneri] [text]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
-- `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Allgemeine Tools — Seite 3
 **🎉 Allgemeine Tools 🎉**
 **Allgemeine Tools Befehle.**
 
 **Befehlsliste:**
+- `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 - `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
 - `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
 *Nutze f.help [command] für genaue Argumentregeln.*
@@ -343,6 +344,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
 - `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+
+**⌨️ Allgemeine Tools ⌨️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.ozelkomut `: Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -824,6 +829,17 @@ f.[market|shop|store] ```
 - `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
 - `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
 - `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+
+#### `f.ozelkomut`
+**⌨️ OZELKOMUT ⌨️**
+Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
+- Basissignatur der Gruppe: ```json
+f.ozelkomut ```
+- Verfügbare Unterbefehle: `ozelkomut ekle` - Definiert eine statische Antwort für ein Präfix-Auslösewort.
+`ozelkomut liste` - Listet die auf diesem Server definierten statischen Antwort-Auslöser.
+`ozelkomut sil` - Löscht einen statischen Antwort-Auslöser von diesem Server.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
@@ -4053,6 +4069,51 @@ f.owners ```
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
   - - `owners` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.ozelkomut`
+**⌨️ OZELKOMUT ⌨️**
+Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
+- Basissignatur der Gruppe: ```json
+f.ozelkomut ```
+- Verfügbare Unterbefehle: `ozelkomut ekle` - Definiert eine statische Antwort für ein Präfix-Auslösewort.
+`ozelkomut liste` - Listet die auf diesem Server definierten statischen Antwort-Auslöser.
+`ozelkomut sil` - Löscht einen statischen Antwort-Auslöser von diesem Server.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+- Slash-Verwendung: `/ozelkomut`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `ozelkomut` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.ozelkomut ekle`
+**⌨️ ozelkomut ekle ⌨️**
+Definiert eine statische Antwort für ein Präfix-Auslösewort.
+- Syntaxformat: ```
+f.ozelkomut ekle <trigger> [rest]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/ozelkomut ekle <trigger> [rest]` (leer → Panel/Verwendung öffnet sich)
+  - `trigger`: …
+  - `rest`: …
+
+#### `f.ozelkomut liste`
+**⌨️ ozelkomut liste ⌨️**
+Listet die auf diesem Server definierten statischen Antwort-Auslöser.
+- Syntaxformat: ```
+f.ozelkomut liste ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/ozelkomut liste`
+
+#### `f.ozelkomut sil`
+**⌨️ ozelkomut sil ⌨️**
+Löscht einen statischen Antwort-Auslöser von diesem Server.
+- Syntaxformat: ```
+f.ozelkomut sil <trigger>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/ozelkomut sil <trigger>`
+  - `trigger`: …
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**

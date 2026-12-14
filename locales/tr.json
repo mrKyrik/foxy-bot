@@ -960,6 +960,19 @@
     "owners": {
       "help": "Botun sahiplerini listeler"
     },
+    "ozelkomut": {
+      "desc": "Özel komutlar: f.<kelime> ile tetiklenen statik yanıtlar.",
+      "help": "Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet."
+    },
+    "ozelkomut-ekle": {
+      "help": "Bir önek tetikleyici kelimesi için statik yanıt tanımlar."
+    },
+    "ozelkomut-liste": {
+      "help": "Bu sunucuda tanımlı statik yanıt tetikleyicilerini listeler."
+    },
+    "ozelkomut-sil": {
+      "help": "Bu sunucudaki statik yanıt tetikleyicisini siler."
+    },
     "panel-ekle": {
       "desc": "Bir role veya üyeye web paneli erişimi verir (bot komutları değil).",
       "help": "Belirli bir role veya üyeye web paneli yetkisi tanımlar (bot komut yetkisi değildir; komutlar için rol-ekle)."
@@ -1292,6 +1305,38 @@
     "no": "Hayır",
     "retry": "Tekrar Dene",
     "yes": "Evet"
+  },
+  "customcommands": {
+    "added_ok": "⌨️ Özel komut kaydedildi: sohbete `{prefix}{trigger}` yaz, kayıtlı yanıtı göndereyim.",
+    "cooldown_invalid": "Bekleme süresi 0 ile {max} saniye arasında tam sayı olmalıdır.",
+    "embed_invalid": "embed seçeneği evet/hayır değeri bekler, örneğin `embed=evet`.",
+    "embed_no": "düz metin",
+    "embed_yes": "gömülü",
+    "guild_only": "Özel komutlar yalnızca bir sunucu içinde yapılandırılabilir.",
+    "list_empty": "Bu sunucuda henüz özel komut tanımlanmadı. ozelkomut ekle komutuyla veya panelden bir tane ekle.",
+    "list_line": "`{prefix}{trigger}` · {embed} · bekleme {cooldown}sn ({scope}) · rol {role}",
+    "list_title": "⌨️ Özel Komutlar",
+    "no_permission": "Özel komutları yönetmek için Sunucuyu Yönet yetkisi gerekir.",
+    "not_found": "Bu sunucuda `{trigger}` adında bir özel komut yok.",
+    "option_invalid": "O seçenek tanınmadı. Yanıt metninden sonra embed=, cooldown=, scope= veya role= kullan.",
+    "removed_ok": "⌨️ `{trigger}` özel komutu silindi.",
+    "response_empty": "Yanıt metni boş. Tetikleyici kelimeden sonra yanıtı yaz.",
+    "response_too_long": "Yanıt {limit} karakterden uzun. Kısaltıp tekrar dene.",
+    "role_everyone": "@everyone rolü gerekli rol olarak kullanılamaz; herkese açmak için rolü boş bırak.",
+    "role_managed": "Yönetilen roller (örneğin bot veya entegrasyon rolleri) gerekli rol olarak kullanılamaz.",
+    "role_none": "herkes",
+    "role_not_found": "Bu sunucuda o rolü bulamadım. Etiketle veya tam adını yaz.",
+    "role_wrong_guild": "O rol başka bir sunucuya ait, bu yüzden reddedildi.",
+    "scope_channel": "kanal başına",
+    "scope_invalid": "Kapsam user (üye başına) veya channel (kanal başına) olmalıdır.",
+    "scope_user": "üye başına",
+    "trigger_bad_chars": "O tetikleyici tek kelime değil. Boşluk olmadan yalnızca harf, rakam, _ veya - kullan.",
+    "trigger_collision": "`{trigger}` zaten yerleşik bir bot komutu veya takma adı, bu yüzden özel komut olamaz.",
+    "trigger_empty": "Tetikleyici kelimeyi ver, örneğin `duyuru`.",
+    "trigger_invalid": "O tetikleyici geçerli değil. En fazla {limit} karakterlik tek kelime kullan.",
+    "trigger_reserved": "O kelime özel komutların yönetiminin kendisine ayrılmıştır, tetikleyici olamaz.",
+    "trigger_too_long": "O tetikleyici {limit} karakterden uzun. Kısaltıp tekrar dene.",
+    "updated_ok": "⌨️ `{prefix}{trigger}` özel komutu yeni tanımıyla güncellendi."
   },
   "economy": {
     "beg_fail_1": "Rico size hırladı. Coin yok! ❌",
