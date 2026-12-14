@@ -5833,3 +5833,42 @@ this log.
 - Full `pytest -q`: 2714 passed, 7 skipped, 668 subtests passed, 0 failed — exactly the Phase-1 baseline (2679) plus the 35 new pins, no new failures.
 - Small surface fix landed with this step: `f.akis ekle` parser rejections referenced per-reason locale keys (`flows.invalid_<reason>`) that exist in no locale, so users saw the raw key; the command now falls back to the existing `flows.invalid_rule` line carrying the reason code. No locale files changed (dedicated per-reason keys remain an integrator key-merge item if wanted).
 - Deliberately carried forward, unchanged by this card: (1) second-admin approval for L2 enablement (RES-1 §4.8/§6.2 gate) is NOT implemented — Phase 1 already shipped `timeout_member` without it, and the card's enumerated timeout closures (hierarchy, owner/self target, duration cap, undo path) are the ones pinned here; mandating enabler != author would block single-admin guilds and needs an owner UX decision, so it stays an explicit open gate in the walkthrough rather than silent scope. (2) `bot_initiated` voice-leave suppression still relies on the Phase-1 False default (catalog E6 audit-actor resolution), mitigated by the >=1h floor, ceiling, hierarchy, and panic gates. (3) Reaction rules only fire on events carrying a message reference; current host emitters pass none, so the action is live-ready but awaits a message-bearing emission point (same Phase-2 family as E2/E6). No push.
+## FLOW-NIGHT-5 step 1: core template hardening (core/flows.py)
+
+- Audit findings fixed here: `{role}` was dead in the live path (dispatcher read `role_id` off the send_message action itself, which never carries one; only dry-run synthetic events populated it); `{level}` rendered a misleading `0` on non-level events; channel/role name fallbacks bypassed the 100-char name cap; raw `<@...>`/`<#...>` mention markup in payload names was not neutralized (only `>` was escaped); control/bidi characters beyond CR/LF passed through; non-ASCII digits passed `str.isdigit()` into mention markup.
+- `_escape_value` now strips control/bidi/zero-width characters first (ZWJ/ZWNJ kept for emoji/names), then breaks mass mentions, then markdown-escapes including `<`. Every name variable goes through `_name_value` (100-char cap + escape). Mention ids require `_ascii_snowflake` (ASCII digits, <=32 chars).
+- New `{duration}` variable (catalog E3, minutes on voice_leave) and absent-means-empty semantics for `{level}`/`{duration}`; both clamp hostile values to >= 0.
+- Role-mention allowlist: the dispatcher now fills `{role}` only from the rule's own configured grant_role/revoke_role actions and strips any payload-supplied role id/name. `TEMPLATE_VAR_EVENTS` documents which events populate each variable.
+- Verified: `tests/test_flows_impl1.py` 48 passed (C:/Python314/python.exe -m pytest). New hostile/per-variable suites follow in later steps. No push.
+
+## FLOW-NIGHT-5 step 2: emission payload completeness (Commands/flows.py)
+
+- `build_event` now only populates the values each event actually provides: `{level}` only when the emitter passes `level` (level_up), `{duration}` only when `duration_minutes` is passed, `{channel}` only when a channel is passed (member_join passes none and renders empty instead of a fabricated value), and optional `role_id`/`role_name` kwargs that the dispatcher still refuses to render (allowlist). Absent keys render empty, never `0`.
+- `_synthetic_event` mirrors the same contract for dry-runs: level only on level_up rules (previously every preview showed level 15), no duration, channel only when known — previews now match live rendering.
+- Documented the final variable table in the module docstring, the `f.akis` docstring, and the `flows.help` locale string in all 5 shipped locales (tr/en/de/fr/es, targeted patches only).
+- Verified: locale JSON parses in all 5 locales with `{duration}` present; `tests/test_flows_impl1.py` 48 passed. No push.
+
+## FLOW-NIGHT-5 step 3: E3 voice duration emission (Events/voice.py)
+
+- Catalog NEEDS-EMISSION E3 done: the voice-leave branch now passes `duration_minutes` (whole minutes, `diff // 60` from the session length it already computes for the log text) to `emit_flow_event`, populating `{duration}` on voice_leave. Switch-leave passes none (the member did not leave voice), so `{duration}` renders empty there; unknown session start also renders empty.
+- No change to log text/behavior: the value is read from the same `diff` already computed. Verified with `py_compile`.
+
+## FLOW-NIGHT-5 step 4: template safety test suite (tests/test_flows_template_safety.py)
+
+- 37 tests, all passing: one populated render per variable ({user}, {user.id}, {user.name}, {server.name}, {channel} mention+name fallback, {role} mention+name fallback, {level}, {duration}); the full event x variable matrix against `build_event` checked against `TEMPLATE_VAR_EVENTS` (member_join has no channel/level/duration, voice_join has no level/duration, level_up carries level, voice_leave carries duration, role is payload-empty on every event); synthetic-event parity with the live contract.
+- Hostile-payload suite: @everyone/@here case variants broken in every name field; raw <@&>/<@>/<#> markup escaped (every '<' backslash-prefixed); control/tab/CR/LF/NUL/bidi (‮, ⁦, ﻿, ZWSP) stripped; attacker ZWSP cannot preempt the mass-mention defense; markdown escaped; brace injection ({user.id}, {level}, {{user}}, {cmdAdmin:...} as names) inert under single-pass rendering; 5000-char names capped at 100 in all four name fields including channel/role fallbacks; oversized and non-ASCII-digit snowflakes render empty; markup in id fields falls back to escaped name; hostile numerics coerced/clamped; render-time length re-check holds.
+- Dispatcher allowlist tests: payload-supplied role id/name never renders without a configured role action; a configured grant/revoke role wins over a hostile payload role id regardless of action order; SQL/command-shaped template text renders as inert data.
+- Structured-parameter proof: source scan of core/flows.py + Commands/flows.py (no process_commands/get_context/os.system/subprocess/eval/exec, no SQL line interpolates template text) and a bound-parameter check on the database flow store (create/update/record use ? placeholders, no .format() SQL building).
+- Verified: `C:/Python314/python.exe -m pytest tests/test_flows_template_safety.py -q` -> 37 passed. No push, no live Discord (unit fakes only).
+
+## FLOW-NIGHT-5 step 5: audit document (docs/night-shift/flows/FLOW-TEMPLATE-AUDIT.md)
+
+- Final variable table (8 variables x 4 events, value sources), the two-layer impact scan (4 emission sites + single builder/dispatcher/executor consumer chain, grep-verified), the escaping policy in substitution order (control/bidi strip -> mass-mention break -> markdown+`<` escape -> 100-char caps -> ASCII snowflakes -> single-pass), the role-mention allowlist policy (configured role actions only; payload roles stripped; AllowedMentions all-off at send), NEEDS-EMISSION dispositions (E3 done; E1/E2/E4/E5/E7/E8 not applicable to the Phase-1 event set; E6 unchanged with its documented mitigations), structured-parameter proof summary, and the F1-F9 findings/fixes list.
+
+## FLOW-NIGHT-5 closing verification
+
+- `tests/test_flows_template_safety.py` + `tests/test_flows_impl1.py`: 85 passed.
+- Full `pytest -q`: 2716 passed, 7 skipped, 668 subtests passed, 0 failed (2679 baseline + 37 new tests; no new failures).
+- `python3 -m compileall -q core Commands Events main.py` -> COMPILE_OK.
+- Commits: 1c2c568 (core hardening), 5de06fc (emission completeness + help/docstrings + locales), 0fcdc6c (E3 voice duration), step-4 test commit, step-5 audit doc, this closing entry. No push.
+- Deliberately unchanged: catalog E1/E2/E4/E5/E7/E8 (events not in Phase 1; dispositions in FLOW-TEMPLATE-AUDIT.md section 4) and E6 bot-initiated-leave detection (separate audit-actor card; voice_leave keeps bot_initiated=False with >=1h timeout floor + owner ceiling + panic fail-closed).

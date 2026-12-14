@@ -674,7 +674,15 @@ class Flows(commands.Cog):
         name="akıs", aliases=("akis", "flow", "flows"), invoke_without_command=True
     )
     async def akis(self, ctx, *, rest=""):
-        """Logic flows: event -> condition -> action automations."""
+        """Logic flows: event -> condition -> action automations.
+
+        Template variables for send_message text: {user} {user.id}
+        {user.name} {server.name} (every event); {channel} (level_up,
+        voice_join, voice_leave); {role} (only this rule's configured
+        grant/revoke role); {level} (level_up only); {duration}
+        (voice_leave only, minutes). Unprovided variables render empty;
+        message sends never ping @everyone/@here or any role/user.
+        """
         loc = await self._loc(ctx)
         await ctx.send(t("flows.help", loc))
 
