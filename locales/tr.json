@@ -1358,6 +1358,24 @@
     "level-reward_list": {
       "help": "Tanımlı seviye rol ödüllerini listeler."
     },
+    "invite": {
+      "help": "Davet liderlik tablosunu ve davet sayınızı gösterir."
+    },
+    "invite-leaderboard": {
+      "help": "En çok üyeyi kimin davet ettiğini gösterir."
+    },
+    "invite-count": {
+      "help": "Bir üyenin geçerli davet sayısını gösterir."
+    },
+    "invite-reward_add": {
+      "help": "Bir davet eşiğinde başarı rol ödülü tanımlar."
+    },
+    "invite-reward_remove": {
+      "help": "Bir davet başarı rol ödülünü kaldırır."
+    },
+    "invite-reward_list": {
+      "help": "Davet başarı rol ödüllerini listeler."
+    },
     "level-reward_remove": {
       "help": "Bir seviyenin rol ödülünü kaldırır."
     },
@@ -2279,6 +2297,49 @@
       "param_min_xp": "Mesaj başına en az kazanılacak XP",
       "set_body": "Bu sunucu için mesaj başına kazanılacak XP limiti **{min_xp} - {max_xp}** olarak güncellendi.",
       "set_title": "XP Aralığı Güncellendi"
+    }
+  },
+  "invites": {
+    "usage": {
+      "title": "Davet Liderlik Tablosu",
+      "body": "En çok üyeyi kimin davet ettiğini görmek için `/invite leaderboard`, kendi geçerli davet sayınızı görmek için `/invite count` kullanın. Yalnızca bir üyenin ilk atfedilen katılımı sayılır — çıkış ve yeniden giriş asla iki kez sayılmaz."
+    },
+    "leaderboard": {
+      "title": "Davet Liderlik Tablosu",
+      "empty_title": "Henüz Davet Yok",
+      "empty_body": "Bu sunucuda henüz geçerli bir davet kaydedilmedi.",
+      "row": "**#{rank}** {name} — {count} davet",
+      "footer_note": "Yalnızca ilk atfedilen katılımlar sayılır; çıkış/yeniden giriş döngüleri fazladan davet eklemez.",
+      "unknown_member": "Bilinmeyen üye ({user_id})"
+    },
+    "count": {
+      "param_member": "Sorgulanacak üye (varsayılan: siz)",
+      "title": "Davet Sayısı",
+      "body": "**{name}**, **{count}** üye davet etti. {next}",
+      "no_next": "Tanımlı başka başarı eşiği yok.",
+      "next_reward": "Sonraki başarı: **{remaining}** davet daha {role} rolünün kilidini açar.",
+      "role_id_text": "rol ID {role_id}"
+    },
+    "reward": {
+      "param_threshold": "Gerekli en az geçerli davet sayısı",
+      "param_role": "Bu eşikte verilecek rol",
+      "param_threshold_remove": "Kaldırılacak davet eşiği",
+      "missing_title": "Eksik Bilgi",
+      "missing_body": "Lütfen hem bir eşik hem bir rol belirtin. Örnek: `/invite reward_add threshold:10 role:@Recruiter`",
+      "missing_body_remove": "Lütfen kaldırılacak eşiği belirtin. Örnek: `/invite reward_remove threshold:10`",
+      "invalid_title": "Geçersiz Eşik",
+      "invalid_body": "Davet eşiği 1 veya daha büyük olmalıdır.",
+      "above_bot_title": "Botun Üstündeki Rol",
+      "above_bot_body": "{role}, en üst rolümde veya üzerinde; bu yüzden veremem — ödül kaydedilmedi. Daha düşük bir rol seçin.",
+      "added_title": "Davet Ödülü Ayarlandı",
+      "added_body": "**{threshold}** veya daha fazla geçerli daveti olan üyeler artık {role} rolünü kazanıyor. **{granted}** mevcut üyeye hemen verildi.",
+      "removed_title": "Davet Ödülü Kaldırıldı",
+      "removed_body": "**{threshold}** davetindeki davet ödülü kaldırıldı. Zaten verilmiş roller üyelerde kalır.",
+      "none_title": "Davet Ödülü Yok",
+      "none_body": "Henüz davet başarı ödülü tanımlanmadı. Yöneticiler `/invite reward_add` ile ekleyebilir.",
+      "id_text": "ID: {role_id}",
+      "list_row": "• **{threshold} davet** ➡️ {role}",
+      "list_title": "Davet Başarı Ödülleri"
     }
   },
   "economy": {
