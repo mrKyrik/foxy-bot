@@ -194,6 +194,28 @@ class ActionTracker:
 TRACKER = ActionTracker()
 
 
+def _real_coroutine_accessor(db, name):
+    """Return the bound coroutine accessor only when it really exists.
+
+    ``inspect.getattr_static`` does not trigger ``__getattr__``, so a
+    DB double that answers every attribute with a generic no-op
+    coroutine (the emulator FakeDB) is correctly seen as having no
+    typed accessor and the plain-SQL fallback takes over. This is
+    the GAPFIX-1 stale-status root cause: the no-op made writes
+    vanish while reads fell back to defaults.
+    """
+    if db is None:
+        return None
+    try:
+        inspect.getattr_static(db, name)
+    except AttributeError:
+        return None
+    accessor = getattr(db, name, None)
+    if accessor is not None and inspect.iscoroutinefunction(accessor):
+        return accessor
+    return None
+
+
 async def fetch_anti_nuke_settings(db, guild_id) -> AntiNukeSettings | None:
     """Read anti-nuke settings through the DB accessor, or None.
 
@@ -201,21 +223,76 @@ async def fetch_anti_nuke_settings(db, guild_id) -> AntiNukeSettings | None:
     legacy fake DBs without a coroutine accessor — the same guard the
     join gate uses, so tests with MagicMock DBs never accidentally
     arm the panic lock. A working accessor with no row yet returns the
-    safe defaults.
+    safe defaults. SQL-only DB surfaces are read through the same
+    ``anti_nuke_settings`` table.
     """
     if db is None:
         return None
-    getter = getattr(db, "get_anti_nuke_settings", None)
-    if getter is None or not inspect.iscoroutinefunction(getter):
+    getter = _real_coroutine_accessor(db, "get_anti_nuke_settings")
+    if getter is not None:
+        try:
+            existing = await getter(str(guild_id))
+        except Exception:
+            log.warning("anti-nuke: settings read failed guild_id=%s; treating guard as inert", guild_id, exc_info=True)
+            return None
+        if existing is None:
+            return AntiNukeSettings(guild_id=str(guild_id))
+        return existing
+    fetchone = _real_coroutine_accessor(db, "fetchone")
+    if fetchone is None:
         return None
     try:
-        existing = await getter(str(guild_id))
+        row = await fetchone(
+            "SELECT * FROM anti_nuke_settings WHERE guild_id = ?",
+            str(guild_id),
+        )
     except Exception:
         log.warning("anti-nuke: settings read failed guild_id=%s; treating guard as inert", guild_id, exc_info=True)
         return None
-    if existing is None:
+    if row is None:
         return AntiNukeSettings(guild_id=str(guild_id))
-    return existing
+    settings = AntiNukeSettings.from_row(row)
+    settings.guild_id = str(guild_id)
+    return settings
+
+
+async def save_anti_nuke_settings(db, guild_id, settings: AntiNukeSettings) -> bool:
+    """Persist the full settings row; False when no DB surface writes."""
+    setter = _real_coroutine_accessor(db, "set_anti_nuke_settings")
+    if setter is not None:
+        try:
+            await setter(str(guild_id), settings)
+            return True
+        except Exception:
+            log.warning("anti-nuke: settings save failed guild_id=%s", guild_id, exc_info=True)
+            return False
+    execute = _real_coroutine_accessor(db, "execute")
+    if execute is None:
+        return False
+    try:
+        await execute(
+            "INSERT OR REPLACE INTO anti_nuke_settings "
+            "(guild_id, enabled, mode, window_seconds, ban_threshold, "
+            "kick_threshold, role_threshold, channel_delete_threshold, "
+            "locked, locked_at_epoch, locked_by, strip_role_id, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id),
+            1 if settings.enabled else 0,
+            str(settings.mode),
+            int(settings.window_seconds),
+            int(settings.ban_threshold),
+            int(settings.kick_threshold),
+            int(settings.role_threshold),
+            int(settings.channel_delete_threshold),
+            1 if settings.locked else 0,
+            int(settings.locked_at_epoch or 0),
+            str(settings.locked_by) if settings.locked_by else None,
+            str(settings.strip_role_id) if settings.strip_role_id else None,
+        )
+        return True
+    except Exception:
+        log.warning("anti-nuke: settings save failed guild_id=%s", guild_id, exc_info=True)
+        return False
 
 
 def validate_thresholds(window_seconds=None, ban=None, kick=None, role=None, channel_delete=None):
@@ -248,21 +325,35 @@ def now_epoch() -> float:
 
 
 async def _persist_lock_state(db, guild_id, locked, locked_by, at_epoch, strip_role_id_marker) -> None:
-    """Persist lock state when the DB accessor exists; never raises."""
-    setter = getattr(db, "set_anti_nuke_lock_state", None) if db is not None else None
-    if setter is None or not inspect.iscoroutinefunction(setter):
+    """Persist lock state when the DB accessor exists; never raises.
+
+    SQL-only surfaces persist through the read-modify-write of the
+    full settings row, so a lock set on one surface is visible to
+    ``status``/``is_guild_locked`` on the same surface.
+    """
+    setter = _real_coroutine_accessor(db, "set_anti_nuke_lock_state")
+    if setter is not None:
+        try:
+            if strip_role_id_marker is _UNSET_MARKER:
+                await setter(str(guild_id), locked, locked_by=str(locked_by or ""), locked_at_epoch=float(at_epoch or 0))
+            else:
+                await setter(
+                    str(guild_id), locked,
+                    locked_by=str(locked_by or ""), locked_at_epoch=float(at_epoch or 0),
+                    strip_role_id=strip_role_id_marker,
+                )
+        except Exception:
+            log.warning("anti-nuke: lock state persist failed guild_id=%s", guild_id, exc_info=True)
         return
-    try:
-        if strip_role_id_marker is _UNSET_MARKER:
-            await setter(str(guild_id), locked, locked_by=str(locked_by or ""), locked_at_epoch=float(at_epoch or 0))
-        else:
-            await setter(
-                str(guild_id), locked,
-                locked_by=str(locked_by or ""), locked_at_epoch=float(at_epoch or 0),
-                strip_role_id=strip_role_id_marker,
-            )
-    except Exception:
-        log.warning("anti-nuke: lock state persist failed guild_id=%s", guild_id, exc_info=True)
+    existing = await fetch_anti_nuke_settings(db, guild_id)
+    if existing is None:
+        return
+    if strip_role_id_marker is not _UNSET_MARKER:
+        existing.strip_role_id = str(strip_role_id_marker) if strip_role_id_marker else None
+    existing.locked = bool(locked)
+    existing.locked_by = str(locked_by or "")
+    existing.locked_at_epoch = float(at_epoch or 0)
+    await save_anti_nuke_settings(db, guild_id, existing)
 
 
 _UNSET_MARKER = object()
