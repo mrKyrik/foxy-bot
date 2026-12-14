@@ -390,6 +390,24 @@ class TestHumanFormat(unittest.TestCase):
         fake.add("GET", "/api/session/s7/state", 200, _sample_state("s7"))
         self.assertEqual(emu.state("s7", client=client)["session_id"], "s7")
 
+    def test_hb2_actor_role_forwarded_and_voice_delete_helpers(self):
+        # EMU-HB2: actor_role must reach the server (never silently
+        # dropped client-side) and voice/delete acts need client helpers.
+        fake = FakeTransport()
+        fake.add("POST", "/api/session", 200,
+                 {"session_id": "s8", "state": _sample_state("s8")})
+        client = EmuClient("http://emu.test", transport=fake)
+        session = client.create_session("p1", "tr", actor_role="moderator")
+        self.assertEqual(fake.last_body().get("actor_role"), "moderator")
+        fake.add("POST", "/api/session/s8/act", 200,
+                 {"ok": True, "state": _sample_state("s8")})
+        client.act_voice_join(session, "2001")
+        self.assertEqual(fake.last_body(),
+                         {"type": "voice_join", "channel_id": "2001"})
+        client.act_delete(session, "m3")
+        self.assertEqual(fake.last_body(),
+                         {"type": "delete", "message_id": "m3"})
+
 
 if __name__ == "__main__":
     unittest.main()
