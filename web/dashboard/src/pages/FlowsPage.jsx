@@ -447,6 +447,7 @@ const FlowsPage = () => {
                   Bekleme: {rule.cooldown_seconds ?? 0}sn · Test çalıştırması: {rule.dry_run_count ?? 0}
                   {rule.version ? ` · Sürüm: ${String(rule.version).slice(0, 8)}` : ''}
                   {rule.created_by ? ` · Sahibi: ${String(rule.created_by).slice(0, 10)}…` : ''}
+                  {` · Yetki anlık görüntüsü: ${(rule.owner_role_ids_snapshot || []).length} rol`}
                 </p>
                 {locked && !isEnabled && (
                   <p style={{ margin: 0, fontSize: '12px', color: '#b45309', display: 'flex', gap: '6px', alignItems: 'center' }}>
