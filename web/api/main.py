@@ -609,7 +609,8 @@ TOGGLE_COLUMNS = [
     "srv_update_on", "srv_emoji_on", "srv_role_on", "srv_perm_on",
     "warn_add_on", "warn_remove_on", "ticket_create_on", "ticket_close_on",
     "app_create_on", "app_accept_on", "app_reject_on", "invite_create_on", "invite_use_on",
-    "role_add_on", "role_remove_on", "oda_create_on", "oda_delete_on", "oda_update_on"
+    "role_add_on", "role_remove_on", "oda_create_on", "oda_delete_on", "oda_update_on",
+    "member_avatar_on", "member_nick_on", "thread_state_on"
 ]
 
 
