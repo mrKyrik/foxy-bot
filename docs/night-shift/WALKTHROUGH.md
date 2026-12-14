@@ -5266,3 +5266,9 @@ this log.
 - `core/i18n_store.py`: TTL cache (`_guild_override_cache`, OVERRIDE_TTL=1800, ERROR_TTL negative cache, MAX_OVERRIDE_LENGTH=1000), `refresh/get/set/delete_guild_string_override(s)` with curated-key validation (`ValueError` before any write), fail-open DB access mirroring `fetch_welcome_settings`.
 - `core/database.py`: `_ensure_guild_string_overrides()` called last in the `connect()` ensure block; `guild_string_overrides` table (guild_id, string_key, text, updated_at; PK guild+key) + get/set/delete accessors. Existing `welcome_settings` SQL untouched.
 - Wiring: `build_welcome_embed(..., guild_id=)` + `build_landing_embed(..., guild_id=)` apply overrides to title/default body/guidance/footer; `Events/onboarding.py` refreshes overrides for `member.guild` before rendering the ping line and embed. Precedence documented: custom welcome text > override > locale default.
+
+## GAP-G16 — step 2: locales (x4) + setup custom-texts sub-panel
+
+- Targeted patches (no JSON rewrite) added `setup.welcome_override.*` (21 keys, alphabetical) to en/tr/de/fr; each locale parses and key order is alphabetical in the new block.
+- `WelcomeSetupView` gained a "Custom texts" button opening `StringOverrideView`: curated-key select, current-vs-default embed line, Edit (modal, persists immediately via `i18n_store`, blank resets), Reset (deletes + ephemeral confirmation, panel redrawn on the default), Back (rebuilds the welcome panel with its channel/custom-text state).
+- Smoke check: override title/body render in `build_welcome_embed`, another guild keeps defaults, clearing the registry restores defaults, both views construct.
