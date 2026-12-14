@@ -86,6 +86,9 @@ class StubDB:
         self.created.append(dict(record))
 
     async def get_flow_rule_by_name(self, guild_id, name):
+        for row in self.created:
+            if row.get("name") == name:
+                return dict(row)
         return None
 
     async def count_flow_dry_runs(self, guild_id, rule_id, version):
@@ -150,7 +153,7 @@ class TestLocaleKeys(unittest.TestCase):
         "missing_name", "bad_name", "bad_level", "bad_role", "bad_channel",
         "bad_cooldown", "unknown_option", "missing_event", "missing_action",
         "bad_template", "bad_minutes", "action_not_allowlisted",
-        "missing_rule_name", "unknown_subcommand",
+        "missing_rule_name", "unknown_subcommand", "duplicate_name",
     ]
 
     def test_every_reason_key_ships_in_all_locales(self):
@@ -228,6 +231,31 @@ class TestCogTextsAndGuards(unittest.TestCase):
         run(_go())
         self.assertEqual(sent, [expected] * 4)
         self.assertNotIn("****", " ".join(s for s in sent if s))
+
+    def test_duplicate_name_rejected_with_guidance(self):
+        cog, ctx, db, sent = self._cog_and_ctx()
+
+        async def _go():
+            await cog.akis_ekle.callback(
+                cog, ctx, rest="DUP | on=voice_join | action=send_message text=bir")
+            await cog.akis_ekle.callback(
+                cog, ctx, rest="DUP | on=voice_join | action=send_message text=iki")
+
+        run(_go())
+        self.assertEqual(len(db.created), 1)
+        self.assertEqual(sent[-1], load_locale("tr")["duplicate_name"].format(name="DUP"))
+
+    def test_ceiling_ctx_tolerates_role_without_permissions_attr(self):
+        # Emu FakeRole has no .permissions; the ceiling context must not
+        # crash the dry-run (blind audit L4).
+        cog, ctx, db, sent = self._cog_and_ctx()
+        bare_role = SimpleNamespace(id=int(ROLE_ID))  # no permissions/position
+        guild = make_guild()
+        guild.get_role = lambda rid: bare_role
+        rule = {"created_by": "9999", "owner_role_ids_snapshot": []}
+        built = cog._ceiling_ctx(guild, rule, {"kind": "grant_role", "role_id": ROLE_ID}, None)
+        self.assertIsNone(built["target_role_position"])
+        self.assertEqual(built["target_role_permissions"], set())
 
     def test_unknown_subcommand_is_named(self):
         cog, ctx, db, sent = self._cog_and_ctx()

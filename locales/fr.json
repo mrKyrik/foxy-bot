@@ -2057,6 +2057,7 @@
     "db_unavailable": "Le stockage des flux est indisponible ; rien n'a été modifié.",
     "deleted_ok": "Flux **{name}** supprimé.",
     "disabled_ok": "Flux **{name}** désactivé (conservé, ne se déclenchera pas).",
+    "duplicate_name": "Un flux nommé **{name}** existe déjà. Choisissez un autre nom ou supprimez l'ancien avec `f.akıs sil {name}`.",
     "enable_denied": "Activation impossible pour l'instant ({reason}). Lancez d'abord un essai : `f.akıs test <name>`.",
     "enabled_ok": "Flux **{name}** activé.",
     "guild_only": "Les flux logiques ne se gèrent qu'au sein d'un serveur.",
