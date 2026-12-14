@@ -473,6 +473,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 *Kategori açıklaması belirtilmemiş.*
 - `f.[room-setup|oda|oda-kurulum] `: Özel ses odası sistemini kurar.
 
+
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.[sync_roles|rol_senkronize|rolesync] `: Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu).
@@ -4991,6 +4992,7 @@ Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
   - 🌐 Dil — Sunucu varsayılan dili
   - 👋 Karşılama — Yeni üye karşılama metni ve kanalı
   - 🔑 Yetkiler — Rollere özel komut yetkileri
+  - 🎭 Rol Menüleri — Üyelerin kendi rollerini seçebileceği paneller ve katılım oto-rolü
 
 #### Kurulum alt görünümleri
 **📝 Log Sistemi**
@@ -5217,6 +5219,27 @@ Henüz özel komut yetkisi verilmemiş.
   - /farm
 - 💾 Kaydet [disabled]
 - 🔙 Ana Menüye Dön
+**🎭 Rol Menüleri**
+**🎭 Rol Menüleri ve Oto-Rol Kurulumu**
+Üyelerin kendi rollerini açılır menüden ya da düğmelerden seçebileceği bir panel yayımlayın ve isterseniz katılan herkese otomatik olarak tek bir rol verin.
+
+**Üyelerin seçebileceği roller:** Henüz rol seçilmedi. Yayımlamadan önce yukarıdan en az bir rol seçin.
+
+**Panel kanalı:** Bu kanal (paneli açtığınız kanal)
+
+**Panel biçimi:** Açılır menü
+
+**Katılım oto-rolü:** Yok (oto-rol kapalı)
+**Kontroller:**
+- ① Üyelerin seçebileceği roller (en fazla 25)...
+- ② Panel kanalı (bu kanal için boş bırakın)...
+- ③ Panel biçimi...
+  - 📋 Açılır menü
+  - 🔘 Değiştirme düğmeleri (en fazla 5 rol)
+- Katılım oto-rolü (yoksa boş bırakın)...
+- 🚀 Paneli Yayımla
+- 👋 Oto-Rolü Kaydet
+- ↩️ 🔙 Ana Menüye Dön
 **Durum özeti — kayıt sonrası hâli**
 **⚙️ Kumiho Sistem Kurulum Menüsü**
 Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
