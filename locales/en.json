@@ -723,6 +723,16 @@
     "declined_en": "Okay, I'll keep the current language. You can change it anytime with /language.\nTamam, mevcut dili koruyorum. /language ile istediğin an değiştirebilirsin."
   },
   "cmd": {
+    "poll": {
+      "help": "Button-voting poll: question | option1 | option2 (optional leading duration).",
+      "desc": "Create a timed button-voting poll."
+    },
+    "poll-end": {
+      "help": "Ends or cancels an active poll early (creator or moderators)."
+    },
+    "poll-list": {
+      "help": "Lists the active polls on this server."
+    },
     "ping": {
       "help": "Measures the bot's response latency."
     },
@@ -4176,6 +4186,7 @@
     },
     "welcome_ping": "Welcome {mention}! I prepared a small tour for you 🧭"
   },
+<<<<<<< HEAD
   "role_menu": {
     "panel_title": "🎭 Pick Your Roles",
     "panel_body": "Use the menu below to add or remove roles. Your selection is saved immediately, and you can change it again at any time.",
@@ -4260,5 +4271,56 @@
     "param_pause": "Pause duration in seconds",
     "enable_body": "The join gate is now on. New members are checked against the configured filters.",
     "disable_body": "The join gate is now off. New members join exactly as before."
+=======
+    "poll": {
+    "footer": "Kumiho • Polls",
+    "embed_title": "📊 Poll",
+    "ended_title": "📊 Poll Ended",
+    "cancelled_title": "📊 Poll Cancelled",
+    "error_title": "❌ Poll Error",
+    "invalid_title": "❌ Invalid Poll",
+    "started_title": "📊 Poll Started",
+    "started_body": "Your poll is live in this channel (message ID `{message_id}`) and ends {ends}.",
+    "field_channel": "Channel",
+    "live_hint": "Click an option button to vote — one vote per member.",
+    "ends_line": "Ends {ends}.",
+    "total_votes_line": "Total votes: {count}",
+    "result_line": "**{option}** {bar} {pct}% ({count})",
+    "winner_line": "🏆 Winner: {options}",
+    "no_votes_line": "No votes were cast.",
+    "announce_ended": "**📊 Poll ended:** {question}\n{outcome}\n{results}",
+    "announce_cancelled": "**📊 Poll cancelled:** {question}\n{outcome}\n{results}",
+    "vote_recorded_title": "🗳️ Vote Recorded",
+    "vote_recorded_body": "Your vote for **{option}** was recorded.",
+    "already_voted_body": "You already voted for **{option}**. One vote per member — votes cannot be changed.",
+    "closed_body": "This poll is closed.",
+    "invalid_option_body": "That option is no longer available.",
+    "bot_cannot_vote_body": "Bots cannot vote in polls.",
+    "btn_cancel": "🛑 Cancel Poll",
+    "cancel_confirm_body": "The poll was cancelled and the results so far were announced in the channel.",
+    "cancel_not_allowed_body": "Only the poll creator or a moderator can end or cancel this poll.",
+    "option_fallback": "Option {n}",
+    "guild_only_body": "Polls can only be used in a server channel.",
+    "usage_line": "{prefix}poll <question> | <option1> | <option2>",
+    "usage_body": "Give a question and 2-5 options separated by `|`. Example: `{prefix}poll Which day? | Friday | Saturday` — add a leading duration token like `1h` to change the 24-hour default.",
+    "error_empty_body": "Type a question and at least two options separated by `|`.",
+    "error_format_body": "Use the format `{prefix}poll <question> | <option1> | <option2>` with 2-5 non-empty options.",
+    "error_duplicate_body": "Each option must be different — duplicate options are not allowed.",
+    "error_too_long_body": "The question must be at most 256 characters and each option at most 80 characters.",
+    "error_duration_body": "The duration must be between 1 minute and 7 days (for example `30m`, `1h`, `2d`).",
+    "end_usage_line": "{prefix}poll end <message_id>",
+    "not_found_body": "No poll with message ID `{message_id}` exists on this server.",
+    "not_active_body": "Poll `{message_id}` has already ended or been cancelled.",
+    "end_missing_body": "Poll `{message_id}` was closed, but its message could not be reached (deleted?), so no result was announced. The record is in history.",
+    "end_done_title": "📊 Poll Ended",
+    "end_done_body": "Poll `{message_id}` was ended and its results were announced in the channel.",
+    "list_title": "📊 Active Polls",
+    "list_body": "Active polls: {count}",
+    "list_none_title": "📊 No Active Polls",
+    "list_none_body": "There is no active poll on this server right now. Start one with `/poll`.",
+    "list_entry_body": "**Channel:** {channel}\n**Ends:** {ends}\n**Message ID:** `{message_id}`\n**Votes:** {count}",
+    "param_text": "Question and options separated by | (optional leading duration like 1h)",
+    "param_message_id": "Message ID of the poll to end"
+>>>>>>> kumiho/t_3b0f7286-gap-b1-polls-anket-komutu-g10
   }
 }
