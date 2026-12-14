@@ -84,6 +84,9 @@ def parse_mapping_rows(rows) -> list:
     """Normalise mapping rows (dict or tuple) to channel/role dicts."""
     mappings = []
     for row in rows or ():
+        if isinstance(row, (str, bytes)):
+            log.warning("voice roles: unparseable mapping row %r skipped", row)
+            continue
         try:
             if isinstance(row, dict):
                 channel_id, role_id = row["channel_id"], row["role_id"]

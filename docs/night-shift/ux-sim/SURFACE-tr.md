@@ -20,7 +20,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
   - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 17 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
   - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 38 komut.
-  - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 13 komut.
+  - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 14 komut.
   - 🎙️ Özel Ses Odaları — Özel Ses Odaları kategorisinde 1 komut.
   - 🎫 Destek ve İletişim — Destek ve İletişim kategorisinde 1 komut.
   - 📜 General — General kategorisinde 1 komut.
@@ -306,6 +306,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 **Komut Listesi:**
 - `f.[userinfo|ui|whois] [member]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
+- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Özel Ses Odaları — Sayfa 1
 **🎙️ Özel Ses Odaları 🎙️**
@@ -546,6 +547,10 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.ping `: Botun yanıt gecikmesini ölçer.
 - `f.[userinfo|ui|whois] [member]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
 
+
+**🎧 Genel Araçlar 🎧**
+*Kategori açıklaması belirtilmemiş.*
+- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
 
 ### Grup sayfaları
 #### `f.anti-nuke`
@@ -937,6 +942,11 @@ f.timeout [user] [minutes] [reason]```
 `timeout untimeout` - Bir üyenin susturmasını (timeout) kaldırır
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
+#### `f.voiceroles`
+**🎧 Genel Araçlar 🎧**
+*Kategori açıklaması belirtilmemiş.*
+- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
 
 #### `f.wallet`
 **💰 WALLET 💰**
@@ -4975,6 +4985,43 @@ f.vmute <user> [reason]```
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `vmute` çalıştırıldı; sonuç gösterildi.
+
+#### `f.voiceroles`
+**🎧 Genel Araçlar 🎧**
+*Kategori açıklaması belirtilmemiş.*
+- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+- Eğik çizgili kullanım: `/voiceroles`
+- **Örnek sonuç (statik fixture):**
+  - **🎙️ Ses**
+  - - `voiceroles` çalıştırıldı; sonuç gösterildi.
+
+#### `f.voiceroles add`
+**🎧 Genel Araçlar 🎧**
+*Kategori açıklaması belirtilmemiş.*
+- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+- Eğik çizgili kullanım: `/voiceroles add <channel> <role>`
+  - `channel`: …
+  - `role`: …
+
+#### `f.voiceroles disable`
+**🎧 Genel Araçlar 🎧**
+*Kategori açıklaması belirtilmemiş.*
+- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+- Eğik çizgili kullanım: `/voiceroles disable`
+
+#### `f.voiceroles enable`
+**🎧 Genel Araçlar 🎧**
+*Kategori açıklaması belirtilmemiş.*
+- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+- Eğik çizgili kullanım: `/voiceroles enable`
+
+#### `f.voiceroles remove`
+**🎧 Genel Araçlar 🎧**
+*Kategori açıklaması belirtilmemiş.*
+- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+- Eğik çizgili kullanım: `/voiceroles remove <channel> <role>`
+  - `channel`: …
+  - `role`: …
 
 #### `f.vundeafen`
 **🔨 vundeafen 🔨**

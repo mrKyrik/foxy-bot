@@ -20,7 +20,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
   - 💰 Growth & Economy — 17 commands in Growth & Economy.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
   - 🎮 Fun & Tools — 38 commands in Fun & Tools.
-  - 🎉 General Tools — 13 commands in General Tools.
+  - 🎉 General Tools — 14 commands in General Tools.
   - 🎙️ Private Voice Rooms — 1 commands in Private Voice Rooms.
   - 🎫 Support & Contact — 1 commands in Support & Contact.
   - 📜 General — 1 commands in General.
@@ -306,6 +306,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 
 **Command List:**
 - `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
+- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
 *Use f.help [command] for precise argument rules.*
 #### Private Voice Rooms — Page 1
 **🎙️ Private Voice Rooms 🎙️**
@@ -546,6 +547,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.ping `: Measures the bot's response latency.
 - `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
 
+
+**🎧 General Tools 🎧**
+*No category description specified.*
+- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
 
 ### Group pages
 #### `f.anti-nuke`
@@ -937,6 +942,11 @@ f.timeout [user] [minutes] [reason]```
 `timeout untimeout` - Removes a member's timeout
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+
+#### `f.voiceroles`
+**🎧 General Tools 🎧**
+*No category description specified.*
+- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
 
 #### `f.wallet`
 **💰 WALLET 💰**
@@ -4975,6 +4985,43 @@ f.vmute <user> [reason]```
 - **Example result (static fixture):**
   - **🛡️ Moderation**
   - - `vmute` ran; the result was shown.
+
+#### `f.voiceroles`
+**🎧 General Tools 🎧**
+*No category description specified.*
+- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
+- Slash usage: `/voiceroles`
+- **Example result (static fixture):**
+  - **🎙️ Voice**
+  - - `voiceroles` ran; the result was shown.
+
+#### `f.voiceroles add`
+**🎧 General Tools 🎧**
+*No category description specified.*
+- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
+- Slash usage: `/voiceroles add <channel> <role>`
+  - `channel`: …
+  - `role`: …
+
+#### `f.voiceroles disable`
+**🎧 General Tools 🎧**
+*No category description specified.*
+- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
+- Slash usage: `/voiceroles disable`
+
+#### `f.voiceroles enable`
+**🎧 General Tools 🎧**
+*No category description specified.*
+- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
+- Slash usage: `/voiceroles enable`
+
+#### `f.voiceroles remove`
+**🎧 General Tools 🎧**
+*No category description specified.*
+- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
+- Slash usage: `/voiceroles remove <channel> <role>`
+  - `channel`: …
+  - `role`: …
 
 #### `f.vundeafen`
 **🔨 vundeafen 🔨**
