@@ -885,6 +885,8 @@ Ben **Kumiho** 🤖 Topluluğu yönetmek, eğlenmek ve seviye atlamak için bura
 🔒 Merak etme: butonlara bastığında verdiğim yanıtları **yalnızca sen** görürsün, kanala bir şey yazılmaz.
 
 İpucu: `/` yazıp komut adını seçmen yeterli; uzun yazı yazmana gerek yok.
+
+**İlk adımlar:** Bu turu istediğin an `/tur` ile tekrar açabilir, tüm komutları `f.help` ile görebilir ve botun dilini `/language` ile değiştirebilirsin. Davet butonuyla Kumiho'yu başka bir sunucuya da ekleyebilirsin.
 *Yanıtlar yalnızca sana görünür • Kumiho Turu*
 ### Tur açılış paneli
 **🧭 Kumiho'ya Hoş Geldin — Hızlı Tur**

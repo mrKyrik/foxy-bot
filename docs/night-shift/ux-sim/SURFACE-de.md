@@ -885,6 +885,8 @@ Ich bin **Kumiho** 🤖 Ich bin da, um dir zu helfen, die Community zu verwalten
 🔒 Keine Sorge: Nur **du** siehst die Antworten, wenn du die Buttons drückst; nichts wird in den Kanal geschrieben.
 
 Tipp: Tippe einfach `/` und wähle den Befehlsnamen; langes Tippen ist nicht nötig.
+
+**Erste Schritte:** Öffne diese Tour jederzeit erneut mit `/tur`, sieh dir alle Befehle mit `f.help` an und wechsle die Sprache des Bots mit `/language`. Mit der Einladungs-Schaltfläche kannst du Kumiho auch zu einem anderen Server hinzufügen.
 *Antworten sind nur für dich sichtbar • Kumiho Tour*
 ### Startpanel der Tour
 **🧭 Willkommen bei Kumiho — Kurze Tour**
