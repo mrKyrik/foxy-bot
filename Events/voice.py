@@ -321,9 +321,11 @@ class VoiceEvents(commands.Cog):
         elif before.channel is not None and after.channel is None:
             join_time = self.sessions.pop(member.id, None)
             duration_str = t("events.voice.duration_unknown", loc)
+            duration_minutes = None
             if join_time:
                 diff = int(time.time() - join_time)
                 mins, secs = divmod(diff, 60)
+                duration_minutes = diff // 60
                 hours, mins = divmod(mins, 60)
                 duration_str = (
                     t("events.voice.duration_hms", loc, hours=hours, mins=mins, secs=secs)
@@ -345,7 +347,10 @@ class VoiceEvents(commands.Cog):
 
                 # bot_initiated stays False: audit-actor resolution for
                 # bot disconnects is catalogued as E6 (Phase 2).
-                await emit_flow_event(self.bot, "voice_leave", member.guild, member, before.channel)
+                # duration_minutes lifts the session length computed
+                # above into a numeric payload field (catalog E3).
+                await emit_flow_event(self.bot, "voice_leave", member.guild, member, before.channel,
+                                      duration_minutes=duration_minutes)
             except Exception:
                 log.exception("flows: voice_leave emission failed (voice listener unaffected)")
                 
