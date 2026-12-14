@@ -5140,3 +5140,7 @@ this log.
 
 - `Commands/joingate.py`: new `/joingate verify` subcommand (owner-checked, hybrid) sets `verify_enabled`, gate channel, verified role, `verify_hold_seconds` and `verify_remind_seconds` (validated 0..2592000); status now shows verification fields when configured. `/joingate release` also clears a pending verification, so moderators can admit a pending member exactly like a filter hold.
 - `Commands/administration/setup.py`: setup wizard gains a 14th entry ("Join Verification") with a guarded panel (channel select, verified-role select, wait-preset select 1h/6h/24h/3d/never, Save/Back). Save persists onto the existing join-gate settings row and enables verification only when a channel is chosen. This is the setup flow required by the task alongside the command flow.
+
+## GAP-B2-JoinVerify — step 4: pin tests
+
+- `tests/test_join_verify.py` (21 tests): pure helpers (from_row clamps/defaults, `verification_active` matrix, deadline, `pending_action_due` expiry-wins/remind-once), pending start on filter-pass (gate message + custom_id + quarantine role + welcome flag + admin log), verify-off regression, filter-blocked-still-held regression, unreachable-channel fail-open, click completion (role granted, hold role removed, rows deleted, log, disabled button), stranger-click denial, no-pending denial, DynamicItem reconstruction, sweep (reminder exactly once, not-due untouched, expiry kick+log, hold=0 never expires), `/joingate verify` command, release-clears-pending, setup dropdown offer + wizard save.
