@@ -98,6 +98,9 @@ TABLE_PRIMARY_KEYS = {
     "user_cache": ["user_id"],
     "channel_cache": ["channel_id"],
     "ticket_settings": ["guild_id"],
+    "ticket_archive": ["guild_id", "ticket_id"],
+    "ticket_reminders": ["guild_id", "ticket_id"],
+    "ticket_depth_settings": ["guild_id"],
     "log_settings": ["guild_id"],
     "db_log_settings": ["guild_id"],
     "join_gate_settings": ["guild_id"],
@@ -303,6 +306,7 @@ class Database:
                 await self._ensure_starboard_tables()
                 await self._ensure_invite_tables()
                 await self._ensure_suggestion_log_column()
+                await self._ensure_ticket_depth_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -1418,6 +1422,242 @@ class Database:
                 threshold, role_id = row[0], row[1]
             entries.append((int(threshold), str(role_id)))
         return entries
+
+    async def _ensure_ticket_depth_tables(self) -> None:
+        """Create the ticket depth tables (archive, reminders, settings).
+
+        Idempotent, copies ``_ensure_invite_tables``: each CREATE TABLE
+        is attempted and ORA-00955 swallowed; errors are logged and
+        never raised -- a missing table must not block startup (ticket
+        features simply stay inert until the tables exist).
+        ``ticket_archive`` keeps one row per closed ticket (the
+        ``active_tickets`` row is deleted by cleanup, so without this
+        table closed-ticket history is lost). ``ticket_reminders``
+        records the single stale-ticket reminder per ticket so the
+        cleanup loop never repeats it. ``ticket_depth_settings``
+        holds the per-guild rating toggle and reminder threshold.
+        """
+        ddl_statements = (
+            (
+                "ticket_archive",
+                "CREATE TABLE ticket_archive "
+                "(guild_id VARCHAR2(20) NOT NULL, ticket_id VARCHAR2(200) NOT NULL, "
+                "channel_id VARCHAR2(20) NULL, owner_id VARCHAR2(20) NULL, "
+                "closer_id VARCHAR2(20) NULL, category_name VARCHAR2(200) NULL, "
+                "reason VARCHAR2(1000) NULL, opened_at_epoch NUMBER NULL, "
+                "closed_at_epoch NUMBER NULL, duration_seconds NUMBER NULL, "
+                "rating NUMBER NULL, rating_message_id VARCHAR2(20) NULL, "
+                "PRIMARY KEY (guild_id, ticket_id))",
+            ),
+            (
+                "ticket_reminders",
+                "CREATE TABLE ticket_reminders "
+                "(guild_id VARCHAR2(20) NOT NULL, ticket_id VARCHAR2(200) NOT NULL, "
+                "channel_id VARCHAR2(20) NULL, reminded_at_epoch NUMBER NULL, "
+                "PRIMARY KEY (guild_id, ticket_id))",
+            ),
+            (
+                "ticket_depth_settings",
+                "CREATE TABLE ticket_depth_settings "
+                "(guild_id VARCHAR2(20) PRIMARY KEY, "
+                "rating_enabled NUMBER DEFAULT 1 NOT NULL, "
+                "reminder_hours NUMBER DEFAULT 0 NOT NULL)",
+            ),
+        )
+        for table, ddl in ddl_statements:
+            try:
+                await self.execute(ddl)
+                log.info("%s table created by _ensure_ticket_depth_tables.", table)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("%s table could not be created: %s", table, e)
+
+    async def get_ticket_depth_settings(self, guild_id) -> dict:
+        """Return ``{"rating_enabled": bool, "reminder_hours": int}``.
+
+        Defaults (no row yet): rating on, stale reminder off (0 hours).
+        """
+        row = await self.fetchone(
+            "SELECT rating_enabled, reminder_hours FROM ticket_depth_settings "
+            "WHERE guild_id = ?",
+            str(guild_id),
+        )
+        if row is None:
+            return {"rating_enabled": True, "reminder_hours": 0}
+        try:
+            rating_enabled, reminder_hours = row["rating_enabled"], row["reminder_hours"]
+        except (KeyError, IndexError, TypeError):
+            rating_enabled, reminder_hours = row[0], row[1]
+        return {
+            "rating_enabled": int(rating_enabled or 1) != 0,
+            "reminder_hours": int(reminder_hours or 0),
+        }
+
+    async def set_ticket_depth_settings(self, guild_id, rating_enabled=_UNSET,
+                                        reminder_hours=_UNSET) -> None:
+        """Upsert ticket depth settings; fields left as ``_UNSET`` keep
+        their stored value (defaults: rating on, reminder off)."""
+        existing = await self.get_ticket_depth_settings(guild_id)
+        new_rating = existing["rating_enabled"] if rating_enabled is _UNSET else bool(rating_enabled)
+        new_hours = existing["reminder_hours"] if reminder_hours is _UNSET else int(reminder_hours)  # type: ignore[arg-type]
+        await self.execute(
+            "INSERT OR REPLACE INTO ticket_depth_settings "
+            "(guild_id, rating_enabled, reminder_hours) VALUES (?, ?, ?)",
+            str(guild_id), 1 if new_rating else 0, new_hours,
+        )
+
+    async def archive_ticket(self, guild_id, ticket_id, channel_id, owner_id,
+                             closer_id, category_name, reason,
+                             opened_at_epoch, closed_at_epoch) -> None:
+        """Insert (or replace) the archive row for one closed ticket.
+
+        Duration is derived here from the two epochs so callers never
+        disagree on the arithmetic; unknown open time stores NULL.
+        The replace resets rating/rating_message_id: archiving happens
+        exactly once at close, before any rating DM is sent, so no
+        vote can exist yet at this point.
+        """
+        try:
+            opened = float(opened_at_epoch) if opened_at_epoch is not None else None
+        except (TypeError, ValueError):
+            opened = None
+        try:
+            closed = float(closed_at_epoch) if closed_at_epoch is not None else None
+        except (TypeError, ValueError):
+            closed = None
+        duration = int(closed - opened) if (opened is not None and closed is not None) else None
+        await self.execute(
+            "INSERT OR REPLACE INTO ticket_archive "
+            "(guild_id, ticket_id, channel_id, owner_id, closer_id, "
+            "category_name, reason, opened_at_epoch, closed_at_epoch, "
+            "duration_seconds, rating, rating_message_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)",
+            str(guild_id), str(ticket_id),
+            str(channel_id) if channel_id else None,
+            str(owner_id) if owner_id else None,
+            str(closer_id) if closer_id else None,
+            str(category_name)[:200] if category_name else None,
+            str(reason)[:1000] if reason else None,
+            opened, closed, duration,
+        )
+
+    async def get_recent_tickets(self, guild_id, limit: int = 10) -> list:
+        """Return recent closed tickets (newest first) as dicts."""
+        try:
+            limit = max(1, min(int(limit), 50))
+        except (TypeError, ValueError):
+            limit = 10
+        rows = await self.fetchall(
+            "SELECT ticket_id, channel_id, owner_id, closer_id, "
+            "category_name, reason, opened_at_epoch, closed_at_epoch, "
+            "duration_seconds, rating FROM ticket_archive "
+            "WHERE guild_id = ? ORDER BY closed_at_epoch DESC "
+            f"LIMIT {limit}",
+            str(guild_id),
+        )
+        entries = []
+        for row in rows or []:
+            try:
+                entries.append({
+                    "ticket_id": row["ticket_id"],
+                    "channel_id": row["channel_id"],
+                    "owner_id": row["owner_id"],
+                    "closer_id": row["closer_id"],
+                    "category_name": row["category_name"],
+                    "reason": row["reason"],
+                    "opened_at_epoch": row["opened_at_epoch"],
+                    "closed_at_epoch": row["closed_at_epoch"],
+                    "duration_seconds": row["duration_seconds"],
+                    "rating": row["rating"],
+                })
+            except (KeyError, IndexError, TypeError):
+                entries.append({
+                    "ticket_id": row[0], "channel_id": row[1],
+                    "owner_id": row[2], "closer_id": row[3],
+                    "category_name": row[4], "reason": row[5],
+                    "opened_at_epoch": row[6], "closed_at_epoch": row[7],
+                    "duration_seconds": row[8], "rating": row[9],
+                })
+        return entries
+
+    async def set_ticket_rating_message(self, guild_id, ticket_id, message_id) -> None:
+        """Record the DM message carrying the rating buttons for a ticket."""
+        await self.execute(
+            "UPDATE ticket_archive SET rating_message_id = ? "
+            "WHERE guild_id = ? AND ticket_id = ?",
+            str(message_id), str(guild_id), str(ticket_id),
+        )
+
+    async def get_ticket_by_rating_message(self, message_id) -> dict | None:
+        """Return the archive row whose rating DM is ``message_id``."""
+        row = await self.fetchone(
+            "SELECT guild_id, ticket_id, owner_id, rating FROM ticket_archive "
+            "WHERE rating_message_id = ?",
+            str(message_id),
+        )
+        if row is None:
+            return None
+        try:
+            return {
+                "guild_id": str(row["guild_id"]),
+                "ticket_id": str(row["ticket_id"]),
+                "owner_id": str(row["owner_id"]) if row["owner_id"] else None,
+                "rating": row["rating"],
+            }
+        except (KeyError, IndexError, TypeError):
+            return {
+                "guild_id": str(row[0]), "ticket_id": str(row[1]),
+                "owner_id": str(row[2]) if row[2] else None, "rating": row[3],
+            }
+
+    async def rate_ticket(self, guild_id, ticket_id, owner_id, rating) -> bool:
+        """Cast the one-shot satisfaction rating; True only when stored.
+
+        The conditional UPDATE (rating IS NULL, owner match) makes a
+        second vote a no-op reported as False, so the vote can never
+        be changed or double-counted.
+        """
+        try:
+            value = int(rating)
+        except (TypeError, ValueError):
+            return False
+        if not 1 <= value <= 5:
+            return False
+        result = await self.execute(
+            "UPDATE ticket_archive SET rating = ? "
+            "WHERE guild_id = ? AND ticket_id = ? AND owner_id = ? "
+            "AND rating IS NULL",
+            value, str(guild_id), str(ticket_id), str(owner_id),
+        )
+        return getattr(result, "rowcount", 0) == 1
+
+    async def record_ticket_reminder(self, guild_id, ticket_id, channel_id,
+                                     reminded_at_epoch) -> bool:
+        """Record the single stale-ticket reminder; True only when new.
+
+        Existence-first like ``record_invite_join``: the INSERT OR
+        IGNORE translation cannot report "ignored" reliably, so a
+        second reminder attempt returns False without writing.
+        """
+        existing = await self.fetchone(
+            "SELECT ticket_id FROM ticket_reminders "
+            "WHERE guild_id = ? AND ticket_id = ?",
+            str(guild_id), str(ticket_id),
+        )
+        if existing is not None:
+            return False
+        await self.execute(
+            "INSERT INTO ticket_reminders "
+            "(guild_id, ticket_id, channel_id, reminded_at_epoch) "
+            "VALUES (?, ?, ?, ?)",
+            str(guild_id), str(ticket_id),
+            str(channel_id) if channel_id else None,
+            float(reminded_at_epoch) if reminded_at_epoch is not None else None,
+        )
+        return True
 
     async def _ensure_suggestion_log_column(self) -> None:
         """Add suggestion_config.log_channel_id when missing. Idempotent.
