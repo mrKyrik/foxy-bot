@@ -982,9 +982,6 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
         if rule_guild and str(rule_guild) != str(event.get("guild_id") or ""):
             decisions.append(_decision(rule, None, "denied_target",
                                        "cross_guild", dry_run, None))
-        if fired >= MAX_RULES_PER_EVENT:
-            decisions.append(_decision(rule, None, "queue_full", "event_rule_cap",
-                                       dry_run, None))
             continue
         if rule.get("state") not in (LIVE_STATE,) and not (
                 dry_run and rule.get("state") in DRY_RUN_STATES):
@@ -995,6 +992,14 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
         trace_key = (trace_id, str(rule.get("id")))
         if trace_id and trace_key in visited:
             decisions.append(_decision(rule, None, "denied_loop", "trace_reentry",
+                                       dry_run, None))
+            continue
+        # Per-event rule cap: only rules that actually match (type,
+        # state, conditions, trace) are "denied by the cap" — a rule
+        # that never entered the running must not produce a decision
+        # (every decision becomes an audit row in the cog).
+        if fired >= MAX_RULES_PER_EVENT:
+            decisions.append(_decision(rule, None, "queue_full", "event_rule_cap",
                                        dry_run, None))
             continue
         fired += 1
