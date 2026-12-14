@@ -492,11 +492,18 @@ class FakeGuild:
             guild_permissions=perms(manage_roles=True, moderate_members=True,
                                     send_messages=True, view_channel=True))
         self._owner_ref = self._owner
+        self._actor = SimpleNamespace(
+            id=int(ACTOR_ID), bot=False, display_name="Actor", roles=[],
+            top_role=SimpleNamespace(position=1))
         self._channel.permissions_for = lambda member: perms(
             send_messages=True, view_channel=True)
 
     def get_member(self, member_id):
-        return self._owner if str(member_id) == OWNER_ID else None
+        if str(member_id) == OWNER_ID:
+            return self._owner
+        if str(member_id) == ACTOR_ID:
+            return self._actor
+        return None
 
     def get_role(self, role_id):
         return {ROLE_ID: self._role, ELEVATED_ROLE_ID: self._elevated_role}.get(str(role_id))
@@ -707,10 +714,11 @@ class TestStoreHooksLocales(unittest.TestCase):
             run(db._ensure_flow_tables())
         finally:
             logging.disable(logging.NOTSET)
-        self.assertEqual(len(ddls), 3)
+        self.assertEqual(len(ddls), 4)
         self.assertTrue(any("CREATE TABLE flow_rules" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_executions" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_reward_ledger" in d for d in ddls))
+        self.assertTrue(any("CREATE TABLE flow_guard_state" in d for d in ddls))
 
     def test_emission_hooks_present_in_hosts(self):
         def read(rel):
