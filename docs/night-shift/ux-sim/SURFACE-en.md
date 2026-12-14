@@ -17,10 +17,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
   - ⚙️ Management & Settings — 19 commands in Management & Settings.
   - 🔨 Moderation — 31 commands in Moderation.
   - 🛡️ Permissions — 5 commands in Permissions.
+  - 📊 General Tools — 15 commands in General Tools.
   - 💰 Growth & Economy — 17 commands in Growth & Economy.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
   - 🎮 Fun & Tools — 38 commands in Fun & Tools.
-  - 🎉 General Tools — 14 commands in General Tools.
   - 🎙️ Private Voice Rooms — 1 commands in Private Voice Rooms.
   - 🎫 Support & Contact — 1 commands in Support & Contact.
   - 📜 General — 1 commands in General.
@@ -150,6 +150,39 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.[panel-permission|panel-yetki] `: Manages web panel access permissions (prefix).
 - `f.[yetki|permission] `: Manages command and panel permissions.
 *Use f.help [command] for precise argument rules.*
+#### General Tools — Page 1
+**📊 General Tools 📊**
+**General Tools commands.**
+
+**Command List:**
+- `f.[about|botinfo|stats] `: Shows the bot's version, latency and system usage info.
+- `f.analytics `: Community analytics and activity roles.
+- `f.[avatar|pfp|profile picture] [member]`: Shows a user's avatar.
+- `f.banner [member]`: Shows a user's profile banner image.
+- `f.[giveaway|gway|cekilis] `: Starts and manages giveaways.
+- `f.[giveawaypanel|cekilispanel] `: Opens the giveaway start panel.
+*Use f.help [command] for precise argument rules.*
+#### General Tools — Page 2
+**📊 General Tools 📊**
+**General Tools commands.**
+
+**Command List:**
+- `f.[oneripanel|suggestpanel] `: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
+- `f.owners `: Lists the bot owners.
+- `f.ping `: Measures the bot's response latency.
+- `f.[poll|anket] [text]`: Button-voting poll: question | option1 | option2 (optional leading duration).
+- `f.starboard `: Starboard settings (Manage Server).
+- `f.[suggest|oneri] [text]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
+*Use f.help [command] for precise argument rules.*
+#### General Tools — Page 3
+**📊 General Tools 📊**
+**General Tools commands.**
+
+**Command List:**
+- `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
+- `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
+- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
+*Use f.help [command] for precise argument rules.*
 #### Growth & Economy — Page 1
 **💰 Growth & Economy 💰**
 **Growth & Economy commands.**
@@ -276,38 +309,6 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.wave [member]`: Wave at someone.
 - `f.yeet [member]`: Yeet someone.
 *Use f.help [command] for precise argument rules.*
-#### General Tools — Page 1
-**🎉 General Tools 🎉**
-**General Tools commands.**
-
-**Command List:**
-- `f.[about|botinfo|stats] `: Shows the bot's version, latency and system usage info.
-- `f.[avatar|pfp|profile picture] [member]`: Shows a user's avatar.
-- `f.banner [member]`: Shows a user's profile banner image.
-- `f.[giveaway|gway|cekilis] `: Starts and manages giveaways.
-- `f.[giveawaypanel|cekilispanel] `: Opens the giveaway start panel.
-- `f.[oneripanel|suggestpanel] `: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
-*Use f.help [command] for precise argument rules.*
-#### General Tools — Page 2
-**🎉 General Tools 🎉**
-**General Tools commands.**
-
-**Command List:**
-- `f.owners `: Lists the bot owners.
-- `f.ping `: Measures the bot's response latency.
-- `f.[poll|anket] [text]`: Button-voting poll: question | option1 | option2 (optional leading duration).
-- `f.starboard `: Starboard settings (Manage Server).
-- `f.[suggest|oneri] [text]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
-- `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
-*Use f.help [command] for precise argument rules.*
-#### General Tools — Page 3
-**🎉 General Tools 🎉**
-**General Tools commands.**
-
-**Command List:**
-- `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
-- `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
-*Use f.help [command] for precise argument rules.*
 #### Private Voice Rooms — Page 1
 **🎙️ Private Voice Rooms 🎙️**
 **Private Voice Rooms commands.**
@@ -330,6 +331,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.[help|h] [command]`: Opens the help panel.
 *Use f.help [command] for precise argument rules.*
 ### Category detail pages
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+
 **🛡️ Moderation 🛡️**
 *No category description specified.*
 - `f.anti-nuke `: Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds.
@@ -553,6 +558,11 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
 
 ### Group pages
+#### `f.analytics`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
 Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds.
@@ -1182,6 +1192,76 @@ f.[about|botinfo|stats] ```
 - **Example result (static fixture):**
   - **🤖 Kumiho**
   - - Version and system info shown.
+
+#### `f.analytics`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `analytics` ran; the result was shown.
+
+#### `f.analytics activity`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity`
+
+#### `f.analytics activity-clear`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-clear`
+
+#### `f.analytics activity-disable`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-disable`
+
+#### `f.analytics activity-enable`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-enable`
+
+#### `f.analytics activity-set-active`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-set-active <role> [days] [min_messages]` (empty → panel/usage opens)
+  - `role`: …
+  - `days`: …
+  - `min_messages`: …
+
+#### `f.analytics activity-set-inactive`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-set-inactive <role> [days]` (empty → panel/usage opens)
+  - `role`: …
+  - `days`: …
+
+#### `f.analytics activity-sync`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics activity-sync`
+
+#### `f.analytics channels`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics channels [limit]` (empty → panel/usage opens)
+  - `limit`: …
+
+#### `f.analytics member`
+**📊 General Tools 📊**
+*No category description specified.*
+- `f.analytics `: Community analytics and activity roles.
+- Slash usage: `/analytics member [member]` (empty → panel/usage opens)
+  - `member`: …
 
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
@@ -5793,6 +5873,7 @@ No special command permission has been granted yet.
   - /level
   - /setup
   - /8ball
+  - /analytics
   - /anti-nuke
   - /bot
   - /cat
@@ -5802,7 +5883,6 @@ No special command permission has been granted yet.
   - /daily
   - /dog
   - /earn
-  - /etkilesim
 - 💾 Save [disabled]
 - 🔙 Back to Main Menu
 **🎭 Role Menus**

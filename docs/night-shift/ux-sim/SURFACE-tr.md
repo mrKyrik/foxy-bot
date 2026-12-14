@@ -17,10 +17,10 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
   - ⚙️ Yönetim ve Ayarlar — Yönetim ve Ayarlar kategorisinde 19 komut.
   - 🔨 Moderasyon — Moderasyon kategorisinde 31 komut.
   - 🛡️ Yetkilendirme — Yetkilendirme kategorisinde 5 komut.
+  - 📊 Genel Araçlar — Genel Araçlar kategorisinde 15 komut.
   - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 17 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
   - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 38 komut.
-  - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 14 komut.
   - 🎙️ Özel Ses Odaları — Özel Ses Odaları kategorisinde 1 komut.
   - 🎫 Destek ve İletişim — Destek ve İletişim kategorisinde 1 komut.
   - 📜 General — General kategorisinde 1 komut.
@@ -150,6 +150,39 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.[panel-permission|panel-yetki] `: Web paneli erişim yetkilerini yönetin (prefix)
 - `f.[yetki|permission] `: Komut ve panel yetkilerini yönetin
 *Kesin argüman kuralları için f.help [command] kullan.*
+#### Genel Araçlar — Sayfa 1
+**📊 Genel Araçlar 📊**
+**Genel Araçlar komutları.**
+
+**Komut Listesi:**
+- `f.[about|botinfo|stats] `: Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir
+- `f.analytics `: Community analytics and activity roles.
+- `f.[avatar|pfp|profile picture] [member]`: Bir kullanıcının avatarını gösterir
+- `f.banner [member]`: Bir kullanıcının profil banner görselini gösterir
+- `f.[giveaway|gway|cekilis] `: Çekilişleri başlatır ve yönetir
+- `f.[giveawaypanel|cekilispanel] `: Çekiliş başlatma panelini açar (buton -> form -> onay).
+*Kesin argüman kuralları için f.help [command] kullan.*
+#### Genel Araçlar — Sayfa 2
+**📊 Genel Araçlar 📊**
+**Genel Araçlar komutları.**
+
+**Komut Listesi:**
+- `f.[oneripanel|suggestpanel] `: Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar.
+- `f.owners `: Botun sahiplerini listeler
+- `f.ping `: Botun yanıt gecikmesini ölçer.
+- `f.[poll|anket] [text]`: Düğmeyle oy kullanılan anket: soru | seçenek1 | seçenek2 (başta isteğe bağlı süre).
+- `f.starboard `: Starboard settings (Manage Server).
+- `f.[suggest|oneri] [text]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
+*Kesin argüman kuralları için f.help [command] kullan.*
+#### Genel Araçlar — Sayfa 3
+**📊 Genel Araçlar 📊**
+**Genel Araçlar komutları.**
+
+**Komut Listesi:**
+- `f.[tur|yardim-panel|rehber|baslangic] `: Yeni üyeler için butonlu hızlı yardım turunu açar.
+- `f.[userinfo|ui|whois] [member]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
+- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Gelişim ve Ekonomi — Sayfa 1
 **💰 Gelişim ve Ekonomi 💰**
 **Gelişim ve Ekonomi komutları.**
@@ -276,38 +309,6 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.wave [member]`: Birine el sallar.
 - `f.yeet [member]`: Birini fırlatır.
 *Kesin argüman kuralları için f.help [command] kullan.*
-#### Genel Araçlar — Sayfa 1
-**🎉 Genel Araçlar 🎉**
-**Genel Araçlar komutları.**
-
-**Komut Listesi:**
-- `f.[about|botinfo|stats] `: Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir
-- `f.[avatar|pfp|profile picture] [member]`: Bir kullanıcının avatarını gösterir
-- `f.banner [member]`: Bir kullanıcının profil banner görselini gösterir
-- `f.[giveaway|gway|cekilis] `: Çekilişleri başlatır ve yönetir
-- `f.[giveawaypanel|cekilispanel] `: Çekiliş başlatma panelini açar (buton -> form -> onay).
-- `f.[oneripanel|suggestpanel] `: Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar.
-*Kesin argüman kuralları için f.help [command] kullan.*
-#### Genel Araçlar — Sayfa 2
-**🎉 Genel Araçlar 🎉**
-**Genel Araçlar komutları.**
-
-**Komut Listesi:**
-- `f.owners `: Botun sahiplerini listeler
-- `f.ping `: Botun yanıt gecikmesini ölçer.
-- `f.[poll|anket] [text]`: Düğmeyle oy kullanılan anket: soru | seçenek1 | seçenek2 (başta isteğe bağlı süre).
-- `f.starboard `: Starboard settings (Manage Server).
-- `f.[suggest|oneri] [text]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
-- `f.[tur|yardim-panel|rehber|baslangic] `: Yeni üyeler için butonlu hızlı yardım turunu açar.
-*Kesin argüman kuralları için f.help [command] kullan.*
-#### Genel Araçlar — Sayfa 3
-**🎉 Genel Araçlar 🎉**
-**Genel Araçlar komutları.**
-
-**Komut Listesi:**
-- `f.[userinfo|ui|whois] [member]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
-- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
-*Kesin argüman kuralları için f.help [command] kullan.*
 #### Özel Ses Odaları — Sayfa 1
 **🎙️ Özel Ses Odaları 🎙️**
 **Özel Ses Odaları komutları.**
@@ -330,6 +331,10 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.[help|h] [command]`: Yardım panelini açar.
 *Kesin argüman kuralları için f.help [command] kullan.*
 ### Kategori detay sayfaları
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.anti-nuke `: Anti-nuke panik kilidi: tehlikeli aksiyon patlamasında otomatik kilit, durum ve eşikler.
@@ -553,6 +558,11 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
 
 ### Grup sayfaları
+#### `f.analytics`
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
 Anti-nuke panik kilidi: tehlikeli aksiyon patlamasında otomatik kilit, durum ve eşikler.
@@ -1182,6 +1192,76 @@ f.[about|botinfo|stats] ```
 - **Örnek sonuç (statik fixture):**
   - **🤖 Kumiho**
   - - Sürüm ve sistem bilgisi gösterildi.
+
+#### `f.analytics`
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+- Eğik çizgili kullanım: `/analytics`
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `analytics` çalıştırıldı; sonuç gösterildi.
+
+#### `f.analytics activity`
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+- Eğik çizgili kullanım: `/analytics activity`
+
+#### `f.analytics activity-clear`
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+- Eğik çizgili kullanım: `/analytics activity-clear`
+
+#### `f.analytics activity-disable`
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+- Eğik çizgili kullanım: `/analytics activity-disable`
+
+#### `f.analytics activity-enable`
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+- Eğik çizgili kullanım: `/analytics activity-enable`
+
+#### `f.analytics activity-set-active`
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+- Eğik çizgili kullanım: `/analytics activity-set-active <role> [days] [min_messages]` (boş → panel/kullanım açılır)
+  - `role`: …
+  - `days`: …
+  - `min_messages`: …
+
+#### `f.analytics activity-set-inactive`
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+- Eğik çizgili kullanım: `/analytics activity-set-inactive <role> [days]` (boş → panel/kullanım açılır)
+  - `role`: …
+  - `days`: …
+
+#### `f.analytics activity-sync`
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+- Eğik çizgili kullanım: `/analytics activity-sync`
+
+#### `f.analytics channels`
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+- Eğik çizgili kullanım: `/analytics channels [limit]` (boş → panel/kullanım açılır)
+  - `limit`: …
+
+#### `f.analytics member`
+**📊 Genel Araçlar 📊**
+*Kategori açıklaması belirtilmemiş.*
+- `f.analytics `: Community analytics and activity roles.
+- Eğik çizgili kullanım: `/analytics member [member]` (boş → panel/kullanım açılır)
+  - `member`: …
 
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
@@ -5793,6 +5873,7 @@ Henüz özel komut yetkisi verilmemiş.
   - /level
   - /setup
   - /8ball
+  - /analytics
   - /anti-nuke
   - /bot
   - /cat
@@ -5802,7 +5883,6 @@ Henüz özel komut yetkisi verilmemiş.
   - /daily
   - /dog
   - /earn
-  - /etkilesim
 - 💾 Kaydet [disabled]
 - 🔙 Ana Menüye Dön
 **🎭 Rol Menüleri**
