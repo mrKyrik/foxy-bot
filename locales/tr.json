@@ -4048,7 +4048,7 @@
     "cmd_group_description": "Destek bileti sistemini kurar ve yönetir",
     "cmd_history_description": "Arşivdeki son kapanan biletleri listeler",
     "cmd_rating_description": "Bilet kapanınca gönderilen memnuniyet oyu DM'ini açar veya kapatır",
-    "cmd_reminder_description": "Açık bir biletin tek hatırlatma alması için kaç saat dokunulmaması gerektiğini ayarlar (0 kapatır)",
+    "cmd_reminder_description": "Açık bilet hatırlatma süresi (saat, 0 kapatır)",
     "cmd_remove_description": "Bir üyeyi mevcut destek biletinden çıkarır",
     "cmd_setup_description": "Destek panelini (Ticket Aç butonlu mesajı) bu kanala gönderir",
     "confirm_already_used": "Bu onay zaten kullanıldı.",
