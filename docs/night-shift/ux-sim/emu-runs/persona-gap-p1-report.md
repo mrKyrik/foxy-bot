@@ -60,3 +60,52 @@ exampled in `f.help poll`.
 Answer to "nasil oldugunu anladin mi?": No — from member surfaces the only facts are
 that it exists, is admin-configured, and (from the denial) is called "Yildiz panosu".
 Emoji, threshold and target channel are not discoverable without Manage Server.
+
+## Scenario 4 — Invite leaderboard + own count
+
+| Step | Expected | Actual | Result |
+|---|---|---|---|
+| 4.1 `f.invite` (bare) | Leaderboard or pointer | Usage embed: points to `/invite leaderboard` + `/invite count`, states first-join-only counting rule | PASS |
+| 4.2 `f.invite leaderboard` | Leaderboard | Clean empty state: "• Henüz Davet Yok — Bu sunucuda henüz geçerli bir davet kaydedilmedi." | PASS |
+| 4.3 Own count (`f.invite count`) | "Your count: 0" | Generic error "❌ Bir şeyler ters gitti … daha sonra tekrar deneyin" (+ help pointer/button) | FAIL |
+| 4.4 Count with member arg | Count for that member | `alex` -> same generic error; `<@1003>` self-mention -> "Üye bulunamadı"; typed `/invite count` -> silence | FAIL |
+
+The wrapper error is polite (help pointer, example button, cooldown respected on
+retry), but the advertised own-count form crashing is a hard surface bug: a member
+following the bot's own instructions cannot read their invite count at all.
+
+## General score table
+
+Scored steps exclude the conditional starboard-entry step (3.1, absent fixture).
+
+| Scenario | Steps scored | Passed | Notes |
+|---|---|---|---|
+| S1 join/auto-role/role menu | 5 | 2 | welcome + no-auto-role observed; menu absent |
+| S2 poll | 6 | 3 | open/read-%/end pass; vote + double-vote + seeded poll fail |
+| S3 starboard | 2 (+1 N/A) | 0 | no entry/channel; mechanism undiscoverable from member side |
+| S4 invite | 4 | 2 | usage + empty leaderboard pass; own count crashes |
+| **Total** | **17** | **7 (41%)** | |
+
+## Top 5 friction points
+
+1. **Poll voting is impossible on this surface.** Every vote answers "Bu anket
+   kapalı" while `f.poll list` shows the same poll active; expiry renders in the
+   past. Single/double-vote behaviour is therefore unverifiable here.
+2. **`f.invite count` (advertised own-count form) errors generically.** The bot's
+   own usage embed sends members to exactly this form.
+3. **Role menus have no member-facing surface here.** No auto-role, no published
+   panel, no discoverable command; guesses are steered to `f.rolesync`.
+4. **Fixture legs missing:** no pre-opened poll and no starboard entry/channel in
+   the member session, so two scenario openings ("someone opened…", "a fallen
+   message…") cannot be run as written; the member must improvise.
+5. **Undiscoverable formats/terms:** poll duration format is exampled nowhere
+   (`72saat` became question text); starboard is "Starboard settings" in help but
+   "Yıldız panosu" in the denial, with no member explanation of emoji/threshold;
+   typed slash forms answer inconsistently (silence vs dispatch).
+
+## Method note
+
+Blind rules kept: no Commands/, core/, main.py or tests/ read. Sources were
+SURFACE-tr.md, this run's emu state/transcripts, and prior emu-runs report patterns.
+Each step was appended to `docs/night-shift/WALKTHROUGH.md` before its commit.
+No push performed.
