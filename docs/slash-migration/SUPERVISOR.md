@@ -1,87 +1,87 @@
-# Slash Geçişi — Supervisor Durum Dosyası
+# Slash Migration — Supervisor Status File
 
-Bu dosya **bağımsız supervisor** tarafından düzenli olarak güncellenir. Amaç: slash
-geçişinin ilerlemesini, açık eksikleri ve kırık noktaları tek bakışta göstermek.
-Aşağıdaki otomatik blok `<!-- SUPERVISOR:OTOMATIK:* -->` işaretleri arasında
-`docs/slash-migration/supervisor_check.py` tarafından yeniden yazılır; bu blok
-dışına elle not eklenebilir.
+This file is updated regularly by the **independent supervisor**. Purpose: show the slash
+migration's progress, open gaps and broken points at a glance.
+The automatic block below is rewritten by `docs/slash-migration/supervisor_check.py`
+between the `<!-- SUPERVISOR:OTOMATIK:* -->` markers; manual notes can be added outside
+this block.
 
-## Nasıl çalışır
+## How it works
 
-| Bileşen | Yol | Görev |
+| Component | Path | Task |
 |---|---|---|
-| Denetleyici | `docs/slash-migration/supervisor_check.py` | Salt-okunur AST taraması: slash/prefix envanteri, yetki/defer/guild_only/describe/sync sinyalleri, rapor ilerlemesi |
-| Durum dosyası | `docs/slash-migration/SUPERVISOR.md` | Bu dosya; otomatik blok her çalışmada tazelenir |
-| Cron job | `kumiho-slash-supervisor` · `9ec01d014edd` (her 30 dk) | `%LOCALAPPDATA%\hermes\scripts\kumiho_slash_supervisor.py` sarmalayıcısı → denetleyiciyi çalıştırır; teslim: `local` (çıktı run history'de) |
-| Makine durumu | `~/.hermes/state/kumiho-slash-supervisor/state.json` | Önceki çalışma özeti (değişim/delta hesabı) |
+| Checker | `docs/slash-migration/supervisor_check.py` | Read-only AST scan: slash/prefix inventory, permission/defer/guild_only/describe/sync signals, report progress |
+| Status file | `docs/slash-migration/SUPERVISOR.md` | This file; the automatic block is refreshed on every run |
+| Cron job | `kumiho-slash-supervisor` · `9ec01d014edd` (every 30 min) | `%LOCALAPPDATA%\hermes\scripts\kumiho_slash_supervisor.py` wrapper → runs the checker; delivery: `local` (output in run history) |
+| Machine state | `~/.hermes/state/kumiho-slash-supervisor/state.json` | Previous run summary (change/delta computation) |
 
-Manuel çalıştırma:
+Manual run:
 
 ```bash
-# yalnız özet
+# summary only
 python docs/slash-migration/supervisor_check.py --repo .
-# durum dosyasını da güncelle
+# also update the status file
 python docs/slash-migration/supervisor_check.py --repo . --update
-# makine-okunur çıktı
+# machine-readable output
 python docs/slash-migration/supervisor_check.py --repo . --json
 ```
 
-Cron durumu:
+Cron status:
 
 ```bash
 hermes cron list | grep -A4 kumiho-slash-supervisor
-hermes cron runs 9ec01d014edd              # son çalışmalar
-hermes cron run 9ec01d014edd               # hemen çalıştır
+hermes cron runs 9ec01d014edd              # recent runs
+hermes cron run 9ec01d014edd               # run now
 ```
 
-Denetleyici **hiçbir üretim kodunu değiştirmez**, ağa çıkmaz; yalnız bu dosyadaki
-otomatik bloğu ve `~/.hermes/state` altındaki kendi durumunu yazar. Dosya git'te
-takipli değilse (dal henüz merge edilmediyse) çıktı
-`~/.hermes/state/kumiho-slash-supervisor/SUPERVISOR.md` altına düşer.
+The checker **never modifies production code** and never touches the network; it only writes the
+automatic block in this file and its own state under `~/.hermes/state`. If the file is not
+tracked in git (the branch has not been merged yet), the output
+goes to `~/.hermes/state/kumiho-slash-supervisor/SUPERVISOR.md`.
 
-## Elle notlar
+## Manual notes
 
-- 2026-12-11: İlk bağımsız denetim tamamlandı; ayrıntılı bulgular ve öneriler
-  [`audit-raporu.md`](audit-raporu.md) içinde (P0/P1/P2, öncelik sıralı).
-- Supervisor, `audit-raporu.md` içindeki `- [ ]` / `- [x]` kutularını ilerleme
-  göstergesi olarak okur. Bir madde kapatıldığında kutuyu `[x]` yapın; bir sonraki
-  çalışma ilerlemeyi otomatik yansıtır.
-- Bu görev kapsamında **kod değiştirilmedi**; yalnızca denetim, rapor ve izleme
-  düzeni kuruldu.
-- Dal ana dala merge edildikten sonra supervisor bu dosyayı çalışma ağacında
-  günceller (commit etmez). `git status` sürekli kirli görünsün istenmiyorsa
-  cron'u `--update` olmadan çalıştırın veya dosyayı `.git/info/exclude` içine alın;
-  bu durumda çıktı `~/.hermes/state/.../SUPERVISOR.md` altında kalır.
+- 2026-12-11: The first independent audit is complete; detailed findings and recommendations
+  are in [`audit-raporu.md`](audit-raporu.md) (P0/P1/P2, in priority order).
+- The supervisor reads the `- [ ]` / `- [x]` boxes in `audit-raporu.md` as a progress
+  indicator. When an item is closed, change its box to `[x]`; the next
+  run will reflect the progress automatically.
+- Within this task's scope **no code was changed**; only the audit, report and monitoring
+  setup were created.
+- After the branch is merged into the main branch, the supervisor updates this file in the working tree
+  (it does not commit). If you do not want `git status` to look permanently dirty,
+  run the cron without `--update` or add the file to `.git/info/exclude`;
+  in that case the output stays under `~/.hermes/state/.../SUPERVISOR.md`.
 
 <!-- SUPERVISOR:OTOMATIK:BASLANGIC -->
-### Otomatik durum — 2026-12-12 18:05 Türkiye Standart Saati
+### Automatic status — 2026-12-12 18:05 Turkey Standard Time
 
-- **Dal / denetim anındaki HEAD:** `night/wallet-history-purge` @ `ec321a4` · kirli dosya: 16
-- **Envanter:** slash 43 komut + 14 alt komut + 4 grup · prefix 120 komut + 58 alt komut (18 grup)
-- **Denetim ilerlemesi:** 0/15 madde kapali
-- **Acik maddeler:** P0-1, P0-2, P1-1, P1-2, P1-3, P1-4, P1-5, P2-1, P2-2, P2-3, P2-4, P2-5, P2-6, P2-7, P2-8
-- **Acik bulgu:** 9 (P0:0 P1:3 P2:6)
+- **Branch / HEAD at audit time:** `night/wallet-history-purge` @ `ec321a4` · dirty files: 16
+- **Inventory:** slash 43 commands + 14 subcommands + 4 groups · prefix 120 commands + 58 subcommands (18 groups)
+- **Audit progress:** 0/15 items closed
+- **Open items:** P0-1, P0-2, P1-1, P1-2, P1-3, P1-4, P1-5, P2-1, P2-2, P2-3, P2-4, P2-5, P2-6, P2-7, P2-8
+- **Open findings:** 9 (P0:0 P1:3 P2:6)
 
-| ID | Öncelik | Durum | Bulgu | Ölçüm |
+| ID | Priority | Status | Finding | Measurement |
 |---|---|---|---|---|
-| KIRIK | P0 | ✅ kapalı | Syntax hatasi (komut dosyasi parse edilemiyor) | yok |
-| P0-1 | P0 | ✅ kapalı | Slash komutlarda prefix check (kumiho_check) — yetki denetimi olu | yok |
-| P0-2 | P0 | ✅ kapalı | Acilista tree.sync() yok (slash komutlar bayat kalabilir) | main.py'de tree.sync() bulundu |
-| P1-1 | P1 | ✅ kapalı | defer yok / yanit oncesi ag cagrisi (3 sn riski) | defer yok: 0/57; riskli yol: /say |
-| P1-2 | P1 | ❌ açık | guild_only yok (DM'de hatali davranis) | /yetki ekle, /yetki kaldir, /yetki listele, /komut-kapat, /komut-ac, /panel-yetki ekle (+39) |
-| P1-3 | P1 | ❌ açık | Parametre aciklamasi (app_commands.describe) eksik | /yetki listele, /panel-yetki listele, /joke, /rage listele, /meme, /cat (+11) |
-| P1-4 | P1 | ❌ açık | Izin anahtari leaf name (qualified_name kullanilmiyor) | core/checks.py interaction.command.name kullaniyor; /yetki ekle ve /panel-yetki ekle cakisir |
-| P1-5 | P1 | ✅ kapalı | Genel app command hatasinda kullaniciya yanit yok | generic dal yanitliyor |
-| P2-1 | P2 | ❌ açık | Yanit bicimi tutarsiz (embed / duz metin) | embed: 6 · duz metin: 51 |
-| P2-2 | P2 | ✅ kapalı | Yonetici mutasyonlari public (ephemeral degil) | yok |
-| P2-3 | P2 | ❌ açık | Isim/docstring kurali (hyphen-underscore, {prefix} kullanimi) | hyphen: /komut-kapat, /komut-ac; doc'ta {prefix}: yok |
-| P2-4 | P2 | ❌ açık | Grup duzeyinde default_permissions yok | 4/4 grup izinsiz |
-| P2-5 | P2 | ❌ açık | Prefix/slash cift bakim riski (envanter farki) | prefix 120+58 · slash 43+14 |
-| P2-6 | P2 | ✅ kapalı | Slash regresyon testi yok | app_commands gecen test dosyasi: 4 |
-| P2-7 | P2 | ❌ açık | Slash komutlarda cooldown yok | /yetki ekle, /yetki kaldir, /yetki listele, /komut-kapat, /komut-ac, /panel-yetki ekle (+51) |
-| P2-8 | P2 | ❌ açık | Yerellestirme (locale) yok | name_localizations/description_localizations yok (TR-only) |
+| KIRIK | P0 | ✅ closed | Syntax error (command file cannot be parsed) | none |
+| P0-1 | P0 | ✅ closed | Prefix check (kumiho_check) in slash commands — permission check dead | none |
+| P0-2 | P0 | ✅ closed | No tree.sync() at startup (slash commands may go stale) | tree.sync() found in main.py |
+| P1-1 | P1 | ✅ closed | No defer / network call before response (3 s risk) | no defer: 0/57; risky path: /say |
+| P1-2 | P1 | ❌ open | No guild_only (wrong behavior in DM) | /yetki ekle, /yetki kaldir, /yetki listele, /komut-kapat, /komut-ac, /panel-yetki ekle (+39) |
+| P1-3 | P1 | ❌ open | Parameter description (app_commands.describe) missing | /yetki listele, /panel-yetki listele, /joke, /rage listele, /meme, /cat (+11) |
+| P1-4 | P1 | ❌ open | Permission key is the leaf name (qualified_name not used) | core/checks.py uses interaction.command.name; /yetki ekle and /panel-yetki ekle collide |
+| P1-5 | P1 | ✅ closed | No response to the user on generic app command errors | generic branch responds |
+| P2-1 | P2 | ❌ open | Response format inconsistent (embed / plain text) | embed: 6 · plain text: 51 |
+| P2-2 | P2 | ✅ closed | Admin mutations are public (not ephemeral) | none |
+| P2-3 | P2 | ❌ open | Naming/docstring rule (hyphen-underscore, {prefix} usage) | hyphen: /komut-kapat, /komut-ac; {prefix} in doc: none |
+| P2-4 | P2 | ❌ open | No default_permissions at group level | 4/4 groups without permission |
+| P2-5 | P2 | ❌ open | Prefix/slash dual-maintenance risk (inventory difference) | prefix 120+58 · slash 43+14 |
+| P2-6 | P2 | ✅ closed | No slash regression test | test files mentioning app_commands: 4 |
+| P2-7 | P2 | ❌ open | No cooldown on slash commands | /yetki ekle, /yetki kaldir, /yetki listele, /komut-kapat, /komut-ac, /panel-yetki ekle (+51) |
+| P2-8 | P2 | ❌ open | No localization (locale) | no name_localizations/description_localizations (TR-only) |
 
-- **Değişim (önceki çalışmaya göre):** değişiklik yok
+- **Change (vs. previous run):** no changes
 
-_Son çalışma: 2026-12-12 18:05 Türkiye Standart Saati · supervisor v1.0 · salt-okunur_
+_Last run: 2026-12-12 18:05 Turkey Standard Time · supervisor v1.0 · read-only_
 <!-- SUPERVISOR:OTOMATIK:BITIS -->

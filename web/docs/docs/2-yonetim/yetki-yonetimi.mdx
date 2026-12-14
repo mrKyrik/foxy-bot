@@ -1,24 +1,24 @@
 ---
-title: Yetki ve Erişim Yönetimi
+title: Permission and Access Management
 sidebar_position: 6
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🛡️ Yetki ve Erişim Yönetimi (`/yetki`, `/panel-yetki`, `/komut-ac`, `/komut-kapat`)
+# 🛡️ Permission and Access Management (`/yetki`, `/panel-yetki`, `/komut-ac`, `/komut-kapat`)
 
-Kumiho Bot, sunucu yöneticilerinin komut erişim izinlerini ve Web Dashboard yetkilendirmelerini doğrudan Discord üzerinden yönetmelerini sağlayan gelişmiş bir izin mimarisine sahiptir.
+Kumiho Bot has an advanced permission architecture that allows server administrators to manage command access permissions and Web Dashboard authorizations directly through Discord.
 
 ---
 
-## 🏛️ Mimari ve Veritabanı Şeması
+## 🏛️ Architecture and Database Schema
 
-Yetkilendirme sistemi iki ana Oracle DB tablosu üzerinde çalışır:
+The authorization system works on two main Oracle DB tables:
 
-1. **`command_permissions`**: Komutların sunucuda açık olup olmadığını (`is_enabled`) ve komutu kullanmaya yetkili rollerin ID listesini (`allowed_roles` JSON CLOB) saklar.
-2. **`panel_access_controls`**: Web Dashboard'a giriş yapabilecek rol veya kullanıcıların yetki seviyesini (`read` veya `write`) saklar.
+1. **`command_permissions`**: Stores whether commands are enabled in the server (`is_enabled`) and the ID list of roles authorized to use the command (`allowed_roles` JSON CLOB).
+2. **`panel_access_controls`**: Stores the permission level (`read` or `write`) of roles or users who can log in to the Web Dashboard.
 
-Kaynak Kodu İncele: [Commands/administration/permissions.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py)
+View source code: [Commands/administration/permissions.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py)
 
 ```sql
 -- Oracle Autonomous DB Tablo Yapıları
@@ -41,16 +41,16 @@ CREATE TABLE panel_access_controls (
 
 ---
 
-## ⚙️ Komut İzin Yönetimi (`/yetki`)
+## ⚙️ Command Permission Management (`/yetki`)
 
-Belirli bir komutun varsayılan izinlerini ezerek yalnızca atanmış roller tarafından kullanılmasını sağlar.
+Overrides a specific command's default permissions so it can only be used by assigned roles.
 
-### 📌 Komutlar ve Kullanım
-- `/yetki ekle <komut_adi> <@rol>`: Bir komutu kullanabilmesi için belirtilen role özel yetki tanımlar.
-- `/yetki kaldir <komut_adi> <@rol>`: Komut yetkisini belirtilen rolden alır.
-- `/yetki listele`: Sunucuda özelleştirilmiş tüm komut izinlerini listeler.
+### 📌 Commands and Usage
+- `/yetki ekle <komut_adi> <@rol>`: Grants the specified role special permission to use a command.
+- `/yetki kaldir <komut_adi> <@rol>`: Removes command permission from the specified role.
+- `/yetki listele`: Lists all customized command permissions in the server.
 
-Kaynak Kodu İncele: [Commands/administration/permissions.py#L20-L53](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py#L20-L53)
+View source code: [Commands/administration/permissions.py#L20-L53](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py#L20-L53)
 
 ```python
 # Commands/administration/permissions.py içerisinden yetki_ekle algoritması
@@ -80,7 +80,7 @@ async def yetki_ekle(self, interaction: discord.Interaction, komut_adi: str, rol
     await interaction.response.send_message(f"✅ `{komut_adi}` komutu artık {rol.mention} rolü tarafından kullanılabilir.")
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#5865F2" 
   title="🛡️ Özel Komut Yetkileri" 
@@ -94,17 +94,17 @@ async def yetki_ekle(self, interaction: discord.Interaction, komut_adi: str, rol
 
 ---
 
-## 🚫 Sunucu Genelinde Komut Kapatma & Açma (`/komut-kapat`, `/komut-ac`)
+## 🚫 Server-Wide Command Disabling & Enabling (`/komut-kapat`, `/komut-ac`)
 
-Herhangi bir komutu sunucu genelinde anında devre dışı bırakabilir veya tekrar açabilirsiniz.
+You can instantly disable or re-enable any command server-wide.
 
-### 📌 Kullanım
-- `/komut-kapat <komut_adi>`: Belirtilen komutu sunucu genelinde kapatır (`is_enabled = 0`).
-- `/komut-ac <komut_adi>`: Kapatılmış bir komutu sunucu genelinde tekrar aktif hale getirir (`is_enabled = 1`).
+### 📌 Usage
+- `/komut-kapat <komut_adi>`: Disables the specified command server-wide (`is_enabled = 0`).
+- `/komut-ac <komut_adi>`: Re-enables a disabled command server-wide (`is_enabled = 1`).
 
-Kaynak Kodu İncele: [Commands/administration/permissions.py#L105-L145](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py#L105-L145)
+View source code: [Commands/administration/permissions.py#L105-L145](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py#L105-L145)
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#ED4245" 
   title="🚫 Komut Kapatıldı" 
@@ -114,16 +114,16 @@ Kaynak Kodu İncele: [Commands/administration/permissions.py#L105-L145](https://
 
 ---
 
-## 🌐 Web Dashboard Erişim Yetkilendirmesi (`/panel-yetki`)
+## 🌐 Web Dashboard Access Authorization (`/panel-yetki`)
 
-Sunucu sahipleri, yalnızca sunucu yöneticisi olanlara değil, diledikleri rollere veya üyelere Web Dashboard üzerinde **Okuma (`read`)** veya **Yazma/Düzenleme (`write`)** yetkisi tanımlayabilir.
+Server owners can define **Read (`read`)** or **Write/Edit (`write`)** permission on the Web Dashboard not only for server administrators, but for any roles or members they wish.
 
-### 📌 Komutlar ve Kullanım
-- `/panel-yetki ekle <hedef: @rol|@üye> <seviye: Okuma|Yazma>`: Web paneline giriş izni verir.
-- `/panel-yetki sil <hedef: @rol|@üye>`: Web paneli yetkisini kaldırır.
-- `/panel-yetki listele`: Panele erişim hakkı olan rolleri ve kullanıcıları gösterir.
+### 📌 Commands and Usage
+- `/panel-yetki ekle <hedef: @rol|@üye> <seviye: Okuma|Yazma>`: Grants login permission to the web panel.
+- `/panel-yetki sil <hedef: @rol|@üye>`: Removes web panel permission.
+- `/panel-yetki listele`: Shows the roles and users who have access to the panel.
 
-Kaynak Kodu İncele: [Commands/administration/permissions.py#L147-L205](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py#L147-L205)
+View source code: [Commands/administration/permissions.py#L147-L205](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py#L147-L205)
 
 ```python
 # Commands/administration/permissions.py panel yetki tanımlama
@@ -152,7 +152,7 @@ async def panel_yetki_ekle(self, interaction: discord.Interaction, hedef: discor
     await interaction.response.send_message(embed=embed)
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#57F287" 
   title="🛡️ Panel Yetkisi Verildi" 
@@ -163,9 +163,9 @@ async def panel_yetki_ekle(self, interaction: discord.Interaction, hedef: discor
 
 ---
 
-## 💻 Geliştirici Kılavuzu: Rol Tabanlı Komut İzin Denetleyicisi
+## 💻 Developer Guide: Role-Based Command Permission Checker
 
-Kendi bot projelerinizde slash komutları için dinamik rol kontrolü sağlamak üzere aşağıdaki yapıyı kullanabilirsiniz:
+You can use the structure below to provide dynamic role checking for slash commands in your own bot projects:
 
 ```python
 import discord

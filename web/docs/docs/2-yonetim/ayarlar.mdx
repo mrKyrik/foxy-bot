@@ -1,28 +1,28 @@
 ---
-title: Sunucu Ayarları ve Log Sistemi
+title: Server Settings and Log System
 sidebar_position: 2
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# ⚙️ Sunucu Ayarları ve Log Sistemi (`setup`)
+# ⚙️ Server Settings and Log System (`setup`)
 
-Kumiho Bot, sunucunuzdaki tüm olayları Discord kanallarında ve aynı zamanda Web Dashboard'da görebilmeniz için veritabanında kaydeder. `f.setup` komutu ile sistemin hem Discord mesaj bildirimleri hem de veritabanı olay kayıtları senkronize yönetilir.
+Kumiho Bot records all events in your server in the database so you can see them in Discord channels and also in the Web Dashboard. With the `f.setup` command, both the system's Discord message notifications and database event records are managed in sync.
 
 ---
 
-## 📝 Log Sistemi Kurulumu (`f.setup`)
+## 📝 Log System Setup (`f.setup`)
 
-Tüm ayarlar butonlar ve seçim menüleri (UI) içeren interaktif bir panel üzerinden yönetilir.
+All settings are managed through an interactive panel containing buttons and selection menus (UI).
 
-### 📌 Kullanım
+### 📌 Usage
 `f.setup`
 
-### 🛡️ Yetkiler ve Sınırlar
-- **Kimler Kullanabilir:** Sunucu Sahibi (`Owner` seviyesi veya Yönetici yetkisi).
-- **Bot Yetkisi:** Kanalları Yönet, Rolleri Yönet, Mesaj Gönder, Embed Bağlantısı Ekle.
+### 🛡️ Permissions and Limits
+- **Who Can Use It:** Server Owner (`Owner` level or Administrator permission).
+- **Bot Permissions:** Manage Channels, Manage Roles, Send Messages, Embed Links.
 
-### 🖼️ Görsel Çıktı (Arayüz)
+### 🖼️ Visual Output (Interface)
 
 <DiscordEmbed 
   color="#5865F2" 
@@ -33,13 +33,13 @@ Tüm ayarlar butonlar ve seçim menüleri (UI) içeren interaktif bir panel üze
 
 ---
 
-## 🔄 Çift Senkronizasyonlu Şalter Algoritması (Dual-Toggle Sync)
+## 🔄 Dual-Toggle Sync Algorithm
 
-Bir log türü (örneğin mesaj silinmesi veya ses kanalına katılma) açıldığında veya kapatıldığında, bot iki farklı veritabanı tablosunu eşzamanlı günceller:
-1. `log_settings`: Discord kanalına gönderilecek embed mesajının aktif olup olmadığını kontrol eder.
-2. `db_log_settings`: Web Dashboard üzerinde ilgili olayın zaman çizelgesinde saklanıp saklanmayacağını belirler.
+When a log type (for example, message deletion or joining a voice channel) is turned on or off, the bot updates two different database tables simultaneously:
+1. `log_settings`: Controls whether the embed message to be sent to the Discord channel is active.
+2. `db_log_settings`: Determines whether the relevant event is stored on its timeline in the Web Dashboard.
 
-Kaynak Kodu İncele: [Commands/administration/setup.py#L65-L83](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L65-L83)
+View source code: [Commands/administration/setup.py#L65-L83](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L65-L83)
 
 ```python
 # Commands/administration/setup.py içerisindeki şalter callback algoritması
@@ -77,26 +77,26 @@ def make_callback(self, button, col_name, state):
 
 ---
 
-## 📁 Hızlı Kurulum Algoritması (`quick_setup`)
+## 📁 Quick Setup Algorithm (`quick_setup`)
 
-"Hızlı Kurulum" butonuna tıklandığında bot şu adımları otomatik uygular:
+When the "Quick Setup" button is clicked, the bot automatically applies the following steps:
 
-1. Sunucuda `Kumiho Loglar` adında bir kategori açar.
-2. Yetkileri ayarlar: `@everyone` rolüne kanalları görmeyi kapatır, sadece botun ve yöneticilerin okumasına izin verir (`read_messages=False`).
-3. Aşağıdaki kanalları otomatik oluşturur:
-   - `💬-mesaj-log` (Mesaj silinme ve düzenlenmeleri)
-   - `🔊-ses-log` (Ses odasına giriş, çıkış, susturma)
-   - `🛡️-mod-log` (Ban, kick, timeout cezaları)
-   - `👥-uye-log` (Sunucuya giriş, çıkış, rol değişimleri)
-4. Açılan kanal ID'lerini `log_settings` tablosuna UPSERT (`MERGE INTO`) ile kaydeder.
+1. Creates a category named `Kumiho Loglar` in the server.
+2. Sets the permissions: disables channel visibility for the `@everyone` role, allowing only the bot and administrators to read (`read_messages=False`).
+3. Automatically creates the following channels:
+   - `💬-mesaj-log` (Message deletions and edits)
+   - `🔊-ses-log` (Voice channel joins, leaves, muting)
+   - `🛡️-mod-log` (Ban, kick, timeout punishments)
+   - `👥-uye-log` (Server joins, leaves, role changes)
+4. Saves the created channel IDs to the `log_settings` table with an UPSERT (`MERGE INTO`).
 
-Kaynak Kodu İncele: [Commands/administration/setup.py#L145-L200](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L145-L200)
+View source code: [Commands/administration/setup.py#L145-L200](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L145-L200)
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Dinamik Şalterli View Ekleyin
+## 💻 Copy-Paste: Add a Dynamic Toggle View to Your Own Bot
 
-Aşağıdaki kod parçasını kopyalayarak kendi Discord botunuzda butonlarla durumu (Açık/Kapalı) değişen interaktif bir ayar menüsü çalıştırabilirsiniz:
+By copying the code snippet below, you can run an interactive settings menu in your own Discord bot whose state (On/Off) changes with buttons:
 
 ```python
 """

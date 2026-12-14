@@ -1,11 +1,11 @@
-"""Commands/economy.py slash geçişi — sözleşme ve regresyon testleri.
+"""Commands/economy.py slash migration — contract and regression tests.
 
-Kapsam (docs/slash-migration/PLAN.md §4, F2):
-  • 36 düğümün tamamı hybrid (slash + prefix)
-  • Türkçe açıklama ve parametre açıklamaları
-  • İlk satır defer, embed fabrikaları, autocomplete kayıtları
-  • Prefix adları/takma adları korunmuş
-  • core/responses, core/embeds ve checks kök-normalizasyonu
+Scope (docs/slash-migration/PLAN.md §4, F2):
+  • all 36 nodes are hybrid (slash + prefix)
+  • Turkish descriptions and parameter descriptions
+  • first-line defer, embed factories, autocomplete registrations
+  • prefix names/aliases preserved
+  • core/responses, core/embeds and checks root-normalization
 """
 
 import ast
@@ -16,7 +16,7 @@ import sys
 import textwrap
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
@@ -29,48 +29,55 @@ from core import checks as checks_module  # noqa: E402
 from core.embeds import error, success  # noqa: E402
 from core.responses import defer, respond  # noqa: E402
 
+# FINAL5-G2 onwards the economy tree: 11 hybrid roots + econpanel (prefix-only)
+# + 28 leaves = 40 nodes. Roots: perk, wallet, earn, market, inventory,
+# gamble, social, farm, daily, work, pay.
 TOP_LEVEL_NAMES = {
-    "perk", "balance", "deposit", "withdraw", "daily", "work", "beg", "fish",
-    "hunt", "mine", "shop", "buy", "sell", "inventory", "use", "slots",
-    "gamble", "roulette", "blackjack", "highlow", "crime", "scratch", "rob",
-    "pay", "marry", "divorce", "profile", "leaderboard", "cooldowns", "farm",
+    "perk", "wallet", "earn", "market", "inventory", "gamble", "social",
+    "farm", "daily", "work", "pay",
 }
 SUBCOMMAND_NAMES = {
     "perk": {"color", "title"},
+    "wallet": {"profile", "deposit", "withdraw", "cooldowns", "leaderboard"},
+    "earn": {"beg", "crime", "fish", "hunt", "mine"},
+    "market": {"buy", "sell"},
+    "inventory": {"use"},
+    "gamble": {"gamble", "slots", "roulette", "blackjack", "highlow", "scratch"},
+    "social": {"marry", "divorce", "rob"},
     "farm": {"plant", "water", "status", "harvest"},
 }
 EXPECTED_ALIASES = {
-    "balance": {"bal", "wallet"},
-    "deposit": {"dep"},
-    "withdraw": {"with"},
-    "shop": {"store"},
+    "wallet": {"balance", "bal"},
+    "wallet profile": {"prof"},
+    "wallet deposit": {"dep"},
+    "wallet withdraw": {"with"},
+    "wallet leaderboard": {"lb", "richest"},
+    "wallet cooldowns": {"cd"},
+    "market": {"shop", "store"},
     "inventory": {"inv"},
-    "gamble": {"cfg"},
-    "blackjack": {"bj"},
-    "highlow": {"hl"},
-    "rob": {"steal"},
+    "gamble gamble": {"cfg"},
+    "gamble blackjack": {"bj"},
+    "gamble highlow": {"hl"},
+    "social rob": {"steal"},
     "pay": {"give"},
-    "profile": {"prof"},
-    "leaderboard": {"lb", "richest"},
-    "cooldowns": {"cd"},
 }
 EXPECTED_AUTOCOMPLETE = {
-    "deposit": {"miktar"},
-    "withdraw": {"miktar"},
-    "buy": {"esya"},
-    "sell": {"esya"},
-    "use": {"esya"},
-    "slots": {"bahis"},
-    "gamble": {"bahis"},
-    "roulette": {"tahmin", "bahis"},
-    "blackjack": {"bahis"},
-    "highlow": {"bahis"},
+    "wallet deposit": {"miktar"},
+    "wallet withdraw": {"miktar"},
+    "market buy": {"esya"},
+    "market sell": {"esya"},
+    "inventory use": {"esya"},
+    "gamble slots": {"bahis"},
+    "gamble gamble": {"bahis"},
+    "gamble roulette": {"tahmin", "bahis"},
+    "gamble blackjack": {"bahis"},
+    "gamble highlow": {"bahis"},
     "farm plant": {"urun"},
 }
 
 
 def _walk(cog_class):
-    """Kök komutlar + alt komutlar; her düğüm bir kez."""
+    """Root commands + subcommands; each node once."""
     seen = []
     seen_ids = set()
 
@@ -96,7 +103,7 @@ def _first_statement_is_defer(command):
         return False
     index = 0
     if isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
-        index = 1  # docstring'den sonraki ilk çalıştırılabilir satır
+        index = 1  # first executable line after the docstring
     if len(body) <= index:
         return False
     first = body[index]
@@ -112,36 +119,52 @@ class TestEconomySlashContract(unittest.TestCase):
         self.by_path = {command.qualified_name: command for command in self.commands}
 
     def test_all_36_nodes_exist_as_hybrid(self):
-        self.assertEqual(len(self.commands), 36, sorted(self.by_path))
-        self.assertEqual(set(self.by_path), TOP_LEVEL_NAMES | {
-            "perk color", "perk title", "farm plant", "farm water",
-            "farm status", "farm harvest",
-        })
+        # FINAL5-G2: 40 nodes (11 hybrid roots + econpanel prefix-only + 28 leaves).
+        # Due to the slash limit (100 global) the panel is deliberately not hybrid.
+        self.assertEqual(len(self.commands), 40, sorted(self.by_path))
+        expected_paths = set(TOP_LEVEL_NAMES) | {"econpanel"} | {
+            f"{root} {leaf}"
+            for root, leaves in SUBCOMMAND_NAMES.items()
+            for leaf in leaves
+        }
+        self.assertEqual(set(self.by_path), expected_paths)
         for command in self.commands:
+            if command.qualified_name == "econpanel":
+                self.assertNotIsInstance(command, commands.HybridCommand)
+                self.assertIsNone(getattr(command, "app_command", None))
+                continue
             self.assertIsInstance(
                 command, (commands.HybridCommand, commands.HybridGroup),
-                f"{command.qualified_name} hybrid değil: {type(command).__name__}",
+                f"{command.qualified_name} is not hybrid: {type(command).__name__}",
             )
             app_command = getattr(command, "app_command", None)
-            self.assertIsNotNone(app_command, f"{command.qualified_name} slash kaydı yok")
+            self.assertIsNotNone(app_command, f"{command.qualified_name} has no slash registration")
 
     def test_turkish_descriptions_are_valid(self):
+        from core.i18n import t as _t
+
         for command in self.commands:
             description = command.description or ""
+            if description.startswith("cmd."):
+                description = _t(description, "en")
             self.assertGreaterEqual(len(description), 10, command.qualified_name)
             self.assertLessEqual(len(description), 100, command.qualified_name)
             self.assertTrue(description.endswith("."), command.qualified_name)
             self.assertNotIn("işlemini güvenli", description, command.qualified_name)
             self.assertNotIn("Kullanım:", description, command.qualified_name)
-            first_doc_line = (command.callback.__doc__ or "").strip().splitlines()[0]
-            self.assertEqual(first_doc_line, description, command.qualified_name)
+            # FINAL5-G2: docstring first lines are in English (card rule),
+            # slash descriptions remain Turkish — equality no longer holds;
+            # a non-empty docstring (prefix help fallback) is sufficient.
+            first_doc_line = (command.callback.__doc__ or "").strip().splitlines()
+            self.assertTrue(first_doc_line and first_doc_line[0].strip(),
+                            command.qualified_name)
 
     def test_parameter_descriptions_are_complete(self):
         for command in self.commands:
             app_command = getattr(command, "app_command", None)
             params = getattr(app_command, "_params", None) or {}
             for name, param in params.items():
-                self.assertTrue(param.description, f"{command.qualified_name}.{name} açıklamasız")
+                self.assertTrue(param.description, f"{command.qualified_name}.{name} has no description")
 
     def test_autocomplete_registrations(self):
         for path, expected in EXPECTED_AUTOCOMPLETE.items():
@@ -150,21 +173,23 @@ class TestEconomySlashContract(unittest.TestCase):
             for name in expected:
                 self.assertIsNotNone(
                     params[name].autocomplete,
-                    f"{path}.{name} autocomplete kayıtlı değil",
+                    f"{path}.{name} has no autocomplete registered",
                 )
 
     def test_defer_is_first_statement_everywhere(self):
         for command in self.commands:
+            if command.qualified_name == "econpanel":
+                continue  # prefix-only panel; defer pattern is in the View callbacks (see test_econ_panel_ux)
             self.assertTrue(
                 _first_statement_is_defer(command),
-                f"{command.qualified_name} ilk satırında defer yok",
+                f"{command.qualified_name} has no defer as its first line",
             )
 
     def test_prefix_parity_names_and_aliases(self):
-        for name, aliases in EXPECTED_ALIASES.items():
-            command = self.by_path[name]
-            self.assertEqual(command.name, name)
-            self.assertEqual(set(command.aliases), aliases)
+        for path, aliases in EXPECTED_ALIASES.items():
+            command = self.by_path[path]
+            self.assertEqual(command.qualified_name, path)
+            self.assertEqual(set(command.aliases), aliases, path)
 
     def test_no_direct_embed_or_embed_color(self):
         source = inspect.getsource(economy_module)
@@ -173,8 +198,7 @@ class TestEconomySlashContract(unittest.TestCase):
         self.assertIn("from core.embeds import", source)
 
     def test_ephemeral_decisions(self):
-        source = inspect.getsource(economy_module)
-        for command_name in ("balance", "inventory", "profile", "cooldowns"):
+        for command_name in ("wallet", "wallet profile", "inventory", "wallet cooldowns"):
             command = self.by_path[command_name]
             segment = textwrap.dedent(inspect.getsource(command.callback))
             self.assertIn("await defer(ctx, ephemeral=True)", segment, command_name)
@@ -286,7 +310,7 @@ class TestEconomyLifecycle(unittest.TestCase):
 
     def test_before_invoke_defers_before_lock_and_releases(self):
         cog = economy_module.Economy(SimpleNamespace())
-        ctx, response = self._ctx("balance")
+        ctx, response = self._ctx("wallet profile")
         asyncio.run(cog.cog_before_invoke(ctx))
         self.assertTrue(response.deferred[0]["ephemeral"])
         self.assertTrue(cog._get_lock(42).locked())
@@ -295,18 +319,19 @@ class TestEconomyLifecycle(unittest.TestCase):
 
     def test_public_game_defers_non_ephemeral(self):
         cog = economy_module.Economy(SimpleNamespace())
-        ctx, response = self._ctx("slots")
+        ctx, response = self._ctx("gamble slots")
         asyncio.run(cog.cog_before_invoke(ctx))
         self.assertFalse(response.deferred[0]["ephemeral"])
         asyncio.run(cog.cog_after_invoke(ctx))
 
     def test_error_path_releases_lock(self):
         cog = economy_module.Economy(SimpleNamespace())
-        ctx, response = self._ctx("balance")
+        ctx, response = self._ctx("wallet profile")
         asyncio.run(cog.cog_before_invoke(ctx))
         asyncio.run(cog.cog_command_error(ctx, RuntimeError("beklenmeyen")))
         self.assertFalse(cog._get_lock(42).locked())
-        self.assertEqual(len(response.sent), 1)
+        # Rendering is central (tree/on_command_error); cog releases lock only.
+        self.assertEqual(response.sent, [])
 
 
 if __name__ == "__main__":

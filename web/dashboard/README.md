@@ -1,94 +1,94 @@
 # 🌐 Kumiho Bot - Web Dashboard
 
-Kumiho Bot için geliştirilmiş modern, reaktif ve kurumsal yönetim paneli. Bu web arayüzü, sunucu yöneticilerinin Discord botunu tarayıcı üzerinden kolayca yapılandırmasına, komut izinlerini dinamik olarak yönetmesine ve sunucu olaylarını 10 farklı denetim günlüğü (audit log) üzerinden anlık olarak izlemesine olanak tanır.
+A modern, reactive, enterprise management panel developed for Kumiho Bot. This web interface lets server administrators easily configure the Discord bot through the browser, dynamically manage command permissions, and monitor server events in real time across 10 different audit logs.
 
 ---
 
-## 🏛️ Mimari ve Teknoloji Yığını
+## 🏛️ Architecture and Tech Stack
 
-- **Çekirdek:** React 19 + Vite
-- **Yönlendirme (Routing):** React Router v7 (`react-router-dom`)
-- **Stil & Animasyon:** Saf CSS modülleri, Framer Motion (`framer-motion`), modern Fluent/Microsoft esintili koyu & açık tema tasarımı
-- **İkon Seti:** Lucide React (`lucide-react`)
-- **Görsel İşleme:** Cropper.js & `react-cropper` (Banner ve avatar kırpma motoru)
-- **Kimlik Doğrulama:** Discord OAuth2 Akışı (`LoginPage.jsx`, `CallbackPage.jsx`)
-- **Durum Yönetimi (State):** React Context API (`GuildContext.jsx`)
-- **API İletişimi:** Axios istemcisi ile Python FastAPI backend uç noktalarına asenkron REST çağrıları
+- **Core:** React 19 + Vite
+- **Routing:** React Router v7 (`react-router-dom`)
+- **Style & Animation:** Pure CSS modules, Framer Motion (`framer-motion`), modern Fluent/Microsoft-inspired dark & light theme design
+- **Icon Set:** Lucide React (`lucide-react`)
+- **Image Processing:** Cropper.js & `react-cropper` (Banner and avatar cropping engine)
+- **Authentication:** Discord OAuth2 Flow (`LoginPage.jsx`, `CallbackPage.jsx`)
+- **State Management:** React Context API (`GuildContext.jsx`)
+- **API Communication:** Asynchronous REST calls to Python FastAPI backend endpoints with the Axios client
 
 ---
 
-## 📂 Sayfa ve Modül Yapısı
+## 📂 Page and Module Structure
 
 ```
 web/dashboard/src/
 ├── components/
-│   ├── Navbar.jsx          # Sunucu seçici ve kullanıcı profil menüsü
-│   ├── Sidebar.jsx         # 10 log kategorisi ve yönetim sayfaları menüsü
-│   └── UserAvatar.jsx      # Discord CDN ve varsayılan avatar fallback bileşeni
+│   ├── Navbar.jsx          # Server selector and user profile menu
+│   ├── Sidebar.jsx         # 10 log categories and management pages menu
+│   └── UserAvatar.jsx      # Discord CDN and default avatar fallback component
 ├── pages/
-│   ├── LoginPage.jsx               # Discord OAuth2 giriş yönlendirme sayfası
-│   ├── CallbackPage.jsx            # OAuth2 token takas ve oturum başlatma
-│   ├── OverviewPage.jsx            # Canlı sunucu istatistikleri ve olay akışı
-│   ├── SettingsPage.jsx            # Prefix, log kanalları ve sistem şalterleri
-│   ├── CommandManagementPage.jsx   # Komut bazlı rol ve kanal izin matrisi
-│   ├── FormManagementPage.jsx      # Dinamik başvuru/itiraf formu oluşturucu
-│   ├── PanelAuthPage.jsx           # Panel erişim kontrolleri ve yetki seviyeleri
-│   ├── BannerUpload.jsx            # Özel sunucu banner kırpma ve yükleme
+│   ├── LoginPage.jsx               # Discord OAuth2 login redirect page
+│   ├── CallbackPage.jsx            # OAuth2 token exchange and session start
+│   ├── OverviewPage.jsx            # Live server statistics and event feed
+│   ├── SettingsPage.jsx            # Prefix, log channels, and system toggles
+│   ├── CommandManagementPage.jsx   # Command-based role and channel permission matrix
+│   ├── FormManagementPage.jsx      # Dynamic application/confession form builder
+│   ├── PanelAuthPage.jsx           # Panel access controls and permission levels
+│   ├── BannerUpload.jsx            # Custom server banner cropping and upload
 │   └── [Logs]
-│       ├── MessageLogPage.jsx      # Silinen ve düzenlenen mesaj logları
-│       ├── VoiceLogPage.jsx        # Ses kanalına giriş, çıkış, yayın ve kamera logları
-│       ├── ModLogPage.jsx          # Ban, kick, timeout, purge, nuke logları
-│       ├── RoleLogPage.jsx         # Üye rol ekleme, çıkarma ve senkronizasyon
-│       ├── ServerLogPage.jsx       # Sunucu ayar, emoji ve kanal değişiklikleri
-│       ├── InviteLogPage.jsx       # Davet linki oluşturma ve kullanım logları
-│       ├── TicketLogPage.jsx       # Destek biletleri açılış ve kapanış kayıtları
-│       ├── WarnLogPage.jsx         # Resmi kullanıcı uyarı ve ihtar geçmişi
-│       ├── OdaLogPage.jsx          # Geçici özel ses odaları yaşam döngüsü
-│       └── AppLogPage.jsx          # Form ve başvuru onay/red kayıtları
+│       ├── MessageLogPage.jsx      # Deleted and edited message logs
+│       ├── VoiceLogPage.jsx        # Voice channel join, leave, stream, and camera logs
+│       ├── ModLogPage.jsx          # Ban, kick, timeout, purge, and nuke logs
+│       ├── RoleLogPage.jsx         # Member role add, remove, and synchronization
+│       ├── ServerLogPage.jsx       # Server settings, emoji, and channel changes
+│       ├── InviteLogPage.jsx       # Invite link creation and usage logs
+│       ├── TicketLogPage.jsx       # Support ticket open and close records
+│       ├── WarnLogPage.jsx         # Official user warning and strike history
+│       ├── OdaLogPage.jsx          # Temporary private voice room lifecycle
+│       └── AppLogPage.jsx          # Form and application approve/reject records
 ```
 
 ---
 
-## 🚀 Yerel Geliştirme Ortamı Kurulumu
+## 🚀 Local Development Environment Setup
 
-### 1. Gereksinimler
-- Node.js 20.x veya üstü
-- npm veya pnpm / yarn
+### 1. Requirements
+- Node.js 20.x or higher
+- npm or pnpm / yarn
 
-### 2. Bağımlılıkları Yükleme
+### 2. Installing Dependencies
 ```bash
 cd web/dashboard
 npm install
 ```
 
-### 3. Çevre Değişkenleri (.env)
-Proje kökünde `.env` veya `.env.local` oluşturun:
+### 3. Environment Variables (.env)
+Create `.env` or `.env.local` in the project root:
 ```env
 VITE_API_BASE_URL=http://localhost:8000
 VITE_DISCORD_CLIENT_ID=1505199750855659570
 VITE_DISCORD_REDIRECT_URI=http://localhost:5173/callback
 ```
 
-### 4. Geliştirme Sunucusunu Başlatma
+### 4. Starting the Development Server
 ```bash
 npm run dev
 ```
-Uygulama varsayılan olarak `http://localhost:5173` adresinde çalışmaya başlayacaktır.
+The application starts by default at `http://localhost:5173`.
 
 ---
 
-## 🔒 Kimlik Doğrulama & İzin Hiyerarşisi
+## 🔒 Authentication & Permission Hierarchy
 
-1. **OAuth2 Flow:** Kullanıcı `f.dashboard` veya web arayüzündeki butona tıkladığında Discord OAuth2 sayfasına yönlendirilir (`identify`, `guilds` kapsamları istenir).
-2. **Guild Yönetim Kontrolü:** Yalnızca kullanıcının `Administrator` veya `Manage Guild` yetkisine sahip olduğu sunucular seçim menüsünde aktif hale gelir.
-3. **Panel Access Controls:** Botun Oracle DB üzerinde tuttuğu `panel_access_controls` tablosu kontrol edilerek kullanıcının sadece Okuma (`read`) veya Düzenleme (`write`) yetkisi sınırlandırılabilir.
+1. **OAuth2 Flow:** When the user clicks `f.dashboard` or the button in the web interface, they are redirected to the Discord OAuth2 page (`identify`, `guilds` scopes are requested).
+2. **Guild Management Control:** Only servers where the user has the `Administrator` or `Manage Guild` permission become active in the selection menu.
+3. **Panel Access Controls:** By checking the `panel_access_controls` table kept by the bot on Oracle DB, the user's authority can be limited to Read (`read`) or Edit (`write`) only.
 
 ---
 
-## 📦 Üretim Derlemesi (Production Build)
+## 📦 Production Build
 
 ```bash
 npm run build
 ```
-Derlenen statik dosyalar `dist/` klasörüne aktarılır ve Nginx / Caddy / Cloudflare Pages üzerinde sunulmaya hazırdır.
-*(Not: Uzak sunucuda doğrudan build çalıştırmayınız; derlemeyi yerel ortamda veya CI/CD boru hattında gerçekleştiriniz.)*
+Compiled static files are transferred to the `dist/` folder and are ready to be served on Nginx / Caddy / Cloudflare Pages.
+*(Note: Do not run a build directly on the remote server; perform the build in the local environment or the CI/CD pipeline.)*

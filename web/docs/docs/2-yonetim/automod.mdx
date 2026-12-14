@@ -1,46 +1,46 @@
 ---
-title: Otomatik Moderasyon (AutoMod)
+title: Automatic Moderation (AutoMod)
 sidebar_position: 4
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🤖 Otomatik Moderasyon Sistemi (AutoMod)
+# 🤖 Automatic Moderation System (AutoMod)
 
-Kumiho Bot, sunucuya insan moderatörlerin müdahalesine gerek kalmadan anlık koruma sağlayan akıllı bir **AutoMod** motoruna sahiptir. Antispam, antilink, küfür filtresi (antiprofanity) ve zalgo metin engelleyici (antizalgo) modüllerini içerir.
-
----
-
-## ⚙️ AutoMod Komutları & Kurulum Paneli
-
-Yöneticiler `f.automod` komutu ile interaktif kontrol panelini açabilir veya alt komutlar ile koruma katmanlarını tek tek yapılandırabilir.
-
-### 📌 Komut Listesi ve Kullanım
-- `f.automod`: İnteraktif butonlu kurulum menüsünü açar (`AutoModSetupView`).
-- `f.automod antispam <enable|disable>`: Kayan zaman pencereli antispam filtresini açar/kapatır.
-- `f.automod antilink <enable|disable>`: Web linki ve Discord davet filtresini açar/kapatır.
-- `f.automod antiprofanity <enable|disable>`: Küfür ve uygunsuz dil filtresini açar/kapatır.
-- `f.automod antizalgo <enable|disable>`: Göz yoran glitch/zalgo yazı engelleyicisini açar/kapatır.
-- `f.automod whitelist add <domain>`: Belirtilen internet alan adını link filtresinden muaf tutar (örn: `google.com`).
-- `f.automod whitelist remove <domain>`: Beyaz listeden bir alan adını siler.
-
-Kaynak Kodu İncele: [Commands/automod.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py)
+Kumiho Bot has a smart **AutoMod** engine that provides instant protection for the server without human moderators needing to intervene. It includes the antispam, antilink, profanity filter (antiprofanity), and zalgo text blocker (antizalgo) modules.
 
 ---
 
-## ⚡ Antispam: Kayan Zaman Penceresi Algoritması (Sliding Window Rate Limit)
+## ⚙️ AutoMod Commands & Setup Panel
 
-Kumiho'nun antispam filtresi, kullanıcıların son 4 saniye içinde kaç mesaj attığını takip eden kayan pencereli (sliding window) bir kuyruk yapısı kullanır.
+Administrators can open the interactive control panel with the `f.automod` command, or configure the protection layers one by one with subcommands.
 
-### Algoritma İşleyişi:
-1. Bir mesaj geldiğinde, kullanıcının zaman damgası listesine `now = time.time()` eklenir.
-2. Liste taranarak `now - t <= 4.0` şartını sağlamayan eski zaman damgaları anında filtrelenir.
-3. Kalan damga sayısı eşik değerini (4 saniyede 5 mesaj) aşarsa:
-   - Kullanıcının son mesajları silinir.
-   - Kullanıcıya uyarı mesajı iletilir ve Discord log kanalına raporlanır.
-4. Bellek şişmesini önlemek için her 5 dakikada bir [`cleanup_spam_history`](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py#L67-L77) arka plan görevi çalışarak boş sunucu kayıtlarını RAM'den siler.
+### 📌 Command List and Usage
+- `f.automod`: Opens the interactive button-based setup menu (`AutoModSetupView`).
+- `f.automod antispam <enable|disable>`: Enables/disables the sliding time-window antispam filter.
+- `f.automod antilink <enable|disable>`: Enables/disables the web link and Discord invite filter.
+- `f.automod antiprofanity <enable|disable>`: Enables/disables the profanity and inappropriate language filter.
+- `f.automod antizalgo <enable|disable>`: Enables/disables the eye-straining glitch/zalgo text blocker.
+- `f.automod whitelist add <domain>`: Exempts the specified internet domain from the link filter (e.g.: `google.com`).
+- `f.automod whitelist remove <domain>`: Removes a domain from the whitelist.
 
-Kaynak Kodu İncele: [Commands/automod.py#L67-L120](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py#L67-L120)
+View source code: [Commands/automod.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py)
+
+---
+
+## ⚡ Antispam: Sliding Window Rate Limit Algorithm
+
+Kumiho's antispam filter uses a sliding window queue structure that tracks how many messages users have sent in the last 4 seconds.
+
+### How the Algorithm Works:
+1. When a message arrives, `now = time.time()` is added to the user's timestamp list.
+2. The list is scanned and old timestamps that do not satisfy `now - t <= 4.0` are filtered out immediately.
+3. If the remaining timestamp count exceeds the threshold value (5 messages in 4 seconds):
+   - The user's recent messages are deleted.
+   - A warning message is sent to the user and reported to the Discord log channel.
+4. To prevent memory bloat, every 5 minutes the [`cleanup_spam_history`](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py#L67-L77) background task runs and deletes empty server records from RAM.
+
+View source code: [Commands/automod.py#L67-L120](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py#L67-L120)
 
 ```python
 # Commands/automod.py dosyasından antispam sliding window algoritması
@@ -60,7 +60,7 @@ if data["antispam"].get(g_id, False):
         # İhlal bildirimini ilet
 ```
 
-### 👁️ Discord Embed Önizlemesi (Spam İhlal Logu):
+### 👁️ Discord Embed Preview (Spam Violation Log):
 <DiscordEmbed 
   color="#ED4245" 
   title="🛡️ AutoMod: Spam Algılandı" 
@@ -72,17 +72,17 @@ Eylem: Mesaj silindi ve uyarıldı">
 
 ---
 
-## 🔗 Antilink ve Beyaz Liste (`whitelist add/remove`)
+## 🔗 Antilink and Whitelist (`whitelist add/remove`)
 
-Kullanıcıların sunucuda izinsiz reklam yapmasını ve şüpheli web bağlantıları paylaşmasını düzenli ifadeler (Regex) ile engeller:
-- **Davet Bağlantıları:** `r"(discord\.gg|discord\.com/invite|discordapp\.com/invite)/[a-zA-Z0-9\-]+"`
-- **Genel Web Linkleri:** `r"https?://[a-zA-Z0-9\-\.]+\.[a-zA-Z]{2,}"`
+Prevents users from advertising without permission and sharing suspicious web links in the server using regular expressions (Regex):
+- **Invite Links:** `r"(discord\.gg|discord\.com/invite|discordapp\.com/invite)/[a-zA-Z0-9\-]+"`
+- **General Web Links:** `r"https?://[a-zA-Z0-9\-\.]+\.[a-zA-Z]{2,}"`
 
-Güvenilen alan adları beyaz listeye eklenebilir veya kaldırılabilir:
-- `f.automod whitelist add youtube.com` -> YouTube linklerinin paylaşımına izin verir.
-- `f.automod whitelist remove youtube.com` -> YouTube linklerini tekrar yasaklı listeye dahil eder.
+Trusted domains can be added to or removed from the whitelist:
+- `f.automod whitelist add youtube.com` -> Allows YouTube links to be shared.
+- `f.automod whitelist remove youtube.com` -> Includes YouTube links in the banned list again.
 
-Kaynak Kodu İncele: [Commands/automod.py#L308-L365](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py#L308-L365)
+View source code: [Commands/automod.py#L308-L365](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py#L308-L365)
 
 ```python
 # Commands/automod.py whitelist remove fonksiyonu
@@ -102,7 +102,7 @@ async def whitelist_remove(self, ctx: commands.Context, domain: str = None) -> N
         await ctx.send(embed=discord.Embed(title="❌ Bulunamadı", description=f"`{domain}` beyaz listede bulunmuyor.", color=discord.Color.red()))
 ```
 
-### 👁️ Discord Embed Önizlemesi (Link İhlali):
+### 👁️ Discord Embed Preview (Link Violation):
 <DiscordEmbed 
   color="#ED4245" 
   title="🔗 AutoMod: Link/Reklam Algılandı" 
@@ -114,15 +114,15 @@ async def whitelist_remove(self, ctx: commands.Context, domain: str = None) -> N
 
 ---
 
-## 🤬 Küfür ve Uygunsuz Dil Filtresi (`antiprofanity`)
+## 🤬 Profanity and Inappropriate Language Filter (`antiprofanity`)
 
-Kullanıcıların küfür veya hakaret içeren sözcükler kullanmasını engeller. Tespit edilen mesaj anında silinir ve kullanıcı 5 saniye sonra kendi kendini imha eden bir uyarı ile uyarılır.
+Prevents users from using profane or insulting words. Detected messages are deleted immediately and the user is warned with a self-destructing warning after 5 seconds.
 
-### 📌 Kullanım
+### 📌 Usage
 - `f.automod antiprofanity enable`
 - `f.automod antiprofanity disable`
 
-Kaynak Kodu İncele: [Commands/automod.py#L182-L203](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py#L182-L203)
+View source code: [Commands/automod.py#L182-L203](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py#L182-L203)
 
 ```python
 # Commands/automod.py küfür denetimi
@@ -139,7 +139,7 @@ if data["antiprofanity"].get(g_id, False):
         return
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#ED4245" 
   title="⚠️ AutoMod: Küfür Algılandı" 
@@ -151,15 +151,15 @@ if data["antiprofanity"].get(g_id, False):
 
 ---
 
-## 👻 Zalgo Metin Filtresi (`antizalgo`)
+## 👻 Zalgo Text Filter (`antizalgo`)
 
-Sunucu sohbetini bozan ve ekranı kaplayan aşırı birleştirilmiş Unicode karakterlerini (`r'[\u0300-\u036f]{4,}'`) algılar ve temizler.
+Detects and cleans excessively combined Unicode characters (`r'[\u0300-\u036f]{4,}'`) that disrupt server chat and cover the screen.
 
-### 📌 Kullanım
+### 📌 Usage
 - `f.automod antizalgo enable`
 - `f.automod antizalgo disable`
 
-Kaynak Kodu İncele: [Commands/automod.py#L204-L222](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py#L204-L222)
+View source code: [Commands/automod.py#L204-L222](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py#L204-L222)
 
 ```python
 # Commands/automod.py zalgo denetimi
@@ -171,7 +171,7 @@ if data.get("antizalgo", {}).get(g_id, False):
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Antispam Olay Dinleyicisi Ekleyin
+## 💻 Copy-Paste: Add an Antispam Event Listener to Your Own Bot
 
 ```python
 """

@@ -1,37 +1,37 @@
 ---
-title: Para Kazanma & Toplayıcılık (Gathering & Farm)
+title: Earning Money & Gathering (Gathering & Farm)
 sidebar_position: 2
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 💼 Para Kazanma, Toplayıcılık ve Çiftçilik Sistemi
+# 💼 Earning Money, Gathering and Farming System
 
-Kumiho Bot, kullanıcıların sadece komut yazarak değil, meslekler, toplayıcılık (Gathering), suç/dilenme risk mekanikleri, eşya çarpanları ve çiftçilik (Farming) yoluyla para kazanabileceği çok katmanlı bir kazanç motoruna sahiptir.
-
----
-
-## 🎁 Günlük Ödül (`f.daily`)
-
-Her 24 saatte bir çalıştırılabilen sabit nakit ödülüdür. 
-- **Ödül:** Sabit `750 coin`.
-- **Bekleme Süresi:** 86,400 saniye (24 saat). Cooldown kontrolü Oracle DB üzerindeki `daily_cooldown` UNIX zaman damgasıyla doğrulanır.
-
-Kaynak Kodu İncele: [Commands/economy.py#L390-L412](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L390-L412)
+Kumiho Bot has a multi-layered earning engine where users can earn money not only by typing commands, but also through professions, Gathering, crime/begging risk mechanics, item multipliers and Farming.
 
 ---
 
-## 💼 Meslekler ve Çalışma Algoritması (`f.work`)
+## 🎁 Daily Reward (`f.daily`)
 
-Kullanıcı 30 dakikada bir çalışarak rastgele bir mesleğin vardiyasını tamamlar.
+A fixed cash reward that can be claimed every 24 hours. 
+- **Reward:** A fixed `750 coin`.
+- **Cooldown:** 86,400 seconds (24 hours). The cooldown check is verified with the `daily_cooldown` UNIX timestamp on the Oracle DB.
 
-### 🚀 Eşya Çarpanları ve Payout Boost Algoritması
-Kullanıcının envanterinde (`inventory` tablosu) bulunan özel eşyalar kazancı katlar:
-- **Lucky Gem 💎:** Maaşa **+%25** ekler (`payout = int(payout * 1.25)`).
-- **Gold Bank Card 💳:** Maaşa **+%15** ekler (`payout = int(payout * 1.15)`).
-- İkisi birden varsa kümülatif olarak uygulanır!
+View Source Code: [Commands/economy.py#L390-L412](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L390-L412)
 
-Kaynak Kodu İncele: [Commands/economy.py#L413-L455](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L413-L455)
+---
+
+## 💼 Professions and Work Algorithm (`f.work`)
+
+The user works every 30 minutes to complete a shift at a random profession.
+
+### 🚀 Item Multipliers and Payout Boost Algorithm
+Special items in the user's inventory (`inventory` table) multiply the earnings:
+- **Lucky Gem 💎:** Adds **+25%** to the salary (`payout = int(payout * 1.25)`).
+- **Gold Bank Card 💳:** Adds **+15%** to the salary (`payout = int(payout * 1.15)`).
+- If both are present, they are applied cumulatively!
+
+View Source Code: [Commands/economy.py#L413-L455](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L413-L455)
 
 ```python
 # Commands/economy.py dosyasından work kazanç ve boost hesaplama algoritması
@@ -50,7 +50,7 @@ await self.db.execute(
 )
 ```
 
-### 👁️ Discord Embed Önizlemesi (Maaş ve Boost):
+### 👁️ Discord Embed Preview (Salary and Boost):
 <DiscordEmbed 
   color="#3498DB" 
   title="💼 İş Vardiyası Tamamlandı" 
@@ -60,31 +60,31 @@ await self.db.execute(
 
 ---
 
-## 🪙 Dilenme (`f.beg`)
+## 🪙 Begging (`f.beg`)
 
-Parası biten veya hızlı nakit arayan kullanıcılar için düşük riskli mini kazanç komutudur.
+A low-risk mini earning command for users who are out of money or are looking for quick cash.
 
-### 📌 Özellikler
-- **Kullanım:** `f.beg`
-- **Bekleme Süresi:** 30 saniye.
-- **Başarı Olasılığı:** %60 ihtimalle 15 ile 80 coin arası bağış toplanır. %40 ihtimalle terslenirsiniz!
+### 📌 Features
+- **Usage:** `f.beg`
+- **Cooldown:** 30 seconds.
+- **Success Chance:** With a 60% chance, between 15 and 80 coins in donations are collected. With a 40% chance, you get rejected!
 
-Kaynak Kodu İncele: [Commands/economy.py#L453-L477](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L453-L477)
+View Source Code: [Commands/economy.py#L453-L477](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L453-L477)
 
 ---
 
-## 🕵️ Suç İşleme (`f.crime`)
+## 🕵️ Committing Crime (`f.crime`)
 
-Yüksek risk ve yüksek kazanç içeren yeraltı dünyası mekaniğidir.
+An underworld mechanic involving high risk and high reward.
 
-### 📌 Özellikler
-- **Kullanım:** `f.crime`
-- **Bekleme Süresi:** 45 dakika (2,700 saniye).
-- **Başarı Olasılığı:** %60 başarı şansı vardır.
-  - **Başarılı olursa:** Fırın soygunu, sunucu hackleme gibi eylemlerle 400 - 1,200 coin kazanılır. Lucky Gem (+%25) ve Bank Card (+%15) çarpanları suç gelirine de uygulanır!
-  - **Yakalanırsanız:** Polis tarafından yakalanırsınız ve cüzdanınızdan 200 - 600 coin arası resmi ceza kesilir!
+### 📌 Features
+- **Usage:** `f.crime`
+- **Cooldown:** 45 minutes (2,700 seconds).
+- **Success Chance:** There is a 60% chance of success.
+  - **If successful:** 400 - 1,200 coins are earned through actions such as robbing a bakery or hacking a server. Lucky Gem (+25%) and Bank Card (+15%) multipliers also apply to crime income!
+  - **If caught:** You are caught by the police and an official fine of between 200 - 600 coins is deducted from your wallet!
 
-Kaynak Kodu İncele: [Commands/economy.py#L1046-L1085](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1046-L1085)
+View Source Code: [Commands/economy.py#L1046-L1085](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1046-L1085)
 
 ```python
 # Commands/economy.py suç algoritması
@@ -100,7 +100,7 @@ else:
     # Ceza mesajı
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#2ECC71" 
   title="🕵️ Suç Başarılı" 
@@ -110,19 +110,19 @@ else:
 
 ---
 
-## 🎣 Toplayıcılık Sistemleri (Gathering Drop Tables)
+## 🎣 Gathering Systems (Gathering Drop Tables)
 
-Toplayıcılık yapabilmek için ilgili aletin envanterde bulunması zorunludur. Her aktivitenin ağırlıklı rastgelelik (weighted RNG) tablosu vardır:
+The relevant tool must be in the inventory in order to gather. Each activity has a weighted RNG table:
 
-| Aktivite | Gerekli Alet | Cooldown | Olasılık ve Ganimet Tablosu |
+| Activity | Required Tool | Cooldown | Chance and Loot Table |
 |:---|:---|:---:|:---|
-| **Balıkçılık (`f.fish`)** | Fishing Rod 🎣 | 2 dk | • Junk Boot (%15)<br/>• Common Fish (%55)<br/>• Salmon (%22)<br/>• **Golden Bass (%8)** |
-| **Avcılık (`f.hunt`)** | Hunting Rifle 🎯 | 3 dk | • Rabbit (%50)<br/>• Deer (%30)<br/>• Wild Boar (%17)<br/>• **Golden Dragon (%3)** |
-| **Madencilik (`f.mine`)** | Steel Pickaxe ⛏️ | 3 dk | • Coal (%40)<br/>• Iron (%30)<br/>• Gold (%18)<br/>• Diamond (%9)<br/>• **Emerald (%3)** |
+| **Fishing (`f.fish`)** | Fishing Rod 🎣 | 2 min | • Junk Boot (%15)<br/>• Common Fish (%55)<br/>• Salmon (%22)<br/>• **Golden Bass (%8)** |
+| **Hunting (`f.hunt`)** | Hunting Rifle 🎯 | 3 min | • Rabbit (%50)<br/>• Deer (%30)<br/>• Wild Boar (%17)<br/>• **Golden Dragon (%3)** |
+| **Mining (`f.mine`)** | Steel Pickaxe ⛏️ | 3 min | • Coal (%40)<br/>• Iron (%30)<br/>• Gold (%18)<br/>• Diamond (%9)<br/>• **Emerald (%3)** |
 
-Kaynak Kodu İncele: [Commands/economy.py#L482-L586](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L482-L586)
+View Source Code: [Commands/economy.py#L482-L586](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L482-L586)
 
-### 👁️ Discord Embed Önizlemesi (Maden Kazısı):
+### 👁️ Discord Embed Preview (Mining Expedition):
 <DiscordEmbed 
   color="#95A5A6" 
   title="⛏️ Maden Seferi Başarılı" 
@@ -133,22 +133,22 @@ Kaynak Kodu İncele: [Commands/economy.py#L482-L586](https://github.com/mrKyrik/
 
 ---
 
-## 🌾 Gelişmiş Çiftçilik Sistemi (`f.farm`)
+## 🌾 Advanced Farming System (`f.farm`)
 
-`economy_extras` tablosunda saklanan toprak parselinizde tohum ekip sulayarak yüksek kârla hasat yapabilirsiniz:
+You can plant seeds on your land plot stored in the `economy_extras` table, water them, and harvest them at a high profit:
 
-### 📌 Komutlar ve Kullanım
-- `f.farm plant <wheat|carrot|melon>`: Envanterinizdeki tohumu tarlaya eker ve büyüme sayacını başlatır. (Tohumlar marketten `f.buy` ile alınır).
-- `f.farm water`: Ekinleri sular. Sulanan tarlaların kalan büyüme süresi anında **%50 kısalır**!
-- `f.farm status`: Ekinin büyüme durumunu, sulanıp sulanmadığını ve kalan süreyi gösterir.
-- `f.farm harvest`: Olgunlaşan mahsulü toplayıp envanterinize ekler. Toplanan ürünler `f.sell` ile markete yüksek fiyata satılabilir.
+### 📌 Commands and Usage
+- `f.farm plant <wheat|carrot|melon>`: Plants the seed from your inventory in the field and starts the growth timer. (Seeds are bought from the market with `f.buy`).
+- `f.farm water`: Waters the crops. The remaining growth time of watered fields is instantly **reduced by 50%**!
+- `f.farm status`: Shows the crop's growth status, whether it has been watered, and the remaining time.
+- `f.farm harvest`: Collects the matured crop and adds it to your inventory. Harvested products can be sold to the market at a high price with `f.sell`.
 
-### ⏱️ Büyüme Süreleri
-- **Buğday (`wheat`):** 10 dakika
-- **Havuç (`carrot`):** 20 dakika
-- **Karpuz (`melon`):** 40 dakika
+### ⏱️ Growth Times
+- **Wheat (`wheat`):** 10 minutes
+- **Carrot (`carrot`):** 20 minutes
+- **Melon (`melon`):** 40 minutes
 
-Kaynak Kodu İncele: [Commands/economy.py#L1353-L1452](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1353-L1452)
+View Source Code: [Commands/economy.py#L1353-L1452](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1353-L1452)
 
 ```python
 # Commands/economy.py sulama ile süreyi %50 kısaltma algoritması
@@ -160,7 +160,7 @@ await self.db.execute(
 )
 ```
 
-### 👁️ Discord Embed Önizlemesi (Tarla Durumu):
+### 👁️ Discord Embed Preview (Field Status):
 <DiscordEmbed 
   color="#2ECC71" 
   title="🌾 Tarla Durumu" 
@@ -172,7 +172,7 @@ await self.db.execute(
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Ağırlıklı Ganimet (Loot Table) Motoru Ekleyin
+## 💻 Copy-Paste: Add a Weighted Loot Table Engine to Your Own Bot
 
 ```python
 """

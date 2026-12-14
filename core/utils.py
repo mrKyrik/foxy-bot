@@ -2,12 +2,12 @@ from __future__ import annotations
 """
 core/utils.py
 -------------
-Ortak yardımcı fonksiyonlar — tüm cog'ların import ettiği merkezi util modülü.
+Shared helpers — the central util module every cog imports.
 
-Bu dosya şunları içerir:
-  • json_load / json_save  — migration aşamasında eski JSON verilerini okumak için
-  • parse_duration          — "10m", "2h", "1d" gibi süre string'lerini saniyeye çevirir
-  • Ortak sabitler
+This file contains:
+  • json_load / json_save  — reading legacy JSON data during migration
+  • parse_duration          — converts duration strings like "10m", "2h", "1d" to seconds
+  • Shared constants
 """
 
 import json
@@ -18,18 +18,18 @@ import re
 log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# JSON helpers (migration / eski veri okuma)
+# JSON helpers (migration / legacy data reading)
 # ---------------------------------------------------------------------------
 
 def json_load(file) -> dict:
     """
-    JSON dosyasını güvenli şekilde oku. Dosya yoksa ya da bozuksa {} döndür.
+    Read a JSON file safely. Returns {} when missing or corrupt.
 
     Args:
-        file: Dosya yolu (str veya Path)
+        file: File path (str or Path)
 
     Returns:
-        dict: Okunan veriler ya da boş dict
+        dict: The parsed data, or an empty dict
     """
     path = str(file)
     if not os.path.exists(path):
@@ -39,17 +39,17 @@ def json_load(file) -> dict:
             data = json.load(f)
             return data if isinstance(data, dict) else {}
     except (json.JSONDecodeError, OSError) as e:
-        log.warning("json_load başarısız (%s): %s", path, e)
+        log.warning("json_load failed (%s): %s", path, e)
         return {}
 
 
 def json_save(file, data: dict) -> None:
     """
-    dict'i JSON dosyasına yaz. Gerekirse dizini oluşturur.
+    Write a dict to a JSON file. Creates the directory if needed.
 
     Args:
-        file: Dosya yolu (str veya Path)
-        data: Kaydedilecek veriler
+        file: File path (str or Path)
+        data: Data to save
     """
     path = str(file)
     os.makedirs(os.path.dirname(path) if os.path.dirname(path) else ".", exist_ok=True)
@@ -57,7 +57,7 @@ def json_save(file, data: dict) -> None:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=4, ensure_ascii=False)
     except OSError as e:
-        log.error("json_save başarısız (%s): %s", path, e)
+        log.error("json_save failed (%s): %s", path, e)
 
 
 # ---------------------------------------------------------------------------
@@ -70,20 +70,20 @@ _UNIT_MAP = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 
 def parse_duration(duration_str: str) -> int:
     """
-    "10m", "2h30m", "1d" gibi süre string'lerini toplam saniyeye çevirir.
-    Birim belirtilmezse dakika varsayılır.
+    Convert duration strings like "10m", "2h30m", "1d" to total seconds.
+    Minutes are assumed when no unit is given.
 
     Args:
-        duration_str: Süre string'i
+        duration_str: Duration string
 
     Returns:
-        int: Toplam saniye (parse edilemezse 0)
+        int: Total seconds (0 when unparseable)
 
-    Örnekler:
-        >>> parse_duration("30s")  →  30
-        >>> parse_duration("2h")   →  7200
-        >>> parse_duration("1d")   →  86400
-        >>> parse_duration("10")   →  600   (varsayılan dakika)
+    Examples:
+        >>> parse_duration("30s")  ->  30
+        >>> parse_duration("2h")   ->  7200
+        >>> parse_duration("1d")   ->  86400
+        >>> parse_duration("10")   ->  600   (default unit: minutes)
     """
     if not duration_str:
         return 0
@@ -91,15 +91,15 @@ def parse_duration(duration_str: str) -> int:
     total = 0
     for match in _DURATION_RE.finditer(duration_str.strip().lower()):
         value = int(match.group("value"))
-        unit = match.group("unit") or "m"  # birim yoksa dakika
+        unit = match.group("unit") or "m"  # default unit: minutes
         total += value * _UNIT_MAP.get(unit, 60)
 
     return total
 
 
 # ---------------------------------------------------------------------------
-# Ortak sabitler
+# Shared constants
 # ---------------------------------------------------------------------------
 
-# Onay kelimeleri (konfirmasyon gerektiren komutlarda)
+# Confirmation words (for commands that require confirmation)
 CONFIRM_WORDS = {"evet", "yes", "onayla", "confirm", "kabul"}

@@ -1,8 +1,8 @@
-"""web/api ham hata sizintisi testleri (t_fc1c882e).
+"""web/api raw-error leak tests (t_fc1c882e).
 
-Callback/refresh/banner/voice-kick detail'lerinin exception metni
-icermedigini ve refresh ic HTTPException'larinin korundugunu assert eder.
-DB/Discord ag cagrilari mock'lanir; handler'lar dogrudan cagrilir.
+Asserts that the callback/refresh/banner/voice-kick details contain no exception text
+and that inner refresh HTTPExceptions are preserved.
+DB/Discord network calls are mocked; handlers are called directly.
 """
 import os
 import sys
@@ -84,7 +84,7 @@ class TestCallbackLeak(unittest.IsolatedAsyncioTestCase):
                 await api_main.discord_callback(_FakeRequest())
         self.assertEqual(cm.exception.status_code, 400)
         self.assertEqual(cm.exception.detail,
-                         "Discord yetkilendirme hatası. Lütfen tekrar deneyin.")
+                         "Discord authorization error. Please try again.")
         self.assertNotIn("SECRET_ERR_TEXT", cm.exception.detail)
         self.assertNotIn("invalid_grant", cm.exception.detail)
 
@@ -104,32 +104,40 @@ def _refresh_token(payload):
     return jwt.encode(payload, api_main.JWT_SECRET, algorithm="HS256")
 
 
+def _cookie_request(token):
+    """Cookie-only refresh contract: kumiho_refresh cookie + CSRF header (FINAL-4)."""
+    from starlette.requests import Request as _Request
+    headers = [
+        (b"x-kumiho-refresh", b"1"),
+        (b"cookie", ("kumiho_refresh=" + token).encode()),
+    ]
+    return _Request({"type": "http", "headers": headers})
+
+
 class TestRefreshLeak(unittest.IsolatedAsyncioTestCase):
     async def test_wrong_type_http_exception_preserved(self):
-        # Ic HTTPException (401 "Gecersiz token tipi.") dis except tarafindan
-        # yutulmadan, detayiyla korunmali.
+        # The inner HTTPException (401 "Gecersiz token tipi.") must be preserved, with its
+        # detail, by the outer except without being swallowed.
         tok = _refresh_token({"type": "access", "user_id": "1"})
         with self.assertRaises(HTTPException) as cm:
-            await api_main.refresh_token_endpoint(
-                api_main.RefreshRequest(refresh_token=tok))
+            await api_main.refresh_token_endpoint(_cookie_request(tok))
         self.assertEqual(cm.exception.status_code, 401)
-        self.assertEqual(cm.exception.detail, "Geçersiz token tipi.")
+        self.assertEqual(cm.exception.detail, "Invalid token type.")
 
     async def test_missing_discord_token_preserved(self):
+        # FINAL-4 cookie-only: a token without sid / with no session yields "Oturum bulunamadı".
         tok = _refresh_token({"type": "refresh", "user_id": "1"})
         with self.assertRaises(HTTPException) as cm:
-            await api_main.refresh_token_endpoint(
-                api_main.RefreshRequest(refresh_token=tok))
+            await api_main.refresh_token_endpoint(_cookie_request(tok))
         self.assertEqual(cm.exception.status_code, 401)
-        self.assertEqual(cm.exception.detail, "Discord token eksik.")
+        self.assertEqual(cm.exception.detail, "Session not found.")
 
     async def test_invalid_jwt_detail_generic_no_leak(self):
         with self.assertRaises(HTTPException) as cm:
-            await api_main.refresh_token_endpoint(
-                api_main.RefreshRequest(refresh_token="not-a-jwtSECRET"))
+            await api_main.refresh_token_endpoint(_cookie_request("not-a-jwtSECRET"))
         self.assertEqual(cm.exception.status_code, 401)
         self.assertEqual(cm.exception.detail,
-                         "Refresh token geçersiz veya süresi dolmuş.")
+                         "Refresh token is invalid or expired.")
         self.assertNotIn("Signature", cm.exception.detail)
         self.assertNotIn("not enough segments", cm.exception.detail)
 
@@ -159,7 +167,7 @@ class _FakeRequestsModule:
 class TestVoiceKickLeak(unittest.IsolatedAsyncioTestCase):
     async def test_kick_error_generic(self):
         fake_requests = _FakeRequestsModule()
-        # handler `import requests` yapar; sys.modules'u gecici degistir
+        # the handler does `import requests`; swap sys.modules temporarily
         import types
         mod = types.ModuleType("requests")
         mod.get = fake_requests.get
@@ -171,13 +179,13 @@ class TestVoiceKickLeak(unittest.IsolatedAsyncioTestCase):
             result = await api_main.kick_voice_room_user(
                 "c123", "u456", payload={"user_id": "owner1"})
         self.assertEqual(result,
-                         {"error": "Kullanıcı odadan atılamadı. Lütfen daha sonra tekrar deneyin."})
+                         {"error": "The user could not be kicked from the room. Please try again later."})
         self.assertNotIn("SECRET_KICK_BODY", result["error"])
         self.assertNotIn("403", result["error"])
 
 
 async def _closed_owner_conn():
-    # kick handler: owner check DB sorgusu try/except icinde; conn None yolu
+    # kick handler: the owner-check DB query is inside try/except; the conn-None path
     return _FakeDb({"owner_id": "owner1"})
 
 
@@ -255,7 +263,7 @@ class _FakeBannerCtx:
 
 class _FakeUpload:
     async def read(self):
-        # PNG magic byte'larini gecip PIL'de patlayan bozuk icerik
+        # corrupt content that passes the PNG magic bytes and blows up in PIL
         return b"\x89PNG\r\n\x1a\n" + b"SECRET_PIL_GARBAGE" * 64
 
 
@@ -274,13 +282,13 @@ class TestBannerLeak(unittest.IsolatedAsyncioTestCase):
                     border_width=6, overlay_opacity=60,
                     name_color="#FFFFFF", blur_amount=0)
         self.assertEqual(cm.exception.status_code, 400)
-        self.assertTrue(cm.exception.detail.startswith("Resim işlenemedi."))
+        self.assertTrue(cm.exception.detail.startswith("The image could not be processed."))
         self.assertNotIn("SECRET_PIL_GARBAGE", cm.exception.detail)
         self.assertNotIn("cannot identify", cm.exception.detail)
         self.assertNotIn("BytesIO", cm.exception.detail)
 
 
-# ----------------------------------------------------- kalan 4 handler (B)
+# ----------------------------------------------------- remaining 4 handlers (B)
 
 class _FakeRaiseCursor:
     async def execute(self, *a, **kw):
@@ -313,7 +321,7 @@ class TestRemainingHandlerLeaks(unittest.IsolatedAsyncioTestCase):
                     "c123", _={"user_id": "u1"})
         self.assertEqual(
             result,
-            {"error": "Oda bilgisi alınamadı. Lütfen daha sonra tekrar deneyin."})
+            {"error": "Room information could not be obtained. Please try again later."})
         self.assertNotIn("SECRET_ORACLE", result["error"])
         self.assertNotIn("ORA-12170", result["error"])
 
@@ -324,7 +332,7 @@ class TestRemainingHandlerLeaks(unittest.IsolatedAsyncioTestCase):
                     "u1", payload={"user_id": "u1"})
         self.assertEqual(
             result,
-            {"error": "Ses ayarları alınamadı. Lütfen daha sonra tekrar deneyin."})
+            {"error": "Voice settings could not be obtained. Please try again later."})
         self.assertNotIn("SECRET_ORACLE", result["error"])
 
     async def test_patch_voice_settings_generic_no_leak(self):
@@ -335,7 +343,7 @@ class TestRemainingHandlerLeaks(unittest.IsolatedAsyncioTestCase):
                     guild_id="g1", payload={"user_id": "u1"})
         self.assertEqual(
             result,
-            {"error": "Ses ayarları güncellenemedi. Lütfen daha sonra tekrar deneyin."})
+            {"error": "Voice settings could not be updated. Please try again later."})
         self.assertNotIn("SECRET_ORACLE", result["error"])
 
     async def test_manual_setup_generic_no_leak(self):
@@ -347,7 +355,7 @@ class TestRemainingHandlerLeaks(unittest.IsolatedAsyncioTestCase):
                     _={})
         self.assertEqual(
             result,
-            {"error": "Oda sistemi yapılandırılamadı. Lütfen daha sonra tekrar deneyin."})
+            {"error": "The room system could not be configured. Please try again later."})
         self.assertNotIn("SECRET_ORACLE", result["error"])
 
 
@@ -358,7 +366,7 @@ class TestVerifyGuildAccessLog(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(HTTPException) as exc:
                 await api_main.verify_guild_access("g-denied", payload=payload)
         self.assertEqual(exc.exception.status_code, 403)
-        self.assertEqual(exc.exception.detail, "Bu sunucuyu yönetme yetkiniz yok.")
+        self.assertEqual(exc.exception.detail, "You do not have permission to manage this server.")
         joined = "\n".join(cm.output)
         self.assertIn("403 ERROR PREVENTED", joined)
         self.assertIn("g-denied", joined)

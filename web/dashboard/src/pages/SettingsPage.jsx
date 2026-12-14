@@ -6,8 +6,11 @@ import { Settings, MessageSquare, Mic, Shield, Server, AlertTriangle, Ticket, Us
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
+import { SUPPORTED_LOCALES, LANGUAGE_NAMES } from '../i18n/i18n.js';
 
 const MultiSelectDropdown = ({ options, selected, onChange, placeholder }) => {
+  const { t } = useLocale();
   const [open, setOpen] = React.useState(false);
   const dropdownRef = React.useRef(null);
 
@@ -52,7 +55,7 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder }) => {
       {open && (
         <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1e1e2e', border: '1px solid var(--panel-border)', borderRadius: '12px', marginTop: '8px', zIndex: 50, maxHeight: '250px', overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
           {options.length === 0 ? (
-            <div style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>Bulunamadı veya yükleniyor...</div>
+            <div style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{t('common.not_found_or_loading')}</div>
           ) : (
             options.map(opt => (
               <div 
@@ -73,76 +76,78 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder }) => {
   );
 };
 
-// ─── Kategori listesi ───────────────────────────────────────────────────────
+// ─── Category list ──────────────────────────────────────────────────────────
 const CATEGORIES = [
-  { id: 'mesaj',   label: 'Mesaj Şalterleri',      icon: <MessageSquare size={18} />, channelKey: 'msg_channel'      },
-  { id: 'ses',     label: 'Ses Şalterleri',         icon: <Mic size={18} />,          channelKey: 'ses_channel'      },
-  { id: 'mod',     label: 'Moderatör Şalterleri',   icon: <Shield size={18} />,       channelKey: 'mod_channel'      },
-  { id: 'sunucu',  label: 'Sunucu Şalterleri',      icon: <Server size={18} />,       channelKey: 'sunucu_channel'   },
-  { id: 'uyari',   label: 'Uyarı Şalterleri',       icon: <AlertTriangle size={18} />,channelKey: 'uyari_channel'   },
-  { id: 'ticket',  label: 'Ticket Şalterleri',      icon: <Ticket size={18} />,       channelKey: 'ticket_channel'   },
-  { id: 'basvuru', label: 'Başvuru Şalterleri',     icon: <UserCheck size={18} />,    channelKey: 'basvuru_channel'  },
-  { id: 'davet',   label: 'Davet Şalterleri',       icon: <UserPlus size={18} />,     channelKey: 'davet_channel'    },
-  { id: 'rol',     label: 'Rol Geçmişi',            icon: <Users size={18} />,        channelKey: 'rol_channel'      },
-  { id: 'oda',     label: 'Özel Oda Sistemi',       icon: <Headphones size={18} />,   channelKey: 'oda_channel'      },
+  { id: 'mesaj',   labelKey: 'settings.category.mesaj',      icon: <MessageSquare size={18} />, channelKey: 'msg_channel'      },
+  { id: 'ses',     labelKey: 'settings.category.ses',         icon: <Mic size={18} />,          channelKey: 'ses_channel'      },
+  { id: 'mod',     labelKey: 'settings.category.mod',   icon: <Shield size={18} />,       channelKey: 'mod_channel'      },
+  { id: 'sunucu',  labelKey: 'settings.category.sunucu',      icon: <Server size={18} />,       channelKey: 'sunucu_channel'   },
+  { id: 'uyari',   labelKey: 'settings.category.uyari',       icon: <AlertTriangle size={18} />,channelKey: 'uyari_channel'   },
+  { id: 'ticket',  labelKey: 'settings.category.ticket',      icon: <Ticket size={18} />,       channelKey: 'ticket_channel'   },
+  { id: 'basvuru', labelKey: 'settings.category.basvuru',     icon: <UserCheck size={18} />,    channelKey: 'basvuru_channel'  },
+  { id: 'davet',   labelKey: 'settings.category.davet',       icon: <UserPlus size={18} />,     channelKey: 'davet_channel'    },
+  { id: 'rol',     labelKey: 'settings.category.rol',            icon: <Users size={18} />,        channelKey: 'rol_channel'      },
+  { id: 'oda',     labelKey: 'settings.category.oda',       icon: <Headphones size={18} />,   channelKey: 'oda_channel'      },
 ];
 
-// ─── ON/OFF şalterler ───────────────────────────────────────────────────────
+// ─── ON/OFF switches ────────────────────────────────────────────────────────
 const SETTINGS_MAP = {
   'mesaj': [
-    { id: 'msg_delete_on', label: 'Silinen Mesajlar',      desc: 'Silinen mesajların loglanmasını açar veya kapatır.' },
-    { id: 'msg_edit_on',   label: 'Düzenlenen Mesajlar',   desc: 'Düzenlenen mesajların önceki/sonraki hallerini loglar.' },
+    { id: 'msg_delete_on', labelKey: 'settings.toggle.msg_delete_on.label', descKey: 'settings.toggle.msg_delete_on.desc' },
+    { id: 'msg_edit_on', labelKey: 'settings.toggle.msg_edit_on.label', descKey: 'settings.toggle.msg_edit_on.desc' },
   ],
   'ses': [
-    { id: 'ses_join_on',   label: 'Sese Katıl/Çık',        desc: 'Kullanıcıların ses kanallarına giriş ve çıkışlarını kaydeder.' },
-    { id: 'ses_switch_on', label: 'Kanal Değiş',           desc: 'Kullanıcıların ses kanalları arasındaki geçişlerini kaydeder.' },
-    { id: 'ses_stream_on', label: 'Yayın Açma',            desc: 'Ekran paylaşımı etkinliklerini kaydeder.' },
-    { id: 'ses_camera_on', label: 'Kamera Açma',           desc: 'Kamera açma etkinliklerini kaydeder.' },
+    { id: 'ses_join_on', labelKey: 'settings.toggle.ses_join_on.label', descKey: 'settings.toggle.ses_join_on.desc' },
+    { id: 'ses_switch_on', labelKey: 'settings.toggle.ses_switch_on.label', descKey: 'settings.toggle.ses_switch_on.desc' },
+    { id: 'ses_stream_on', labelKey: 'settings.toggle.ses_stream_on.label', descKey: 'settings.toggle.ses_stream_on.desc' },
+    { id: 'ses_camera_on', labelKey: 'settings.toggle.ses_camera_on.label', descKey: 'settings.toggle.ses_camera_on.desc' },
   ],
   'mod': [
-    { id: 'mod_role_on',    label: 'Rol İşlemleri',        desc: 'Yetkililerin üyelere rol vermesi/alması.' },
-    { id: 'mod_channel_on', label: 'Kanal İşlemleri',      desc: 'Yetkililerin kanalları silmesi, düzenlemesi vb.' },
-    { id: 'mod_msg_on',     label: 'Mesaj Silme',          desc: 'Yetkililerin başka üyelerin mesajlarını silmesi.' },
+    { id: 'mod_role_on', labelKey: 'settings.toggle.mod_role_on.label', descKey: 'settings.toggle.mod_role_on.desc' },
+    { id: 'mod_channel_on', labelKey: 'settings.toggle.mod_channel_on.label', descKey: 'settings.toggle.mod_channel_on.desc' },
+    { id: 'mod_msg_on', labelKey: 'settings.toggle.mod_msg_on.label', descKey: 'settings.toggle.mod_msg_on.desc' },
   ],
   'sunucu': [
-    { id: 'srv_update_on', label: 'Sunucu Ayarı',          desc: 'Sunucu ismi, ikon vb. değişiklikleri.' },
-    { id: 'srv_emoji_on',  label: 'Emoji',                  desc: 'Emoji ekleme/silme olayları.' },
-    { id: 'srv_role_on',   label: 'Toplu Rol',             desc: 'Rol silme, oluşturma gibi sunucu bazlı köklü rol olayları.' },
-    { id: 'srv_perm_on',   label: 'Kanal İzni',            desc: 'Kanal izinlerinin değiştirilmesi.' },
+    { id: 'srv_update_on', labelKey: 'settings.toggle.srv_update_on.label', descKey: 'settings.toggle.srv_update_on.desc' },
+    { id: 'srv_emoji_on', labelKey: 'settings.toggle.srv_emoji_on.label', descKey: 'settings.toggle.srv_emoji_on.desc' },
+    { id: 'srv_role_on', labelKey: 'settings.toggle.srv_role_on.label', descKey: 'settings.toggle.srv_role_on.desc' },
+    { id: 'srv_perm_on', labelKey: 'settings.toggle.srv_perm_on.label', descKey: 'settings.toggle.srv_perm_on.desc' },
   ],
   'uyari': [
-    { id: 'warn_add_on',    label: 'Uyarı Ekleme',         desc: 'Kullanıcılara uyarı verildiğinde kaydeder.' },
-    { id: 'warn_remove_on', label: 'Uyarı Silme',          desc: 'Kullanıcıların uyarıları silindiğinde kaydeder.' },
+    { id: 'warn_add_on', labelKey: 'settings.toggle.warn_add_on.label', descKey: 'settings.toggle.warn_add_on.desc' },
+    { id: 'warn_remove_on', labelKey: 'settings.toggle.warn_remove_on.label', descKey: 'settings.toggle.warn_remove_on.desc' },
   ],
   'ticket': [
-    { id: 'ticket_create_on', label: 'Ticket Açılışı',     desc: 'Yeni bir destek talebi (ticket) oluşturulduğunda kaydeder.' },
-    { id: 'ticket_close_on',  label: 'Ticket Kapanışı',    desc: 'Destek talebi sonlandırıldığında kaydeder.' },
+    { id: 'ticket_create_on', labelKey: 'settings.toggle.ticket_create_on.label', descKey: 'settings.toggle.ticket_create_on.desc' },
+    { id: 'ticket_close_on', labelKey: 'settings.toggle.ticket_close_on.label', descKey: 'settings.toggle.ticket_close_on.desc' },
   ],
   'basvuru': [
-    { id: 'app_create_on', label: 'Başvuru Yapıldı',        desc: 'Yeni bir başvuru formu gönderildiğinde kaydeder.' },
-    { id: 'app_accept_on', label: 'Başvuru Onaylandı',      desc: 'Bir başvuru kabul edildiğinde kaydeder.' },
-    { id: 'app_reject_on', label: 'Başvuru Reddedildi',     desc: 'Bir başvuru reddedildiğinde kaydeder.' },
+    { id: 'app_create_on', labelKey: 'settings.toggle.app_create_on.label', descKey: 'settings.toggle.app_create_on.desc' },
+    { id: 'app_accept_on', labelKey: 'settings.toggle.app_accept_on.label', descKey: 'settings.toggle.app_accept_on.desc' },
+    { id: 'app_reject_on', labelKey: 'settings.toggle.app_reject_on.label', descKey: 'settings.toggle.app_reject_on.desc' },
   ],
   'davet': [
-    { id: 'invite_create_on', label: 'Davet Oluşturuldu',  desc: 'Sunucuda yeni bir davet bağlantısı oluşturulduğunda kaydeder.' },
-    { id: 'invite_use_on',    label: 'Davet Kullanıldı',   desc: 'Bir kullanıcı davet bağlantısıyla sunucuya katıldığında kaydeder.' },
+    { id: 'invite_create_on', labelKey: 'settings.toggle.invite_create_on.label', descKey: 'settings.toggle.invite_create_on.desc' },
+    { id: 'invite_use_on', labelKey: 'settings.toggle.invite_use_on.label', descKey: 'settings.toggle.invite_use_on.desc' },
   ],
   'rol': [
-    { id: 'role_add_on',    label: 'Rol Verildi',           desc: 'Kullanıcılara yeni rol eklendiğinde kaydeder.' },
-    { id: 'role_remove_on', label: 'Rol Alındı',            desc: 'Kullanıcılardan rol çıkarıldığında kaydeder.' },
+    { id: 'role_add_on', labelKey: 'settings.toggle.role_add_on.label', descKey: 'settings.toggle.role_add_on.desc' },
+    { id: 'role_remove_on', labelKey: 'settings.toggle.role_remove_on.label', descKey: 'settings.toggle.role_remove_on.desc' },
   ],
   'oda': [
-    { id: 'oda_create_on',  label: 'Oda Oluşturma',         desc: 'Özel ses odası oluşturulma olaylarını kaydeder.' },
-    { id: 'oda_delete_on',  label: 'Oda Silinme',           desc: 'Özel ses odalarının silinme/kapanma olaylarını kaydeder.' },
-    { id: 'oda_update_on',  label: 'Oda Güncelleme',        desc: 'Oda kilitleme, limit/isim değiştirme gibi eylemleri kaydeder.' },
+    { id: 'oda_create_on', labelKey: 'settings.toggle.oda_create_on.label', descKey: 'settings.toggle.oda_create_on.desc' },
+    { id: 'oda_delete_on', labelKey: 'settings.toggle.oda_delete_on.label', descKey: 'settings.toggle.oda_delete_on.desc' },
+    { id: 'oda_update_on', labelKey: 'settings.toggle.oda_update_on.label', descKey: 'settings.toggle.oda_update_on.desc' },
   ],
 };
 
-const MotionToggle = ({ isOn, toggle, label }) => (
+const MotionToggle = ({ isOn, toggle, label }) => {
+  const { t } = useLocale();
+  return (
   <motion.div
     role="switch"
     aria-checked={isOn}
-    aria-label={label || 'Şalteri aç/kapat'}
+    aria-label={label || t('common.toggle_switch')}
     tabIndex={0}
     onClick={toggle}
     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}
@@ -162,21 +167,32 @@ const MotionToggle = ({ isOn, toggle, label }) => (
       animate={{ x: isOn ? 20 : 0 }}
     />
   </motion.div>
-);
+  );
+};
 
 const SettingsPage = () => {
-  const { activeGuildId } = useContext(GuildContext);
+  const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { t } = useLocale();
   const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState('mesaj');
   const [settings, setSettings] = useState({});
   const [channelSettings, setChannelSettings] = useState({});
   const [availableChannels, setAvailableChannels] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [channelLoading, setChannelLoading] = useState(false);
   const [privateVoice, setPrivateVoice] = useState(null);
   const [pvLoading, setPvLoading] = useState(false);
   const [ticketSettings, setTicketSettings] = useState({});
   const [ticketSaving, setTicketSaving] = useState(false);
+  // Server-language block: serverLanguage = stored value (null = not chosen),
+  // languageLoaded separates fetch success (silent null forbidden, plan 5.5.5).
+  const [serverLanguage, setServerLanguage] = useState(null);
+  const [selectedLanguage, setSelectedLanguage] = useState("");
+  const [languageLoaded, setLanguageLoaded] = useState(false);
+  const [languageSaving, setLanguageSaving] = useState(false);
+  const [languageSuccess, setLanguageSuccess] = useState("");
+  const [languageError, setLanguageError] = useState("");
   
   // Discord Channels for Manual Private Voice Setup
   const [discordCats, setDiscordCats] = useState([]);
@@ -189,6 +205,8 @@ const SettingsPage = () => {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
+    setLoadError("");
+    setLanguageLoaded(false);
 
     if (!activeGuildId) { setLoading(false); return; }
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
@@ -197,34 +215,39 @@ const SettingsPage = () => {
         setChannelSettings(res.data.channels || {});
         setPrivateVoice(res.data.private_voice || null);
         setTicketSettings(res.data.ticket_settings || {});
+        setServerLanguage(res.data.language ?? null);
+        setSelectedLanguage(res.data.language ?? "");
+        setLanguageLoaded(true);
         if (res.data.private_voice) {
           setSelectedCat(res.data.private_voice.category_id || "");
           setSelectedVoice(res.data.private_voice.hub_id || "");
         }
-      });
+      })
+      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))));
 
     const fetchChannels = axios.get(`${API_BASE_URL}/channels/${activeGuildId}`)
-      .then(res => setAvailableChannels(res.data.channels || []));
+      .then(res => setAvailableChannels(res.data.channels || []))
+      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_channels'))));
 
     const fetchDiscordChannels = axios.get(`${API_BASE_URL}/discord-channels/${activeGuildId}`)
       .then(res => {
         if(res.data.categories) setDiscordCats(res.data.categories);
         if(res.data.voice_channels) setDiscordVoices(res.data.voice_channels);
       })
-      .catch(err => console.error("Discord kanalları çekilemedi:", err));
+      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_discord_channels'))));
 
     const fetchRoles = axios.get(`${API_BASE_URL}/discord-roles/${activeGuildId}`)
       .then(res => setDiscordRoles(Array.isArray(res.data) ? res.data : (res.data?.roles || [])))
-      .catch(err => console.error("Roller çekilemedi:", err));
+      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_roles'))));
 
     const fetchMembers = axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`)
       .then(res => setDiscordMembers(res.data || []))
-      .catch(err => console.error("Üyeler çekilemedi:", err));
+      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_members'))));
 
     Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers])
-      .catch(err => console.error('Ayarlar yüklenemedi:', err))
+      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))))
       .finally(() => setLoading(false));
-  }, [activeGuildId]);
+  }, [activeGuildId, t]);
 
 
   const handleSetupPrivateVoice = async () => {
@@ -234,7 +257,7 @@ const SettingsPage = () => {
       setPrivateVoice({ hub_id: res.data.hub_id, category_id: res.data.category_id });
     } catch (err) {
       console.error(err);
-      alert(getRequestError(err, 'Kurulum sırasında bir hata oluştu. Lütfen tekrar deneyin.'));
+      alert(getRequestError(err, t('settings.page.error_setup')));
     } finally {
       setPvLoading(false);
     }
@@ -242,7 +265,7 @@ const SettingsPage = () => {
 
   const handleManualSetupPrivateVoice = async () => {
     if (!selectedCat || !selectedVoice) {
-      alert("Lütfen hem kategori hem de oluşturma kanalı seçin.");
+      alert(t('settings.page.manual_setup_missing'));
       return;
     }
     setPvLoading(true);
@@ -252,10 +275,10 @@ const SettingsPage = () => {
         hub_id: selectedVoice
       });
       setPrivateVoice({ hub_id: selectedVoice, category_id: selectedCat });
-      alert("Manuel oda sistemi başarıyla yapılandırıldı.");
+      alert(t('settings.page.manual_setup_success'));
     } catch (err) {
       console.error(err);
-      alert(getRequestError(err, 'Kurulum sırasında bir hata oluştu. Lütfen tekrar deneyin.'));
+      alert(getRequestError(err, t('settings.page.error_setup')));
     } finally {
       setPvLoading(false);
     }
@@ -268,7 +291,7 @@ const SettingsPage = () => {
       setPrivateVoice(null);
     } catch (err) {
       console.error(err);
-      alert("Silme sırasında bir hata oluştu.");
+      alert(t('settings.page.error_delete'));
     } finally {
       setPvLoading(false);
     }
@@ -293,12 +316,33 @@ const SettingsPage = () => {
     setTicketSaving(true);
     try {
       await axios.post(`${API_BASE_URL}/settings/tickets/${activeGuildId}`, ticketSettings);
-      alert("Ticket ayarları başarıyla kaydedildi!");
+      alert(t('settings.page.ticket_saved'));
     } catch (err) {
       console.error(err);
-      alert("Ticket ayarları kaydedilemedi.");
+      alert(t('settings.page.ticket_save_failed'));
     } finally {
       setTicketSaving(false);
+    }
+  };
+
+  const handleLanguageSave = async () => {
+    setLanguageSaving(true);
+    setLanguageSuccess("");
+    setLanguageError("");
+    try {
+      const res = await axios.post(`${API_BASE_URL}/settings/language/${activeGuildId}`, {
+        language: selectedLanguage,
+      });
+      setServerLanguage(res.data.language ?? selectedLanguage);
+      setSelectedLanguage(res.data.language ?? selectedLanguage);
+      setLanguageSuccess(t('settings.language.saved'));
+    } catch (err) {
+      const detail = err?.response?.data?.detail;
+      setLanguageError(detail === 'invalid_language'
+        ? t('settings.language.invalid')
+        : getRequestError(err, t('settings.language.save_failed')));
+    } finally {
+      setLanguageSaving(false);
     }
   };
 
@@ -312,8 +356,9 @@ const SettingsPage = () => {
         state: newState,
       });
     } catch (err) {
-      console.error('Şalter güncellenemedi:', err);
+      console.error('Failed to update switch:', err);
       setSettings(prev => ({ ...prev, [settingName]: current }));
+      alert(getRequestError(err, t('settings.page.error_toggle_save')));
     }
   };
 
@@ -328,8 +373,9 @@ const SettingsPage = () => {
         channel_id: newVal,
       });
     } catch (err) {
-      console.error('Kanal güncellenemedi:', err);
+      console.error('Failed to update channel setting:', err);
       setChannelSettings(p => ({ ...p, [columnKey]: prev }));
+      alert(getRequestError(err, t('settings.page.error_channel_save')));
     } finally {
       setChannelLoading(false);
     }
@@ -337,20 +383,121 @@ const SettingsPage = () => {
 
   const activeCat = CATEGORIES.find(c => c.id === activeCategory);
 
+  const isReadOnlyLanguage = guildPermission !== 'write' && guildPermission !== 'owner';
+  const languageDirty = languageLoaded && !!selectedLanguage && selectedLanguage !== (serverLanguage ?? "");
+  const canSaveLanguage = languageLoaded && !isReadOnlyLanguage && languageDirty && !languageSaving;
+  const serverLanguageUnsupported = languageLoaded && !!serverLanguage && !SUPPORTED_LOCALES.includes(serverLanguage);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
       <header style={{ marginBottom: '24px' }}>
         <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <Settings size={32} color="var(--accent-blue)" /> Sistem Ayarları
+          <Settings size={32} color="var(--accent-blue)" /> {t('settings.page.title')}
         </h1>
-        <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>Botun genel ayarlarını ve loglama kurallarını yönetin.</p>
+        <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>{t('settings.page.subtitle')}</p>
       </header>
 
+      {loadError && (
+        <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
+          {loadError}
+        </div>
+      )}
+
+      {/* ── Server language (independent of category, always visible) ── */}
+      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+          {t('settings.language.title')}
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '4px' }}>
+          {t('settings.language.desc')}
+        </p>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+          {t('settings.language.panel_note')}
+        </p>
+
+        {!languageLoaded ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {loading ? t('common.loading') : t('settings.language.not_loaded')}
+          </div>
+        ) : (
+          <>
+            {serverLanguageUnsupported && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--accent-yellow)', marginBottom: '12px' }}>
+                {t('settings.language.unsupported_current', { code: serverLanguage })}
+              </div>
+            )}
+            {!serverLanguage && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.language.current_default_hint')}
+              </div>
+            )}
+            <div role="radiogroup" aria-label={t('settings.language.title')} style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
+              {SUPPORTED_LOCALES.map((code) => {
+                const isCurrent = serverLanguage === code;
+                const isSelected = selectedLanguage === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={isReadOnlyLanguage}
+                    onClick={() => { setSelectedLanguage(code); setLanguageSuccess(""); setLanguageError(""); }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left',
+                      padding: '10px 14px', borderRadius: '10px', cursor: isReadOnlyLanguage ? 'not-allowed' : 'pointer',
+                      background: isSelected ? 'rgba(16, 185, 129, 0.12)' : 'rgba(17, 21, 8, 0.03)',
+                      border: `1px solid ${isSelected ? 'var(--color-cyan)' : 'var(--panel-border)'}`,
+                      color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 600, opacity: isReadOnlyLanguage ? 0.6 : 1,
+                    }}
+                  >
+                    <span>{isSelected ? '◉' : '○'}</span>
+                    <span>{LANGUAGE_NAMES[code]}</span>
+                    {isCurrent && <span aria-hidden="true">✅</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {isReadOnlyLanguage && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.language.read_only')}
+              </div>
+            )}
+            {!isReadOnlyLanguage && !languageDirty && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.language.save_hint')}
+              </div>
+            )}
+            {languageSuccess && (
+              <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {languageSuccess}
+              </div>
+            )}
+            {languageError && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {languageError}
+              </div>
+            )}
+            <button
+              onClick={handleLanguageSave}
+              disabled={!canSaveLanguage}
+              style={{
+                padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
+                border: 'none', borderRadius: '8px', cursor: canSaveLanguage ? 'pointer' : 'not-allowed', opacity: canSaveLanguage ? 1 : 0.6,
+              }}
+            >
+              {languageSaving ? t('common.loading') : t('settings.language.save')}
+            </button>
+          </>
+        )}
+      </div>
+
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden', gap: '24px' }}>
-        {/* Sol Menü (Kategoriler) */}
+        {/* Left menu (categories) */}
         <div className="glass-panel" style={{ width: '280px', borderRadius: '16px', padding: '20px 12px', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto' }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '12px', paddingLeft: '12px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            Log Şalterleri
+            {t('settings.page.log_switches')}
           </div>
           {CATEGORIES.map(cat => {
             const isActive = activeCategory === cat.id;
@@ -368,31 +515,30 @@ const SettingsPage = () => {
                   transition: 'background 0.2s, color 0.2s'
                 }}
               >
-                {cat.icon} {cat.label}
+                {cat.icon} {t(cat.labelKey)}
               </motion.div>
             );
           })}
         </div>
 
-        {/* Ana İçerik */}
+        {/* Main content */}
         <div className="glass-panel" style={{ flex: 1, borderRadius: '16px', padding: '32px', overflowY: 'auto' }}>
           {loading ? (
             <div style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> Ayarlar Yükleniyor...
+              <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> {t('settings.page.settings_loading')}
             </div>
           ) : activeCategory === 'oda' ? (
             <motion.div key="oda" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
               <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '32px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <Headphones size={28} color="var(--color-cyan)" />
-                Özel Oda Sistemi
+                {t('settings.category.oda')}
               </h2>
               
               <div style={{ background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '16px', border: '1px solid var(--panel-border)' }}>
                 {(!privateVoice || !privateVoice.hub_id) ? (
                   <div>
                     <div style={{ fontSize: '1.1rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-                      Özel oda sistemi şu anda bu sunucuda kurulu değil. 
-                      Kullanıcıların kendilerine özel geçici ses kanalları açabilmesi için sistemi aktif edebilirsiniz.
+                      {t('settings.private_room.not_installed_desc')}
                     </div>
                     <button 
                       onClick={handleSetupPrivateVoice}
@@ -404,24 +550,24 @@ const SettingsPage = () => {
                       }}
                     >
                       {pvLoading ? <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> : <Headphones size={18} />}
-                      ✨ Otomatik Kurulum Yap
+                      {t('settings.private_room.auto_setup')}
                     </button>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '12px' }}>
-                      Not: Bu butona bastığınızda sunucunuzda otomatik olarak <strong>🎙️ Özel Odalar</strong> kategorisi ve <strong>➕ Oda Oluştur</strong> ses kanalı oluşturulacaktır.
+                      {t('settings.private_room.auto_setup_note', { category: t('settings.private_room.created_category_name'), channel: t('settings.private_room.created_channel_name') })}
                     </div>
                   </div>
                 ) : (
                   <div>
                     <div style={{ fontSize: '1.1rem', color: 'var(--color-cyan)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '1.3rem' }}>✅</span> Sistem Aktif ve Çalışıyor
+                      <span style={{ fontSize: '1.3rem' }}>✅</span> {t('settings.private_room.active')}
                     </div>
                     <div style={{ background: 'rgba(17,21,8,0.03)', padding: '16px', borderRadius: '12px', marginBottom: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         <div style={{ color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span>Kategori ID:</span> 
+                        <span>{t('settings.private_room.category_id_label')}</span> 
                         <code style={{ background: '#e9f2d2', padding: '4px 8px', borderRadius: '6px', color: 'var(--text-primary)' }}>{privateVoice.category_id}</code>
                         </div>
                         <div style={{ color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span>Hub (Oluşturma) Kanalı ID:</span> 
+                        <span>{t('settings.private_room.hub_channel_id_label')}</span> 
                         <code style={{ background: '#e9f2d2', padding: '4px 8px', borderRadius: '6px', color: 'var(--text-primary)' }}>{privateVoice.hub_id}</code>
                         </div>
                     </div>
@@ -436,19 +582,19 @@ const SettingsPage = () => {
                       }}
                     >
                       {pvLoading ? <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> : <Trash2 size={18} />}
-                      Sistemi Kapat / Sıfırla
+                      {t('settings.private_room.deactivate')}
                     </button>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '8px' }}>
-                      Not: Bu işlem sadece sistem kaydını siler. Kanalları Discord üzerinden manuel silebilirsiniz.
+                      {t('settings.private_room.deactivate_note')}
                     </div>
                   </div>
                 )}
                 
                 <div style={{ marginTop: '32px', paddingTop: '32px', borderTop: '1px solid var(--panel-border)' }}>
-                    <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '16px' }}>Manuel Kurulum / Değiştirme</h3>
+                    <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '16px' }}>{t('settings.private_room.manual_title')}</h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                        <div>
-                         <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Özel Odalar Kategorisi</label>
+                         <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.private_room.category_label')}</label>
                          <select 
                            value={selectedCat} 
                            onChange={e => setSelectedCat(e.target.value)} 
@@ -457,12 +603,12 @@ const SettingsPage = () => {
                              color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none'
                            }}
                          >
-                            <option value="" style={{ background: 'var(--bg-color)' }}>— Kategori Seçin —</option>
+                            <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.private_room.select_category')}</option>
                             {discordCats.map(c => <option key={c.id} value={c.id} style={{ background: 'var(--bg-color)' }}>{c.name}</option>)}
                          </select>
                        </div>
                        <div>
-                         <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Oda Oluşturma Kanalı</label>
+                         <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.private_room.create_channel_label')}</label>
                          <select 
                            value={selectedVoice} 
                            onChange={e => setSelectedVoice(e.target.value)} 
@@ -471,7 +617,7 @@ const SettingsPage = () => {
                              color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none'
                            }}
                          >
-                            <option value="" style={{ background: 'var(--bg-color)' }}>— Ses Kanalı Seçin —</option>
+                            <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.private_room.select_voice_channel')}</option>
                             {discordVoices.map(c => <option key={c.id} value={c.id} style={{ background: 'var(--bg-color)' }}>{c.name}</option>)}
                          </select>
                        </div>
@@ -484,21 +630,21 @@ const SettingsPage = () => {
                            alignSelf: 'flex-start', marginTop: '8px'
                          }}
                        >
-                         {pvLoading ? 'Kaydediliyor...' : 'Kaydet / Güncelle'}
+                         {pvLoading ? t('common.saving') : t('settings.private_room.save_or_update')}
                        </button>
                     </div>
                 </div>
               </div>
 
-              {/* ── Discord Oda Log Kanalı Seçici ── */}
+              {/* ── Discord private-room log channel picker ── */}
               <div style={{ marginTop: '40px', background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '16px', border: '1px solid var(--panel-border)' }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  <Hash size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} /> Özel Oda Log Kanalı
+                  <Hash size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} /> {t('settings.page.private_room_log_channel')}
                 </div>
 
                 {availableChannels.length === 0 ? (
                   <div style={{ fontSize: '0.9rem', color: 'var(--accent-yellow)', padding: '12px', background: 'rgba(234, 179, 8, 0.1)', borderRadius: '8px', border: '1px solid rgba(234, 179, 8, 0.2)' }}>
-                    ⚠️ Kanal listesi boş — bot çevrimiçi değil veya henüz kanal verisi çekilemedi.
+                    {t('common.channel_list_empty')}
                   </div>
                 ) : (
                   <div style={{ position: 'relative' }}>
@@ -512,7 +658,7 @@ const SettingsPage = () => {
                       onFocus={(e) => e.target.style.borderColor = 'var(--accent-blue)'}
                       onBlur={(e) => e.target.style.borderColor = 'var(--panel-border)'}
                     >
-                      <option value="" style={{ background: 'var(--bg-color)' }}>— Kanal Seçilmedi (Log Gönderilmez) —</option>
+                      <option value="" style={{ background: 'var(--bg-color)' }}>{t('common.no_channel_selected')}</option>
                       {availableChannels.map(ch => (
                         <option key={ch.channel_id} value={ch.channel_id} style={{ background: 'var(--bg-color)' }}>
                           # {ch.channel_name}
@@ -530,15 +676,15 @@ const SettingsPage = () => {
 
                 {channelSettings['oda_channel'] && (
                   <div style={{ fontSize: '0.85rem', color: 'var(--color-cyan)', marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    ✓ Seçili kanal ID: {channelSettings['oda_channel']}
+                    {t('common.selected_channel_id', { id: channelSettings['oda_channel'] })}
                     <span style={{ color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, padding: '4px 8px', background: 'rgba(244, 63, 94, 0.1)', borderRadius: '6px' }} onClick={() => handleChannelChange('oda_channel', null)}>
-                      Temizle
+                      {t('common.clear')}
                     </span>
                   </div>
                 )}
               </div>
 
-              {/* ── Log Şalterleri ── */}
+              {/* ── Log switches ── */}
               <div style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {SETTINGS_MAP['oda'].map(setting => {
                   const isOn = settings[setting.id] === 'on';
@@ -548,10 +694,10 @@ const SettingsPage = () => {
                       background: 'rgba(17,21,8,0.02)', border: '1px solid var(--panel-border)', padding: '16px 20px', borderRadius: '12px'
                     }}>
                       <div>
-                        <div style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '1.05rem', marginBottom: '4px' }}>{setting.label}</div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{setting.desc}</div>
+                        <div style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '1.05rem', marginBottom: '4px' }}>{t(setting.labelKey)}</div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t(setting.descKey)}</div>
                       </div>
-                      <MotionToggle isOn={isOn} label={setting.label} toggle={() => toggleSetting(setting.id)} />
+                      <MotionToggle isOn={isOn} label={t(setting.labelKey)} toggle={() => toggleSetting(setting.id)} />
                     </div>
                   );
                 })}
@@ -562,18 +708,18 @@ const SettingsPage = () => {
             <motion.div key={activeCategory} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
               <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '32px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 {React.cloneElement(activeCat.icon, { size: 28, color: 'var(--color-cyan)' })}
-                {activeCat?.label}
+                {t(activeCat.labelKey)}
               </h2>
 
-              {/* ── Discord Kanal Seçici ── */}
+              {/* ── Discord channel picker ── */}
               <div style={{ marginBottom: '40px', background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '16px', border: '1px solid var(--panel-border)' }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  <Hash size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} /> Discord Log Kanalı
+                  <Hash size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} /> {t('settings.page.discord_log_channel')}
                 </div>
 
                 {availableChannels.length === 0 ? (
                   <div style={{ fontSize: '0.9rem', color: 'var(--accent-yellow)', padding: '12px', background: 'rgba(234, 179, 8, 0.1)', borderRadius: '8px', border: '1px solid rgba(234, 179, 8, 0.2)' }}>
-                    ⚠️ Kanal listesi boş — bot çevrimiçi değil veya henüz kanal verisi çekilemedi.
+                    {t('common.channel_list_empty')}
                   </div>
                 ) : (
                   <div style={{ position: 'relative' }}>
@@ -587,7 +733,7 @@ const SettingsPage = () => {
                       onFocus={(e) => e.target.style.borderColor = 'var(--accent-blue)'}
                       onBlur={(e) => e.target.style.borderColor = 'var(--panel-border)'}
                     >
-                      <option value="" style={{ background: 'var(--bg-color)' }}>— Kanal Seçilmedi (Log Gönderilmez) —</option>
+                      <option value="" style={{ background: 'var(--bg-color)' }}>{t('common.no_channel_selected')}</option>
                       {availableChannels.map(ch => (
                         <option key={ch.channel_id} value={ch.channel_id} style={{ background: 'var(--bg-color)' }}>
                           # {ch.channel_name}
@@ -605,22 +751,22 @@ const SettingsPage = () => {
 
                 {channelSettings[activeCat?.channelKey] && (
                   <div style={{ fontSize: '0.85rem', color: 'var(--color-cyan)', marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    ✓ Seçili kanal ID: {channelSettings[activeCat?.channelKey]}
+                    {t('common.selected_channel_id', { id: channelSettings[activeCat?.channelKey] })}
                     <span style={{ color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, padding: '4px 8px', background: 'rgba(244, 63, 94, 0.1)', borderRadius: '6px' }} onClick={() => handleChannelChange(activeCat.channelKey, null)}>
-                      Temizle
+                      {t('common.clear')}
                     </span>
                   </div>
                 )}
               </div>
 
               
-              {/* ── Şalterler ── */}
+              {/* ── Switches ── */}
               <div>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Discord & Web Dashboard Log Şalterleri
+                  {t('settings.page.switches_heading')}
                 </div>
                 <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-                  Buradan açtığınız şalterler, ayarladığınız Discord log kanalına mesaj gönderilmesini sağlar ve eşzamanlı olarak o olayları sol menüdeki Log Ayarları sayfasına kaydeder.
+                  {t('settings.page.switches_desc')}
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -634,10 +780,10 @@ const SettingsPage = () => {
                         onMouseOut={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.02)'}
                       >
                         <div style={{ paddingRight: '24px' }}>
-                          <div style={{ fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: '6px', fontWeight: 600 }}>{item.label}</div>
-                          <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{item.desc}</div>
+                          <div style={{ fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: '6px', fontWeight: 600 }}>{t(item.labelKey)}</div>
+                          <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{t(item.descKey)}</div>
                         </div>
-                        <MotionToggle isOn={isOn} label={item.label} toggle={() => toggleSetting(item.id)} />
+                        <MotionToggle isOn={isOn} label={t(item.labelKey)} toggle={() => toggleSetting(item.id)} />
                       </div>
                     );
                   })}
@@ -646,86 +792,86 @@ const SettingsPage = () => {
 
               {activeCategory === 'ticket' && (
                 <div style={{ marginTop: '40px', background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '16px', border: '1px solid var(--panel-border)' }}>
-                  <h3 style={{ fontSize: '1.4rem', color: 'var(--text-primary)', marginBottom: '24px' }}>Destek Talebi (Ticket) Sistemi Kurulumu</h3>
+                  <h3 style={{ fontSize: '1.4rem', color: 'var(--text-primary)', marginBottom: '24px' }}>{t('settings.ticket.setup_title')}</h3>
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Ticket Kategorisi</label>
+                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.category_label')}</label>
                        <select 
                          value={ticketSettings.category_id || ''} 
                          onChange={e => handleTicketSettingChange('category_id', e.target.value)} 
                          style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
                        >
-                          <option value="" style={{ background: 'var(--bg-color)' }}>— Kategori Seçin —</option>
+                          <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.ticket.select_category')}</option>
                           {discordCats.map(c => <option key={c.id} value={c.id} style={{ background: 'var(--bg-color)' }}>{c.name}</option>)}
                        </select>
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Destek Rolleri (Birden fazla seçebilirsiniz)</label>
+                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.support_roles_label')}</label>
                        <MultiSelectDropdown 
                          options={discordRoles.map(r => ({ value: r.id, label: r.name, color: r.color ? `#${r.color.toString(16).padStart(6, '0')}` : '#111508' }))}
                          selected={getParsedArray(ticketSettings.support_role_id)}
                          onChange={(selected) => setTicketSettings(prev => ({ ...prev, support_role_id: JSON.stringify(selected) }))}
-                         placeholder="— Rol Seçin —"
+                         placeholder={t('settings.ticket.select_role')}
                        />
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Destek Kullanıcıları (Özel izin, opsiyonel)</label>
+                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.support_users_label')}</label>
                        <MultiSelectDropdown 
                          options={discordMembers.map(m => ({ value: m.id, label: m.username }))}
                          selected={getParsedArray(ticketSettings.support_user_ids)}
                          onChange={(selected) => setTicketSettings(prev => ({ ...prev, support_user_ids: JSON.stringify(selected) }))}
-                         placeholder="— Kullanıcı Seçin —"
+                         placeholder={t('settings.ticket.select_user')}
                        />
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Gözetmen/Yönetici Rolleri (Bilet sahiplenilse bile odada kalır)</label>
+                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.admin_roles_label')}</label>
                        <MultiSelectDropdown 
                          options={discordRoles.map(r => ({ value: r.id, label: r.name, color: r.color ? `#${r.color.toString(16).padStart(6, '0')}` : '#111508' }))}
                          selected={getParsedArray(ticketSettings.admin_role_id)}
                          onChange={(selected) => setTicketSettings(prev => ({ ...prev, admin_role_id: JSON.stringify(selected) }))}
-                         placeholder="— Yönetici/Gözetmen Rolü Seçin —"
+                         placeholder={t('settings.ticket.select_admin_role')}
                        />
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Ticket Log Kanalı</label>
+                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.log_channel_label')}</label>
                        <select 
                          value={ticketSettings.log_channel_id || ''} 
                          onChange={e => handleTicketSettingChange('log_channel_id', e.target.value)} 
                          style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
                        >
-                          <option value="" style={{ background: 'var(--bg-color)' }}>— Metin Kanalı Seçin —</option>
+                          <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.ticket.select_text_channel')}</option>
                           {availableChannels.map(c => <option key={c.channel_id} value={c.channel_id} style={{ background: 'var(--bg-color)' }}># {c.channel_name}</option>)}
                        </select>
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Panel Başlığı</label>
+                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.panel_title_label')}</label>
                        <input 
                          type="text" 
                          value={ticketSettings.panel_title || ''} 
                          onChange={e => handleTicketSettingChange('panel_title', e.target.value)} 
-                         placeholder="🎟️ Destek Merkezi"
+                         placeholder={t('settings.ticket.panel_title_placeholder')}
                          style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
                        />
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Panel Açıklaması</label>
+                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.panel_desc_label')}</label>
                        <textarea 
                          value={ticketSettings.panel_desc || ''} 
                          onChange={e => handleTicketSettingChange('panel_desc', e.target.value)} 
-                         placeholder="Sorunuz mu var? Destek ekibimizle iletişime geçmek için butona tıklayın."
+                         placeholder={t('settings.ticket.panel_desc_placeholder')}
                          style={{ width: '100%', height: '80px', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', resize: 'vertical' }}
                        />
                      </div>
                      
                      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)'}}>
-                        Not: Ayarları kaydettikten sonra Discord'da destek kanalına giderek <code>f.ticket setup</code> komutunu kullanın. Panel oraya gönderilecektir.
+                        {t('settings.ticket.setup_note', { command: 'f.ticket setup' })}
                      </div>
 
                      <button 
@@ -737,7 +883,7 @@ const SettingsPage = () => {
                          alignSelf: 'flex-start', marginTop: '8px'
                        }}
                      >
-                       {ticketSaving ? 'Kaydediliyor...' : 'Ticket Ayarlarını Kaydet'}
+                       {ticketSaving ? t('common.saving') : t('settings.ticket.save_settings')}
                      </button>
                   </div>
                 </div>
@@ -746,10 +892,10 @@ const SettingsPage = () => {
               {activeCategory === 'basvuru' && (
                 <div style={{ marginTop: '40px', background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '16px', border: '1px solid var(--panel-border)' }}>
                   <h3 style={{ fontSize: '1.4rem', color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <FileText size={24} color="var(--accent-blue)" /> Başvuru (Form) Sistemi Kurulumu
+                    <FileText size={24} color="var(--accent-blue)" /> {t('settings.application.setup_title')}
                   </h3>
                   <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', lineHeight: '1.6' }}>
-                    Başvuru formları, itiraf sistemi veya rol seçim formları oluşturmak; log kanallarını ve bu formların Discord'a düşeceği hedefleri yapılandırmak için Form Yönetimi panelini kullanabilirsiniz.
+                    {t('settings.application.desc')}
                   </p>
                   <button 
                     onClick={() => navigate('/forms')} 
@@ -758,7 +904,7 @@ const SettingsPage = () => {
                       border: 'none', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px'
                     }}
                   >
-                    <FileText size={18} /> Form Yönetimine Git
+                    <FileText size={18} /> {t('settings.application.go_form_management')}
                   </button>
                 </div>
               )}

@@ -1,21 +1,21 @@
 ---
-title: 🛡️ Yönetim ve Moderasyon Genel Bakış
+title: 🛡️ Administration and Moderation Overview
 sidebar_position: 1
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🛡️ Yönetim ve Moderasyon Sistem Mimarisi
+# 🛡️ Administration and Moderation System Architecture
 
-Kumiho Bot, sunucu güvenliğini ve düzenini en üst düzeyde tutmak amacıyla tasarlanmış, rol hiyerarşisi kontrollü ve çift katmanlı (Discord Kanalı + Web Dashboard) denetim kaydı (audit log) altyapısına sahiptir.
+Kumiho Bot is designed to keep server security and order at the highest level, and has role-hierarchy-controlled and dual-layer (Discord Channel + Web Dashboard) audit log infrastructure.
 
 ---
 
-## ⚖️ Rol Hiyerarşisi ve Güvenlik Doğrulama Algoritması (`can_moderate`)
+## ⚖️ Role Hierarchy and Security Verification Algorithm (`can_moderate`)
 
-Moderasyon işlemlerinde (ban, kick, mute vb.) yapılabilecek en büyük hata, yetkisiz bir kullanıcının kendisinden üst mevkideki bir yetkiliye veya botun kendi rolünden üstteki bir yöneticiye işlem yapmaya çalışmasıdır.
+In moderation actions (ban, kick, mute, etc.), the biggest mistake that can be made is an unauthorized user attempting to act on a staff member above them or an administrator above the bot's own role.
 
-Kumiho Bot, her moderasyon komutundan önce aşağıdaki **6 aşamalı doğrulama algoritmasını** çalıştırır:
+Before every moderation command, Kumiho Bot runs the following **6-step verification algorithm**:
 
 ```
                   [ Moderasyon İsteği (Örn: f.ban @üye) ]
@@ -54,7 +54,7 @@ Kumiho Bot, her moderasyon komutundan önce aşağıdaki **6 aşamalı doğrulam
                             [ ✅ İşleme İzin Ver ]
 ```
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L66-L103](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L66-L103)
+View Source Code: [Commands/administration/moderation.py#L66-L103](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L66-L103)
 
 ```python
 # Commands/administration/moderation.py dosyasından can_moderate algoritması
@@ -90,14 +90,14 @@ async def can_moderate(self, ctx: commands.Context, user: discord.Member) -> boo
 
 ---
 
-## 📡 Çift Katmanlı Olay Loglama (Dual-Sync Audit Logging)
+## 📡 Dual-Layer Event Logging (Dual-Sync Audit Logging)
 
-Herhangi bir yönetimsel eylem gerçekleştiğinde (uyarı, ban, kanal silme vb.), sistem iki bağımsız hedefe veri yazar:
+Whenever any administrative action occurs (warning, ban, channel deletion, etc.), the system writes data to two independent targets:
 
-1. **Discord Metin Kanalı Logu:** Sunucu yöneticisinin `f.setup` üzerinden belirlediği kanala zengin Discord Embed mesajı gönderilir.
-2. **Web Dashboard Veritabanı Logu:** Web panelinde anlık zaman çizelgesinde (timeline) görünmesi için `admin_events` veya `db_log_settings` tablosuna JSON detayları ile kaydedilir.
+1. **Discord Text Channel Log:** A rich Discord Embed message is sent to the channel selected by the server administrator via `f.setup`.
+2. **Web Dashboard Database Log:** It is saved with JSON details to the `admin_events` or `db_log_settings` table so it appears on the live timeline in the web panel.
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L47-L65](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L47-L65)
+View Source Code: [Commands/administration/moderation.py#L47-L65](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L47-L65)
 
 ```python
 # Commands/administration/moderation.py içerisindeki çift katmanlı log fonksiyonu
@@ -124,7 +124,7 @@ async def _log(self, ctx: commands.Context, action: str, target_id: int, reason:
             await chan.send(embed=embed)
 ```
 
-### 👁️ Discord Embed Önizlemesi (Mod Log Kanalı Çıktısı):
+### 👁️ Discord Embed Preview (Mod Log Channel Output):
 <DiscordEmbed 
   color="#E67E22" 
   title="🛡️ Moderasyon İşlemi: BAN" 
@@ -136,9 +136,9 @@ async def _log(self, ctx: commands.Context, action: str, target_id: int, reason:
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Güvenli Moderasyon Altyapısı Ekleyin
+## 💻 Copy-Paste: Add Secure Moderation Infrastructure to Your Own Bot
 
-Yeni başlayan geliştiricilerin kendi bot projelerinde rol hiyerarşisi hatasına düşmemesi için kullanabilecekleri hazır Cog şablonu:
+A ready-made Cog template that beginner developers can use in their own bot projects to avoid falling into role hierarchy errors:
 
 ```python
 """

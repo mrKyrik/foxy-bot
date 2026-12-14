@@ -1,20 +1,21 @@
-"""Slash göçü regresyon testleri — moderasyon dilimi.
+"""Slash migration regression tests — moderation slice.
 
-Kapsam: ``Commands/administration/moderation.py`` (22 komut).
+Scope: ``Commands/administration/moderation.py`` (22 commands).
 
-Üç katman doğrulanır:
+Three layers are verified:
 
-1. **Kayıt (runtime):** Cog gerçek bir ``commands.Bot`` üzerine yüklenir; her
-   komut hem slash (``app_commands``) hem prefix olarak kayıtlı olmalı, Türkçe
-   açıklama ve parametre açıklamaları boş olmamalı, alias'lar korunmalı.
-2. **Defer sırası (AST):** Her etkileşim handler'ında ``ctx.defer(...)`` ilk
-   yanıttan (``send``/``send_message``/``edit``) önce çağrılmalı ve
-   ``ephemeral=True`` olmalı — 3 saniyelik ilk yanıt penceresi kuralı.
-3. **Görsel standart (AST):** Handler'lar ``discord.Embed`` yerine
-   ``core.embed`` yardımcılarını (standard/success/error/usage_embed)
-   kullanmalı; docstring'ler slash kullanımını göstermeli.
+1. **Registration (runtime):** The cog is loaded onto a real ``commands.Bot``;
+   every command must be registered as both slash (``app_commands``) and prefix,
+   Turkish descriptions and parameter descriptions must not be empty, and aliases
+   must be preserved.
+2. **Defer order (AST):** In every interaction handler, ``ctx.defer(...)`` must be
+   called before the first response (``send``/``send_message``/``edit``) and must
+   use ``ephemeral=True`` — the 3-second first-response window rule.
+3. **Visual standard (AST):** Handlers must use ``core.embed`` helpers
+   (standard/success/error/usage_embed) instead of ``discord.Embed``; docstrings
+   must show slash usage.
 
-Testler Discord'a bağlanmaz; ağ/DB çağrısı yapılmaz.
+Tests do not connect to Discord; no network/DB calls are made.
 """
 import ast
 import asyncio
@@ -38,33 +39,53 @@ from discord.ext import commands  # noqa: E402
 MODULES = ["Commands.administration.moderation"]
 FILES = {"moderation": "Commands/administration/moderation.py"}
 
-# Slash ağacında bulunması zorunlu 22 kök komut (grup yok).
+# Slash tree after FINAL5-G1: 9 roots (kick, ban, timeout, purge, kanal,
+# warn, kayit, ses, modpanel). Group values are leaf -> parameter set;
+# plain leaf values are parameter sets.
 EXPECTED_SLASH = {
     "kick": {"user", "reason"},
-    "ban": {"user", "reason"},
-    "unban": {"user_id", "reason"},
-    "softban": {"user", "days", "reason"},
-    "timeout": {"user", "minutes", "reason"},
-    "untimeout": {"user", "reason"},
+    "ban": {
+        "ban": {"user", "reason"},
+        "unban": {"user_id", "reason"},
+        "softban": {"user", "days", "reason"},
+    },
+    "timeout": {
+        "timeout": {"user", "minutes", "reason"},
+        "untimeout": {"user", "reason"},
+    },
     "purge": {"amount"},
-    "slowmode": {"seconds", "channel"},
+    "kanal": {
+        "slowmode": {"seconds", "channel"},
+        "olustur": {"channel_name"},
+        "sil": {"channel"},
+        "nuke": {"channel"},
+    },
     "warn": {"user", "reason"},
-    "warns": {"user"},
-    "clearwarn": {"warn_id"},
-    "vmute": {"user", "reason"},
-    "vunmute": {"user", "reason"},
-    "vdeafen": {"user", "reason"},
-    "vundeafen": {"user", "reason"},
-    "vdisconnect": {"user", "reason"},
-    "vmove": {"user", "channel", "reason"},
-    "create_channel": {"channel_name"},
-    "delete_channel": {"channel"},
-    "nuke": {"channel"},
-    "modlogs": {"user", "limit"},
+    "kayit": {
+        "uyarilar": {"user"},
+        "uyari-sil": {"warn_id"},
+        "liste": {"user", "limit", "donem"},
+    },
+    "ses": {
+        "mute": {"user", "reason"},
+        "unmute": {"user", "reason"},
+        "deafen": {"user", "reason"},
+        "undeafen": {"user", "reason"},
+        "disconnect": {"user", "reason"},
+        "move": {"user", "channel", "reason"},
+    },
     "modpanel": set(),
 }
 
-# Geriye dönük uyumluluk: prefix komut adları ve alias'ları korunmalı.
+# Legacy root names preserved on the prefix side (including legacy shims).
+EXPECTED_PREFIX = {
+    "kick", "ban", "unban", "softban", "timeout", "untimeout", "purge",
+    "slowmode", "warn", "warns", "clearwarn", "vmute", "vunmute",
+    "vdeafen", "vundeafen", "vdisconnect", "vmove", "create_channel",
+    "delete_channel", "nuke", "modlogs", "modpanel",
+}
+
+# Backward compatibility: prefix command names and their aliases must be preserved.
 EXPECTED_PREFIX_ALIASES = {
     "slowmode": {"yavasmod", "slow"},
     "warns": {"warnlist"},
@@ -72,7 +93,7 @@ EXPECTED_PREFIX_ALIASES = {
     "modpanel": {"mod_panel"},
 }
 
-# Defer kuralına tabi handler'lar: (sınıf, fonksiyon)
+# Handlers subject to the defer rule: (class, function)
 DEFER_TARGETS = [
     ("Moderation", "kick"),
     ("Moderation", "ban"),
@@ -104,7 +125,7 @@ RESPONSE_ATTRS = {"send", "send_message", "send_modal", "edit", "edit_original_r
 
 
 # ---------------------------------------------------------------------------
-# AST yardımcıları
+# AST helpers
 # ---------------------------------------------------------------------------
 
 def _parse(rel_path):
@@ -122,7 +143,7 @@ def _find_func(tree, class_name, func_name):
 
 
 def _call_lines(func_node, attrs):
-    """``.defer(...)`` / ``.send(...)`` gibi çağrıların satır numaraları."""
+    """Line numbers of calls such as ``.defer(...)`` / ``.send(...)``."""
     lines = []
     for node in ast.walk(func_node):
         if not isinstance(node, ast.Call):
@@ -135,7 +156,7 @@ def _call_lines(func_node, attrs):
 
 
 def _defer_ephemeral_true(func_node):
-    """``ctx.defer(ephemeral=True)`` çağrısı var mı?"""
+    """Is there a ``ctx.defer(ephemeral=True)`` call?"""
     for node in ast.walk(func_node):
         if (
             isinstance(node, ast.Call)
@@ -149,7 +170,7 @@ def _defer_ephemeral_true(func_node):
 
 
 # ---------------------------------------------------------------------------
-# 1) Runtime kayıt testleri
+# 1) Runtime registration tests
 # ---------------------------------------------------------------------------
 
 class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
@@ -169,26 +190,33 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
         await self.bot.close()
 
     def test_01_expected_slash_commands_registered(self):
-        for name, params in EXPECTED_SLASH.items():
-            cmd = self.bot.tree.get_command(name)
-            self.assertIsNotNone(cmd, f"/{name} slash ağacında yok")
+        def check(cmd, expected, path):
+            self.assertIsNotNone(cmd, f"/{path} missing from the slash tree")
+            if isinstance(expected, dict):
+                children = {c.name: c for c in getattr(cmd, "commands", [])}
+                for leaf, leaf_params in expected.items():
+                    check(children.get(leaf), leaf_params, f"{path} {leaf}")
+                return
             registered = {p.name for p in getattr(cmd, "parameters", [])}
             self.assertEqual(
                 registered,
-                params,
-                f"/{name} parametreleri beklenenden farklı: {sorted(registered)} != {sorted(params)}",
+                expected,
+                f"parameters of /{path} differ from expected: {sorted(registered)} != {sorted(expected)}",
             )
+
+        for name, expected in EXPECTED_SLASH.items():
+            check(self.bot.tree.get_command(name), expected, name)
 
     def test_02_every_slash_command_has_turkish_description(self):
         def walk(cmd, path):
             desc = (cmd.description or "").strip()
-            self.assertTrue(desc, f"{path} için açıklama boş")
-            self.assertGreaterEqual(len(desc), 10, f"{path} açıklaması çok kısa: {desc!r}")
-            self.assertLessEqual(len(desc), 100, f"{path} açıklaması 100 karakterden uzun")
+            self.assertTrue(desc, f"description empty for {path}")
+            self.assertGreaterEqual(len(desc), 10, f"description too short for {path}: {desc!r}")
+            self.assertLessEqual(len(desc), 100, f"description of {path} is longer than 100 characters")
             for p in getattr(cmd, "parameters", []):
                 self.assertTrue(
                     (p.description or "").strip(),
-                    f"{path} parametresi '{p.name}' açıklamasız",
+                    f"parameter '{p.name}' of {path} has no description",
                 )
             for sub in getattr(cmd, "commands", []):
                 walk(sub, f"{path} {sub.name}")
@@ -199,12 +227,12 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
     def test_03_slash_names_are_valid(self):
         valid = set("abcdefghijklmnopqrstuvwxyz-_0123456789")
         for cmd in self.bot.tree.get_commands():
-            self.assertTrue(set(cmd.name) <= valid, f"geçersiz slash adı: {cmd.name}")
-            self.assertLessEqual(len(cmd.name), 32, f"slash adı 32 karakterden uzun: {cmd.name}")
+            self.assertTrue(set(cmd.name) <= valid, f"invalid slash name: {cmd.name}")
+            self.assertLessEqual(len(cmd.name), 32, f"slash name longer than 32 characters: {cmd.name}")
 
     def test_04_prefix_commands_preserved(self):
-        for name in EXPECTED_SLASH:
-            self.assertIsNotNone(self.bot.get_command(name), f"prefix komutu kayboldu: {name}")
+        for name in EXPECTED_PREFIX:
+            self.assertIsNotNone(self.bot.get_command(name), f"prefix command lost: {name}")
 
     def test_05_legacy_prefix_aliases_kept(self):
         for name, expected in EXPECTED_PREFIX_ALIASES.items():
@@ -212,15 +240,15 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
             self.assertIsNotNone(cmd, name)
             self.assertTrue(
                 expected.issubset(set(cmd.aliases)),
-                f"{name} alias'ları korunmadı: {cmd.aliases}",
+                f"aliases of {name} were not preserved: {cmd.aliases}",
             )
 
     def test_06_no_duplicate_slash_names(self):
         names = [c.name for c in self.bot.tree.get_commands()]
-        self.assertEqual(len(names), len(set(names)), f"çift kayıtlı slash komut: {names}")
+        self.assertEqual(len(names), len(set(names)), f"duplicate slash command registration: {names}")
 
     def test_07_hybrid_commands_carry_permission_checks(self):
-        """kumiho_check hibrit komutlarda hem prefix hem slash yolunda çalışmalı."""
+        """kumiho_check must run on both the prefix and slash paths in hybrid commands."""
         module = importlib.import_module("Commands.administration.moderation")
         cog_cls = getattr(module, "Moderation")
         for _, func_name in DEFER_TARGETS:
@@ -229,21 +257,23 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
                 self.assertIsInstance(
                     cmd,
                     (commands.HybridCommand, commands.HybridGroup),
-                    f"{func_name} hibrit komut değil",
+                    f"{func_name} is not a hybrid command",
                 )
                 self.assertTrue(
-                    cmd.checks, f"{func_name} üzerinde yetki kontrolü (kumiho_check) yok"
+                    cmd.checks, f"no permission check (kumiho_check) on {func_name}"
                 )
-                self.assertIsNotNone(cmd.app_command, f"{func_name} slash varyantı üretmemiş")
+                self.assertIsNotNone(cmd.app_command, f"{func_name} produced no slash variant")
 
     def test_08_slowmode_has_autocomplete(self):
-        cmd = self.bot.tree.get_command("slowmode")
+        kanal = self.bot.tree.get_command("kanal")
+        self.assertIsNotNone(kanal, "/kanal group missing from the slash tree")
+        cmd = next(c for c in getattr(kanal, "commands", []) if c.name == "slowmode")
         param = {p.name: p for p in cmd.parameters}["seconds"]
-        self.assertTrue(param.autocomplete, "slowmode.seconds autocomplete taşımıyor")
+        self.assertTrue(param.autocomplete, "kanal slowmode.seconds does not carry autocomplete")
 
 
 # ---------------------------------------------------------------------------
-# 2) Defer sırası
+# 2) Defer order
 # ---------------------------------------------------------------------------
 
 class TestDeferOrder(unittest.TestCase):
@@ -255,18 +285,18 @@ class TestDeferOrder(unittest.TestCase):
         for class_name, func_name in DEFER_TARGETS:
             with self.subTest(func=f"{class_name}.{func_name}"):
                 func = _find_func(self.trees["moderation"], class_name, func_name)
-                self.assertIsNotNone(func, f"{class_name}.{func_name} bulunamadı")
+                self.assertIsNotNone(func, f"{class_name}.{func_name} not found")
 
                 defer_lines = _call_lines(func, {"defer"})
                 response_lines = _call_lines(func, RESPONSE_ATTRS)
 
-                self.assertTrue(defer_lines, f"{class_name}.{func_name} içinde ctx.defer yok")
+                self.assertTrue(defer_lines, f"no ctx.defer in {class_name}.{func_name}")
                 if response_lines:
                     self.assertLess(
                         min(defer_lines),
                         min(response_lines),
-                        f"{class_name}.{func_name}: defer ilk yanıttan sonra "
-                        f"(defer {min(defer_lines)}, yanıt {min(response_lines)})",
+                        f"{class_name}.{func_name}: defer after the first response "
+                        f"(defer {min(defer_lines)}, response {min(response_lines)})",
                     )
 
     def test_02_defer_uses_ephemeral(self):
@@ -276,7 +306,7 @@ class TestDeferOrder(unittest.TestCase):
                 self.assertIsNotNone(func)
                 self.assertTrue(
                     _defer_ephemeral_true(func),
-                    f"{class_name}.{func_name}: defer(ephemeral=True) kullanılmamış",
+                    f"{class_name}.{func_name}: defer(ephemeral=True) not used",
                 )
 
     def test_03_handlers_do_not_call_send_message_directly(self):
@@ -287,11 +317,11 @@ class TestDeferOrder(unittest.TestCase):
             for node in ast.walk(func):
                 if isinstance(node, ast.Attribute) and node.attr == "send_message":
                     offenders.append(f"{FILES['moderation']}:{node.lineno} ({func_name})")
-        self.assertEqual(offenders, [], f"doğrudan send_message kullanımı: {offenders}")
+        self.assertEqual(offenders, [], f"direct send_message usage: {offenders}")
 
 
 # ---------------------------------------------------------------------------
-# 3) Görsel standart + dokümantasyon
+# 3) Visual standard + documentation
 # ---------------------------------------------------------------------------
 
 class TestEmbedStandard(unittest.TestCase):
@@ -305,10 +335,13 @@ class TestEmbedStandard(unittest.TestCase):
         for node in ast.walk(self.tree):
             if isinstance(node, ast.ImportFrom) and node.module == "core.embed":
                 imported.update(alias.name for alias in node.names)
-        self.assertTrue(allowed & imported, f"core.embed yardımcıları import edilmiyor: {imported}")
+        self.assertTrue(allowed & imported, f"core.embed helpers are not imported: {imported}")
 
     def test_02_target_handlers_use_standard_embeds(self):
-        allowed = {"standard_embed", "success_embed", "error_embed", "usage_embed"}
+        # NEXT-B: the `modlogs` body was moved to the `_modlogs_embed` helper
+        # (shared by panel + command); delegation also counts as valid.
+        allowed = {"standard_embed", "success_embed", "error_embed", "usage_embed",
+                   "_modlogs_embed", "_warns_embed"}
         for class_name, func_name in EMBED_TARGETS:
             with self.subTest(func=f"{class_name}.{func_name}"):
                 func = _find_func(self.tree, class_name, func_name)
@@ -317,10 +350,14 @@ class TestEmbedStandard(unittest.TestCase):
                     node.func.id
                     for node in ast.walk(func)
                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                } | {
+                    node.func.attr
+                    for node in ast.walk(func)
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 }
                 self.assertTrue(
                     allowed & used,
-                    f"{class_name}.{func_name} standart embed kullanmıyor: {sorted(used)}",
+                    f"{class_name}.{func_name} does not use a standard embed: {sorted(used)}",
                 )
 
     def test_03_docstrings_show_slash_usage(self):
@@ -329,11 +366,11 @@ class TestEmbedStandard(unittest.TestCase):
                 func = _find_func(self.tree, class_name, func_name)
                 self.assertIsNotNone(func)
                 doc = ast.get_docstring(func) or ""
-                self.assertIn("/", doc, f"{class_name}.{func_name} docstring'inde slash kullanımı yok")
-                self.assertIn("{prefix}", doc, f"{class_name}.{func_name} docstring'inde prefix kullanımı yok")
+                self.assertIn("/", doc, f"no slash usage in the docstring of {class_name}.{func_name}")
+                self.assertIn("{prefix}", doc, f"no prefix usage in the docstring of {class_name}.{func_name}")
 
     def test_04_no_bare_discord_embed_in_handlers(self):
-        """Handler'lar discord.Embed(...) çağırmamalı; tek giriş noktası core.embed."""
+        """Handlers must not call discord.Embed(...); the single entry point is core.embed."""
         offenders = []
         for class_name, func_name in EMBED_TARGETS:
             func = _find_func(self.tree, class_name, func_name)
@@ -344,10 +381,10 @@ class TestEmbedStandard(unittest.TestCase):
                     and node.func.attr == "Embed"
                 ):
                     offenders.append(f"{class_name}.{func_name}:{node.lineno}")
-        self.assertEqual(offenders, [], f"doğrudan discord.Embed kullanımı: {offenders}")
+        self.assertEqual(offenders, [], f"direct discord.Embed usage: {offenders}")
 
     def test_05_colors_come_from_palette(self):
-        """Palet sabitleri PLAN §3.3 hex değerleriyle tanımlı olmalı."""
+        """Palette constants must be defined with the PLAN §3.3 hex values."""
         consts = {}
         for node in ast.walk(self.tree):
             if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
@@ -377,8 +414,8 @@ class TestTreeSync(unittest.TestCase):
                 for child in node.body:
                     if isinstance(child, ast.AsyncFunctionDef) and child.name == "setup_hook":
                         setup_hook = child
-        self.assertIsNotNone(setup_hook, "KumihoBot.setup_hook bulunamadı")
-        self.assertTrue(_call_lines(setup_hook, {"sync"}), "setup_hook içinde tree.sync çağrısı yok")
+        self.assertIsNotNone(setup_hook, "KumihoBot.setup_hook not found")
+        self.assertTrue(_call_lines(setup_hook, {"sync"}), "no tree.sync call in setup_hook")
 
 
 class TestEmbedBuilderHelpers(unittest.TestCase):
@@ -403,7 +440,7 @@ class TestEmbedBuilderHelpers(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# 4) Handler çalıştırma (sahte ctx/db) — embed gerçekten üretiliyor mu?
+# 4) Handler execution (fake ctx/db) — is an embed really produced?
 # ---------------------------------------------------------------------------
 
 class _FakeAvatar:
@@ -547,7 +584,7 @@ class _FakeBot:
 
 
 class _FakeCtx:
-    """Prefix yolunu taklit eden minimal Context (interaction=None)."""
+    """Minimal Context mimicking the prefix path (interaction=None)."""
 
     interaction = None
 
@@ -605,6 +642,7 @@ class TestHandlerRuntime(unittest.TestCase):
         db = _FakeDB()
         cog = self._cog(db)
         ctx = _FakeCtx(cog.bot)
+        ctx._kumiho_confirmed = True  # UX-E: direct command confirmation gate bypassed (execution test)
         asyncio.run(cog.purge.callback(cog, ctx, 5))
 
         embed = ctx.sent[-1]["embed"]
@@ -620,7 +658,7 @@ class TestHandlerRuntime(unittest.TestCase):
 
         embed = ctx.sent[-1]["embed"]
         self.assertIn("Kullanım", embed.title)
-        self.assertIn("/slowmode", embed.fields[0].value)
+        self.assertIn("/kanal slowmode", embed.fields[0].value)
 
     def test_05_clearwarn_unknown_id_returns_error(self):
         cog = self._cog(_FakeDB(row=None))
@@ -681,6 +719,7 @@ class TestHandlerRuntime(unittest.TestCase):
             return None
 
         member.kick = _kick
+        ctx._kumiho_confirmed = True  # UX-E: direct command confirmation gate bypassed (execution test)
         asyncio.run(cog.kick.callback(cog, ctx, member, reason="spam"))
 
         embed = ctx.sent[-1]["embed"]

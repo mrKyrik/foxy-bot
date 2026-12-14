@@ -1,19 +1,19 @@
 ---
-title: Web Dashboard Genel Bakış
+title: Web Dashboard Overview
 sidebar_position: 1
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🌐 Web Dashboard Genel Bakış & OAuth2 Mimarisi
+# 🌐 Web Dashboard Overview & OAuth2 Architecture
 
-Kumiho Bot, modern web teknolojileri üzerine inşa edilmiş tam teşekküllü bir **Web Yönetim Paneli (Dashboard)** sunar. Sunucu sahipleri ve yöneticiler, bot komutlarını ezberlemek zorunda kalmadan tek bir merkezden sunucu ayarlarını, log şalterlerini, komut izinlerini ve formları yönetebilir.
+Kumiho Bot offers a full-fledged **Web Management Panel (Dashboard)** built on modern web technologies. Server owners and administrators can manage server settings, log switches, command permissions, and forms from a single center without having to memorize bot commands.
 
 ---
 
-## 🏛️ Mimari ve Çalışma Prensibi
+## 🏛️ Architecture and How It Works
 
-Dashboard, React 19 ve Vite tabanlı bir Tek Sayfalı Uygulama (SPA) olarak çalışır ve Python FastAPI arka uç sunucusuyla güvenli REST API protokolü üzerinden haberleşir.
+The Dashboard runs as a Single Page Application (SPA) based on React 19 and Vite, and communicates with the Python FastAPI backend server over the secure REST API protocol.
 
 ```
 ┌───────────────────────────┐         ┌───────────────────────────┐
@@ -43,11 +43,11 @@ Dashboard, React 19 ve Vite tabanlı bir Tek Sayfalı Uygulama (SPA) olarak çal
 
 ---
 
-## 🔐 Discord OAuth2 Kimlik Doğrulama Akışı
+## 🔐 Discord OAuth2 Authentication Flow
 
-Kullanıcılar Discord hesaplarıyla güvenli bir şekilde giriş yaparlar. Bot yalnızca `identify` ve `guilds` izin kapsamlarını talep eder; kullanıcının şifresine asla erişmez.
+Users sign in securely with their Discord accounts. The bot only requests the `identify` and `guilds` permission scopes; it never accesses the user's password.
 
-Kaynak Kodu İncele: [web/dashboard/src/pages/LoginPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/LoginPage.jsx) ve [web/dashboard/src/pages/CallbackPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/CallbackPage.jsx)
+View Source Code: [web/dashboard/src/pages/LoginPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/LoginPage.jsx) and [web/dashboard/src/pages/CallbackPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/CallbackPage.jsx)
 
 ```javascript
 // web/dashboard/src/pages/LoginPage.jsx
@@ -62,18 +62,18 @@ const handleDiscordLogin = () => {
 };
 ```
 
-Kullanıcı giriş yaptıktan sonra `GuildContext.jsx` bileşeni kullanıcının `Administrator` (0x8) veya `Manage Guild` (0x20) yetkisine sahip olduğu sunucuları filtreler ve aktif sunucuyu belirler.
+After the user signs in, the `GuildContext.jsx` component filters the servers where the user has the `Administrator` (0x8) or `Manage Guild` (0x20) permission and determines the active server.
 
 ---
 
-## 📊 Genel Bakış Sayfası (`OverviewPage.jsx`)
+## 📊 Overview Page (`OverviewPage.jsx`)
 
-Panelin ana sayfası olan **Overview**, sunucunun anlık canlı verilerini ve son gerçekleşen eylemleri görsel bir zaman çizelgesi (timeline) üzerinde sunar:
+**Overview**, the panel's home page, presents the server's instant live data and most recent actions on a visual timeline:
 
-- **Aktif İstatistik Sayaçları:** Toplam mesaj olayları, ses katılımları, moderasyon işlemleri ve aktif destek talepleri.
-- **Olay Zaman Çizelgesi (Event Timeline):** Sunucudaki son hareketlilikler (kanal açma, ban, rol verme, ses odası geçişleri) renkli rozetler ve ikonlarla listelenir.
+- **Live Stat Counters:** Total message events, voice joins, moderation actions, and active support tickets.
+- **Event Timeline:** Recent activity in the server (channel creation, bans, role assignments, voice room transitions) is listed with colored badges and icons.
 
-Kaynak Kodu İncele: [web/dashboard/src/pages/OverviewPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/OverviewPage.jsx)
+View Source Code: [web/dashboard/src/pages/OverviewPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/OverviewPage.jsx)
 
 ```javascript
 // web/dashboard/src/pages/OverviewPage.jsx içerisinden olay eşleştirme motoru
@@ -100,9 +100,9 @@ const fetchStats = async () => {
 
 ---
 
-## 👁️ Discord Embed Önizlemesi: Dashboard Bağlantısı
+## 👁️ Discord Embed Preview: Dashboard Link
 
-Bot üzerinden yöneticiler paneli çağırdıklarında dönen zengin embed:
+The rich embed returned when administrators summon the panel via the bot:
 
 <DiscordEmbed 
   color="#5865F2" 
@@ -117,9 +117,9 @@ Bot üzerinden yöneticiler paneli çağırdıklarında dönen zengin embed:
 
 ---
 
-## 💻 Geliştirici Kılavuzu: Kendi Dashboard Sayfanızı Oluşturun
+## 💻 Developer Guide: Build Your Own Dashboard Page
 
-Aşağıdaki örnek, FastAPI backend ile konuşan minimal bir React Overview bileşenidir:
+The example below is a minimal React Overview component that talks to the FastAPI backend:
 
 ```jsx
 import React, { useState, useEffect } from 'react';

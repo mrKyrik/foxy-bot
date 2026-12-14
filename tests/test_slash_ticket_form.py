@@ -1,17 +1,17 @@
-"""Slash göçü regresyon testleri — ticket/form/forum/öneri/çekiliş dilimi.
+"""Slash migration regression tests — ticket/form/forum/suggestion/giveaway slice.
 
-Üç katman doğrulanır:
+Three layers are verified:
 
-1. **Kayıt (runtime):** Beş cog gerçek bir ``commands.Bot`` üzerine yüklenir;
-   her komut Discord ağacına hem slash (``app_commands``) hem prefix olarak
-   düşmeli, slash açıklamaları ve parametre açıklamaları boş olmamalı.
-2. **Defer sırası (AST):** Her etkileşim handler'ında ``ctx.defer(...)`` ilk
-   yanıttan (``send``/``send_message``) önce çağrılmalı — 3 saniyelik ilk yanıt
-   penceresi kuralı.
-3. **Görsel standart (AST):** Handler'lar ``discord.Embed`` yerine
-   ``core.embed`` yardımcılarını (standard/success/error/usage_embed) kullanmalı.
+1. **Registration (runtime):** Five cogs are loaded onto a real ``commands.Bot``;
+   every command must appear in Discord's tree as both slash (``app_commands``)
+   and prefix, and slash descriptions and parameter descriptions must not be empty.
+2. **Defer order (AST):** In every interaction handler, ``ctx.defer(...)`` must be
+   called before the first response (``send``/``send_message``) — the 3-second
+   first-response window rule.
+3. **Visual standard (AST):** Handlers must use ``core.embed`` helpers
+   (standard/success/error/usage_embed) instead of ``discord.Embed``.
 
-Testler Discord'a bağlanmaz; ağ/DB çağrısı yapılmaz.
+Tests do not connect to Discord; no network/DB calls are made.
 """
 import ast
 import asyncio
@@ -48,34 +48,35 @@ FILES = {
     "giveaways": "Commands/giveaways.py",
 }
 
-# Slash ağacında bulunması zorunlu komutlar (grup + alt komutlar)
+# Commands that must be present in the slash tree (group + subcommands)
+# FINAL5-G5: form leaves live under /form (olustur|sil|mesaj); forum leaves
+# are create|post|delete; suggest's send leaf keeps "gonder" as prefix alias.
 EXPECTED_SLASH = {
     "ticket": {"setup", "add", "remove"},
-    "form": set(),
-    "form_olustur": set(),
-    "form_sil": set(),
-    "form_mesaji_gonder": set(),
-    "forum": {"olustur", "mesaj", "sil"},
-    "suggest": {"gonder", "channel", "approve", "deny", "consider"},
-    "giveaway": {"start", "end", "reroll", "list"},
+    "form": {"olustur", "sil", "mesaj"},
+    "forum": {"create", "post", "delete"},
+    "suggest": {"send", "channel", "approve", "deny", "consider"},
+    "giveaway": {"start", "edit", "end", "reroll", "list"},
 }
 
-# Geriye dönük uyumluluk: prefix komut adları korunmalı
+# Backward compatibility: prefix command names must be preserved
+# FINAL5-G5: EN primaries (form_create/forum_create/...) with the legacy
+# Turkish names kept as aliases, so get_command() still resolves them.
 EXPECTED_PREFIX = {
     "ticket": {"setup", "add", "remove"},
-    "form": set(),
+    "form": {"olustur", "sil", "mesaj"},
     "form_olustur": set(),
     "form_sil": set(),
     "form_mesaji_gonder": set(),
-    "forum": {"olustur", "mesaj", "sil"},
+    "forum": {"create", "post", "delete"},
     "forum_olustur": set(),
     "forum_mesaj": set(),
     "forum_sil": set(),
-    "suggest": {"channel", "approve", "deny", "consider", "gonder"},
-    "giveaway": {"start", "end", "reroll", "list"},
+    "suggest": {"channel", "approve", "deny", "consider", "send"},
+    "giveaway": {"start", "edit", "end", "reroll", "list"},
 }
 
-# Defer kuralına tabi handler'lar: (dosya anahtarı, sınıf, fonksiyon)
+# Handlers subject to the defer rule: (file key, class, function)
 DEFER_TARGETS = [
     ("tickets", "Tickets", "ticket_group"),
     ("tickets", "Tickets", "ticket_setup"),
@@ -97,20 +98,21 @@ DEFER_TARGETS = [
     ("suggestions", "Suggestions", "suggest_consider"),
     ("giveaways", "Giveaways", "giveaway_group"),
     ("giveaways", "Giveaways", "giveaway_start"),
+    ("giveaways", "Giveaways", "giveaway_edit"),
     ("giveaways", "Giveaways", "giveaway_end"),
     ("giveaways", "Giveaways", "giveaway_reroll"),
     ("giveaways", "Giveaways", "giveaway_list"),
 ]
 
-# Yanıt üreten ama defer'i çağıran tarafça yapılan yardımcılar: defer kuralı
-# dışında tutulur, embed/docstring kurallarına dahildir.
+# Helpers that produce responses but are called by the deferring side: excluded
+# from the defer rule, included in the embed/docstring rules.
 HELPER_TARGETS = [
     ("suggestions", "Suggestions", "_submit_suggestion"),
     ("suggestions", "Suggestions", "_update_status"),
 ]
 
-# Sadece defer edip uygulamayı yardımcıya devreden ince sarmalayıcılar:
-# embed üretmezler, bu yüzden embed/docstring kuralının dışındadırlar.
+# Thin wrappers that only defer and delegate execution to a helper:
+# they produce no embeds, so they are excluded from the embed/docstring rule.
 WRAPPER_TARGETS = [
     ("suggestions", "Suggestions", "suggest_gonder"),
 ]
@@ -123,7 +125,7 @@ RESPONSE_ATTRS = {"send", "send_message", "send_modal", "edit_original_response"
 
 
 # ---------------------------------------------------------------------------
-# AST yardımcıları
+# AST helpers
 # ---------------------------------------------------------------------------
 
 def _parse(rel_path):
@@ -141,7 +143,7 @@ def _find_func(tree, class_name, func_name):
 
 
 def _call_lines(func_node, attrs):
-    """``.defer(...)`` / ``.send(...)`` gibi çağrıların satır numaraları."""
+    """Line numbers of calls such as ``.defer(...)`` / ``.send(...)``."""
     lines = []
     for node in ast.walk(func_node):
         if not isinstance(node, ast.Call):
@@ -158,7 +160,7 @@ def _is_await_stmt(stmt):
 
 
 # ---------------------------------------------------------------------------
-# 1) Runtime kayıt testleri
+# 1) Runtime registration tests
 # ---------------------------------------------------------------------------
 
 class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
@@ -184,22 +186,22 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
     def test_01_expected_slash_commands_registered(self):
         for name, subs in EXPECTED_SLASH.items():
             cmd = self.bot.tree.get_command(name)
-            self.assertIsNotNone(cmd, f"/{name} slash ağacında yok")
+            self.assertIsNotNone(cmd, f"/{name} missing from the slash tree")
             registered = {c.name for c in getattr(cmd, "commands", [])}
             self.assertTrue(
                 subs.issubset(registered),
-                f"/{name} alt komutları eksik: beklenen {sorted(subs)}, bulunan {sorted(registered)}",
+                f"/{name} missing subcommands: expected {sorted(subs)}, found {sorted(registered)}",
             )
 
     def test_02_every_slash_target_has_turkish_description(self):
         def walk(cmd, path):
             desc = (cmd.description or "").strip()
-            self.assertTrue(desc, f"{path} için açıklama boş")
-            self.assertGreaterEqual(len(desc), 10, f"{path} açıklaması çok kısa: {desc!r}")
+            self.assertTrue(desc, f"description empty for {path}")
+            self.assertGreaterEqual(len(desc), 10, f"description too short for {path}: {desc!r}")
             for p in getattr(cmd, "parameters", []):
                 self.assertTrue(
                     (p.description or "").strip(),
-                    f"{path} parametresi '{p.name}' açıklamasız",
+                    f"parameter '{p.name}' of {path} has no description",
                 )
             for sub in getattr(cmd, "commands", []):
                 walk(sub, f"{path} {sub.name}")
@@ -212,24 +214,24 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
         for cmd in self.bot.tree.get_commands():
             self.assertTrue(
                 set(cmd.name) <= valid,
-                f"geçersiz slash adı: {cmd.name}",
+                f"invalid slash name: {cmd.name}",
             )
 
     def test_04_prefix_commands_preserved(self):
         for name, subs in EXPECTED_PREFIX.items():
             cmd = self.bot.get_command(name)
-            self.assertIsNotNone(cmd, f"prefix komutu kayboldu: {name}")
+            self.assertIsNotNone(cmd, f"prefix command lost: {name}")
             registered = {c.name for c in getattr(cmd, "commands", [])}
             self.assertTrue(
                 subs.issubset(registered),
-                f"prefix '{name}' alt komutları eksik: beklenen {sorted(subs)}, bulunan {sorted(registered)}",
+                f"prefix '{name}' missing subcommands: expected {sorted(subs)}, found {sorted(registered)}",
             )
 
     def test_05_legacy_prefix_aliases_kept(self):
         aliases = {
-            "forum_olustur": {"forumkur", "createforum"},
-            "forum_mesaj": {"forum_post", "forumpost"},
-            "forum_sil": {"forumkapat", "deleteforum"},
+            "forum_create": {"forumkur", "createforum", "forum_olustur"},
+            "forum_post": {"forum_mesaj", "forumpost"},
+            "forum_delete": {"forumkapat", "deleteforum", "forum_sil"},
             "giveaway": {"gway", "cekilis"},
             "suggest": {"oneri"},
         }
@@ -238,21 +240,21 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
             self.assertIsNotNone(cmd, name)
             self.assertTrue(
                 expected.issubset(set(cmd.aliases)),
-                f"{name} alias'ları korunmadı: {cmd.aliases}",
+                f"aliases of {name} were not preserved: {cmd.aliases}",
             )
 
     def test_06_no_duplicate_slash_names(self):
         names = [c.name for c in self.bot.tree.get_commands()]
-        self.assertEqual(len(names), len(set(names)), f"çift kayıtlı slash komut: {names}")
+        self.assertEqual(len(names), len(set(names)), f"duplicate slash command registration: {names}")
 
     def test_07_hybrid_commands_carry_permission_checks(self):
-        """kumiho_check hibrit komutlarda hem prefix hem slash yolunda çalışmalı."""
+        """kumiho_check must run on both the prefix and slash paths in hybrid commands."""
         cases = {
-            "Commands.tickets": ("Tickets", ["ticket_group", "ticket_setup", "ticket_add", "ticket_remove"]),
+            "Commands.tickets": ("Tickets", ["ticket_group", "ticket_setup"]),
             "Commands.forms": ("FormsCog", ["form_group", "form_olustur", "form_sil", "form_mesaji_gonder"]),
             "Commands.forums": ("Forums", ["forum_group", "forum_olustur_sub", "forum_mesaj_sub", "forum_sil_sub"]),
             "Commands.suggestions": ("Suggestions", ["suggest_channel", "suggest_approve", "suggest_deny", "suggest_consider"]),
-            "Commands.giveaways": ("Giveaways", ["giveaway_group", "giveaway_start", "giveaway_end", "giveaway_reroll"]),
+            "Commands.giveaways": ("Giveaways", ["giveaway_start", "giveaway_edit", "giveaway_end", "giveaway_reroll"]),
         }
         for module_name, (class_name, funcs) in cases.items():
             module = importlib.import_module(module_name)
@@ -263,18 +265,39 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
                     self.assertIsInstance(
                         cmd,
                         (commands.HybridCommand, commands.HybridGroup),
-                        f"{func_name} hibrit komut/grup değil",
+                        f"{func_name} is not a hybrid command/group",
                     )
                     self.assertTrue(
-                        cmd.checks, f"{func_name} üzerinde yetki kontrolü (kumiho_check) yok"
+                        cmd.checks, f"no permission check (kumiho_check) on {func_name}"
                     )
                     self.assertIsNotNone(
-                        cmd.app_command, f"{func_name} slash varyantı üretmemiş"
+                        cmd.app_command, f"{func_name} produced no slash variant"
                     )
+        # ticket add/remove intentionally carry no kumiho_check: the handler's
+        # _can_manage_ticket is the shared command+panel gate (N15 parity).
+        # The group root and setup above stay owner-gated.
+        tickets_mod = importlib.import_module("Commands.tickets")
+        for func_name in ("ticket_add", "ticket_remove"):
+            with self.subTest(module="Commands.tickets", func=func_name):
+                cmd = getattr(tickets_mod.Tickets, func_name)
+                self.assertIsInstance(cmd, commands.HybridCommand)
+                self.assertEqual(list(cmd.checks), [])
+                self.assertIsNotNone(cmd.app_command)
+        # The bare giveaway group intentionally carries no kumiho_check
+        # (FIX-R7-P24/P-R7-4): it is a read-only menu for non-managers,
+        # while every mutating leaf above stays owner-gated and the
+        # group callback itself withholds the action view from
+        # non-managers.
+        giveaways_mod = importlib.import_module("Commands.giveaways")
+        with self.subTest(module="Commands.giveaways", func="giveaway_group"):
+            cmd = giveaways_mod.Giveaways.giveaway_group
+            self.assertIsInstance(cmd, commands.HybridGroup)
+            self.assertEqual(list(cmd.checks), [])
+            self.assertIsNotNone(cmd.app_command)
 
 
 # ---------------------------------------------------------------------------
-# 2) Defer sırası
+# 2) Defer order
 # ---------------------------------------------------------------------------
 
 class TestDeferOrder(unittest.TestCase):
@@ -286,9 +309,9 @@ class TestDeferOrder(unittest.TestCase):
         for key, class_name, func_name in DEFER_TARGETS:
             with self.subTest(func=f"{class_name}.{func_name}"):
                 func = _find_func(self.trees[key], class_name, func_name)
-                self.assertIsNotNone(func, f"{class_name}.{func_name} bulunamadı")
+                self.assertIsNotNone(func, f"{class_name}.{func_name} not found")
 
-                # docstring'i atla
+                # skip the docstring
                 body = list(func.body)
                 if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
                     body = body[1:]
@@ -296,17 +319,17 @@ class TestDeferOrder(unittest.TestCase):
                 defer_lines = _call_lines(func, {"defer"})
                 response_lines = _call_lines(func, RESPONSE_ATTRS)
 
-                self.assertTrue(defer_lines, f"{class_name}.{func_name} içinde ctx.defer yok")
+                self.assertTrue(defer_lines, f"no ctx.defer in {class_name}.{func_name}")
                 if response_lines:
                     self.assertLess(
                         min(defer_lines),
                         min(response_lines),
-                        f"{class_name}.{func_name}: defer ilk yanıttan sonra "
-                        f"(defer {min(defer_lines)}, yanıt {min(response_lines)})",
+                        f"{class_name}.{func_name}: defer after the first response "
+                        f"(defer {min(defer_lines)}, response {min(response_lines)})",
                     )
 
     def test_02_defer_uses_ephemeral(self):
-        """Yanıtlar kullanıcıya özel olmalı: defer(ephemeral=True)."""
+        """Responses must be private to the user: defer(ephemeral=True)."""
         for key, class_name, func_name in DEFER_TARGETS:
             with self.subTest(func=f"{class_name}.{func_name}"):
                 func = _find_func(self.trees[key], class_name, func_name)
@@ -323,11 +346,11 @@ class TestDeferOrder(unittest.TestCase):
                                 ephemeral_calls += 1
                 self.assertTrue(
                     ephemeral_calls,
-                    f"{class_name}.{func_name}: defer(ephemeral=True) kullanılmamış",
+                    f"{class_name}.{func_name}: defer(ephemeral=True) not used",
                 )
 
     def test_03_handlers_do_not_call_send_message_directly(self):
-        """Komut handler'ları interaction.response.send_message yerine ctx.send kullanmalı."""
+        """Command handlers must use ctx.send instead of interaction.response.send_message."""
         offenders = []
         for key, class_name, func_name in DEFER_TARGETS + HELPER_TARGETS:
             func = _find_func(self.trees[key], class_name, func_name)
@@ -335,11 +358,11 @@ class TestDeferOrder(unittest.TestCase):
             for node in ast.walk(func):
                 if isinstance(node, ast.Attribute) and node.attr == "send_message":
                     offenders.append(f"{FILES[key]}:{node.lineno} ({func_name})")
-        self.assertEqual(offenders, [], f"doğrudan send_message kullanımı: {offenders}")
+        self.assertEqual(offenders, [], f"direct send_message usage: {offenders}")
 
 
 # ---------------------------------------------------------------------------
-# 3) Görsel standart + dokümantasyon
+# 3) Visual standard + documentation
 # ---------------------------------------------------------------------------
 
 class TestEmbedStandard(unittest.TestCase):
@@ -357,7 +380,7 @@ class TestEmbedStandard(unittest.TestCase):
                         imported.update(alias.name for alias in node.names)
                 self.assertTrue(
                     allowed & imported,
-                    f"{key} core.embed yardımcılarını import etmiyor: {imported}",
+                    f"{key} does not import core.embed helpers: {imported}",
                 )
 
     def test_02_target_handlers_use_standard_embeds(self):
@@ -373,17 +396,17 @@ class TestEmbedStandard(unittest.TestCase):
                 }
                 self.assertTrue(
                     allowed & used,
-                    f"{class_name}.{func_name} standart embed kullanmıyor: {sorted(used)}",
+                    f"{class_name}.{func_name} does not use a standard embed: {sorted(used)}",
                 )
 
     def test_03_docstrings_show_slash_usage(self):
-        """Her hedef handler docstring'i slash biçimini göstermeli."""
+        """Every target handler docstring must show the slash form."""
         for key, class_name, func_name in EMBED_TARGETS:
             with self.subTest(func=f"{class_name}.{func_name}"):
                 func = _find_func(self.trees[key], class_name, func_name)
                 self.assertIsNotNone(func)
                 doc = ast.get_docstring(func) or ""
-                self.assertIn("/", doc, f"{class_name}.{func_name} docstring'inde slash kullanımı yok")
+                self.assertIn("/", doc, f"no slash usage in the docstring of {class_name}.{func_name}")
 
 
 class TestTreeSync(unittest.TestCase):
@@ -395,9 +418,9 @@ class TestTreeSync(unittest.TestCase):
                 for child in node.body:
                     if isinstance(child, ast.AsyncFunctionDef) and child.name == "setup_hook":
                         setup_hook = child
-        self.assertIsNotNone(setup_hook, "KumihoBot.setup_hook bulunamadı")
+        self.assertIsNotNone(setup_hook, "KumihoBot.setup_hook not found")
         sync_lines = _call_lines(setup_hook, {"sync"})
-        self.assertTrue(sync_lines, "setup_hook içinde tree.sync çağrısı yok")
+        self.assertTrue(sync_lines, "no tree.sync call in setup_hook")
 
 
 class TestEmbedBuilderHelpers(unittest.TestCase):
@@ -430,7 +453,7 @@ class TestEmbedBuilderHelpers(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# 4) Handler çalıştırma (sahte ctx/db) — embed gerçekten üretiliyor mu?
+# 4) Handler execution (fake ctx/db) — is an embed really produced?
 # ---------------------------------------------------------------------------
 
 class _FakeUser:
@@ -482,7 +505,7 @@ class _FakeBot:
 
 
 class _FakeCtx:
-    """Prefix yolunu taklit eden minimal Context (interaction=None)."""
+    """Minimal Context mimicking the prefix path (interaction=None)."""
 
     interaction = None
 
@@ -541,7 +564,7 @@ class TestHandlerRuntime(unittest.TestCase):
         ctx = _FakeCtx(cog.bot)
         asyncio.run(cog.ticket_remove.callback(cog, ctx, None))
 
-        self.assertTrue(ctx.deferred, "defer çağrılmadı")
+        self.assertTrue(ctx.deferred, "defer was not called")
         self.assertEqual(len(ctx.sent), 1)
         embed = ctx.sent[0]["embed"]
         self.assertIsNotNone(embed)
@@ -595,7 +618,7 @@ class TestHandlerRuntime(unittest.TestCase):
         asyncio.run(Suggestions.suggest_channel.callback(cog, ctx, channel))
 
         self.assertTrue(ctx.deferred)
-        self.assertTrue(db.executed, "suggestion_config yazılmadı")
+        self.assertTrue(db.executed, "suggestion_config was not written")
         embed = ctx.sent[-1]["embed"]
         self.assertIn("Ayarlandı", embed.title)
 

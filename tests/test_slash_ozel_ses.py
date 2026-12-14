@@ -1,19 +1,19 @@
-"""SLASH özel-ses dilimi regresyon testleri (t_61ea7a93).
+"""SLASH private-voice slice regression tests (t_61ea7a93).
 
-Kapsam: Commands/private_voice.py, Commands/automod.py, Commands/owner.py.
+Scope: Commands/private_voice.py, Commands/automod.py, Commands/owner.py.
 
-1. Kayıt (runtime): üç cog gerçek bir ``commands.Bot`` üzerine yüklenir; her
-   düğüm slash ağacında Türkçe açıklamayla ve parametre açıklamalarıyla yer
-   almalı, prefix adları/alias'ları korunmalı.
-2. Statik sözleşme (AST): her handler'ın ilk çalıştırılabilir satırı
-   ``ctx.defer(...)``; handler gövdelerinde doğrudan ``discord.Embed`` yok;
-   yanıtlar ``core.embed`` fabrikalarından üretiliyor.
-3. Davranış: sahte ctx/db ile geçersiz girişte kullanım embed'i ve DB yazımı
-   olmamalı; geçerli girişte yazım + başarı embed'i olmalı.
-4. PLAN.md checklist: bu dilimin 16 düğümü ☑ işaretli olmalı.
+1. Registration (runtime): three cogs load onto a real ``commands.Bot``; each
+   node must appear in the slash tree with a Turkish description and parameter
+   descriptions, prefix names/aliases preserved.
+2. Static contract (AST): every handler's first executable line is
+   ``ctx.defer(...)``; handler bodies contain no direct ``discord.Embed``;
+   responses are produced by ``core.embed`` factories.
+3. Behaviour: with a fake ctx/db, invalid input sends a usage embed and no
+   DB write; valid input writes and sends a success embed.
+4. PLAN.md checklist: this slice's 16 nodes must be marked ☑.
 
-Discord'a bağlanılmaz; ağ çağrısı yapılmaz. JSON ayar dosyası geçici dizine
-yönlendirilir (repo içindeki Data/automod.json'a dokunulmaz).
+No connection to Discord; no network calls are made. The JSON settings file is
+redirected to a temporary directory (the repo's Data/automod.json is untouched).
 """
 import ast
 import asyncio
@@ -36,27 +36,32 @@ from Commands.automod import AutoMod  # noqa: E402
 from Commands.owner import Owner  # noqa: E402
 from Commands.private_voice import PrivateVoice  # noqa: E402
 
+# FINAL5-G6: owner leaves live under /owner (eco-give|eco-take|ban, with
+# choices); the flat givemoney/takemoney/ecoban/... slash nodes are gone
+# (prefix shims remain). oda-kurulum keeps its slash name; room-setup is
+# the prefix primary.
 EXPECTED_DESCRIPTIONS = {
-    "givemoney": "Bir kullanıcıya ekonomi bakiyesi ekler.",
-    "takemoney": "Bir kullanıcıdan ekonomi bakiyesi düşer.",
-    "ecoban": "Kullanıcıyı ekonomi sisteminden yasaklar.",
-    "ecounban": "Kullanıcının ekonomi yasağını kaldırır.",
-    "botban": "Kullanıcıyı botu kullanmaktan yasaklar.",
-    "botunban": "Kullanıcının bot yasağını kaldırır.",
-    "sync": "Slash komutlarını bu sunucuya senkronize eder.",
-    "oda-kurulum": "Özel ses odası sistemini kurar.",
+    "owner": "cmd.owner.help",
+    "sync": "cmd.sync.help",
+    "oda-kurulum": "cmd.oda-kurulum.help",
+}
+
+EXPECTED_OWNER_SUBS = {
+    "eco-give": "cmd.eco-give.help",
+    "eco-take": "cmd.eco-take.help",
+    "ban": "cmd.owner-ban.help",
 }
 
 EXPECTED_AUTOMOD_SUBS = {
-    "antilink": "Anti-link filtresini açar veya kapatır.",
-    "antispam": "Anti-spam filtresini açar veya kapatır.",
-    "antiprofanity": "Küfür filtresini açar veya kapatır.",
-    "antizalgo": "Zalgo (bozuk karakter) filtresini açar veya kapatır.",
+    "antilink": "cmd.antilink.help",
+    "antispam": "cmd.antispam.help",
+    "antiprofanity": "cmd.antiprofanity.help",
+    "antizalgo": "cmd.antizalgo.help",
 }
 
 EXPECTED_WHITELIST_SUBS = {
-    "add": "Beyaz listeye bir alan adı ekler.",
-    "remove": "Beyaz listeden bir alan adı kaldırır.",
+    "add": "cmd.automod-whitelist-add.help",
+    "remove": "cmd.automod-whitelist-remove.help",
 }
 
 EXPECTED_ALIASES = {
@@ -66,17 +71,15 @@ EXPECTED_ALIASES = {
     "ecounban": {"economyunban"},
     "botban": {"banbot"},
     "botunban": {"unbanbot"},
-    "oda-kurulum": {"oda"},
+    "oda-kurulum": {"oda", "oda-kurulum"},
 }
 
-# AST taraması: handler adı -> (dosya, zorunlu parametre sayısı)
+# AST scan: handler name -> (file, required parameter count)
 HANDLERS = {
-    "givemoney": ("Commands/owner.py", 2),
-    "takemoney": ("Commands/owner.py", 2),
-    "ecoban": ("Commands/owner.py", 1),
-    "ecounban": ("Commands/owner.py", 1),
-    "botban": ("Commands/owner.py", 1),
-    "botunban": ("Commands/owner.py", 1),
+    "owner_group": ("Commands/owner.py", 0),
+    "eco_give": ("Commands/owner.py", 2),
+    "eco_take": ("Commands/owner.py", 2),
+    "owner_ban": ("Commands/owner.py", 2),
     "sync_tree": ("Commands/owner.py", 0),
     "automod_group": ("Commands/automod.py", 0),
     "automod_antilink": ("Commands/automod.py", 1),
@@ -211,19 +214,24 @@ class TestSlashRegistration(unittest.TestCase):
     def test_expected_slash_nodes_and_descriptions(self):
         tree = {c.name: c for c in self.bot.tree.get_commands()}
         for name, desc in EXPECTED_DESCRIPTIONS.items():
-            self.assertIn(name, tree, f"/{name} slash ağacında yok")
+            self.assertIn(name, tree, f"/{name} missing from slash tree")
             self.assertEqual(tree[name].description, desc, name)
+
+        owner_subs = {c.name: c for c in tree["owner"].commands}
+        for name, desc in EXPECTED_OWNER_SUBS.items():
+            self.assertIn(name, owner_subs, f"/owner {name} missing")
+            self.assertEqual(owner_subs[name].description, desc, name)
 
         automod = tree["automod"]
         subs = {c.name: c for c in automod.commands}
         for name, desc in EXPECTED_AUTOMOD_SUBS.items():
-            self.assertIn(name, subs, f"/automod {name} yok")
+            self.assertIn(name, subs, f"/automod {name} missing")
             self.assertEqual(subs[name].description, desc, name)
         self.assertIn("whitelist", subs)
 
         wl = {c.name: c for c in subs["whitelist"].commands}
         for name, desc in EXPECTED_WHITELIST_SUBS.items():
-            self.assertIn(name, wl, f"/automod whitelist {name} yok")
+            self.assertIn(name, wl, f"/automod whitelist {name} missing")
             self.assertEqual(wl[name].description, desc, name)
 
     def test_parameter_descriptions_are_filled(self):
@@ -231,13 +239,16 @@ class TestSlashRegistration(unittest.TestCase):
             for param in getattr(cmd, "parameters", []):
                 self.assertTrue(
                     (param.description or "").strip(),
-                    f"/{cmd.qualified_name} parametresi '{param.name}' açıklamasız",
+                    f"/{cmd.qualified_name} parameter '{param.name}' has no description",
                 )
 
     def test_hybrid_registration_and_prefix_aliases(self):
-        for name in EXPECTED_DESCRIPTIONS:
+        # FINAL5-G6: hybrid nodes are the /owner leaves + /sync; the flat
+        # owner names are prefix-only shims now, and oda-kurulum's prefix
+        # primary (room-setup) is a plain Command.
+        for name in ("owner eco-give", "owner eco-take", "owner ban", "sync"):
             node = self.bot.get_command(name)
-            self.assertIsInstance(node, commands.HybridCommand, f"{name} hybrid komut değil")
+            self.assertIsInstance(node, commands.HybridCommand, f"{name} is not a hybrid command")
 
         for name, aliases in EXPECTED_ALIASES.items():
             cmd = self.bot.get_command(name)
@@ -260,21 +271,21 @@ class TestDeferAndEmbedContract(unittest.TestCase):
                  if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == handler),
                 None,
             )
-            self.assertIsNotNone(func, f"{rel}:{handler} bulunamadı")
+            self.assertIsNotNone(func, f"{rel}:{handler} not found")
             first = _first_exec_stmt(func)
-            self.assertIsInstance(first, ast.Expr, f"{handler}: ilk satır defer değil")
-            self.assertIn("defer", ast.dump(first), f"{handler}: ilk satır defer değil")
+            self.assertIsInstance(first, ast.Expr, f"{handler}: first line is not defer")
+            self.assertIn("defer", ast.dump(first), f"{handler}: first line is not defer")
 
             source = ast.get_source_segment(open(os.path.join(PROJECT_ROOT, rel), encoding="utf-8").read(), func) or ""
-            self.assertNotIn("discord.Embed(", source, f"{handler}: doğrudan discord.Embed kullanıyor")
+            self.assertNotIn("discord.Embed(", source, f"{handler}: uses discord.Embed directly")
             self.assertTrue(
                 "_send(" in source or "_toggle(" in source,
-                f"{handler}: yanıt _send/_toggle ile gönderilmiyor",
+                f"{handler}: response is not sent via _send/_toggle",
             )
 
     def test_hybrid_decorators_on_every_node(self):
         expected = {
-            "Commands/owner.py": {"givemoney", "takemoney", "ecoban", "ecounban", "botban", "botunban", "sync_tree"},
+            "Commands/owner.py": {"owner_group", "eco_give", "eco_take", "owner_ban", "sync_tree"},
             "Commands/automod.py": {"automod_group", "automod_antilink", "automod_antispam",
                                     "automod_antiprofanity", "automod_antizalgo",
                                     "whitelist_group", "whitelist_add", "whitelist_remove"},
@@ -294,9 +305,9 @@ class TestDeferAndEmbedContract(unittest.TestCase):
                 decorators = seen[name]
                 self.assertTrue(
                     "hybrid_" in decorators or ".group(" in decorators or ".command(" in decorators,
-                    f"{name}: hybrid/nested dekoratör yok",
+                    f"{name}: missing hybrid/nested decorator",
                 )
-                self.assertIn("description=", decorators, f"{name}: description yok")
+                self.assertIn("description=", decorators, f"{name}: missing description")
 
 
 class TestEmbedFactories(unittest.TestCase):
@@ -346,7 +357,7 @@ class TestCommandBehaviour(unittest.TestCase):
         self.assertEqual(len(sent), 1)
         embed = sent[0]["embed"]
         self.assertIn("Bakiye Eklendi", embed.title)
-        self.assertEqual(embed.footer.text, "Kumiho • /givemoney")
+        self.assertEqual(embed.footer.text, "Kumiho • /owner eco-give")
         writes = [call for call in self.bot.db.executed if "UPDATE economy" in call[0]]
         self.assertEqual(len(writes), 1)
         self.assertEqual(writes[0][1], 500)
@@ -378,14 +389,14 @@ class TestCommandBehaviour(unittest.TestCase):
         self.assertEqual(len(sent), 1)
         self.assertIn("Ekonomi Yasağı", sent[0]["embed"].title)
         self.assertTrue(any("eco_bans" in call[0] for call in self.bot.db.executed))
-        self.assertTrue(self.bot.db.user_db.scripts, "ban tabloları oluşturulmadı")
+        self.assertTrue(self.bot.db.user_db.scripts, "ban tables were not created")
 
 
 class TestPlanChecklist(unittest.TestCase):
     def test_slice_rows_are_marked_done(self):
         plan_path = os.path.join(PROJECT_ROOT, "docs/slash-migration/PLAN.md")
         if not os.path.exists(plan_path):
-            self.skipTest("PLAN.md bu dalda yok")
+            self.skipTest("PLAN.md is not in this branch")
         lines = open(plan_path, encoding="utf-8").read().splitlines()
         rows = {}
         for line in lines:
@@ -394,9 +405,9 @@ class TestPlanChecklist(unittest.TestCase):
                 if cells and cells[0].isdigit():
                     rows[cells[0]] = cells
         for number in PLAN_ROWS:
-            self.assertIn(number, rows, f"PLAN.md satırı {number} yok")
+            self.assertIn(number, rows, f"PLAN.md row {number} missing")
             marks = rows[number][2:12]
-            self.assertTrue(all(m == "☑" for m in marks), f"PLAN.md satırı {number} işaretli değil: {marks}")
+            self.assertTrue(all(m == "☑" for m in marks), f"PLAN.md row {number} is not marked: {marks}")
 
 
 if __name__ == "__main__":

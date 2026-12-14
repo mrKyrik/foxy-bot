@@ -1,7 +1,7 @@
-"""f.modlog alias + f.warns argümansız panel testleri (BOT DEPLOY kartı).
+"""f.modlog alias + f.warns no-argument panel tests (BOT DEPLOY card).
 
-Canlı Discord yok: cog/interaction üzerinde AsyncMock.
-Çalıştırma: python -m unittest tests.test_warns_panel_modlog_alias -v
+No live Discord: AsyncMock on cog/interaction.
+Run: python -m unittest tests.test_warns_panel_modlog_alias -v
 """
 import os
 import sys
@@ -39,7 +39,7 @@ def make_ctx(cog_bot, member=None):
     ctx.guild.id = 999
     ctx.guild.get_member = MagicMock(return_value=None)
     ctx.send = AsyncMock()
-    # Slash göçü: handler'lar ilk satırda ctx.defer(ephemeral=True) çağırır.
+    # Slash migration: handlers call ctx.defer(ephemeral=True) on the first line.
     ctx.defer = AsyncMock()
     return ctx
 
@@ -63,10 +63,17 @@ def make_interaction(user_id=111):
 class TestModlogAlias(unittest.TestCase):
     def test_modlogs_has_modlog_and_history_aliases(self):
         cog, _bot = make_cog()
+        # FINAL5-G1: modlogs is now the /kayit list leaf; the legacy prefix
+        # shim (modlogs_prefix) carries the `modlogs` name + modlog/history aliases.
         cmd = cog.modlogs
-        self.assertEqual(cmd.name, "modlogs")
+        self.assertEqual(cmd.name, "liste")
+        self.assertIn("modlogs", cmd.aliases)
         self.assertIn("modlog", cmd.aliases)
         self.assertIn("history", cmd.aliases)
+        shim = cog.modlogs_prefix
+        self.assertEqual(shim.name, "modlogs")
+        self.assertIn("modlog", shim.aliases)
+        self.assertIn("history", shim.aliases)
 
     def test_modlog_alias_in_help_text(self):
         cog, _bot = make_cog()
@@ -103,7 +110,7 @@ class TestWarnsPanel(unittest.IsolatedAsyncioTestCase):
         bot.db.fetchall = AsyncMock(return_value=[])
         select = mod.MemberSelect("warns", cog, owner_id=111)
         member = make_member()
-        select._values = [member]  # discord.py UserSelect.values property'si _values'a bakar
+        select._values = [member]  # the discord.py UserSelect.values property looks at _values
         interaction = make_interaction()
         with patch.object(mod, "evaluate_kumiho_permissions", new=AsyncMock(return_value=True)):
             await select.callback(interaction)

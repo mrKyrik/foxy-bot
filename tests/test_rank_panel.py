@@ -1,6 +1,6 @@
-"""Rank paneli (t_2098b2fb) testleri — unittest, stub guild/db/member.
+"""Rank panel (t_2098b2fb) tests — unittest, stub guild/db/member.
 
-Çalıştırma: python -m unittest tests.test_rank_panel -v
+Run: python -m unittest tests.test_rank_panel -v
 """
 import asyncio
 import os
@@ -25,7 +25,7 @@ from Commands.leveling import (
 
 
 def _old_add(xp, level, amount):
-    """Eski `level add` döngüsü (referans)."""
+    """Old `level add` loop (reference)."""
     new_xp = xp + amount
     while new_xp >= _get_xp_needed(level):
         new_xp -= _get_xp_needed(level)
@@ -34,7 +34,7 @@ def _old_add(xp, level, amount):
 
 
 def _old_remove(xp, level, amount):
-    """Eski `level remove` döngüsü (referans)."""
+    """Old `level remove` loop (reference)."""
     new_xp = xp - amount
     while new_xp < 0:
         if level == 0:
@@ -92,7 +92,7 @@ class TestParseRefs(unittest.TestCase):
 
 
 class FakeDB:
-    """`levels` tablosunun kritik SQL'lerini taklit eden minimal sahte DB."""
+    """Minimal fake DB mimicking the critical SQL of the `levels` table."""
 
     def __init__(self):
         self.rows = {}  # (user_id, guild_id) -> {"xp":..., "level":...}
@@ -182,7 +182,7 @@ class TestRenderRankCardSync(unittest.TestCase):
         from Commands.leveling import _PILLOW, _render_rank_card_sync
 
         if not _PILLOW:
-            self.skipTest("Pillow yok")
+            self.skipTest("Pillow not available")
         member = SimpleNamespace(id=42, display_name="TestUser")
         buf = _render_rank_card_sync(member, "g1", 40, 2, 7, None, None)
         data = buf.getvalue()
@@ -210,13 +210,18 @@ class TestCommandRegistryUnchanged(unittest.TestCase):
     def test_old_commands_still_registered_and_panel_added(self):
         cog = Leveling.__new__(Leveling)
         names = {c.name for c in cog.__cog_commands__}
-        for expected in ("rank", "level", "leaderboard_xp", "leaderboard_voice",
+        # FINAL5-G3: leaderboard_xp/leaderboard_voice became the xp/voice
+        # leaves of the single /leaderboard group; rankpanel was removed
+        # (bare /level opens the member panel). Old root names remain only
+        # as group names.
+        for expected in ("rank", "level", "leaderboard",
                          "reward_add", "reward_remove", "rank_color", "rank_bg",
                          "add", "remove"):
             self.assertIn(expected, names)
-        self.assertIn("rankpanel", names)
-        rankpanel = next(c for c in cog.__cog_commands__ if c.name == "rankpanel")
-        self.assertIn("rank_panel", rankpanel.aliases)
+        leaderboard = next(c for c in cog.__cog_commands__ if c.name == "leaderboard")
+        self.assertEqual({c.name for c in leaderboard.commands}, {"xp", "voice"})
+        self.assertNotIn("leaderboard_xp", names)
+        self.assertNotIn("rankpanel", names)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,15 @@
+{
+    "active": [],
+    "history": [
+        {
+            "guild_id": 3001,
+            "channel_id": 2001,
+            "message_id": 99001,
+            "end_time": 1797163243.0,
+            "prize": "Film Gecesi Bileti 1",
+            "winners_count": 1,
+            "created_at": 1797163212.0,
+            "duration_secs": 600
+        }
+    ]
+}

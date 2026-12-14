@@ -1,27 +1,27 @@
 ---
-title: Rol Senkronizasyonu & Önbellek
+title: Role Synchronization & Cache
 sidebar_position: 5
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🔄 Rol Senkronizasyonu & Veritabanı Önbelleği (`role_sync.py`)
+# 🔄 Role Synchronization & Database Cache (`role_sync.py`)
 
-Kumiho Bot, sunucudaki binlerce üyenin sahip olduğu rolleri ve profil bilgilerini Oracle DB üzerinde önbelleğe alarak web dashboard'unda ve moderasyon loglarında hızlıca sorgulanabilir hale getiren **Rol Senkronizasyon Motoruna** sahiptir.
+Kumiho Bot has a **Role Synchronization Engine** that caches the roles and profile information of thousands of members in the server on Oracle DB, making them quickly queryable in the web dashboard and moderation logs.
 
 ---
 
-## 🛡️ Şalter Denetimi ve Toplu Tarama (`f.sync_roles`)
+## 🛡️ Toggle Check and Bulk Scan (`f.sync_roles`)
 
-Sunucudaki tüm üyelerin rollerini tarar, `users_cache` ve `roles_cache` tablolarını günceller.
+Scans the roles of all members in the server and updates the `users_cache` and `roles_cache` tables.
 
-### 📌 Kullanım
-`f.sync_roles` (Alternatifler: `f.rol_senkronize`, `f.rolesync`)
+### 📌 Usage
+`f.sync_roles` (Alternatives: `f.rol_senkronize`, `f.rolesync`)
 
-### 🛡️ Şalter Güvenlik Kontrolü (`mod_role_on`):
-Büyük sunucularda gereksiz veritabanı yükünü önlemek için bot, işlem öncesinde `db_log_settings` tablosundaki `mod_role_on` şalterini sorgular. Eğer rol takibi kapatılmışsa işlem başlatılmaz:
+### 🛡️ Toggle Safety Check (`mod_role_on`):
+To prevent unnecessary database load in large servers, the bot queries the `mod_role_on` toggle in the `db_log_settings` table before the operation. If role tracking is disabled, the operation is not started:
 
-Kaynak Kodu İncele: [Commands/role_sync.py#L20-L40](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/role_sync.py#L20-L40)
+View source code: [Commands/role_sync.py#L20-L40](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/role_sync.py#L20-L40)
 
 ```python
 # Commands/role_sync.py şalter denetimi
@@ -36,14 +36,14 @@ if hasattr(self.bot, "db"):
 
 ---
 
-## ⚙️ Çift Yönlü Önbellek Güncelleme Algoritması
+## ⚙️ Bidirectional Cache Update Algorithm
 
-1. `guild.members` listesi taranır, botlar (`member.bot`) ve varsayılan `@everyone` rolü filtrelenir.
-2. `db.update_user_cache`: Üyenin son kullanıcı adı ve avatar URL'i güncellenir.
-3. `db.update_role_cache`: Üyenin sahip olduğu tüm roller Oracle DB tablosuna işlenir.
-4. Toplu işlemler `events` dizisinde biriktirilir ve tekil commit ile atomik olarak kaydedilir.
+1. The `guild.members` list is scanned, and bots (`member.bot`) and the default `@everyone` role are filtered out.
+2. `db.update_user_cache`: The member's latest username and avatar URL are updated.
+3. `db.update_role_cache`: All roles the member has are written to the Oracle DB table.
+4. Bulk operations are accumulated in the `events` array and saved atomically with a single commit.
 
-Kaynak Kodu İncele: [Commands/role_sync.py#L41-L65](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/role_sync.py#L41-L65)
+View source code: [Commands/role_sync.py#L41-L65](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/role_sync.py#L41-L65)
 
 ```python
 # Commands/role_sync.py üye ve rol önbellek güncelleme döngüsü
@@ -64,7 +64,7 @@ for member in guild.members:
             await self.bot.db.update_role_cache(str(guild.id), str(role.id), role.name)
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#2ECC71" 
   title="✅ Rol Senkronizasyonu Tamamlandı" 
@@ -76,9 +76,9 @@ for member in guild.members:
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Rol Önbellek Sistemi Ekleyin
+## 💻 Copy-Paste: Add a Role Cache System to Your Own Bot
 
-Sunucunuzdaki rol dağılımını veritabanında saklayan bağımsız Cog şablonu:
+A standalone Cog template that stores the role distribution in your server in the database:
 
 ```python
 """
