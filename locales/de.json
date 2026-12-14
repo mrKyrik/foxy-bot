@@ -2060,7 +2060,7 @@
     "enable_denied": "Noch nicht aktivierbar ({reason}). Führen Sie zuerst einen Trockenlauf aus: `f.akıs test <name>`.",
     "enabled_ok": "Flow **{name}** aktiviert.",
     "guild_only": "Logic Flows können nur innerhalb eines Servers verwaltet werden.",
-    "help": "Logic Flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` erstellt einen Entwurf; `f.akıs test <name>` macht einen Trockenlauf; `f.akıs enable <name>` aktiviert; `f.akıs liste` listet; `f.akıs sil <name>` löscht. Ereignisse: level_up, voice_join, voice_leave, member_join. Aktionen: send_message, grant_role, revoke_role, timeout (max. 60 Min.).",
+    "help": "Logic Flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` erstellt einen Entwurf; `f.akıs test <name>` macht einen Trockenlauf; `f.akıs enable <name>` aktiviert; `f.akıs liste` listet; `f.akıs sil <name>` löscht; `f.akıs son [N] [Regel]` zeigt aktuelle Läufe; `f.akıs istatistik [Regel]` zeigt Zähler. Ereignisse: level_up, voice_join, voice_leave, member_join. Aktionen: send_message, grant_role, revoke_role, timeout (max. 60 Min.).",
     "invalid_rule": "Regel abgelehnt ({reason}).",
     "list_empty": "Noch keine Flow-Regeln auf diesem Server.",
     "list_line": "**{name}** — {event} (Status: {state}, Stufe: {tier})",
@@ -2073,7 +2073,19 @@
     "rule_cap": "Dieser Server hat bereits die maximale Anzahl an Flow-Regeln (50).",
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Trockenlauf hat nichts ausgelöst (Bedingungen für das synthetische Ereignis nicht erfüllt).",
-    "unknown_option": "Unbekanntes Optionssegment. Verwenden Sie on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= oder action=."
+    "unknown_option": "Unbekanntes Optionssegment. Verwenden Sie on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= oder action=.",
+    "notice_breaker": "⚠️ Flow **{name}** wurde von einem Circuit Breaker suspendiert ({reason}). Er feuert nicht wieder, bis ein Admin ihn aktiviert: `f.akıs enable {name}`.",
+    "notice_kill_switch": "⚠️ Flow **{name}** wurde von einem Kill-Switch verweigert ({reason}). Flows bleiben aus, bis der Schalter aufgehoben wird.",
+    "recent_empty": "Keine aktuellen Flow-Läufe für diesen Server aufgezeichnet.",
+    "recent_line": "**{rule}** · {event} -> {action} · {outcome} ({reason}) · {when}",
+    "recent_title": "Aktuelle Flow-Läufe",
+    "stats_denial_line": "• verweigert ({reason}): {count}",
+    "stats_line": "**{name}** — Ausführungen: {fires}, Trockenläufe: {dry_runs}, Verweigerungen: {denials}, Breaker-Trips: {trips}, Discord-Fehler: {errors}; letzte Ausführung: {last}",
+    "stats_list_line": "**{name}** — Ausführungen {fires} · Verweigerungen {denials} · Breaker-Trips {trips} · letzte Ausführung {last}",
+    "stats_never": "nie",
+    "stats_no_denials": "Keine Verweigerungen aufgezeichnet.",
+    "stats_title": "Flow-Zähler"
+
   },
   "forms": {
     "admin_settings": {

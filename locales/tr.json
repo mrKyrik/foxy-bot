@@ -2055,7 +2055,7 @@
     "enable_denied": "Henüz etkinleştirilemez ({reason}). Önce deneme çalıştırması yapın: `f.akıs test <name>`.",
     "enabled_ok": "**{name}** akışı etkinleştirildi.",
     "guild_only": "Mantık akışları yalnızca bir sunucu içinde yönetilebilir.",
-    "help": "Mantık akışları: `f.akıs ekle <ad> | on=level_up | min_level=15 | action=grant_role role=@Rol` taslak oluşturur; `f.akıs test <ad>` deneme çalıştırması yapar; `f.akıs enable <ad>` etkinleştirir; `f.akıs liste` listeler; `f.akıs sil <ad>` siler. Olaylar: level_up, voice_join, voice_leave, member_join. Eylemler: send_message, grant_role, revoke_role, timeout (en fazla 60 dk).",
+    "help": "Mantık akışları: `f.akıs ekle <ad> | on=level_up | min_level=15 | action=grant_role role=@Rol` taslak oluşturur; `f.akıs test <ad>` deneme çalıştırması yapar; `f.akıs enable <ad>` etkinleştirir; `f.akıs liste` listeler; `f.akıs sil <ad>` siler; `f.akıs son [N] [kural]` son çalışmaları, `f.akıs istatistik [kural]` sayaçları gösterir. Olaylar: level_up, voice_join, voice_leave, member_join. Eylemler: send_message, grant_role, revoke_role, timeout (en fazla 60 dk).",
     "invalid_rule": "Kural reddedildi ({reason}).",
     "list_empty": "Bu sunucuda henüz akış kuralı yok.",
     "list_line": "**{name}** — {event} (durum: {state}, kademe: {tier})",
@@ -2068,7 +2068,19 @@
     "rule_cap": "Bu sunucuda zaten en fazla akış kuralı (50) var.",
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Deneme çalıştırması hiçbir şeyle eşleşmedi (koşullar sentetik olay için sağlanmıyor).",
-    "unknown_option": "Bilinmeyen seçenek bölümü. on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= veya action= kullanın."
+    "unknown_option": "Bilinmeyen seçenek bölümü. on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= veya action= kullanın.",
+    "notice_breaker": "⚠️ **{name}** akışı bir devre kesici tarafından durduruldu ({reason}). Bir yönetici tekrar etkinleştirene kadar çalışmayacak: `f.akıs enable {name}`.",
+    "notice_kill_switch": "⚠️ **{name}** akışı bir acil durdurma anahtarı tarafından reddedildi ({reason}). Anahtar kaldırılana kadar akışlar kapalı kalır.",
+    "recent_empty": "Bu sunucu için kaydedilmiş son akış çalışması yok.",
+    "recent_line": "**{rule}** · {event} -> {action} · {outcome} ({reason}) · {when}",
+    "recent_title": "Son akış çalışmaları",
+    "stats_denial_line": "• reddedildi ({reason}): {count}",
+    "stats_line": "**{name}** — çalıştırma: {fires}, deneme: {dry_runs}, ret: {denials}, devre kesici: {trips}, Discord hatası: {errors}; son çalıştırma: {last}",
+    "stats_list_line": "**{name}** — çalıştırma {fires} · ret {denials} · devre kesici {trips} · son çalıştırma {last}",
+    "stats_never": "hiç",
+    "stats_no_denials": "Kayıtlı ret yok.",
+    "stats_title": "Akış sayaçları"
+
   },
   "forms": {
     "admin_settings": {
