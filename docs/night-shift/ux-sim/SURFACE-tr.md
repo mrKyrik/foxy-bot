@@ -5971,6 +5971,7 @@ Metin: **Varsayılan** sabit karşılama metni
 - 👋 Karşılama Kanalı Seç
 - ✏️ Metni Düzenle
 - 🤖 Otomatik Kanal
+- ✏️ Özel metinler
 - 💾 Kaydet [disabled]
 - 🗑️
 **Karşılama Metni**

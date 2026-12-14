@@ -4233,6 +4233,29 @@
       "saved_body": "✅ Karşılama ayarı kaydedildi.",
       "saved_title": "Karşılama Kaydedildi",
       "text_ready": "✅ Metin hazırlandı — kalıcı kaydetmek için paneldeki 💾 Kaydet butonuna bas."
+    },
+    "welcome_override": {
+      "back_btn": "Geri",
+      "btn": "Özel metinler",
+      "edit_btn": "Metni düzenle",
+      "label_footer_private": "Karşılama alt bilgisi",
+      "label_welcome_body": "Karşılama gövdesi",
+      "label_welcome_guidance": "İlk adımlar bilgisi",
+      "label_welcome_ping": "Karşılama ping satırı",
+      "label_welcome_title": "Karşılama başlığı",
+      "modal_label": "Yeni metin",
+      "modal_placeholder": "Varsayılan çeviriye dönmek için boş bırak.",
+      "modal_title": "Özel metni düzenle",
+      "panel_body_default": "Varsayılan: {text}",
+      "panel_body_override": "Özel: {text}",
+      "panel_desc": "Karşılama metinlerini yalnızca bu sunucu için değiştir. Bir metni sıfırlamak varsayılan çeviriyi geri getirir.",
+      "panel_title": "✏️ Özel Karşılama Metinleri",
+      "reset_btn": "Metni sıfırla",
+      "reset_done_body": "✅ Özel metin sıfırlandı; varsayılan çeviri tekrar kullanılıyor.",
+      "reset_done_title": "Özel Metin Sıfırlandı",
+      "saved_body": "✅ Özel metin bu sunucu için kaydedildi.",
+      "saved_title": "Özel Metin Kaydedildi",
+      "select_placeholder": "👋 Özelleştirilecek metni seç"
     }
   },
   "starboard": {

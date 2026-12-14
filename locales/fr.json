@@ -4234,6 +4234,29 @@
       "saved_body": "✅ Paramètre de bienvenue enregistré.",
       "saved_title": "Bienvenue enregistrée",
       "text_ready": "✅ Texte prêt — appuyez sur 💾 Enregistrer dans le panneau pour l'enregistrer définitivement."
+    },
+    "welcome_override": {
+      "back_btn": "Retour",
+      "btn": "Textes personnalisés",
+      "edit_btn": "Modifier le texte",
+      "label_footer_private": "Pied de page de bienvenue",
+      "label_welcome_body": "Texte de bienvenue",
+      "label_welcome_guidance": "Guide des premiers pas",
+      "label_welcome_ping": "Ligne de mention de bienvenue",
+      "label_welcome_title": "Titre de bienvenue",
+      "modal_label": "Nouveau texte",
+      "modal_placeholder": "Laissez vide pour revenir à la traduction par défaut.",
+      "modal_title": "Modifier le texte personnalisé",
+      "panel_body_default": "Par défaut : {text}",
+      "panel_body_override": "Personnalisé : {text}",
+      "panel_desc": "Remplacez certains textes de bienvenue pour ce serveur uniquement. La réinitialisation restaure la traduction par défaut.",
+      "panel_title": "✏️ Textes de bienvenue personnalisés",
+      "reset_btn": "Réinitialiser le texte",
+      "reset_done_body": "✅ Le texte personnalisé a été réinitialisé ; la traduction par défaut est de nouveau utilisée.",
+      "reset_done_title": "Texte personnalisé réinitialisé",
+      "saved_body": "✅ Le texte personnalisé a été enregistré pour ce serveur.",
+      "saved_title": "Texte personnalisé enregistré",
+      "select_placeholder": "👋 Sélectionnez un texte à personnaliser"
     }
   },
   "starboard": {

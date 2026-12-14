@@ -37,6 +37,47 @@ _LOCALES: dict[str, dict[str, str]] = {}
 _warned_missing_keys: set[tuple[str, str]] = set()
 _warned_missing_params: set[tuple[str, str]] = set()
 
+# Per-guild string overrides (GAP G16): guild_id -> {dotted key: text}.
+# This registry is deliberately plain in-memory state: ``t()`` stays
+# synchronous and DB-free, and the async store layer
+# (``core.i18n_store``) fills/refreshes these entries from the
+# ``guild_string_overrides`` table. A guild with no entry here (or an
+# empty mapping) resolves exactly like a guild that never opted in.
+_GUILD_OVERRIDES: dict[str, dict[str, str]] = {}
+
+
+def set_guild_overrides(guild_id, mapping: dict[str, str] | None) -> None:
+    """Replace the cached override mapping for one guild (copy stored).
+
+    ``None`` or an empty mapping clears the guild's entry, so lookups
+    fall back to the locale catalog exactly as before.
+    """
+    gid = str(guild_id)
+    cleaned = {
+        str(key): str(text)
+        for key, text in (mapping or {}).items()
+        if text is not None and str(text) != ""
+    }
+    if cleaned:
+        _GUILD_OVERRIDES[gid] = cleaned
+    else:
+        _GUILD_OVERRIDES.pop(gid, None)
+
+
+def get_guild_override(guild_id, key: str) -> str | None:
+    """Return the cached guild override text for ``key``, or None."""
+    if guild_id is None:
+        return None
+    return _GUILD_OVERRIDES.get(str(guild_id), {}).get(key)
+
+
+def clear_guild_overrides(guild_id=None) -> None:
+    """Drop cached overrides for one guild, or for every guild."""
+    if guild_id is None:
+        _GUILD_OVERRIDES.clear()
+    else:
+        _GUILD_OVERRIDES.pop(str(guild_id), None)
+
 
 def _flatten(node: object, prefix: str = "") -> dict[str, str]:
     """Flatten nested JSON dicts into dotted keys; keep only string leaves."""
@@ -126,15 +167,23 @@ def _resolve(candidates: list[str], locales: list[str]) -> str | None:
     return None
 
 
-def t(key: str, locale: str | discord.Locale | None = None, **params) -> str:
+def t(key: str, locale: str | discord.Locale | None = None, *, guild_id=None, **params) -> str:
     """Translate ``key`` for ``locale`` with ``{param}`` interpolation.
 
     Fallback chain: requested locale -> ``en`` -> the key itself. A gap in
     the requested locale silently uses ``en``; only a key missing everywhere
     logs a (one-time) warning and returns itself. Missing parameters stay
     in the output as ``{param}`` and also warn once per key/parameter.
+
+    When ``guild_id`` is given and that guild has a cached string
+    override for ``key`` (see :func:`set_guild_overrides`), the override
+    text wins over every locale and is interpolated with the same
+    parameters. Guilds without an override resolve exactly as before.
     """
     loc = normalize_locale(locale)
+    override = get_guild_override(guild_id, key) if guild_id is not None else None
+    if override is not None:
+        return _interpolate(override, key, params)
     text = _resolve([key], [loc, DEFAULT_LOCALE])
     if text is None:
         _warn_missing_key(key, loc)

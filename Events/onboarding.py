@@ -75,13 +75,24 @@ class OnboardingEvents(commands.Cog):
                     )
             except Exception:
                 loc = "tr"
-        ping_text = _t("events.welcome_ping", loc, mention=getattr(member, "mention", "") or member.display_name)
+        # GAP G16: load this guild's string overrides into the sync
+        # registry so the ping line and welcome embed below can apply
+        # them via t(..., guild_id=...). Fail-open: any DB problem
+        # leaves the guild on locale defaults.
+        try:
+            from core.i18n_store import refresh_guild_overrides
+
+            await refresh_guild_overrides(db, guild.id)
+        except Exception as exc:
+            log.warning("Onboarding: guild override load failed (guild=%s): %s", guild.id, exc)
+        ping_text = _t("events.welcome_ping", loc, mention=getattr(member, "mention", "") or member.display_name, guild_id=guild.id)
         embed = build_welcome_embed(
             member.display_name,
             guild.name,
             locale=loc,
             custom_message=custom_message,
             mention=getattr(member, "mention", None),
+            guild_id=guild.id,
         )
         # Pass the resolved locale so the buttons match the embed language
         # (CONF-3: previously they always fell back to TR labels).

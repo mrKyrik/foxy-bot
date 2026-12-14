@@ -4247,6 +4247,29 @@
       "saved_body": "✅ Welcome setting saved.",
       "saved_title": "Welcome Saved",
       "text_ready": "✅ Text ready — press 💾 Save on the panel to save it permanently."
+    },
+    "welcome_override": {
+      "back_btn": "Back",
+      "btn": "Custom texts",
+      "edit_btn": "Edit text",
+      "label_footer_private": "Welcome footer",
+      "label_welcome_body": "Welcome body",
+      "label_welcome_guidance": "First-steps guidance",
+      "label_welcome_ping": "Welcome ping line",
+      "label_welcome_title": "Welcome title",
+      "modal_label": "New text",
+      "modal_placeholder": "Leave empty to reset this text to the default translation.",
+      "modal_title": "Edit custom text",
+      "panel_body_default": "Default: {text}",
+      "panel_body_override": "Custom: {text}",
+      "panel_desc": "Replace individual welcome texts for this server only. Resetting a text brings back the default translation.",
+      "panel_title": "✏️ Custom Welcome Texts",
+      "reset_btn": "Reset text",
+      "reset_done_body": "✅ The custom text was reset; the default translation is used again.",
+      "reset_done_title": "Custom Text Reset",
+      "saved_body": "✅ The custom text was saved for this server.",
+      "saved_title": "Custom Text Saved",
+      "select_placeholder": "👋 Select a text to customize"
     }
   },
   "starboard": {
