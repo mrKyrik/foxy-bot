@@ -5656,3 +5656,9 @@ this log.
 - Voice-leave → timeout with the owner as actor denies silently at fire time by design (RES-1 §4.1.3 guild-owner target denial; chat-silent per §4.3) and the dry-run line shows the reason — observed both states live. Honest gaps: a live `level_up` emission did not occur in 20-message spam (XP cooldown-gated in emu; grant path pinned by unit e2e), and a timeout execution against a non-owner cannot be staged in single-actor emu sessions (unit e2e pins it).
 - Report finalized: `docs/night-shift/ux-sim/emu-runs/persona-flow-ux-report.md` (original score table preserved as the audit record; fix list F1-F7 + post-fix re-audit table appended). Residuals noted there: code-shaped enable-denial reasons, undiscoverable L0 bypass (safe default), flows absent from the help category select.
 - Verification: `tests/test_flows_ux_audit.py` (15 tests) + `tests/test_flows_impl1.py` (48) green together; full `pytest -q` and `compileall` recorded in the step-4 entry below. No push.
+
+## FLOW-NIGHT-1 (t_1563f8ef) — step 4: verification
+
+- `python3 -m compileall -q Commands core Events main.py docs/night-shift/ux-sim/fixtures.py tests/test_flows_ux_audit.py` → COMPILE_OK.
+- Full `pytest -q`: 2694 passed, 7 skipped, 668 subtests passed, 0 failed (2679 baseline at FLOW integration + 15 new audit pins; no new failures).
+- Commits on `kumiho/t_1563f8ef-flow-night-1-blind-ux-audit-of-flows-in`: audit battery + report v1, F1-F5 fixes, None-list guards + emu FakeDB flow store, ceiling getattr + duplicate-name rejection, synthetic-actor dry-run (x2), report finalize. No push. Emulator left running stock (no FLOW_ENABLED) on 127.0.0.1:8799 for the next shift.
