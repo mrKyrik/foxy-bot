@@ -110,6 +110,33 @@ const FormManagementPage = () => {
     }
   };
 
+  // GAP-3 appeal template: one click prefills the create form with the
+  // ready-made punishment appeal questions (case number, reason,
+  // evidence). The admin only picks the staff review log channel and
+  // saves; auto_approve stays off so staff always decide first.
+  const openAppealTemplate = () => {
+    if (forms.some((f) => f.form_id === 'appeal-1')) {
+      alert('Bu sunucuda `appeal-1` form kimliğiyle bir itiraz formu zaten var.');
+      return;
+    }
+    setFormData({
+      form_id: 'appeal-1',
+      title: 'Ceza İtirazı',
+      channel_id: '', form_type: 1, action_target: '', auto_approve: 0,
+      questions: [
+        'İtiraz edilen kayıt numarası (örn. #12)',
+        'Neden haksız buluyorsunuz?',
+        'Kanıtınız veya açıklamanız',
+        'Olayın tarihi ve saati',
+        'Eklemek istedikleriniz',
+      ],
+      roles: []
+    });
+    setFormError("");
+    setIsEditing(false);
+    setIsModalOpen(true);
+  };
+
   const openSummon = (form) => {
     setActiveForm(form);
     setIsSummonModalOpen(true);
@@ -175,6 +202,15 @@ const FormManagementPage = () => {
             }}
           >
             <Plus size={18} /> Yeni Form Oluştur
+          </button>
+        )}
+        {(guildPermission === 'owner' || guildPermission === 'write') && (
+          <button
+            className="action-btn"
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--color-amber, #b7791f)', color: '#fff', padding: '10px 20px', borderRadius: '12px', border: 'none', fontWeight: 600, cursor: 'pointer', marginLeft: '12px' }}
+            onClick={openAppealTemplate}
+          >
+            ⚖️ İtiraz Şablonunu Kur
           </button>
         )}
       </header>

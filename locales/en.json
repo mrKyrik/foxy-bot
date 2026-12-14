@@ -3155,6 +3155,25 @@
     },
     "web_action": {
       "roles_missing_warning": "⚠️ **System Warning**: The form `{title}` could not be created because its selected roles were not found on this server. Please check the panel."
+    },
+    "appeal": {
+      "title": "Punishment Appeal",
+      "q_case": "Case number you are appealing (e.g. #12)",
+      "q_reason": "Why do you believe this was unfair?",
+      "q_evidence": "Your evidence or explanation",
+      "q_when": "Date and time of the incident",
+      "q_extra": "Anything else you would like to add",
+      "case_field": "Linked Case",
+      "case_found_body": "Case #{id} found: {reason} (applied by {mod}, date: {date}).",
+      "case_not_found_body": "The case number you provided was not found in this server; please check the number and apply again.",
+      "case_mismatch_body": "The case number you provided belongs to another member; please enter your own case number.",
+      "category_name": "Appeals",
+      "log_channel_name": "appeal-log",
+      "template_created_title": "Appeal form is ready",
+      "template_created_body": "The appeal form is ready in {channel}; members can click the button there to submit an appeal.",
+      "template_exists_body": "An appeal form with the form ID `appeal-1` already exists in this server.",
+      "field_template": "`/form sablon`",
+      "template_failed_title": "The appeal form could not be installed"
     }
   },
   "voice": {

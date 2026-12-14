@@ -3146,6 +3146,25 @@
     },
     "web_action": {
       "roles_missing_warning": "⚠️ **Sistem Uyarı**: `{title}` formu için seçilen roller sunucuda bulunamadığı için form oluşturulamadı. Lütfen paneli kontrol edin."
+    },
+    "appeal": {
+      "title": "Ceza İtirazı",
+      "q_case": "İtiraz edilen kayıt numarası (örn. #12)",
+      "q_reason": "Neden haksız buluyorsunuz?",
+      "q_evidence": "Kanıtınız veya açıklamanız",
+      "q_when": "Olayın tarihi ve saati",
+      "q_extra": "Eklemek istedikleriniz",
+      "case_field": "Bağlı Kayıt",
+      "case_found_body": "Kayıt #{id} bulundu: {reason} (uygulayan: {mod}, tarih: {date}).",
+      "case_not_found_body": "Numarasını verdiğiniz kayıt bu sunucuda bulunamadı; lütfen kayıt numarasını kontrol edip yeniden başvurun.",
+      "case_mismatch_body": "Numarasını verdiğiniz kayıt başka bir üyeye ait; lütfen kendi kayıt numaranızı yazın.",
+      "category_name": "İtirazlar",
+      "log_channel_name": "ceza-itiraz-log",
+      "template_created_title": "İtiraz formu hazır",
+      "template_created_body": "İtiraz formu {channel} kanalında hazır; üyeler butona tıklayıp itirazlarını gönderebilir.",
+      "template_exists_body": "Bu sunucuda `appeal-1` form kimliğiyle bir itiraz formu zaten var.",
+      "field_template": "`/form sablon`",
+      "template_failed_title": "İtiraz formu kurulamadı"
     }
   },
   "voice": {

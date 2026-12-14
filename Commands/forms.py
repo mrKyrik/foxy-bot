@@ -114,6 +114,143 @@ def _set_labels(view, labels_by_custom_id) -> None:
         if label:
             child.label = label
 
+
+# ---------------------------------------------------------
+# APPEALS (ready-made appeal form template + case link)
+# ---------------------------------------------------------
+
+APPEAL_FORM_ID = "appeal-1"
+_APPEAL_QUESTION_KEYS = ("q_case", "q_reason", "q_evidence", "q_when", "q_extra")
+
+
+def is_appeal_form(form_data) -> bool:
+    """An appeal form is marked by the template form_id convention.
+
+    Forms installed from the appeal template (panel button or
+    ``/form sablon``) carry a form_id starting with ``appeal``; any
+    other form keeps the plain application behavior. Renaming the
+    template form's ID opts it out of case linking.
+    """
+    if not form_data:
+        return False
+    return str(form_data.get("form_id", "")).startswith("appeal")
+
+
+def appeal_template(loc) -> dict:
+    """The ready-made appeal form definition for one locale.
+
+    Question 1 asks for the appealed case number (``#<warn_id>``);
+    the remaining questions collect the reason and the evidence.
+    """
+    loc = _loc_or_default(loc)
+    return {
+        "form_id": APPEAL_FORM_ID,
+        "title": _t("forms.appeal.title", loc)[:45],
+        "questions": [
+            {"question_text": _t(f"forms.appeal.{key}", loc)}
+            for key in _APPEAL_QUESTION_KEYS
+        ],
+    }
+
+
+def extract_case_ref(answer):
+    """Pull a warn case reference out of a free-text appeal answer.
+
+    Accepts ``#12`` anywhere in the text, or a bare number as the
+    whole answer. Returns None when no reference is present.
+    """
+    if not answer:
+        return None
+    import re as _re
+
+    match = _re.search(r"#(\d+)", str(answer)) or _re.fullmatch(
+        r"\s*#?(\d{1,10})\s*", str(answer)
+    )
+    if not match:
+        return None
+    return int(match.group(1))
+
+
+def _row_get(row, key, default=None):
+    """Read a DB row value by key whether it is a dict or a Row."""
+    if row is None:
+        return default
+    try:
+        value = row[key]
+    except Exception:
+        value = getattr(row, key, default)
+    return default if value is None else value
+
+
+async def lookup_appeal_case(db, guild_id, user_id, answer):
+    """Link an appeal submission to the warned case it appeals.
+
+    Returns ``(case_id, row, status)`` where status is one of
+    ``found`` / ``not_found`` / ``mismatch`` / ``no_ref``. A case
+    only counts as found when the warn record belongs to the
+    submitter; lookup failures degrade to ``not_found`` so an
+    appeal is never blocked by the linkage check.
+    """
+    case_id = extract_case_ref(answer)
+    if case_id is None:
+        return None, None, "no_ref"
+    if db is None:
+        return case_id, None, "not_found"
+    try:
+        row = await db.fetchone(
+            "SELECT warn_id, user_id, mod_id, reason, timestamp FROM warns "
+            "WHERE warn_id=? AND guild_id=?",
+            case_id,
+            str(guild_id),
+        )
+    except Exception:
+        log.exception("Appeal case lookup failed (case_id=%s guild_id=%s)", case_id, guild_id)
+        return case_id, None, "not_found"
+    if row is None:
+        return case_id, None, "not_found"
+    if str(_row_get(row, "user_id")) != str(user_id):
+        return case_id, None, "mismatch"
+    return case_id, row, "found"
+
+
+async def resolve_dm_recipient(client, guild, user_id):
+    """Best-effort DM recipient lookup, mirroring the suggestion DM path.
+
+    Chain: client cache, guild member cache, member fetch, then a
+    user fetch. The fetch steps matter for appeals because the
+    submitter may be banned (member fetch fails by design) or
+    simply uncached. Every step is guarded; returns None when the
+    user cannot be resolved at all.
+    """
+    if client is None or user_id is None:
+        return None
+    try:
+        cached = client.get_user(user_id)
+    except Exception:
+        cached = None
+    if cached is not None:
+        return cached
+    if guild is not None:
+        try:
+            member = guild.get_member(user_id)
+        except Exception:
+            member = None
+        if member is not None:
+            return member
+        fetch_member = getattr(guild, "fetch_member", None)
+        if callable(fetch_member):
+            try:
+                return await fetch_member(user_id)
+            except Exception:
+                pass
+    fetch_user = getattr(client, "fetch_user", None)
+    if callable(fetch_user):
+        try:
+            return await fetch_user(user_id)
+        except Exception:
+            pass
+    return None
+
 # ---------------------------------------------------------
 # UI COMPONENTS
 # ---------------------------------------------------------
@@ -275,7 +412,12 @@ class ReasonModal(discord.ui.Modal):
 
         await self.original_message.edit(embed=embed, view=None)
 
-        dm_user = interaction.client.get_user(self.submitter_id)
+        # Decision DM follows the suggestion-author pattern: the
+        # decision is already applied above, so a failed DM (closed
+        # DMs, unreachable or banned submitter) must never break it.
+        dm_user = await resolve_dm_recipient(
+            interaction.client, interaction.guild, self.submitter_id
+        )
         if dm_user:
             dm_embed = discord.Embed(title=dm_title, color=decision_color)
             dm_embed.add_field(
@@ -287,6 +429,8 @@ class ReasonModal(discord.ui.Modal):
                 await dm_user.send(embed=dm_embed)
             except discord.Forbidden:
                 log.warning("form DM could not be sent, DMs may be closed (submitter_id=%s)", self.submitter_id)
+            except Exception:
+                log.warning("form DM could not be sent (submitter_id=%s)", self.submitter_id)
 
 
 class FormAdminSettingsView(discord.ui.View):
@@ -561,6 +705,7 @@ class DynamicFormModal(discord.ui.Modal):
             answers=answers_text,
         )
 
+        appeal_case_id = None
         if form_type == 4 and self.form_data.get("auto_approve", 1) == 1:
             if self.publish_mode == "offline":
                 user_embed.title = _t("forms.confession.received_offline_title", loc)
@@ -650,6 +795,36 @@ class DynamicFormModal(discord.ui.Modal):
             else:
                 await interaction.followup.send(_t("forms.role_auto.no_role_selected_body", loc), ephemeral=True)
         else:
+            # Appeal forms link to the warned case named in the first
+            # answer, so staff see the record being appealed next to
+            # the appeal itself in the review channel.
+            if is_appeal_form(self.form_data):
+                case_db = self.bot_db or getattr(self.bot, "db", None)
+                first_answer = self.inputs[0].value if self.inputs else ""
+                appeal_case_id, case_row, case_status = await lookup_appeal_case(
+                    case_db, guild.id, interaction.user.id, first_answer
+                )
+                if case_status == "found":
+                    case_body = _t(
+                        "forms.appeal.case_found_body",
+                        loc,
+                        id=appeal_case_id,
+                        reason=_row_get(case_row, "reason", "—"),
+                        mod=f"<@{_row_get(case_row, 'mod_id', '?')}>",
+                        date=str(_row_get(case_row, "timestamp", ""))[:10],
+                    )
+                elif case_status == "mismatch":
+                    case_body = _t("forms.appeal.case_mismatch_body", loc)
+                    appeal_case_id = None
+                else:
+                    case_body = _t("forms.appeal.case_not_found_body", loc)
+                    appeal_case_id = None
+                embed.add_field(
+                    name=_t("forms.appeal.case_field", loc),
+                    value=case_body,
+                    inline=False,
+                )
+
             user_embed.title = _t("forms.submission.received_pending_title", loc)
             user_embed.color = discord.Color.orange()
             await interaction.followup.send(_t("forms.submission.received_pending_body", loc), embed=user_embed, ephemeral=True)
@@ -659,15 +834,18 @@ class DynamicFormModal(discord.ui.Modal):
                 await target_channel.send(embed=embed, view=view)
 
         if hasattr(self.bot, "db"):
+            log_details = {
+                "username": str(interaction.user.id),
+                "text": log_text,
+            }
+            if appeal_case_id is not None:
+                log_details["appeal_case_id"] = appeal_case_id
             await self.bot.db.log_db_event(
                 guild_id=guild.id,
                 event_type="app_create",
                 setting_key=None,
                 user_id=str(interaction.user.id),
-                details={
-                    "username": str(interaction.user.id),
-                    "text": log_text
-                },
+                details=log_details,
                 channel_id=str(interaction.channel_id) if interaction.channel_id else (str(target_channel.id) if target_channel else None)
             )
 
@@ -1074,6 +1252,7 @@ class FormsCog(commands.Cog):
                 (_t("forms.setup.field_create", loc), "`/form olustur`", True),
                 (_t("forms.setup.field_delete", loc), "`/form sil`", True),
                 (_t("forms.setup.field_send", loc), "`/form mesaj`", True),
+                (_t("forms.appeal.field_template", loc), "`/form sablon`", True),
             ],
         )
         await ctx.send(embed=embed, view=FormSetupView(self.bot, loc=loc))
@@ -1421,6 +1600,99 @@ class FormsCog(commands.Cog):
             thumbnail_url=thumb,
             footer=_t("forms.footer", loc),
             fields=[(_t("forms.field_form", loc), form_data["title"], True), (_t("forms.send.field_channel", loc), target_text, True)],
+        ))
+
+
+    @form_group.command(
+        name="sablon",
+        aliases=["template"],
+        description="Installs the ready-made punishment appeal form in one step",
+    )
+    @kumiho_check("owner")
+    async def form_sablon(self, ctx: commands.Context):
+        """Installs the ready-made appeal form (case number, reason, evidence questions).
+
+        Creates the appeals category, the staff review log channel and
+        the ``appeal-1`` form, then posts the form button in the log
+        channel. Appeals always go through staff review (approve /
+        reject buttons, decision DM to the author).
+
+**Usage:** `/form sablon` • `{prefix}form sablon`"""
+        await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
+        thumb = bot_thumbnail(ctx.bot)
+        if not ctx.guild:
+            return await ctx.send(embed=error_embed(
+                _t("forms.delete.guild_only_title", loc),
+                _t("forms.delete.guild_only_body", loc),
+                thumbnail_url=thumb,
+            ), ephemeral=True)
+        g_id = str(ctx.guild.id)
+        template = appeal_template(loc)
+
+        existing = await self.bot.db.fetchone(
+            "SELECT form_id FROM custom_forms WHERE form_id=? AND guild_id=?",
+            template["form_id"], g_id,
+        )
+        if existing:
+            return await ctx.send(embed=error_embed(
+                _t("forms.create.already_exists_title", loc),
+                _t("forms.appeal.template_exists_body", loc),
+                thumbnail_url=thumb,
+            ))
+
+        try:
+            category = await ctx.guild.create_category(
+                _t("forms.appeal.category_name", loc), reason="Appeal form template setup"
+            )
+            log_channel = await ctx.guild.create_text_channel(
+                name=_t("forms.appeal.log_channel_name", loc), category=category
+            )
+        except Exception:
+            log.exception("Appeal template channels could not be created")
+            return await ctx.send(embed=error_embed(
+                _t("forms.appeal.template_failed_title", loc),
+                _t("forms.review.category_create_failed_body", loc),
+                thumbnail_url=thumb,
+            ))
+
+        await self.bot.db.execute(
+            "INSERT INTO custom_forms (form_id, guild_id, title, channel_id, form_type, auto_approve) VALUES (?, ?, ?, ?, ?, ?)",
+            template["form_id"], g_id, template["title"], str(log_channel.id), 1, 0,
+        )
+        await self.bot.db.executemany(
+            "INSERT INTO form_questions (form_id, guild_id, question_text) VALUES (?, ?, ?)",
+            [(template["form_id"], g_id, q["question_text"]) for q in template["questions"]],
+        )
+
+        form_data = {
+            "form_id": template["form_id"], "guild_id": g_id,
+            "title": template["title"], "channel_id": str(log_channel.id),
+            "form_type": 1, "action_target": None, "auto_approve": 0,
+        }
+        view = FormTriggerViewButton(form_data, template["questions"], self.bot, locale=loc)
+        self.bot.add_view(view)
+        await log_channel.send(
+            embed=standard_embed(
+                title=template["title"],
+                description=_t("forms.trigger.intro_body", loc),
+                color=discord.Color.blurple(),
+                thumbnail_url=thumb,
+                footer=_t("forms.footer", loc),
+            ),
+            view=view,
+        )
+
+        await ctx.send(embed=success_embed(
+            _t("forms.appeal.template_created_title", loc),
+            _t("forms.appeal.template_created_body", loc, channel=log_channel.mention),
+            thumbnail_url=thumb,
+            footer=_t("forms.footer", loc),
+            fields=[
+                (_t("forms.field_form_id", loc), f"`{template['form_id']}`", True),
+                (_t("forms.field_question_count", loc), str(len(template["questions"])), True),
+                (_t("forms.create.field_target_channel", loc), log_channel.mention, True),
+            ],
         ))
 
 

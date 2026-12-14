@@ -2272,6 +2272,25 @@
     },
     "web_action": {
       "roles_missing_warning": "⚠️ **Systemwarnung**: Das Formular `{title}` konnte nicht erstellt werden, weil seine ausgewählten Rollen auf diesem Server nicht gefunden wurden. Bitte prüfe das Panel."
+    },
+    "appeal": {
+      "title": "Einspruch gegen Strafe",
+      "q_case": "Fallnummer des Einspruchs (z. B. #12)",
+      "q_reason": "Warum halten Sie das für ungerecht?",
+      "q_evidence": "Ihre Beweise oder Erklärung",
+      "q_when": "Datum und Uhrzeit des Vorfalls",
+      "q_extra": "Sonstiges, das Sie hinzufügen möchten",
+      "case_field": "Verknüpfter Fall",
+      "case_found_body": "Fall #{id} gefunden: {reason} (angewendet von {mod}, Datum: {date}).",
+      "case_not_found_body": "Die angegebene Fallnummer wurde auf diesem Server nicht gefunden; bitte prüfen Sie die Nummer und reichen Sie erneut ein.",
+      "case_mismatch_body": "Die angegebene Fallnummer gehört zu einem anderen Mitglied; bitte geben Sie Ihre eigene Fallnummer ein.",
+      "category_name": "Einsprüche",
+      "log_channel_name": "einspruch-log",
+      "template_created_title": "Einspruchsformular ist bereit",
+      "template_created_body": "Das Einspruchsformular ist in {channel} bereit; Mitglieder können dort auf die Schaltfläche klicken, um einen Einspruch einzureichen.",
+      "template_exists_body": "Ein Einspruchsformular mit der Formular-ID `appeal-1` existiert bereits auf diesem Server.",
+      "field_template": "`/form sablon`",
+      "template_failed_title": "Das Einspruchsformular konnte nicht installiert werden"
     }
   },
   "voice": {
