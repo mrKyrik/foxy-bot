@@ -5638,4 +5638,8 @@ this log.
 
 ## ES-FILL (t_ef2d5d59) — step 2: automod
 
-- Translated 37 `automod.*` keys to Spanish (exemptions, punishment ladder, params, titles). Accepted literal values (`delete`/`warn`/`timeout`/`kick`, filter names) stay in English inside translated sentences; pure command-syntax lines (`toggle_usage_line`, `usage_*_line`, `whitelist_*`) and `filter_zalgo` remain identical as command literals / proper names. Remaining `es==en` after this section: 347. No push.
+- Translated 39 `automod.*` keys to Spanish (exemptions, punishment ladder, params, titles). Accepted literal values (`delete`/`warn`/`timeout`/`kick`, filter names) stay in English inside translated sentences; pure command-syntax lines (`toggle_usage_line`, `usage_*_line`, `whitelist_*`) and `filter_zalgo` remain identical as command literals / proper names. Remaining `es==en` after this section: 346. No push.
+
+## ES-FILL (t_ef2d5d59) — step 3: events
+
+- Translated 43 `events.*` keys (member avatar/nickname/role logs, thread lifecycle, manual-reason) to Spanish. `events.members.role_actor_field` ("Actor" is also Spanish) and the voice duration formats (`{mins}m {secs}s` etc., same units in Spanish) remain identical. Remaining `es==en` after this section: 303. No push.
