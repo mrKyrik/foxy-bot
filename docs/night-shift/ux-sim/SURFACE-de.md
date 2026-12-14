@@ -20,7 +20,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
   - 💰 Wachstum & Wirtschaft — 16 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
   - 🎮 Spaß & Tools — 38 Befehle in Spaß & Tools.
-  - 🎉 Allgemeine Tools — 11 Befehle in Allgemeine Tools.
+  - 🎉 Allgemeine Tools — 12 Befehle in Allgemeine Tools.
   - 🎙️ Private Voice-Räume — 1 Befehle in Private Voice-Räume.
   - 🎫 Support & Kontakt — 1 Befehle in Support & Kontakt.
   - 📜 General — 1 Befehle in General.
@@ -284,6 +284,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Befehlsliste:**
 - `f.owners `: Listet die Bot-Besitzer auf.
 - `f.ping `: Misst die Antwortlatenz des Bots.
+- `f.starboard `: Starboard settings (Manage Server).
 - `f.[suggest|oneri] [text]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
 - `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 - `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
@@ -485,6 +486,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.setup `: Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
+
+**⭐ Allgemeine Tools ⭐**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.starboard `: Starboard settings (Manage Server).
 
 **💡 Allgemeine Tools 💡**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -807,6 +812,11 @@ f.social ```
 `social rob` - Versucht, ein anderes Mitglied auszurauben.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
+#### `f.starboard`
+**⭐ Allgemeine Tools ⭐**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.starboard `: Starboard settings (Manage Server).
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
@@ -4076,6 +4086,35 @@ f.softban [user] [days=7] [reason]```
 - **Beispielergebnis (statische Fixture):**
   - **🧹 Mitglied soft-gebannt**
   - - alex wurde gebannt und seine letzten Nachrichten gelöscht.
+
+#### `f.starboard`
+**⭐ Allgemeine Tools ⭐**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Slash-Verwendung: `/starboard`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `starboard` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.starboard channel`
+**⭐ Allgemeine Tools ⭐**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Slash-Verwendung: `/starboard channel <channel>`
+  - `channel`: …
+
+#### `f.starboard disable`
+**⭐ Allgemeine Tools ⭐**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Slash-Verwendung: `/starboard disable`
+
+#### `f.starboard threshold`
+**⭐ Allgemeine Tools ⭐**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Slash-Verwendung: `/starboard threshold <threshold>`
+  - `threshold`: …
 
 #### `f.suggest`
 **💡 SUGGEST 💡**

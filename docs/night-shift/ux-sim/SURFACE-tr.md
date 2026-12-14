@@ -20,7 +20,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
   - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 16 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
   - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 38 komut.
-  - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 11 komut.
+  - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 12 komut.
   - 🎙️ Özel Ses Odaları — Özel Ses Odaları kategorisinde 1 komut.
   - 🎫 Destek ve İletişim — Destek ve İletişim kategorisinde 1 komut.
   - 📜 General — General kategorisinde 1 komut.
@@ -284,6 +284,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **Komut Listesi:**
 - `f.owners `: Botun sahiplerini listeler
 - `f.ping `: Botun yanıt gecikmesini ölçer.
+- `f.starboard `: Starboard settings (Manage Server).
 - `f.[suggest|oneri] [text]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
 - `f.[tur|yardim-panel|rehber|baslangic] `: Yeni üyeler için butonlu hızlı yardım turunu açar.
 - `f.[userinfo|ui|whois] [member]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
@@ -485,6 +486,10 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.setup `: Sunucu kurulum ve yönetim panelini açar.
+
+**⭐ Genel Araçlar ⭐**
+*Kategori açıklaması belirtilmemiş.*
+- `f.starboard `: Starboard settings (Manage Server).
 
 **💡 Genel Araçlar 💡**
 *Kategori açıklaması belirtilmemiş.*
@@ -807,6 +812,11 @@ f.social ```
 `social rob` - Başka bir üyeyi soymaya çalışır.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
+#### `f.starboard`
+**⭐ Genel Araçlar ⭐**
+*Kategori açıklaması belirtilmemiş.*
+- `f.starboard `: Starboard settings (Manage Server).
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
@@ -4076,6 +4086,35 @@ f.softban [user] [days=7] [reason]```
 - **Örnek sonuç (statik fixture):**
   - **🧹 Üye yumuşak yasaklandı**
   - - alex yasaklandı ve son mesajları silindi.
+
+#### `f.starboard`
+**⭐ Genel Araçlar ⭐**
+*Kategori açıklaması belirtilmemiş.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Eğik çizgili kullanım: `/starboard`
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `starboard` çalıştırıldı; sonuç gösterildi.
+
+#### `f.starboard channel`
+**⭐ Genel Araçlar ⭐**
+*Kategori açıklaması belirtilmemiş.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Eğik çizgili kullanım: `/starboard channel <channel>`
+  - `channel`: …
+
+#### `f.starboard disable`
+**⭐ Genel Araçlar ⭐**
+*Kategori açıklaması belirtilmemiş.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Eğik çizgili kullanım: `/starboard disable`
+
+#### `f.starboard threshold`
+**⭐ Genel Araçlar ⭐**
+*Kategori açıklaması belirtilmemiş.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Eğik çizgili kullanım: `/starboard threshold <threshold>`
+  - `threshold`: …
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
