@@ -54,6 +54,57 @@ class ModerationEvents(commands.Cog):
             )
             return None
 
+    async def _track_anti_nuke(self, entry: discord.AuditLogEntry, kind: str, loc: str) -> None:
+        """Feed one dangerous audit action into the panic-lock tracker.
+
+        Skips the guild owner's own actions (the owner is the recovery
+        path) and stays inert when the DB accessor is unavailable.
+        Tripping the threshold applies the panic lock immediately.
+        """
+        try:
+            from core.anti_nuke import (
+                TRACKER,
+                apply_panic_lock,
+                fetch_anti_nuke_settings,
+                should_lock,
+            )
+            from Commands.antinuke import lock_dm_text, lock_embed
+
+            guild = entry.guild
+            actor = entry.user
+            if actor is None or guild is None:
+                return
+            if actor.id == getattr(guild, "owner_id", None):
+                return
+            settings = await fetch_anti_nuke_settings(getattr(self.bot, "db", None), guild.id)
+            if settings is None or not settings.enabled or settings.locked:
+                return
+            import time as _time
+
+            moment = _time.time()
+            count = TRACKER.record(guild.id, actor.id, kind, moment, settings.window_seconds)
+            if not should_lock(settings, kind, count):
+                return
+            action_label = t(f"antinuke.action_{kind}", loc)
+            actor_mention = actor.mention
+
+            def _factory():
+                return lock_embed(
+                    loc, actor_mention=actor_mention, action_label=action_label,
+                    count=count, window=settings.window_seconds,
+                    mode=settings.mode, settings=settings,
+                )
+
+            await apply_panic_lock(
+                self.bot.db, guild, settings,
+                actor_id=str(actor.id),
+                embed_factory=_factory,
+                dm_text=lock_dm_text(loc, action_label=action_label, count=count, window=settings.window_seconds),
+                now=moment,
+            )
+        except Exception:
+            log.warning("anti-nuke: audit tracking failed (guild=%s)", getattr(getattr(entry, "guild", None), "id", "?"), exc_info=True)
+
     @commands.Cog.listener()
     async def on_audit_log_entry_create(self, entry: discord.AuditLogEntry) -> None:
         # Only log actions the bot itself did not perform (the bot already logs via its own _log helpers)
@@ -61,6 +112,18 @@ class ModerationEvents(commands.Cog):
             return
 
         loc = await _resolve_loc(self.bot, user_id=entry.user.id if entry.user else None, guild_id=entry.guild.id)
+
+        # Anti-nuke tracking (GAP-B2): dangerous actions feed the panic
+        # lock before the legacy logging below decides what to log.
+        _anti_kinds = {
+            discord.AuditLogAction.ban: "ban",
+            discord.AuditLogAction.kick: "kick",
+            discord.AuditLogAction.member_role_update: "role",
+            discord.AuditLogAction.channel_delete: "channel_delete",
+        }
+        _kind = _anti_kinds.get(entry.action)
+        if _kind is not None:
+            await self._track_anti_nuke(entry, _kind, loc)
         actions = {
             discord.AuditLogAction.kick: t("events.moderation.action_kick", loc),
             discord.AuditLogAction.ban: t("events.moderation.action_ban", loc),

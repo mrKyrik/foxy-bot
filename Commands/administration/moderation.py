@@ -23,7 +23,7 @@ All handlers defer first (``ctx.defer(ephemeral=True)``) and answer via
 ADMIN-EVENTS.db).
 """
 
-from core.checks import kumiho_check, evaluate_kumiho_permissions, CommandNotAllowed
+from core.checks import kumiho_check, evaluate_kumiho_permissions, CommandDisabled, CommandNotAllowed
 import inspect
 import logging
 import typing
@@ -163,6 +163,40 @@ class Moderation(commands.Cog):
         self.category_emoji = "🔨"
         self.bot = bot
 
+    # -- anti-nuke panic-lock gate (GAP-B2) --------------------------------
+    # While a guild is panic-locked, every moderation command in this cog
+    # is refused with a localized notice. The panic commands themselves
+    # live in Commands/antinuke.py, so unlocking is never blocked by
+    # this gate. The check fails open (commands allowed) when the DB or
+    # settings cannot be read: a broken settings lookup must never lock
+    # a guild out of moderation forever.
+    async def _panic_locked(self, guild_id) -> bool:
+        try:
+            from core.anti_nuke import is_guild_locked
+
+            return bool(await is_guild_locked(getattr(self.bot, "db", None), guild_id))
+        except Exception:
+            log.warning("anti-nuke: panic-lock check failed; allowing command", exc_info=True)
+            return False
+
+    async def cog_check(self, ctx: commands.Context) -> bool:
+        """Refuse prefix moderation commands while panic-locked."""
+        guild = getattr(ctx, "guild", None)
+        if guild is None:
+            return True
+        if await self._panic_locked(guild.id):
+            raise CommandDisabled(key="antinuke.locked_body")
+        return True
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        """Refuse slash moderation commands while panic-locked."""
+        guild = getattr(interaction, "guild", None)
+        if guild is None:
+            return True
+        if await self._panic_locked(guild.id):
+            raise CommandDisabled(key="antinuke.locked_body")
+        return True
+
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
@@ -192,9 +226,14 @@ class Moderation(commands.Cog):
 
         The panel flow uses the `modpanel` key; confirmations opened
         directly from a command are checked under their own command name.
-        Fail-closed (False) on error.
+        Fail-closed (False) on error. A panic-locked guild additionally
+        refuses here so an already-open panel cannot execute a
+        moderation action after the lock tripped.
         """
         try:
+            guild = getattr(interaction, "guild", None)
+            if guild is not None and await self._panic_locked(guild.id):
+                return False
             return bool(await evaluate_kumiho_permissions(interaction, cmd_name, "owner"))
         except Exception:
             return False
