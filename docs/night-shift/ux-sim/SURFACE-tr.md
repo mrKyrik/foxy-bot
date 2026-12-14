@@ -1323,6 +1323,72 @@ f.anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]```
 - Eğik çizgili kullanım: `/automod antizalgo [action: Aç|Kapat]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
 
+#### `f.automod exemptchannel`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+- Eğik çizgili kullanım: `/automod exemptchannel [rule] [mode] [channel]` (boş → panel/kullanım açılır)
+  - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `mode`: Mod: add (ekle) veya remove (kaldır)
+  - `channel`: Bu filtreden muaf tutulacak kanal
+
+#### `f.automod exemptrole`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+- Eğik çizgili kullanım: `/automod exemptrole [rule] [mode] [role]` (boş → panel/kullanım açılır)
+  - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `mode`: Mod: add (ekle) veya remove (kaldır)
+  - `role`: Bu filtreden muaf tutulacak rol
+
+#### `f.automod ladder`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+- Eğik çizgili kullanım: `/automod ladder`
+
+#### `f.automod ladder add`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+- Eğik çizgili kullanım: `/automod ladder add [rule] [count] [action] [timeout_minutes]` (boş → panel/kullanım açılır)
+  - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `count`: Bu basamağın uygulanacağı ihlal sayısı
+  - `action`: Ceza: delete, warn, timeout veya kick
+  - `timeout_minutes`: İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)
+
+#### `f.automod ladder remove`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+- Eğik çizgili kullanım: `/automod ladder remove [rule] [count]` (boş → panel/kullanım açılır)
+  - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `count`: Bu basamağın uygulanacağı ihlal sayısı
+
+#### `f.automod ladder reset`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+- Eğik çizgili kullanım: `/automod ladder reset [rule] [user]` (boş → panel/kullanım açılır)
+  - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `user`: Sayacı sıfırlanacak üye
+
+#### `f.automod punishment`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+- Eğik çizgili kullanım: `/automod punishment [rule] [action] [timeout_minutes]` (boş → panel/kullanım açılır)
+  - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
+  - `action`: Ceza: delete, warn, timeout veya kick
+  - `timeout_minutes`: İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)
+
 #### `f.automod whitelist`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
