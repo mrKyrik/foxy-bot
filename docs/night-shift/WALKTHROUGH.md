@@ -5270,3 +5270,9 @@ this log.
 ## GAP-G21R — step 2: pin tests
 
 - New `tests/test_member_update_logs_g21r.py` (19 tests): nick/avatar embeds + DB details, avatar link-only (no image/thumbnail URL), off-toggle silence for nick/avatar/thread, missing-column = on, same-count role swap summary, bulk roles = one embed with full DB trail, bot-actor and bot-self suppressions, timeout-only/no-change silence, nick rate limit (12 changes -> 10 embeds), thread create/delete/archive/unarchive + lock-only silence, `_ensure` ALTER coverage (6 statements, ORA-00955 swallowed), and x4-locale key presence.
+
+## GAP-G21R — step 3: verification
+
+- `python3 -m compileall` over Events/core/Commands/web/api: clean.
+- Related suites (new pin tests + members logging + message log depth + forbidden-log + settings write API + setup status): 83 passed.
+- Full `pytest -q`: 2367 passed, 7 skipped, 0 failed — no new failures. No push.
