@@ -2046,17 +2046,18 @@
   "flows": {
     "action_not_allowlisted": "Diese Aktion ist nicht in der Phase-1-Allowlist (send_message, grant_role, revoke_role, timeout).",
     "added_ok": "Flow **{name}** wurde als Entwurf erstellt (Stufe {tier}). Führen Sie `f.akıs test {name}` für einen Trockenlauf aus und dann `f.akıs enable {name}`.",
-    "bad_channel": "Ungültiger Kanal. Verwenden Sie eine Kanal-Erwähnung oder ID.",
+    "bad_channel": "Ungültiger Kanal. Verwenden Sie eine Kanal-Erwähnung, eine ID oder den genauen Kanalnamen.",
     "bad_cooldown": "Cooldown muss eine ganze Zahl zwischen 0 und 86400 Sekunden sein.",
     "bad_level": "min_level muss eine ganze Zahl sein.",
     "bad_minutes": "timeout braucht minutes=<1-60>.",
     "bad_name": "Regelname fehlt oder ist zu lang (max. 64 Zeichen).",
-    "bad_role": "Ungültige Rolle. Verwenden Sie eine Rollen-Erwähnung oder ID (nicht @everyone).",
+    "bad_role": "Ungültige Rolle. Verwenden Sie eine Rollen-Erwähnung, eine ID oder den genauen Rollennamen (nicht @everyone).",
     "bad_template": "Nach text= ist ein Vorlagentext erforderlich.",
     "cycle_rejected": "Abgelehnt: Diese Regel würde eine Schleife erzeugen: {cycle}",
     "db_unavailable": "Flow-Speicher ist derzeit nicht verfügbar; nichts wurde geändert.",
     "deleted_ok": "Flow **{name}** gelöscht.",
     "disabled_ok": "Flow **{name}** deaktiviert (bleibt erhalten, feuert nicht).",
+    "duplicate_name": "Ein Flow mit dem Namen **{name}** existiert bereits. Wählen Sie einen anderen Namen oder löschen Sie den alten mit `f.akıs sil {name}`.",
     "enable_denied": "Noch nicht aktivierbar ({reason}). Führen Sie zuerst einen Trockenlauf aus: `f.akıs test <name>`.",
     "enabled_ok": "Flow **{name}** aktiviert.",
     "guild_only": "Logic Flows können nur innerhalb eines Servers verwaltet werden.",
@@ -2068,12 +2069,14 @@
     "missing_action": "Fügen Sie mindestens ein action-Segment hinzu, z. B. `| action=send_message text=hallo {user}`.",
     "missing_event": "Fügen Sie das Trigger-Segment hinzu, z. B. `| on=level_up`.",
     "missing_name": "Verwendung: `f.akıs ekle <name> | on=... | action=...`",
+    "missing_rule_name": "Ein Regelname ist erforderlich, z. B. `f.akıs test <name>`.",
     "no_permission": "Zum Verwalten von Logic Flows ist die Berechtigung „Server verwalten“ erforderlich.",
     "not_found": "Keine Flow-Regel namens **{name}** auf diesem Server.",
     "rule_cap": "Dieser Server hat bereits die maximale Anzahl an Flow-Regeln (50).",
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Trockenlauf hat nichts ausgelöst (Bedingungen für das synthetische Ereignis nicht erfüllt).",
-    "unknown_option": "Unbekanntes Optionssegment. Verwenden Sie on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= oder action=."
+    "unknown_option": "Unbekanntes Optionssegment. Verwenden Sie on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= oder action=.",
+    "unknown_subcommand": "Unbekannter Flow-Unterbefehl **{name}**. Verwenden Sie ekle, liste, sil, test, enable oder disable."
   },
   "forms": {
     "admin_settings": {

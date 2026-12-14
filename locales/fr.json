@@ -2046,17 +2046,18 @@
   "flows": {
     "action_not_allowlisted": "Cette action n'est pas dans la liste autorisée Phase 1 (send_message, grant_role, revoke_role, timeout).",
     "added_ok": "Flux **{name}** créé en brouillon (niveau {tier}). Lancez `f.akıs test {name}` pour un essai, puis `f.akıs enable {name}`.",
-    "bad_channel": "Salon invalide. Utilisez une mention de salon ou un identifiant.",
+    "bad_channel": "Salon invalide. Utilisez une mention de salon, un identifiant ou le nom exact du salon.",
     "bad_cooldown": "Le délai doit être un entier entre 0 et 86400 secondes.",
     "bad_level": "min_level doit être un entier.",
     "bad_minutes": "timeout requiert minutes=<1-60>.",
     "bad_name": "Nom de règle manquant ou trop long (64 caractères max).",
-    "bad_role": "Rôle invalide. Utilisez une mention de rôle ou un identifiant (pas @everyone).",
+    "bad_role": "Rôle invalide. Utilisez une mention de rôle, un identifiant ou le nom exact du rôle (pas @everyone).",
     "bad_template": "Un texte de modèle est requis après text=.",
     "cycle_rejected": "Rejeté : cette règle créerait une boucle : {cycle}",
     "db_unavailable": "Le stockage des flux est indisponible ; rien n'a été modifié.",
     "deleted_ok": "Flux **{name}** supprimé.",
     "disabled_ok": "Flux **{name}** désactivé (conservé, ne se déclenchera pas).",
+    "duplicate_name": "Un flux nommé **{name}** existe déjà. Choisissez un autre nom ou supprimez l'ancien avec `f.akıs sil {name}`.",
     "enable_denied": "Activation impossible pour l'instant ({reason}). Lancez d'abord un essai : `f.akıs test <name>`.",
     "enabled_ok": "Flux **{name}** activé.",
     "guild_only": "Les flux logiques ne se gèrent qu'au sein d'un serveur.",
@@ -2068,12 +2069,14 @@
     "missing_action": "Ajoutez au moins un segment action, ex. `| action=send_message text=bonjour {user}`.",
     "missing_event": "Ajoutez le segment déclencheur, ex. `| on=level_up`.",
     "missing_name": "Usage : `f.akıs ekle <name> | on=... | action=...`",
+    "missing_rule_name": "Un nom de règle est requis, p. ex. `f.akıs test <name>`.",
     "no_permission": "La permission Gérer le serveur est requise pour gérer les flux logiques.",
     "not_found": "Aucune règle de flux nommée **{name}** sur ce serveur.",
     "rule_cap": "Ce serveur a déjà le nombre maximal de règles de flux (50).",
     "test_line": "• {kind} : {outcome} ({reason})",
     "test_no_match": "L'essai n'a rien déclenché (conditions non remplies pour l'événement synthétique).",
-    "unknown_option": "Segment d'option inconnu. Utilisez on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= ou action=."
+    "unknown_option": "Segment d'option inconnu. Utilisez on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= ou action=.",
+    "unknown_subcommand": "Sous-commande de flux inconnue **{name}**. Utilisez ekle, liste, sil, test, enable ou disable."
   },
   "forms": {
     "admin_settings": {
