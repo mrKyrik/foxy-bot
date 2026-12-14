@@ -1,0 +1,241 @@
+"""Pure AutoMod detectors for the GAP-B2 depth slice (G4).
+
+These helpers are deliberately free of discord.py types: the cog passes
+plain values (content strings, mention counts, timestamps) in and gets
+plain verdicts out, so every threshold can be pinned in unit tests
+without a Discord connection.
+
+Rules:
+- mention rate: total mentions (users + roles + @everyone) inside a
+  short time window;
+- caps ratio: share of uppercase letters in a sufficiently long message;
+- duplicates: the same normalized message repeated inside a time window;
+- link whitelist: every detected link domain must be whitelisted
+  (exact domain or a subdomain of a whitelisted domain).
+"""
+
+from __future__ import annotations
+
+import re
+
+# ---------------------------------------------------------------------------
+# Defaults and bounds (single source of truth for cog + commands + tests)
+# ---------------------------------------------------------------------------
+
+MENTION_DEFAULT_THRESHOLD = 5       # mentions allowed inside the window
+MENTION_DEFAULT_WINDOW = 10         # seconds
+CAPS_DEFAULT_THRESHOLD = 70         # max uppercase percent allowed
+CAPS_DEFAULT_MIN_LETTERS = 10       # caps rule only applies at/above this
+DUPLICATE_DEFAULT_THRESHOLD = 3     # identical repeats allowed inside window
+DUPLICATE_DEFAULT_WINDOW = 30       # seconds
+MAX_TIMEOUT_MINUTES = 1440          # 24h cap for the optional punish timeout
+
+# Rule key -> threshold bounds (min, max) accepted from guild settings.
+THRESHOLD_BOUNDS = {
+    "antimention": (1, 20),
+    "anticaps": (50, 100),
+    "antiduplicate": (2, 10),
+}
+WINDOW_BOUNDS = (1, 300)
+
+_INVITE_RE = re.compile(
+    r"(discord\.gg|discord\.com/invite|discordapp\.com/invite)/[a-zA-Z0-9\-]+",
+    re.IGNORECASE,
+)
+_LINK_RE = re.compile(r"https?://[a-zA-Z0-9\-\.]+\.[a-zA-Z]{2,}", re.IGNORECASE)
+
+
+# ---------------------------------------------------------------------------
+# Config parsing
+# ---------------------------------------------------------------------------
+
+def _clamped_int(value, default, low, high):
+    try:
+        ivalue = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(low, min(high, ivalue))
+
+
+def parse_rule_config(raw, *, default_threshold, default_window):
+    """Normalize a stored per-guild rule entry.
+
+    Accepts the legacy bare-bool shape (``True``/``False``) and the dict
+    shape ``{"enabled": bool, "threshold": int, "window": int,
+    "timeout_minutes": int}``. Unknown/mistyped values fall back to the
+    rule defaults; numbers are clamped to their bounds. A dict without
+    an explicit ``enabled`` key counts as enabled (it only exists in
+    storage once an admin configured the rule).
+    """
+    if isinstance(raw, dict):
+        enabled = bool(raw.get("enabled", True))
+        return {
+            "enabled": enabled,
+            "threshold": raw.get("threshold", default_threshold),
+            "window": raw.get("window", default_window),
+            "timeout_minutes": raw.get(
+                "timeout_minutes", raw.get("timeout", 0)),
+        }
+    if raw is None:
+        return {"enabled": False, "threshold": default_threshold,
+                "window": default_window, "timeout_minutes": 0}
+    # Legacy bare bool.
+    return {"enabled": bool(raw), "threshold": default_threshold,
+            "window": default_window, "timeout_minutes": 0}
+
+
+def validate_rule_config(raw, rule_key):
+    """Full normalization for one rule: parse + clamp to its bounds."""
+    defaults = {
+        "antimention": (MENTION_DEFAULT_THRESHOLD, MENTION_DEFAULT_WINDOW),
+        "anticaps": (CAPS_DEFAULT_THRESHOLD, MENTION_DEFAULT_WINDOW),
+        "antiduplicate": (DUPLICATE_DEFAULT_THRESHOLD, DUPLICATE_DEFAULT_WINDOW),
+    }
+    default_threshold, default_window = defaults[rule_key]
+    cfg = parse_rule_config(
+        raw, default_threshold=default_threshold, default_window=default_window)
+    low, high = THRESHOLD_BOUNDS[rule_key]
+    cfg["threshold"] = _clamped_int(
+        cfg["threshold"], default_threshold, low, high)
+    cfg["window"] = _clamped_int(
+        cfg["window"], default_window, *WINDOW_BOUNDS)
+    cfg["timeout_minutes"] = _clamped_int(
+        cfg["timeout_minutes"], 0, 0, MAX_TIMEOUT_MINUTES)
+    return cfg
+
+
+# ---------------------------------------------------------------------------
+# Mention rate
+# ---------------------------------------------------------------------------
+
+def count_message_mentions(user_count, role_count, everyone=False):
+    """Total mention weight of one message (users + roles + @everyone)."""
+    total = 0
+    for value in (user_count, role_count):
+        try:
+            total += max(0, int(value))
+        except (TypeError, ValueError):
+            continue
+    if everyone:
+        total += 1
+    return total
+
+
+def count_in_window(timestamps, now, window):
+    """Count timestamps inside ``(now - window, now]``; prunes the list."""
+    cutoff = now - window
+    kept = [t for t in timestamps if cutoff < t <= now]
+    timestamps[:] = kept
+    return len(kept)
+
+
+# ---------------------------------------------------------------------------
+# Caps ratio
+# ---------------------------------------------------------------------------
+
+def caps_stats(content):
+    """Return ``(uppercase_letters, total_letters)`` for a message."""
+    upper = 0
+    letters = 0
+    for ch in content or "":
+        if ch.isalpha():
+            letters += 1
+            if ch.isupper():
+                upper += 1
+    return upper, letters
+
+
+def caps_exceeded(content, max_percent, min_letters=CAPS_DEFAULT_MIN_LETTERS):
+    """True when a long-enough message is more than ``max_percent`` caps.
+
+    Messages shorter than ``min_letters`` letters never trigger (short
+    shouting like "OK!!" stays legal), and a message with no letters at
+    all never triggers.
+    """
+    upper, letters = caps_stats(content)
+    if letters < min_letters or letters == 0:
+        return False
+    return upper * 100 > max_percent * letters
+
+
+# ---------------------------------------------------------------------------
+# Duplicate detection
+# ---------------------------------------------------------------------------
+
+def normalize_duplicate(content):
+    """Normalize a message for duplicate comparison (case/space-insensitive)."""
+    return " ".join((content or "").split()).lower()
+
+
+def duplicate_count(history, normalized, now, window):
+    """Count repeats of ``normalized`` inside the window; records this hit.
+
+    ``history`` is the caller's per-user list of ``(normalized, ts)``
+    pairs; stale entries are pruned in place. Returns the number of
+    occurrences of the same normalized content inside the window
+    including the current one.
+    """
+    cutoff = now - window
+    history[:] = [(text, ts) for text, ts in history if cutoff < ts <= now]
+    count = sum(1 for text, _ in history if text == normalized)
+    history.append((normalized, now))
+    return count + 1
+
+
+# ---------------------------------------------------------------------------
+# Link domains and whitelist matching
+# ---------------------------------------------------------------------------
+
+def extract_link_domains(content):
+    """Return the lowercased domains of every URL in the content."""
+    domains = []
+    for match in _LINK_RE.finditer(content or ""):
+        domain = (match.group(0)
+                  .replace("http://", "").replace("https://", "")
+                  .split("/")[0].split(":")[0].rstrip(".").lower())
+        if domain:
+            domains.append(domain)
+    return domains
+
+
+def has_invite(content):
+    """True when the content contains a Discord invite link."""
+    return bool(_INVITE_RE.search(content or ""))
+
+
+def domain_whitelisted(domain, whitelist):
+    """True when ``domain`` equals a whitelisted entry or is a subdomain.
+
+    Proper suffix matching replaces the old substring check: with
+    ``google.com`` whitelisted, ``www.google.com`` passes but
+    ``evilgoogle.com`` and ``google.com.evil.example`` do not.
+    """
+    domain = (domain or "").lower().rstrip(".")
+    for entry in whitelist or []:
+        wd = str(entry).lower().strip().rstrip(".")
+        if wd.startswith("https://"):
+            wd = wd[len("https://"):]
+        elif wd.startswith("http://"):
+            wd = wd[len("http://"):]
+        wd = wd.split("/")[0].split(":")[0]
+        if not wd:
+            continue
+        if domain == wd or domain.endswith("." + wd):
+            return True
+    return False
+
+
+def link_verdict(content, whitelist):
+    """Classify a message's links: ``(has_link, allowed)``.
+
+    ``allowed`` is True only when the message carries at least one link,
+    no invite, and EVERY detected domain is whitelisted. A message with
+    invites is a link (``has_link``) but never allowed, preserving the
+    previous behaviour that invites cannot be whitelisted.
+    """
+    domains = extract_link_domains(content)
+    if has_invite(content):
+        return True, False
+    if not domains:
+        return False, False
+    return True, all(domain_whitelisted(d, whitelist) for d in domains)
