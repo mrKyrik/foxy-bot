@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-SUPPORTED_LOCALES = ("en", "tr", "de", "fr")
+SUPPORTED_LOCALES = ("en", "tr", "de", "fr", "es")
 DEFAULT_LOCALE = "en"
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
@@ -120,7 +120,7 @@ def normalize_locale(raw: str | discord.Locale | None) -> str:
     """Reduce a raw locale to a supported primary language code.
 
     Takes the part before ``-``/``_`` (``en-US`` -> ``en``, ``tr-TR`` ->
-    ``tr``, ``de-DE`` -> ``de``, ``fr-FR`` -> ``fr``). Accepts plain strings and ``discord.Locale`` enum members
+    ``tr``, ``de-DE`` -> ``de``, ``fr-FR`` -> ``fr``, ``es-ES`` -> ``es``). Accepts plain strings and ``discord.Locale`` enum members
     (anything exposing a string ``.value`` or ``str()``). Unsupported or
     empty values fall back to :data:`DEFAULT_LOCALE`.
     """

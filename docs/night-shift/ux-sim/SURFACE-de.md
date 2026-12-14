@@ -6237,6 +6237,7 @@ Wähle eine Sprache oder setze deine zurück.
 - English
 - Deutsch ✅ [disabled]
 - Français
+- Español
 - Zurücksetzen
 
 ### Persönliches Sprachpanel (Adminsicht)
@@ -6249,10 +6250,12 @@ Wähle eine Sprache oder setze deine zurück.
 - English
 - Deutsch ✅ [disabled]
 - Français
+- Español
 - Zurücksetzen
 - Server: Türkçe
 - Server: English ✅ [disabled]
 - Server: Deutsch
 - Server: Français
+- Server: Español
 
 Nach der Auswahl öffnet sich die Tour in der gewählten Sprache (siehe Abschnitt 2).

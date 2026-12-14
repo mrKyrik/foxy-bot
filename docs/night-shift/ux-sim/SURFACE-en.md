@@ -6238,6 +6238,7 @@ Pick a language or reset yours.
 - English ✅ [disabled]
 - Deutsch
 - Français
+- Español
 - Reset
 
 ### Personal language panel (admin view)
@@ -6250,10 +6251,12 @@ Pick a language or reset yours.
 - English ✅ [disabled]
 - Deutsch
 - Français
+- Español
 - Reset
 - Server: Türkçe
 - Server: English ✅ [disabled]
 - Server: Deutsch
 - Server: Français
+- Server: Español
 
 After the choice, the tour opens in the selected language (see section 2).
