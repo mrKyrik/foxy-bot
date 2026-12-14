@@ -15,7 +15,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Steuerung:**
 - Wähle eine Kategorie, um Befehle anzusehen...
   - ⚙️ Verwaltung & Einstellungen — 19 Befehle in Verwaltung & Einstellungen.
-  - 🔨 Moderation — 27 Befehle in Moderation.
+  - 🔨 Moderation — 28 Befehle in Moderation.
   - 🛡️ Berechtigungen — 5 Befehle in Berechtigungen.
   - 💰 Wachstum & Wirtschaft — 16 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
@@ -82,49 +82,50 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.clearwarn <warn_id>`: Legacy-Prefix-Alias für `/kayit uyari-sil` (gleiche Funktion).
 - `f.create_channel <channel_name>`: Legacy-Prefix-Alias für `/kanal olustur` (gleiche Funktion).
 - `f.delete_channel <channel>`: Legacy-Prefix-Alias für `/kanal sil` (gleiche Funktion).
-- `f.kanal `: Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 2
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.kanal `: Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
 - `f.kayit `: Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
 - `f.kick [user] [reason]`: Wirft ein Mitglied vom Server
 - `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy-Prefix-Alias für `/kayit liste` (gleiche Funktion).
 - `f.[modpanel|mod_panel] `: Öffnet das Moderator-Steuerungspanel mit Schaltflächen
 - `f.nuke [channel]`: Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
-- `f.purge [amount]`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 3
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.purge [amount]`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
 - `f.ses `: Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)
 - `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Stellt die Slowmode-Verzögerung des Kanals ein
 - `f.softban [user] [days=7] [reason]`: Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
 - `f.timeout [user] [minutes] [reason]`: Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
 - `f.unban <user_id> [reason]`: Hebt die Sperre eines gebannten Benutzers auf
-- `f.untimeout [user] [reason]`: Hebt die Auszeit eines Mitglieds auf
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 4
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.untimeout [user] [reason]`: Hebt die Auszeit eines Mitglieds auf
 - `f.vdeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses deafen` (gleiche Funktion).
 - `f.vdisconnect <user> [reason]`: Legacy-Prefix-Alias für `/ses disconnect` (gleiche Funktion).
 - `f.vmove <user> <channel> [reason]`: Legacy-Prefix-Alias für `/ses move` (gleiche Funktion).
 - `f.vmute <user> [reason]`: Legacy-Prefix-Alias für `/ses mute` (gleiche Funktion).
 - `f.vundeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses undeafen` (gleiche Funktion).
-- `f.vunmute <user> [reason]`: Legacy-Prefix-Alias für `/ses unmute` (gleiche Funktion).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 5
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
+- `f.vunmute <user> [reason]`: Legacy-Prefix-Alias für `/ses unmute` (gleiche Funktion).
 - `f.warn <user> [reason]`: Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
 - `f.[warns|warnlist] [user]`: Legacy-Prefix-Alias für `/kayit uyarilar` (gleiche Funktion).
 - `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
@@ -398,6 +399,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
 
 
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.[language|dil] `: Öffnet das Sprach-Panel (nur für dich sichtbar).
@@ -636,6 +641,11 @@ f.[inventory|inv] [kullanici]```
 
 - Kurzform-Aliase: `inv`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
+#### `f.joingate`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
 
 #### `f.kanal`
 **🔨 KANAL 🔨**
@@ -2556,6 +2566,92 @@ f.iq [member]```
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
   - - `iq` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.joingate`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `joingate` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.joingate action`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate action [value: zur Prüfung festgehalten|vom Server gekickt]` (leer → Panel/Verwendung öffnet sich)
+  - `value`: Was mit einem blockierten Beitritt passiert: festhalten oder kicken
+
+#### `f.joingate age`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate age <days>`
+  - `days`: Mindest-Kontoalter in Tagen (0 schaltet den Filter aus)
+
+#### `f.joingate avatar`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate avatar [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
+  - `action`: Aktiviere oder deaktiviere den Filter
+
+#### `f.joingate disable`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate disable`
+
+#### `f.joingate enable`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate enable`
+
+#### `f.joingate holdrole`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate holdrole [role]` (leer → Panel/Verwendung öffnet sich)
+  - `role`: Das freizugebende festgehaltene Mitglied
+
+#### `f.joingate holds`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate holds`
+
+#### `f.joingate pattern`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate pattern [action: Muster hinzufügen|Muster entfernen|Muster anzeigen] [pattern]` (leer → Panel/Verwendung öffnet sich)
+  - `action`: Namensmuster hinzufügen, entfernen oder anzeigen
+  - `pattern`: Namepattern zum Hinzufügen oder Entfernen
+
+#### `f.joingate release`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate release [member]` (leer → Panel/Verwendung öffnet sich)
+  - `member`: Das freizugebende festgehaltene Mitglied
+
+#### `f.joingate spike`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate spike [action: Aktivieren|Deaktivieren] [threshold] [window] [pause]` (leer → Panel/Verwendung öffnet sich)
+  - `action`: Aktiviere oder deaktiviere den Filter
+  - `threshold`: Beitritte im Fenster, die eine Pause auslösen
+  - `window`: Spike-Fenster in Sekunden
+  - `pause`: Pausendauer in Sekunden
+
+#### `f.joingate status`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate status`
 
 #### `f.joke`
 **🎮 joke 🎮**

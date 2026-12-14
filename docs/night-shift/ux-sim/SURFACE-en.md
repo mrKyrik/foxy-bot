@@ -15,7 +15,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **Controls:**
 - Select a category to view commands...
   - ⚙️ Management & Settings — 19 commands in Management & Settings.
-  - 🔨 Moderation — 27 commands in Moderation.
+  - 🔨 Moderation — 28 commands in Moderation.
   - 🛡️ Permissions — 5 commands in Permissions.
   - 💰 Growth & Economy — 16 commands in Growth & Economy.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
@@ -82,49 +82,50 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.clearwarn <warn_id>`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
 - `f.create_channel <channel_name>`: Legacy prefix alias for `/kanal olustur` (same leaf body).
 - `f.delete_channel <channel>`: Legacy prefix alias for `/kanal sil` (same leaf body).
-- `f.kanal `: Manages channel commands (create, delete, nuke, slowmode)
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 2
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
+- `f.kanal `: Manages channel commands (create, delete, nuke, slowmode)
 - `f.kayit `: Manages record commands (list, warnings, delete-warning)
 - `f.kick [user] [reason]`: Kick a member from the server
 - `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
 - `f.[modpanel|mod_panel] `: Opens the button moderator control panel
 - `f.nuke [channel]`: Resets a channel by cloning it and deleting the old one
-- `f.purge [amount]`: Bulk-deletes the given number of messages from the channel
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 3
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
+- `f.purge [amount]`: Bulk-deletes the given number of messages from the channel
 - `f.ses `: Manages voice channel commands (mute, deafen, move, etc.)
 - `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Sets the channel slowmode delay
 - `f.softban [user] [days=7] [reason]`: Bans a member, deletes their recent messages, then instantly unbans
 - `f.timeout [user] [minutes] [reason]`: Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
 - `f.unban <user_id> [reason]`: Removes a banned user's server ban
-- `f.untimeout [user] [reason]`: Removes a member's timeout
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 4
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
+- `f.untimeout [user] [reason]`: Removes a member's timeout
 - `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
 - `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
 - `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
 - `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
 - `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
-- `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 5
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
+- `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
 - `f.warn <user> [reason]`: Warns a member and records it in the database
 - `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 - `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
@@ -398,6 +399,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.[giveawaypanel|cekilispanel] `: Opens the giveaway start panel.
 
 
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
 - `f.[language|dil] `: Open the language panel (ephemeral).
@@ -636,6 +641,11 @@ f.[inventory|inv] [kullanici]```
 
 - Shortcut Aliases: `inv`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+
+#### `f.joingate`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
 
 #### `f.kanal`
 **🔨 KANAL 🔨**
@@ -2556,6 +2566,92 @@ f.iq [member]```
 - **Example result (static fixture):**
   - **🎮 Result**
   - - `iq` ran; the result was shown.
+
+#### `f.joingate`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `joingate` ran; the result was shown.
+
+#### `f.joingate action`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate action [value: held for moderator review|kicked from the server]` (empty → panel/usage opens)
+  - `value`: What happens to a blocked join: hold or kick
+
+#### `f.joingate age`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate age <days>`
+  - `days`: Minimum account age in days (0 turns the filter off)
+
+#### `f.joingate avatar`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate avatar [action: Enable|Disable]` (empty → panel/usage opens)
+  - `action`: Enable or disable the filter
+
+#### `f.joingate disable`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate disable`
+
+#### `f.joingate enable`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate enable`
+
+#### `f.joingate holdrole`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate holdrole [role]` (empty → panel/usage opens)
+  - `role`: The held member to release
+
+#### `f.joingate holds`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate holds`
+
+#### `f.joingate pattern`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate pattern [action: Add pattern|Remove pattern|List patterns] [pattern]` (empty → panel/usage opens)
+  - `action`: Add, remove or list name patterns
+  - `pattern`: Name pattern to add or remove
+
+#### `f.joingate release`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate release [member]` (empty → panel/usage opens)
+  - `member`: The held member to release
+
+#### `f.joingate spike`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate spike [action: Enable|Disable] [threshold] [window] [pause]` (empty → panel/usage opens)
+  - `action`: Enable or disable the filter
+  - `threshold`: Joins inside the window that trigger a pause
+  - `window`: Spike window in seconds
+  - `pause`: Pause duration in seconds
+
+#### `f.joingate status`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate status`
 
 #### `f.joke`
 **🎮 joke 🎮**
