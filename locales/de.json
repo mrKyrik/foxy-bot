@@ -2604,8 +2604,12 @@
     "channel_not_set_title": "❌ Vorschlags-Kanal nicht festgelegt",
     "channel_set_body": "Die Vorschlags-Tafel ist jetzt der Kanal {mention}.",
     "channel_set_title": "✅ Vorschlags-Kanal festgelegt",
+    "decision_log_title": "📋 Vorschlagsentscheidung #{id}",
+    "field_author": "Vorschlagsautor",
     "field_channel": "Kanal",
+    "field_new_status": "Neuer Status",
     "field_note": "Notiz",
+    "field_old_status": "Vorheriger Status",
     "field_server": "Server",
     "field_staff": "Moderator",
     "field_staff_note": "Teamnotiz",
@@ -2613,6 +2617,8 @@
     "field_suggestion_no": "Vorschlags-Nr.",
     "field_vote": "Abstimmung",
     "footer": "Kumiho • Vorschlagssystem",
+    "log_channel_set_body": "Entscheidungsprotokolle werden jetzt an {mention} gesendet.",
+    "log_channel_set_title": "✅ Protokollkanal für Vorschläge festgelegt",
     "message_unreachable_body": "Die Vorschlags-Nachricht konnte nicht erreicht werden. Bitte versuche es später erneut.",
     "message_unreachable_title": "❌ Vorschlags-Nachricht nicht erreichbar",
     "modal_missing_panel": "❌ Panel-Nachricht nicht gefunden; bitte öffne das Panel erneut.",
@@ -2636,6 +2642,7 @@
     "panel_select_placeholder": "Den zu prüfenden Vorschlag auswählen",
     "panel_title": "💡 Panel zur Vorschlagsprüfung",
     "param_channel": "Textkanal als Vorschlagsboard",
+    "param_log_channel": "Textkanal für Entscheidungsprotokolle",
     "param_metin": "Vorschlagstext",
     "param_reason_approve": "Den Vorschlaggebern gezeigte Moderatorennotiz (optional)",
     "param_reason_consider": "Dem Vorschlaggeber gezeigte Notiz (optional)",
@@ -2659,6 +2666,7 @@
     "usage_channel": "{prefix}suggest channel <#channel>",
     "usage_consider": "{prefix}suggest consider <id> [reason]",
     "usage_deny": "{prefix}suggest deny <id> [reason]",
+    "usage_logchannel": "{prefix}suggest logchannel <#channel>",
     "usage_send": "{prefix}suggest <your suggestion>",
     "usage_send_description": "Tippe deinen Vorschlagstext zusammen mit dem Befehl ein, um ihn einzureichen."
   },
@@ -3734,6 +3742,9 @@
     },
     "suggest-channel": {
       "help": "Legt den Kanal für Vorschläge des Servers fest."
+    },
+    "suggest-logchannel": {
+      "help": "Legt den Protokollkanal für Vorschlagsentscheidungen fest"
     },
     "log-set": {
       "help": "Legt den Kanal für einen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",

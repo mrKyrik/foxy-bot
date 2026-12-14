@@ -55,7 +55,7 @@ EXPECTED_SLASH = {
     "ticket": {"setup", "add", "remove"},
     "form": {"olustur", "sil", "mesaj"},
     "forum": {"create", "post", "delete"},
-    "suggest": {"send", "channel", "approve", "deny", "consider"},
+    "suggest": {"send", "channel", "logchannel", "approve", "deny", "consider"},
     "giveaway": {"start", "edit", "end", "reroll", "list"},
 }
 
@@ -72,7 +72,7 @@ EXPECTED_PREFIX = {
     "forum_olustur": set(),
     "forum_mesaj": set(),
     "forum_sil": set(),
-    "suggest": {"channel", "approve", "deny", "consider", "send"},
+    "suggest": {"channel", "logchannel", "approve", "deny", "consider", "send"},
     "giveaway": {"start", "edit", "end", "reroll", "list"},
 }
 
@@ -93,6 +93,7 @@ DEFER_TARGETS = [
     ("suggestions", "Suggestions", "suggest"),
     ("suggestions", "Suggestions", "suggest_gonder"),
     ("suggestions", "Suggestions", "suggest_channel"),
+    ("suggestions", "Suggestions", "suggest_logchannel"),
     ("suggestions", "Suggestions", "suggest_approve"),
     ("suggestions", "Suggestions", "suggest_deny"),
     ("suggestions", "Suggestions", "suggest_consider"),
@@ -253,7 +254,7 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
             "Commands.tickets": ("Tickets", ["ticket_group", "ticket_setup"]),
             "Commands.forms": ("FormsCog", ["form_group", "form_olustur", "form_sil", "form_mesaji_gonder"]),
             "Commands.forums": ("Forums", ["forum_group", "forum_olustur_sub", "forum_mesaj_sub", "forum_sil_sub"]),
-            "Commands.suggestions": ("Suggestions", ["suggest_channel", "suggest_approve", "suggest_deny", "suggest_consider"]),
+            "Commands.suggestions": ("Suggestions", ["suggest_channel", "suggest_logchannel", "suggest_approve", "suggest_deny", "suggest_consider"]),
             "Commands.giveaways": ("Giveaways", ["giveaway_start", "giveaway_edit", "giveaway_end", "giveaway_reroll"]),
         }
         for module_name, (class_name, funcs) in cases.items():

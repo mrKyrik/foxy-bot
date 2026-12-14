@@ -73,6 +73,24 @@ def _localize_buttons(view, loc: str, labels: dict[str, str]) -> None:
             child.label = t(labels[child.custom_id], loc)
 
 
+def _row_get(row, key, default=None):
+    """Read ``key`` from a DB row (dict-like or sqlite Row), tolerating absence."""
+    if row is None:
+        return default
+    try:
+        return row[key]
+    except (KeyError, IndexError, TypeError):
+        return getattr(row, key, default)
+
+
+def _mention_of(user, fallback_id) -> str:
+    """Return a string mention for embed fields, falling back to ``<@id>``."""
+    mention = getattr(user, "mention", None)
+    if isinstance(mention, str) and mention:
+        return mention
+    return f"<@{fallback_id}>" if fallback_id else "—"
+
+
 def _suggestion_embed(
     suggestion_id: int,
     text: str,
@@ -476,6 +494,102 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             )
         )
 
+    @suggest.command(name="logchannel", description=app_commands.locale_str("cmd.suggest-logchannel.help"))
+    @kumiho_check("owner")
+    @app_commands.describe(channel=app_commands.locale_str("suggestions.param_log_channel"))
+    async def suggest_logchannel(
+        self, ctx: commands.Context, channel: discord.TextChannel = None
+    ) -> None:
+        """Sets the channel that receives suggestion decision records.
+
+**Usage:** `{prefix}suggest logchannel <#kanal>` • `/suggest logchannel channel:#kanal`"""
+        await ctx.defer(ephemeral=True)
+        thumb = bot_thumbnail(ctx.bot)
+        loc = await _loc_for_ctx(ctx)
+        if not channel:
+            return await ctx.send(
+                embed=usage_embed(
+                    t("suggestions.usage_logchannel", loc, prefix=ctx.prefix), thumbnail_url=thumb, locale=loc
+                )
+            )
+
+        await self.bot.db.execute(
+            "INSERT OR REPLACE INTO suggestion_config (guild_id, log_channel_id) VALUES (?, ?)",
+            str(ctx.guild.id), str(channel.id)
+        )
+        await ctx.send(
+            embed=success_embed(
+                t("suggestions.log_channel_set_title", loc),
+                t("suggestions.log_channel_set_body", loc, mention=channel.mention),
+                thumbnail_url=thumb,
+                footer=t("suggestions.footer", loc),
+                fields=[(t("suggestions.field_channel", loc), channel.mention, True), (t("suggestions.field_server", loc), ctx.guild.name, True)],
+            )
+        )
+
+    async def _log_decision_to_channel(
+        self,
+        ctx: commands.Context,
+        *,
+        suggestion_id: int,
+        text: str,
+        author,
+        author_id,
+        old_display_status: str,
+        display_status: str,
+        reason: str,
+        log_channel_id,
+        loc: str,
+        color: discord.Color,
+    ) -> None:
+        """Best-effort decision record posted to the configured log channel.
+
+        Silent skip when no log channel is configured (NULL / legacy row
+        without the column) or when the channel cannot be resolved. Any
+        send failure is swallowed (Forbidden at debug level, everything
+        else as a warning) so it can never break the status update, which
+        has already been applied to the database and board card.
+        """
+        if not log_channel_id:
+            return
+        try:
+            log_chan = ctx.guild.get_channel(int(log_channel_id))
+        except Exception:
+            log_chan = None
+        if log_chan is None:
+            return
+        fields = [
+            (t("suggestions.field_suggestion_no", loc), f"#{suggestion_id}", True),
+            (t("suggestions.field_author", loc), _mention_of(author, author_id), True),
+            (t("suggestions.field_staff", loc), _mention_of(ctx.author, getattr(ctx.author, "id", None)), True),
+            (t("suggestions.field_old_status", loc), old_display_status, True),
+            (t("suggestions.field_new_status", loc), display_status, True),
+        ]
+        if reason:
+            fields.append((t("suggestions.field_staff_note", loc), reason, False))
+        embed = standard_embed(
+            title=t("suggestions.decision_log_title", loc, id=suggestion_id),
+            description=(text or "")[:1024],
+            color=color,
+            thumbnail_url=bot_thumbnail(ctx.bot),
+            footer=t("suggestions.footer", loc),
+            fields=fields,
+        )
+        try:
+            await log_chan.send(embed=embed)
+        except discord.Forbidden:
+            log.debug(
+                "Suggestion decision log could not be posted (forbidden; suggestion_id=%s log_channel_id=%s)",
+                suggestion_id,
+                log_channel_id,
+            )
+        except Exception:
+            log.warning(
+                "Suggestion decision log could not be posted (suggestion_id=%s log_channel_id=%s)",
+                suggestion_id,
+                log_channel_id,
+            )
+
     async def _notify_author_of_status_change(
         self,
         ctx: commands.Context,
@@ -553,8 +667,8 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
                 )
             )
 
-        conf = await self.bot.db.fetchone("SELECT channel_id FROM suggestion_config WHERE guild_id=?", g_id)
-        chan_id = conf["channel_id"] if conf else None
+        conf = await self.bot.db.fetchone("SELECT * FROM suggestion_config WHERE guild_id=?", g_id)
+        chan_id = _row_get(conf, "channel_id")
         chan = ctx.guild.get_channel(int(chan_id)) if chan_id else None
         if not chan:
             return await ctx.send(
@@ -576,6 +690,11 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
                     thumbnail_url=thumb,
                 )
             )
+
+        old_status = _row_get(sg, "status") or "pending"
+        old_status_key = _SUGGESTION_STATUS_KEYS.get(old_status)
+        old_display_status = t(old_status_key, loc) if old_status_key else str(old_status)
+        log_channel_id = _row_get(conf, "log_channel_id")
 
         await self.bot.db.execute("UPDATE suggestions SET status=?, reason=? WHERE suggestion_id=?", status, reason, suggestion_id)
 
@@ -606,6 +725,20 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
 
         await self._notify_author_of_status_change(
             ctx, author, suggestion_id, display_status, reason, loc, color
+        )
+
+        await self._log_decision_to_channel(
+            ctx,
+            suggestion_id=suggestion_id,
+            text=sg["text"],
+            author=author,
+            author_id=author_id,
+            old_display_status=old_display_status,
+            display_status=display_status,
+            reason=reason,
+            log_channel_id=log_channel_id,
+            loc=loc,
+            color=color,
         )
 
         await ctx.send(

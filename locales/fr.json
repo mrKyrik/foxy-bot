@@ -2543,8 +2543,12 @@
     "channel_not_set_title": "❌ Salon des suggestions non défini",
     "channel_set_body": "Le tableau des suggestions est désormais le salon {mention}.",
     "channel_set_title": "✅ Salon des suggestions défini",
+    "decision_log_title": "📋 Décision de suggestion #{id}",
+    "field_author": "Auteur de la suggestion",
     "field_channel": "Salon",
+    "field_new_status": "Nouveau statut",
     "field_note": "Note",
+    "field_old_status": "Statut précédent",
     "field_server": "Serveur",
     "field_staff": "Modérateur",
     "field_staff_note": "Note du personnel",
@@ -2552,6 +2556,8 @@
     "field_suggestion_no": "Nº de suggestion",
     "field_vote": "Vote",
     "footer": "Kumiho • Système de suggestions",
+    "log_channel_set_body": "Les décisions seront désormais publiées dans {mention}.",
+    "log_channel_set_title": "✅ Salon de journal des suggestions défini",
     "message_unreachable_body": "Le message de suggestion est inaccessible. Veuillez réessayer plus tard.",
     "message_unreachable_title": "❌ Message de suggestion inaccessible",
     "modal_missing_panel": "❌ Message du panneau introuvable ; veuillez rouvrir le panneau.",
@@ -2575,6 +2581,7 @@
     "panel_select_placeholder": "Sélectionnez la suggestion à examiner",
     "panel_title": "💡 Panneau d’examen des suggestions",
     "param_channel": "Canal texte à utiliser comme tableau de suggestions",
+    "param_log_channel": "Salon texte qui reçoit les décisions",
     "param_metin": "Texte de la suggestion",
     "param_reason_approve": "Note du staff affichée au propriétaire de la suggestion (optionnel)",
     "param_reason_consider": "Note affichée au propriétaire de la suggestion (optionnel)",
@@ -2598,6 +2605,7 @@
     "usage_channel": "{prefix}suggest channel <#channel>",
     "usage_consider": "{prefix}suggest consider <id> [reason]",
     "usage_deny": "{prefix}suggest deny <id> [reason]",
+    "usage_logchannel": "{prefix}suggest logchannel <#channel>",
     "usage_send": "{prefix}suggest <your suggestion>",
     "usage_send_description": "Saisissez le texte de votre suggestion avec la commande pour la soumettre."
   },
@@ -3695,6 +3703,9 @@
     },
     "suggest-channel": {
       "help": "Définit le salon de suggestions du serveur."
+    },
+    "suggest-logchannel": {
+      "help": "Définit le salon de journal des décisions de suggestions"
     },
     "log-set": {
       "help": "Définit le salon pour un type de journal (types : mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",
