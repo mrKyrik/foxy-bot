@@ -79,6 +79,7 @@ ZERO_RESULT = {
     "total_warns": 0,
     "total_admin_actions": 0,
     "recent_logs": [],
+    "top_channels": [],
     "guild_permission": "admin",
 }
 
@@ -139,6 +140,7 @@ class GetGuildStatsErrorLoggingTests(unittest.IsolatedAsyncioTestCase):
             "total_warns": 0,
             "total_admin_actions": 4,
             "recent_logs": [],
+            "top_channels": [],
             "guild_permission": "admin",
         })
         self.assertTrue(conn.closed)
