@@ -11,6 +11,11 @@ import OverviewPage from './pages/OverviewPage';
 import CommandManagementPage from './pages/CommandManagementPage';
 import FormManagementPage from './pages/FormManagementPage';
 import CustomCommandsPage from './pages/CustomCommandsPage';
+import StringOverridesPage from './pages/StringOverridesPage';
+import AntiNukePage from './pages/AntiNukePage';
+import AnalyticsPage from './pages/AnalyticsPage';
+import RepRewardsPage from './pages/RepRewardsPage';
+import TicketDepthPage from './pages/TicketDepthPage';
 import PanelAuthPage from './pages/PanelAuthPage';
 
 import CallbackPage from './pages/CallbackPage';
@@ -42,6 +47,11 @@ function App() {
           <Route path="commands" element={<CommandManagementPage />} />
           <Route path="forms" element={<FormManagementPage />} />
           <Route path="custom-commands" element={<CustomCommandsPage />} />
+          <Route path="strings" element={<StringOverridesPage />} />
+          <Route path="anti-nuke" element={<AntiNukePage />} />
+          <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="rep" element={<RepRewardsPage />} />
+          <Route path="ticket-depth" element={<TicketDepthPage />} />
           <Route path="auth" element={<PanelAuthPage />} />
         </Route>
 
