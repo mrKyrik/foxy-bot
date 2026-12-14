@@ -891,6 +891,9 @@ f.[suggest|oneri] [text]```
 - Basissignatur der Gruppe: ```json
 f.[ticket|bilet] ```
 - Verfügbare Unterbefehle: `ticket add` - Fügt ein Mitglied zum Ticket hinzu.
+`ticket history` - Lists the most recently closed tickets from the archive.
+`ticket rating` - Enables or disables the closing satisfaction rating DM.
+`ticket reminder` - Sets the stale-ticket reminder threshold in hours (0 disables).
 `ticket remove` - Entfernt ein Mitglied aus dem Ticket.
 `ticket setup` - Sendet das Support-Panel (die Nachricht mit der Schaltfläche „Ticket öffnen“) in diesen Kanal
 
@@ -4547,6 +4550,9 @@ f.[takemoney|ecotake] [target] [amount]```
 - Basissignatur der Gruppe: ```json
 f.[ticket|bilet] ```
 - Verfügbare Unterbefehle: `ticket add` - Fügt ein Mitglied zum Ticket hinzu.
+`ticket history` - Lists the most recently closed tickets from the archive.
+`ticket rating` - Enables or disables the closing satisfaction rating DM.
+`ticket reminder` - Sets the stale-ticket reminder threshold in hours (0 disables).
 `ticket remove` - Entfernt ein Mitglied aus dem Ticket.
 `ticket setup` - Sendet das Support-Panel (die Nachricht mit der Schaltfläche „Ticket öffnen“) in diesen Kanal
 
@@ -4568,6 +4574,48 @@ f.ticket add [member]```
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ticket add [member]` (leer → Panel/Verwendung öffnet sich)
   - `member`: Das Servermitglied, das zum Ticket hinzugefügt werden soll
+
+#### `f.ticket history`
+**🎫 ticket history 🎫**
+Lists the most recently closed tickets from the archive.
+
+**Usage:** `{prefix}ticket history [limit]` • `/ticket history limit:10`
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.ticket history [limit=10]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/ticket history [limit]` (leer → Panel/Verwendung öffnet sich)
+  - `limit`: Wie viele aktuelle Tickets aufgelistet werden
+
+#### `f.ticket rating`
+**🎫 ticket rating 🎫**
+Enables or disables the closing satisfaction rating DM.
+
+**Usage:** `{prefix}ticket rating on|off` • `/ticket rating status:on`
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.ticket rating <status>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/ticket rating <status: An|Aus>`
+  - `status`: Ob die Bewertungs-DM aktiviert ist
+
+#### `f.ticket reminder`
+**🎫 ticket reminder 🎫**
+Sets the stale-ticket reminder threshold in hours (0 disables).
+
+**Usage:** `{prefix}ticket reminder <hours>` • `/ticket reminder hours:72`
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.ticket reminder <hours>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/ticket reminder <hours>`
+  - `hours`: Stunden bis zur einmaligen Erinnerung (0 deaktiviert sie)
 
 #### `f.ticket remove`
 **🎫 ticket remove 🎫**

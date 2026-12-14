@@ -4049,7 +4049,7 @@
     "cmd_group_description": "Richtet das Support-Ticket-System ein und verwaltet es",
     "cmd_history_description": "Listet die zuletzt geschlossenen Tickets aus dem Archiv",
     "cmd_rating_description": "Aktiviert oder deaktiviert die Bewertungs-DM beim Schließen eines Tickets",
-    "cmd_reminder_description": "Legt fest, nach wie vielen Stunden ein offenes Ticket eine einmalige Erinnerung bekommt (0 deaktiviert)",
+    "cmd_reminder_description": "Stunden bis zur einmaligen Erinnerung für offene Tickets (0 = aus)",
     "cmd_remove_description": "Entfernt ein Mitglied aus dem aktuellen Support-Ticket",
     "cmd_setup_description": "Sendet das Support-Panel (die Nachricht mit der Schaltfläche „Ticket öffnen“) in diesen Kanal",
     "confirm_already_used": "Diese Bestätigung wurde bereits verwendet.",

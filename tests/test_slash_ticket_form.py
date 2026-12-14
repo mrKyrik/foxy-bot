@@ -52,7 +52,7 @@ FILES = {
 # FINAL5-G5: form leaves live under /form (olustur|sil|mesaj); forum leaves
 # are create|post|delete; suggest's send leaf keeps "gonder" as prefix alias.
 EXPECTED_SLASH = {
-    "ticket": {"setup", "add", "remove"},
+    "ticket": {"setup", "add", "remove", "history", "rating", "reminder"},
     "form": {"olustur", "sil", "mesaj"},
     "forum": {"create", "post", "delete"},
     "suggest": {"send", "channel", "logchannel", "approve", "deny", "consider"},
@@ -63,7 +63,7 @@ EXPECTED_SLASH = {
 # FINAL5-G5: EN primaries (form_create/forum_create/...) with the legacy
 # Turkish names kept as aliases, so get_command() still resolves them.
 EXPECTED_PREFIX = {
-    "ticket": {"setup", "add", "remove"},
+    "ticket": {"setup", "add", "remove", "history", "rating", "reminder"},
     "form": {"olustur", "sil", "mesaj"},
     "form_olustur": set(),
     "form_sil": set(),
@@ -82,6 +82,9 @@ DEFER_TARGETS = [
     ("tickets", "Tickets", "ticket_setup"),
     ("tickets", "Tickets", "ticket_add"),
     ("tickets", "Tickets", "ticket_remove"),
+    ("tickets", "Tickets", "ticket_history"),
+    ("tickets", "Tickets", "ticket_rating_setting"),
+    ("tickets", "Tickets", "ticket_reminder_setting"),
     ("forms", "FormsCog", "form_group"),
     ("forms", "FormsCog", "form_olustur"),
     ("forms", "FormsCog", "form_sil"),
@@ -276,9 +279,12 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
                     )
         # ticket add/remove intentionally carry no kumiho_check: the handler's
         # _can_manage_ticket is the shared command+panel gate (N15 parity).
+        # The GAP-B2 history/rating/reminder leaves likewise carry no
+        # kumiho_check: each handler gates on _member_is_staff itself.
         # The group root and setup above stay owner-gated.
         tickets_mod = importlib.import_module("Commands.tickets")
-        for func_name in ("ticket_add", "ticket_remove"):
+        for func_name in ("ticket_add", "ticket_remove", "ticket_history",
+                          "ticket_rating_setting", "ticket_reminder_setting"):
             with self.subTest(module="Commands.tickets", func=func_name):
                 cmd = getattr(tickets_mod.Tickets, func_name)
                 self.assertIsInstance(cmd, commands.HybridCommand)
