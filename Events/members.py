@@ -5,10 +5,13 @@ Events/members.py
 Handles member leave/join events and keeps role logs (rol_channel).
 """
 
+import inspect
 import logging
+import re
+import time
 
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from core.i18n import t
 from core.i18n_store import resolve_locale
@@ -18,6 +21,9 @@ from core.join_gate import (
     evaluate_join_gate,
     fetch_join_gate_settings,
     member_facts,
+    pending_action_due,
+    verification_active,
+    verify_deadline_epoch,
 )
 
 log = logging.getLogger(__name__)
@@ -32,11 +38,167 @@ async def _resolve_loc(db, user_id=None, guild_id=None) -> str:
         return "en"
 
 
+def _coro(db, name):
+    """Return the named DB coroutine accessor, or None for legacy fakes."""
+    getter = getattr(db, name, None) if db is not None else None
+    return getter if getter is not None and inspect.iscoroutinefunction(getter) else None
+
+
+def build_verify_view(user_id, loc="en", disabled=False) -> discord.ui.View:
+    """One-button persistent view for a member's verification message."""
+    view = discord.ui.View(timeout=None)
+    view.add_item(discord.ui.Button(
+        label=t("joingate.verify_button_label", loc),
+        style=discord.ButtonStyle.success,
+        emoji="✅",
+        custom_id=f"join_verify_{int(user_id)}",
+        disabled=disabled,
+    ))
+    return view
+
+
+async def handle_verify_click(bot, interaction, expected_user_id) -> None:
+    """Complete one member's verification (button pressed in gate channel).
+
+    Only the pending member named in the custom_id may complete.
+    Success: verified role granted (when configured), quarantine role
+    removed, pending + hold rows deleted, ``JOIN_GATE_VERIFY`` admin
+    log written. Role failures are logged but never strand the member
+    in pending state.
+    """
+    guild = getattr(interaction, "guild", None)
+    user = getattr(interaction, "user", None)
+    loc = await _resolve_loc(getattr(bot, "db", None), user_id=getattr(user, "id", None), guild_id=getattr(guild, "id", None))
+    try:
+        if guild is None or user is None or str(getattr(user, "id", "")) != str(expected_user_id):
+            await interaction.response.send_message(t("joingate.verify_not_yours", loc), ephemeral=True)
+            return
+        db = getattr(bot, "db", None)
+        fetch_pending = _coro(db, "fetch_join_verify_pending")
+        if fetch_pending is None:
+            await interaction.response.send_message(t("joingate.verify_unavailable", loc), ephemeral=True)
+            return
+        pending = await fetch_pending(str(guild.id), str(user.id))
+        if not pending:
+            await interaction.response.send_message(t("joingate.verify_already_done", loc), ephemeral=True)
+            return
+
+        settings = await fetch_join_gate_settings(db, guild.id)
+        member = user if hasattr(user, "add_roles") else guild.get_member(int(user.id))
+        reason = t("joingate.verify_verified_reason", loc)
+        if member is not None and settings is not None:
+            if settings.verified_role_id:
+                try:
+                    role = guild.get_role(int(settings.verified_role_id))
+                except Exception:
+                    role = None
+                if role is not None and role not in (getattr(member, "roles", None) or []):
+                    try:
+                        await member.add_roles(role, reason=reason)
+                    except Exception:
+                        log.warning("join verify: verified role grant failed (guild=%s, member=%s)", guild.id, member.id, exc_info=True)
+            if settings.hold_role_id:
+                try:
+                    hold_role = guild.get_role(int(settings.hold_role_id))
+                except Exception:
+                    hold_role = None
+                if hold_role is not None and hold_role in (getattr(member, "roles", None) or []):
+                    try:
+                        await member.remove_roles(hold_role, reason=reason)
+                    except Exception:
+                        log.warning("join verify: hold role removal failed (guild=%s, member=%s)", guild.id, member.id, exc_info=True)
+        for name in ("delete_join_verify_pending", "delete_join_gate_hold"):
+            deleter = _coro(db, name)
+            if deleter is not None:
+                try:
+                    await deleter(str(guild.id), str(user.id))
+                except Exception:
+                    log.warning("join verify: %s failed (guild=%s, member=%s)", name, guild.id, user.id, exc_info=True)
+        bot_user_id = str(getattr(getattr(bot, "user", None), "id", "") or "0")
+        logger_meth = _coro(db, "log_admin_event")
+        if logger_meth is not None:
+            try:
+                await logger_meth(str(guild.id), bot_user_id, "JOIN_GATE_VERIFY", str(user.id), reason)
+            except Exception:
+                log.warning("join verify: admin log failed (guild=%s, member=%s)", guild.id, user.id, exc_info=True)
+        cog = bot.get_cog("Members") if hasattr(bot, "get_cog") else None
+        if cog is not None and member is not None and hasattr(cog, "_join_gate_log_embed"):
+            try:
+                await cog._join_gate_log_embed(member, loc, "joingate.verify_done_log_title", reason)
+            except Exception:
+                log.warning("join verify: mod-log embed failed (guild=%s, member=%s)", guild.id, user.id, exc_info=True)
+        disabled_view = build_verify_view(user.id, loc=loc, disabled=True)
+        try:
+            await interaction.response.edit_message(
+                embed=discord.Embed(
+                    description=t("joingate.verify_done_body", loc, user=user.mention),
+                    color=discord.Color.green(),
+                ), view=disabled_view,
+            )
+        except Exception:
+            await interaction.response.send_message(t("joingate.verify_done_body", loc, user=user.mention), ephemeral=True)
+        log.info("join verify: completed guild_id=%s member_id=%s", guild.id, user.id)
+    except Exception:
+        log.warning("join verify: click handling failed guild_id=%s user_id=%s", getattr(guild, "id", "?"), getattr(user, "id", "?"), exc_info=True)
+        try:
+            await interaction.response.send_message(t("joingate.verify_unavailable", loc), ephemeral=True)
+        except Exception:
+            pass
+
+
+class JoinVerifyButtonItem(discord.ui.DynamicItem[discord.ui.Button], template=r"join_verify_(?P<user>[0-9]+)"):
+    """Persistent verify button; the custom_id names the pending member."""
+
+    def __init__(self, user_id, loc="en"):
+        self.user_id = str(user_id)
+        self.loc = loc
+        super().__init__(discord.ui.Button(
+            label=t("joingate.verify_button_label", loc),
+            style=discord.ButtonStyle.success,
+            emoji="✅",
+            custom_id=f"join_verify_{int(user_id)}",
+        ))
+
+    @classmethod
+    async def from_custom_id(cls, interaction: discord.Interaction, item: discord.ui.Item, match: re.Match[str], /):
+        bot = getattr(interaction, "client", None)
+        loc = await _resolve_loc(getattr(bot, "db", None), user_id=match["user"], guild_id=getattr(getattr(interaction, "guild", None), "id", None))
+        return cls(match["user"], loc=loc)
+
+    async def callback(self, interaction: discord.Interaction):
+        await handle_verify_click(getattr(interaction, "client", None), interaction, self.user_id)
+
+
 class Members(commands.Cog):
     """Member leave/join events and role management."""
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
+        # Verification expiry/reminder sweep (real bots only; lightweight
+        # test doubles without wait_until_ready never start the loop).
+        if callable(getattr(bot, "wait_until_ready", None)):
+            try:
+                self._verify_sweep_loop.start()
+            except Exception:
+                log.warning("join verify: sweep loop could not be started", exc_info=True)
+
+    def cog_unload(self) -> None:
+        try:
+            self._verify_sweep_loop.cancel()
+        except Exception:
+            pass
+
+    @tasks.loop(seconds=60.0)
+    async def _verify_sweep_loop(self) -> None:
+        """Periodically expire/remind pending verifications."""
+        try:
+            await self._sweep_pending_verifications()
+        except Exception:
+            log.warning("join verify: sweep failed", exc_info=True)
+
+    @_verify_sweep_loop.before_loop
+    async def _before_verify_sweep(self) -> None:
+        await self.bot.wait_until_ready()
 
     async def get_log_channel(self, guild: discord.Guild) -> discord.TextChannel | None:
         row = await self.bot.db.fetchone(
@@ -184,6 +346,179 @@ class Members(commands.Cog):
         except Exception:
             log.warning("join gate: hold-role apply failed (guild=%s, member=%s)", member.guild.id, member.id, exc_info=True)
 
+    async def _start_verification(self, member, settings, now: float) -> bool:
+        """Park a filter-passing member as pending verification.
+
+        Returns True when the member is pending (the caller suppresses
+        role restore + welcome). Fail-open: an unreachable gate channel
+        or a DB without the pending accessors lets the join proceed
+        exactly as if verification were off.
+        """
+        db = getattr(self.bot, "db", None)
+        recorder = _coro(db, "record_join_verify_pending")
+        if recorder is None:
+            log.warning("join verify: pending recorder unavailable (guild=%s, member=%s); allowing join", member.guild.id, member.id)
+            return False
+        try:
+            channel_id = int(settings.verify_channel_id)
+        except (TypeError, ValueError):
+            return False
+        channel = member.guild.get_channel(channel_id) if hasattr(member.guild, "get_channel") else None
+        if channel is None:
+            try:
+                channel = await member.guild.fetch_channel(channel_id)
+            except Exception:
+                log.warning("join verify: gate channel unreachable (guild=%s, member=%s); allowing join", member.guild.id, member.id, exc_info=True)
+                return False
+        loc = await _resolve_loc(db, user_id=member.id, guild_id=member.guild.id)
+        deadline = verify_deadline_epoch(settings, now)
+        created = int(now)
+        try:
+            await recorder(str(member.guild.id), str(member.id), getattr(member, "name", None), str(channel_id), None, created, deadline)
+        except Exception:
+            log.warning("join verify: pending record failed (guild=%s, member=%s); allowing join", member.guild.id, member.id, exc_info=True)
+            return False
+        deadline_text = f"<t:{deadline}:R>" if deadline else t("joingate.verify_never_expires", loc)
+        embed = discord.Embed(
+            title=t("joingate.verify_title", loc),
+            description=t("joingate.verify_body", loc, user=member.mention, deadline=deadline_text),
+            color=discord.Color.orange(),
+            timestamp=discord.utils.utcnow(),
+        )
+        try:
+            message = await channel.send(content=member.mention, embed=embed, view=build_verify_view(member.id, loc=loc))
+        except Exception:
+            log.warning("join verify: gate message send failed (guild=%s, member=%s); allowing join", member.guild.id, member.id, exc_info=True)
+            deleter = _coro(db, "delete_join_verify_pending")
+            if deleter is not None:
+                try:
+                    await deleter(str(member.guild.id), str(member.id))
+                except Exception:
+                    pass
+            return False
+        try:
+            await recorder(str(member.guild.id), str(member.id), getattr(member, "name", None), str(channel_id), str(getattr(message, "id", "") or "") or None, created, deadline)
+        except Exception:
+            log.warning("join verify: pending message id not stored (guild=%s, member=%s)", member.guild.id, member.id, exc_info=True)
+        # Quarantine role while pending (same swap as filter holds, but
+        # no hold row: pending verifications are tracked separately).
+        if settings.hold_role_id:
+            try:
+                hold_role = member.guild.get_role(int(settings.hold_role_id))
+            except Exception:
+                hold_role = None
+            if hold_role is not None:
+                try:
+                    removable = [
+                        role for role in (getattr(member, "roles", None) or [])
+                        if getattr(role, "id", None) not in (member.guild.id, hold_role.id)
+                    ]
+                    if removable:
+                        await member.remove_roles(*removable, reason=t("joingate.verify_pending_reason", loc))
+                    await member.add_roles(hold_role, reason=t("joingate.verify_pending_reason", loc))
+                except Exception:
+                    log.warning("join verify: hold-role apply failed (guild=%s, member=%s)", member.guild.id, member.id, exc_info=True)
+        bot_user_id = str(getattr(getattr(self.bot, "user", None), "id", "") or "0")
+        logger_meth = _coro(db, "log_admin_event")
+        if logger_meth is not None:
+            try:
+                await logger_meth(str(member.guild.id), bot_user_id, "JOIN_GATE_VERIFY_START", str(member.id), t("joingate.verify_pending_reason", loc))
+            except Exception:
+                log.warning("join verify: admin log failed (guild=%s, member=%s)", member.guild.id, member.id, exc_info=True)
+        await self._join_gate_log_embed(member, loc, "joingate.verify_log_title", t("joingate.verify_pending_reason", loc))
+        try:
+            member._kumiho_join_gate_blocked = True
+        except Exception:
+            pass
+        log.info("join verify: pending guild_id=%s member_id=%s deadline=%s", member.guild.id, member.id, deadline)
+        return True
+
+    async def _sweep_pending_verifications(self, now: float | None = None) -> None:
+        """Expire overdue pendings (kick) and send due one-time reminders."""
+        db = getattr(self.bot, "db", None)
+        fetcher = _coro(db, "fetch_all_join_verify_pending")
+        if fetcher is None:
+            return
+        moment = time.time() if now is None else float(now)
+        try:
+            rows = await fetcher() or []
+        except Exception:
+            log.warning("join verify: pending sweep read failed", exc_info=True)
+            return
+        settings_cache: dict = {}
+        for row in rows:
+            try:
+                await self._sweep_one_pending(row, moment, settings_cache)
+            except Exception:
+                log.warning("join verify: sweep row failed row=%s", row, exc_info=True)
+
+    async def _sweep_one_pending(self, row, now: float, settings_cache: dict) -> None:
+        """Process one pending row: expire, remind, or leave it alone."""
+        guild_id = str(row.get("guild_id"))
+        user_id = str(row.get("user_id"))
+        if guild_id not in settings_cache:
+            settings_cache[guild_id] = await fetch_join_gate_settings(getattr(self.bot, "db", None), guild_id)
+        settings = settings_cache[guild_id]
+        if settings is None:
+            return
+        probe = dict(row)
+        remind = int(getattr(settings, "verify_remind_seconds", 0) or 0)
+        probe["remind_at_epoch"] = (int(row.get("created_at_epoch") or 0) + remind) if remind > 0 else None
+        action = pending_action_due(probe, now)
+        if action is None:
+            return
+        db = getattr(self.bot, "db", None)
+        guild = self.bot.get_guild(int(guild_id)) if hasattr(self.bot, "get_guild") else None
+        member = None
+        if guild is not None:
+            member = guild.get_member(int(user_id)) if hasattr(guild, "get_member") else None
+            if member is None and hasattr(guild, "fetch_member"):
+                try:
+                    member = await guild.fetch_member(int(user_id))
+                except Exception:
+                    member = None
+        loc = await _resolve_loc(db, user_id=user_id, guild_id=guild_id)
+        bot_user_id = str(getattr(getattr(self.bot, "user", None), "id", "") or "0")
+        if action == "remind":
+            marker = _coro(db, "mark_join_verify_reminded")
+            if marker is not None:
+                # Mark first: exactly one DM attempt per pending member,
+                # even when DMs are closed.
+                await marker(guild_id, user_id, int(now))
+            if member is not None:
+                channel_text = f"<#{settings.verify_channel_id}>" if settings.verify_channel_id else ""
+                try:
+                    await member.send(embed=discord.Embed(
+                        description=t("joingate.verify_reminder_body", loc, channel=channel_text),
+                        color=discord.Color.orange(),
+                    ))
+                except Exception:
+                    log.warning("join verify: reminder DM failed (guild=%s, member=%s)", guild_id, user_id, exc_info=True)
+            log.info("join verify: reminded guild_id=%s member_id=%s", guild_id, user_id)
+            return
+        # expire
+        for name in ("delete_join_verify_pending", "delete_join_gate_hold"):
+            deleter = _coro(db, name)
+            if deleter is not None:
+                try:
+                    await deleter(guild_id, user_id)
+                except Exception:
+                    log.warning("join verify: %s failed on expiry (guild=%s, member=%s)", name, guild_id, user_id, exc_info=True)
+        if member is not None:
+            try:
+                await member.kick(reason=t("joingate.verify_expire_reason", loc))
+            except Exception:
+                log.warning("join verify: expiry kick failed (guild=%s, member=%s)", guild_id, user_id, exc_info=True)
+        logger_meth = _coro(db, "log_admin_event")
+        if logger_meth is not None:
+            try:
+                await logger_meth(guild_id, bot_user_id, "JOIN_GATE_VERIFY_EXPIRE", user_id, t("joingate.verify_expire_reason", loc))
+            except Exception:
+                log.warning("join verify: expiry admin log failed (guild=%s, member=%s)", guild_id, user_id, exc_info=True)
+        if member is not None:
+            await self._join_gate_log_embed(member, loc, "joingate.verify_expire_log_title", t("joingate.verify_expire_reason", loc))
+        log.info("join verify: expired guild_id=%s member_id=%s", guild_id, user_id)
+
     async def _apply_join_gate(self, member: discord.Member) -> bool:
         """Run the join gate for one new member. True means the join is blocked.
 
@@ -215,6 +550,11 @@ class Members(commands.Cog):
                 now=now,
             )
             if not decision.blocked:
+                # Filter-passing join: when verification is configured
+                # the member still becomes pending until they press the
+                # gate-channel button (G2 second slice).
+                if verification_active(settings):
+                    return await self._start_verification(member, settings, now)
                 return False
 
             loc = await _resolve_loc(self.bot.db, user_id=member.id, guild_id=member.guild.id)

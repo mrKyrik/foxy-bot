@@ -8,8 +8,11 @@ This module is deliberately Discord-free: it owns the settings data
 shape, the pure decision function, and the in-memory join-spike tracker.
 ``Events/members.py`` applies the decision (kick/hold + mod-log), and
 ``Events/onboarding.py`` peeks at it read-only to suppress the welcome
-for blocked members. Captcha / verify-button is a later slice (G2) and
-is intentionally not here.
+for blocked members. The G2 second slice adds the human verification
+step: members who pass every filter (but only when verification is
+enabled with a channel configured) become *pending* — they are held
+without the verified role until they press the Discord-native verify
+button in the gate channel (no captcha / third-party service).
 
 Safety defaults: a disabled gate, or a gate with every filter off,
 allows every join exactly as before. Unknown facts (missing
@@ -40,6 +43,15 @@ REASON_SPIKE_TRIGGER = "join_spike_trigger"
 ACTION_HOLD = "hold"
 ACTION_KICK = "kick"
 _ACTIONS = (ACTION_HOLD, ACTION_KICK)
+
+# Verification slice (G2 second slice). A pending member who never
+# clicks within ``verify_hold_seconds`` expires (the caller kicks);
+# 0 seconds means "never expires" (pending until clicked/released).
+DEFAULT_VERIFY_HOLD_SECONDS = 86400  # 24 hours
+DEFAULT_VERIFY_REMIND_SECONDS = 3600  # one reminder DM after 1 hour
+_MAX_VERIFY_HOLD_SECONDS = 2592000  # 30 days
+_MAX_VERIFY_REMIND_SECONDS = 2592000  # 30 days
+VERIFY_REASON = "awaiting_verification"
 
 # Built-in advertising/raid name patterns, applied whenever the gate is
 # enabled. Kept narrow on purpose: invite links, bare URLs and the
@@ -87,6 +99,11 @@ class JoinGateSettings:
     spike_pause_seconds: int = 300
     hold_role_id: str | None = None
     paused_until_epoch: float = 0.0
+    verify_enabled: bool = False
+    verify_channel_id: str | None = None
+    verified_role_id: str | None = None
+    verify_hold_seconds: int = DEFAULT_VERIFY_HOLD_SECONDS
+    verify_remind_seconds: int = DEFAULT_VERIFY_REMIND_SECONDS
 
     @classmethod
     def from_row(cls, row) -> "JoinGateSettings":
@@ -117,6 +134,8 @@ class JoinGateSettings:
             action = ACTION_HOLD
 
         hold_role = get("hold_role_id", None)
+        verify_channel = get("verify_channel_id", None)
+        verified_role = get("verified_role_id", None)
         return cls(
             guild_id=str(get("guild_id", "") or ""),
             enabled=_as_bool(get("enabled", 0)),
@@ -130,6 +149,17 @@ class JoinGateSettings:
             spike_pause_seconds=max(0, _as_int(get("spike_pause_seconds", 300), 300)),
             hold_role_id=str(hold_role) if hold_role else None,
             paused_until_epoch=float(_as_int(get("paused_until_epoch", 0), 0)),
+            verify_enabled=_as_bool(get("verify_enabled", 0)),
+            verify_channel_id=str(verify_channel) if verify_channel else None,
+            verified_role_id=str(verified_role) if verified_role else None,
+            verify_hold_seconds=min(
+                _MAX_VERIFY_HOLD_SECONDS,
+                max(0, _as_int(get("verify_hold_seconds", DEFAULT_VERIFY_HOLD_SECONDS), DEFAULT_VERIFY_HOLD_SECONDS)),
+            ),
+            verify_remind_seconds=min(
+                _MAX_VERIFY_REMIND_SECONDS,
+                max(0, _as_int(get("verify_remind_seconds", DEFAULT_VERIFY_REMIND_SECONDS), DEFAULT_VERIFY_REMIND_SECONDS)),
+            ),
         )
 
     def with_paused_until(self, epoch: float) -> "JoinGateSettings":
@@ -227,6 +257,53 @@ def evaluate_join_gate(
         spike_triggered=spike_triggered,
         paused=paused,
     )
+
+
+def verification_active(settings) -> bool:
+    """True when a filter-passing join must go through verification.
+
+    Requires the gate itself to be on (verification is a gate stage,
+    not a standalone feature) and a gate channel to post the button
+    to. A verified role is optional: without one the button simply
+    clears the pending state.
+    """
+    return bool(
+        settings is not None
+        and settings.enabled
+        and settings.verify_enabled
+        and settings.verify_channel_id
+    )
+
+
+def verify_deadline_epoch(settings, joined_epoch: float) -> int:
+    """Expiry epoch for one pending verification (0 = never expires)."""
+    hold = int(getattr(settings, "verify_hold_seconds", 0) or 0)
+    if hold <= 0:
+        return 0
+    return int(float(joined_epoch)) + hold
+
+
+def pending_action_due(pending, now: float) -> str | None:
+    """Classify one pending row at ``now``: ``"expire"``, ``"remind"`` or None.
+
+    Pure function over a mapping with ``created_at_epoch`` /
+    ``deadline_epoch`` / ``reminded_at_epoch`` and the remind delay
+    resolved by the caller into ``remind_at_epoch`` when present.
+    Expiry wins over reminder; a row is reminded at most once.
+    """
+    if pending is None:
+        return None
+    deadline = int(pending.get("deadline_epoch") or 0)
+    if deadline > 0 and float(now) >= deadline:
+        return "expire"
+    remind_at = pending.get("remind_at_epoch")
+    if remind_at is None:
+        return None
+    if int(pending.get("reminded_at_epoch") or 0) > 0:
+        return None
+    if float(now) >= float(remind_at):
+        return "remind"
+    return None
 
 
 class JoinSpikeTracker:

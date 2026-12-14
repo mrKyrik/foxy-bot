@@ -2940,6 +2940,17 @@ f.iq [member]```
 - `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
 - Eğik çizgili kullanım: `/joingate status`
 
+#### `f.joingate verify`
+**🛡️ Moderasyon 🛡️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Eğik çizgili kullanım: `/joingate verify [action: Aç|Kapat] [channel] [role] [hold_seconds] [remind_seconds]` (boş → panel/kullanım açılır)
+  - `action`: Filtreyi etkinleştirin ya da devre dışı bırakın
+  - `channel`: Doğrulama butonunun gönderileceği kapı kanalı
+  - `role`: Doğrulama sonrası verilecek rol
+  - `hold_seconds`: Yeni üyenin doğrulama süresi dolmadan bekleyebileceği saniye (0 = hiç)
+  - `remind_seconds`: Katılımdan kaç saniye sonra tek hatırlatma DM’i gönderileceği (0 = yok)
+
 #### `f.joke`
 **🎮 joke 🎮**
 Rastgele bir şaka yapar.
@@ -5520,6 +5531,7 @@ Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
   - 👋 Karşılama — Yeni üye karşılama metni ve kanalı
   - 🔑 Yetkiler — Rollere özel komut yetkileri
   - 🎭 Rol Menüleri — Üyelerin kendi rollerini seçebileceği paneller ve katılım oto-rolü
+  - ✅ Katılım Doğrulaması — Doğrulama butonu, kapı kanalı ve bekleme süresi
 
 #### Kurulum alt görünümleri
 **📝 Log Sistemi**
@@ -5766,6 +5778,26 @@ Henüz özel komut yetkisi verilmemiş.
 - Katılım oto-rolü (yoksa boş bırakın)...
 - 🚀 Paneli Yayımla
 - 👋 Oto-Rolü Kaydet
+- ↩️ 🔙 Ana Menüye Dön
+**✅ Katılım Doğrulaması**
+**Katılım doğrulaması**
+Kapı kanalını, doğrulanmış rolü ve bekleme süresini seçip Kaydet’e bas. Katılım kapısı filtrelerinden geçen üyeler süre dolmadan kapı kanalındaki doğrulama butonuna basmak zorunda.
+
+Kapı kanalı: Henüz kanal seçilmedi
+
+Doğrulanmış rolü: Rol yok (buton yalnızca bekleyen durumu temizler)
+
+Doğrulama süresi şu kadar sonra doluyor: 86400 saniye
+**Kontroller:**
+- Kapı kanalını seç
+- Doğrulanmış rolü seç
+- Üyeler doğrulamak için ne kadar bekleyebilir?
+  - 1 saat
+  - 6 saat
+  - 24 saat
+  - 3 gün
+  - Asla dolmuyor
+- 💾 Kaydet
 - ↩️ 🔙 Ana Menüye Dön
 **Durum özeti — kayıt sonrası hâli**
 **⚙️ Kumiho Sistem Kurulum Menüsü**

@@ -2940,6 +2940,17 @@ f.iq [member]```
 - `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
 - Slash usage: `/joingate status`
 
+#### `f.joingate verify`
+**🛡️ Moderation 🛡️**
+*No category description specified.*
+- `f.joingate `: Checks new members at join: account age, avatar, name patterns and join spikes.
+- Slash usage: `/joingate verify [action: Enable|Disable] [channel] [role] [hold_seconds] [remind_seconds]` (empty → panel/usage opens)
+  - `action`: Enable or disable the filter
+  - `channel`: Gate channel where the verify button is posted
+  - `role`: Role granted after verification
+  - `hold_seconds`: Seconds a new member may wait before verification expires (0 = never)
+  - `remind_seconds`: Seconds after joining to send the single reminder DM (0 = no reminder)
+
 #### `f.joke`
 **🎮 joke 🎮**
 Get a random joke.
@@ -5520,6 +5531,7 @@ Please select the system you want to configure from the menu below.
   - 👋 Welcome — New member welcome text and channel
   - 🔑 Permissions — Special command permissions for roles
   - 🎭 Role Menus — Self-service role panels and the join auto-role
+  - ✅ Join Verification — Verify button, gate channel and wait time
 
 #### Setup sub-views
 **📝 Log System**
@@ -5766,6 +5778,26 @@ Publish a panel where members pick their own roles from a dropdown or buttons, a
 - Join auto-role (leave empty for none)...
 - 🚀 Publish Panel
 - 👋 Save Auto-Role
+- ↩️ 🔙 Back to Main Menu
+**✅ Join Verification**
+**Join verification**
+Choose the gate channel, the verified role and the wait time, then press Save. Members who pass the join gate filters must press the verify button in that channel before the time runs out.
+
+Gate channel: No channel selected yet
+
+Verified role: No role (the button only clears the pending state)
+
+Verification expires after: 86400 seconds
+**Controls:**
+- Select the gate channel
+- Select the verified role
+- How long may members wait to verify?
+  - 1 hour
+  - 6 hours
+  - 24 hours
+  - 3 days
+  - Never expires
+- 💾 Save
 - ↩️ 🔙 Back to Main Menu
 **Status summary — after saving**
 **⚙️ Kumiho System Setup Menu**

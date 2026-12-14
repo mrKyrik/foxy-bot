@@ -105,6 +105,7 @@ TABLE_PRIMARY_KEYS = {
     "db_log_settings": ["guild_id"],
     "join_gate_settings": ["guild_id"],
     "join_gate_holds": ["guild_id", "user_id"],
+    "join_verify_pending": ["guild_id", "user_id"],
     "level_settings": ["guild_id"],
     "levels": ["user_id", "guild_id"],
     "saved_roles": ["user_id", "guild_id", "role_id"],
@@ -579,6 +580,11 @@ class Database:
             "spike_pause_seconds NUMBER(10) DEFAULT 300 NOT NULL, "
             "hold_role_id VARCHAR2(20) NULL, "
             "paused_until_epoch NUMBER(19) DEFAULT 0 NOT NULL, "
+            "verify_enabled NUMBER(1) DEFAULT 0 NOT NULL, "
+            "verify_channel_id VARCHAR2(20) NULL, "
+            "verified_role_id VARCHAR2(20) NULL, "
+            "verify_hold_seconds NUMBER(10) DEFAULT 86400 NOT NULL, "
+            "verify_remind_seconds NUMBER(10) DEFAULT 3600 NOT NULL, "
             "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)",
             "CREATE TABLE join_gate_holds "
             "(guild_id VARCHAR2(20) NOT NULL, "
@@ -586,6 +592,16 @@ class Database:
             "username VARCHAR2(100) NULL, "
             "reasons VARCHAR2(500) NULL, "
             "created_at_epoch NUMBER(19) DEFAULT 0 NOT NULL, "
+            "PRIMARY KEY (guild_id, user_id))",
+            "CREATE TABLE join_verify_pending "
+            "(guild_id VARCHAR2(20) NOT NULL, "
+            "user_id VARCHAR2(20) NOT NULL, "
+            "username VARCHAR2(100) NULL, "
+            "channel_id VARCHAR2(20) NULL, "
+            "message_id VARCHAR2(20) NULL, "
+            "created_at_epoch NUMBER(19) DEFAULT 0 NOT NULL, "
+            "deadline_epoch NUMBER(19) DEFAULT 0 NOT NULL, "
+            "reminded_at_epoch NUMBER(19) DEFAULT 0 NOT NULL, "
             "PRIMARY KEY (guild_id, user_id))",
         )
         for ddl in ddl_statements:
@@ -598,6 +614,25 @@ class Database:
                     pass
                 else:
                     log.error("join gate table could not be created: %s", e)
+        # Idempotent column migration for settings rows created before
+        # the verification slice (copies _ensure_suggestion_log_column).
+        alter_statements = (
+            "ALTER TABLE join_gate_settings ADD (verify_enabled NUMBER(1) DEFAULT 0 NOT NULL)",
+            "ALTER TABLE join_gate_settings ADD (verify_channel_id VARCHAR2(20))",
+            "ALTER TABLE join_gate_settings ADD (verified_role_id VARCHAR2(20))",
+            "ALTER TABLE join_gate_settings ADD (verify_hold_seconds NUMBER(10) DEFAULT 86400 NOT NULL)",
+            "ALTER TABLE join_gate_settings ADD (verify_remind_seconds NUMBER(10) DEFAULT 3600 NOT NULL)",
+        )
+        for ddl in alter_statements:
+            try:
+                await self.execute(ddl)
+                log.info("join gate verification column added by _ensure_join_gate_tables.")
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("join gate verification column could not be added: %s", e)
 
     async def get_join_gate_settings(self, guild_id):
         """Return the guild's JoinGateSettings, or None when no row exists."""
@@ -622,8 +657,10 @@ class Database:
             "(guild_id, enabled, min_account_age_days, block_default_avatar, "
             "name_patterns, action, spike_enabled, spike_threshold, "
             "spike_window_seconds, spike_pause_seconds, hold_role_id, "
-            "paused_until_epoch, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSTIMESTAMP)",
+            "paused_until_epoch, verify_enabled, verify_channel_id, "
+            "verified_role_id, verify_hold_seconds, verify_remind_seconds, "
+            "updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSTIMESTAMP)",
             str(guild_id),
             1 if settings.enabled else 0,
             int(settings.min_account_age_days),
@@ -636,6 +673,11 @@ class Database:
             int(settings.spike_pause_seconds),
             str(settings.hold_role_id) if settings.hold_role_id else None,
             int(settings.paused_until_epoch or 0),
+            1 if getattr(settings, "verify_enabled", False) else 0,
+            str(settings.verify_channel_id) if getattr(settings, "verify_channel_id", None) else None,
+            str(settings.verified_role_id) if getattr(settings, "verified_role_id", None) else None,
+            int(getattr(settings, "verify_hold_seconds", 86400) or 0),
+            int(getattr(settings, "verify_remind_seconds", 3600) or 0),
         )
 
     async def _ensure_starboard_tables(self) -> None:
@@ -883,6 +925,52 @@ class Database:
         rows = await self.fetchall(
             "SELECT * FROM join_gate_holds WHERE guild_id=? ORDER BY created_at_epoch ASC",
             str(guild_id),
+        )
+        return [dict(row) for row in (rows or [])]
+
+    async def record_join_verify_pending(self, guild_id, user_id, username,
+                                         channel_id, message_id,
+                                         created_at_epoch, deadline_epoch) -> None:
+        """Record one member awaiting the verification button press."""
+        await self.execute(
+            "INSERT OR REPLACE INTO join_verify_pending "
+            "(guild_id, user_id, username, channel_id, message_id, "
+            "created_at_epoch, deadline_epoch, reminded_at_epoch) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+            str(guild_id), str(user_id),
+            str(username)[:100] if username else None,
+            str(channel_id) if channel_id else None,
+            str(message_id) if message_id else None,
+            int(created_at_epoch or 0), int(deadline_epoch or 0),
+        )
+
+    async def fetch_join_verify_pending(self, guild_id, user_id):
+        """Return one pending-verification row as a dict, or None."""
+        row = await self.fetchone(
+            "SELECT * FROM join_verify_pending WHERE guild_id=? AND user_id=?",
+            str(guild_id), str(user_id),
+        )
+        return dict(row) if row is not None else None
+
+    async def delete_join_verify_pending(self, guild_id, user_id) -> None:
+        """Delete one pending-verification row (verified/expired/released)."""
+        await self.execute(
+            "DELETE FROM join_verify_pending WHERE guild_id=? AND user_id=?",
+            str(guild_id), str(user_id),
+        )
+
+    async def mark_join_verify_reminded(self, guild_id, user_id, epoch) -> None:
+        """Stamp the single reminder DM as sent (exactly-once guard)."""
+        await self.execute(
+            "UPDATE join_verify_pending SET reminded_at_epoch=? "
+            "WHERE guild_id=? AND user_id=?",
+            int(epoch or 0), str(guild_id), str(user_id),
+        )
+
+    async def fetch_all_join_verify_pending(self) -> list:
+        """Return every pending-verification row (expiry/reminder sweep)."""
+        rows = await self.fetchall(
+            "SELECT * FROM join_verify_pending ORDER BY created_at_epoch ASC"
         )
         return [dict(row) for row in (rows or [])]
 
