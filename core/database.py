@@ -117,7 +117,14 @@ TABLE_PRIMARY_KEYS = {
     "guild_preferences": ["guild_id"],
     "voice_role_settings": ["guild_id"],
     "voice_roles": ["guild_id", "channel_id", "role_id"],
+    "channel_message_stats": ["guild_id", "channel_id", "user_id"],
+    "activity_role_settings": ["guild_id"],
+    "activity_role_grants": ["guild_id", "user_id", "role_id"],
 }
+
+# Sentinel for "keep the stored value" in partial activity-role config
+# updates (see Database.set_activity_role_config).
+ANALYTICS_UNSET = object()
 
 def _split_sql_segments(query: str):
     """
@@ -312,6 +319,7 @@ class Database:
                 await self._ensure_suggestion_log_column()
                 await self._ensure_ticket_depth_tables()
                 await self._ensure_voice_role_tables()
+                await self._ensure_analytics_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -1983,4 +1991,244 @@ class Database:
                 {"channel_id": str(channel_val), "role_id": str(role_val)}
             )
         return mappings
+
+    async def _ensure_analytics_tables(self) -> None:
+        """Create the community-analytics tables when missing.
+
+        Idempotent, copies ``_ensure_voice_role_tables``: each CREATE
+        TABLE is attempted and ORA-00955 ("name already used")
+        swallowed; any other error is logged and never raised -- a
+        missing table must not block startup (analytics stay inert
+        until the tables exist).
+        """
+        ddl_statements = (
+            (
+                "channel_message_stats",
+                "CREATE TABLE channel_message_stats "
+                "(guild_id VARCHAR2(20) NOT NULL, "
+                "channel_id VARCHAR2(20) NOT NULL, "
+                "user_id VARCHAR2(20) NOT NULL, "
+                "message_count NUMBER(12) DEFAULT 0 NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (guild_id, channel_id, user_id))",
+            ),
+            (
+                "activity_role_settings",
+                "CREATE TABLE activity_role_settings "
+                "(guild_id VARCHAR2(20) PRIMARY KEY, "
+                "enabled NUMBER(1) DEFAULT 0 NOT NULL, "
+                "active_role_id VARCHAR2(20), "
+                "inactive_role_id VARCHAR2(20), "
+                "window_days NUMBER(6) DEFAULT 30 NOT NULL, "
+                "min_messages NUMBER(10) DEFAULT 1 NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)",
+            ),
+            (
+                "activity_role_grants",
+                "CREATE TABLE activity_role_grants "
+                "(guild_id VARCHAR2(20) NOT NULL, "
+                "user_id VARCHAR2(20) NOT NULL, "
+                "role_id VARCHAR2(20) NOT NULL, "
+                "granted_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (guild_id, user_id, role_id))",
+            ),
+        )
+        for table, ddl in ddl_statements:
+            try:
+                await self.execute(ddl)
+                log.info("%s table created by _ensure_analytics_tables.", table)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("%s table could not be created: %s", table, e)
+
+    async def increment_channel_message_stat(self, guild_id, channel_id, user_id) -> None:
+        """Count one message for (guild, channel, member).
+
+        Copies the leveling pattern: INSERT OR IGNORE the zero row,
+        then UPDATE the counter and ``updated_at`` -- the latter is
+        the member's last-activity signal for activity roles.
+        """
+        await self.execute(
+            "INSERT OR IGNORE INTO channel_message_stats "
+            "(guild_id, channel_id, user_id, message_count) VALUES (?, ?, ?, 0)",
+            str(guild_id), str(channel_id), str(user_id),
+        )
+        await self.execute(
+            "UPDATE channel_message_stats "
+            "SET message_count = message_count + 1, updated_at = SYSTIMESTAMP "
+            "WHERE guild_id = ? AND channel_id = ? AND user_id = ?",
+            str(guild_id), str(channel_id), str(user_id),
+        )
+
+    async def get_top_channel_stats(self, guild_id) -> list:
+        """Return ``{"channel_id", "total"}`` rows for a guild (unsorted).
+
+        Aggregation is one GROUP BY over the guild's stat rows; the
+        number of distinct channels is bounded by the guild's channel
+        count, so ranking/limiting happens in ``core.analytics``.
+        """
+        rows = await self.fetchall(
+            "SELECT channel_id, SUM(message_count) AS total "
+            "FROM channel_message_stats WHERE guild_id = ? GROUP BY channel_id",
+            str(guild_id),
+        )
+        result = []
+        for row in rows or ():
+            try:
+                channel_val, total_val = row["channel_id"], row["total"]
+            except (KeyError, IndexError, TypeError):
+                channel_val, total_val = row[0], row[1]
+            result.append({"channel_id": str(channel_val), "total": total_val})
+        return result
+
+    async def get_member_channel_stats(self, guild_id, user_id) -> list:
+        """Return ``{"channel_id", "message_count"}`` rows for one member."""
+        rows = await self.fetchall(
+            "SELECT channel_id, message_count FROM channel_message_stats "
+            "WHERE guild_id = ? AND user_id = ?",
+            str(guild_id), str(user_id),
+        )
+        result = []
+        for row in rows or ():
+            try:
+                channel_val, count_val = row["channel_id"], row["message_count"]
+            except (KeyError, IndexError, TypeError):
+                channel_val, count_val = row[0], row[1]
+            result.append({"channel_id": str(channel_val), "message_count": count_val})
+        return result
+
+    async def get_guild_activity_summaries(self, guild_id) -> list:
+        """Return one ``{user_id,total,last_active}`` row per active member.
+
+        One aggregate query per guild; the caller iterates the
+        guild's cached members in memory (documented large-guild
+        limit: members Discord has not cached are not reconciled).
+        """
+        rows = await self.fetchall(
+            "SELECT user_id, SUM(message_count) AS total, "
+            "MAX(updated_at) AS last_active "
+            "FROM channel_message_stats WHERE guild_id = ? GROUP BY user_id",
+            str(guild_id),
+        )
+        result = []
+        for row in rows or ():
+            try:
+                user_val = row["user_id"]
+                total_val = row["total"]
+                last_val = row["last_active"]
+            except (KeyError, IndexError, TypeError):
+                user_val, total_val, last_val = row[0], row[1], row[2]
+            result.append(
+                {"user_id": str(user_val), "total": total_val, "last_active": last_val}
+            )
+        return result
+
+    async def get_activity_role_settings(self, guild_id) -> dict | None:
+        """Return the parsed activity-role settings, or None (unconfigured)."""
+        from core.analytics import parse_activity_settings
+
+        row = await self.fetchone(
+            "SELECT enabled, active_role_id, inactive_role_id, window_days, "
+            "min_messages FROM activity_role_settings WHERE guild_id = ?",
+            str(guild_id),
+        )
+        return parse_activity_settings(row)
+
+    async def set_activity_role_config(
+        self,
+        guild_id,
+        *,
+        active_role_id=ANALYTICS_UNSET,
+        inactive_role_id=ANALYTICS_UNSET,
+        window_days=ANALYTICS_UNSET,
+        min_messages=ANALYTICS_UNSET,
+        enabled=ANALYTICS_UNSET,
+    ) -> dict:
+        """Upsert activity-role settings, keeping unstated fields.
+
+        ``ANALYTICS_UNSET`` (the module-level sentinel) means "keep
+        the stored value"; passing None for a role clears it.
+        Returns the resulting parsed settings.
+        """
+        existing = await self.get_activity_role_settings(guild_id) or {
+            "enabled": False,
+            "active_role_id": None,
+            "inactive_role_id": None,
+            "window_days": 30,
+            "min_messages": 1,
+        }
+
+        def _pick(new_value, old_value):
+            return old_value if new_value is ANALYTICS_UNSET else new_value
+
+        merged = {
+            "enabled": _pick(enabled, existing["enabled"]),
+            "active_role_id": _pick(active_role_id, existing["active_role_id"]),
+            "inactive_role_id": _pick(inactive_role_id, existing["inactive_role_id"]),
+            "window_days": _pick(window_days, existing["window_days"]),
+            "min_messages": _pick(min_messages, existing["min_messages"]),
+        }
+        await self.execute(
+            "INSERT OR REPLACE INTO activity_role_settings "
+            "(guild_id, enabled, active_role_id, inactive_role_id, window_days, "
+            "min_messages, updated_at) VALUES (?, ?, ?, ?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id),
+            1 if merged["enabled"] else 0,
+            str(merged["active_role_id"]) if merged["active_role_id"] is not None else None,
+            str(merged["inactive_role_id"]) if merged["inactive_role_id"] is not None else None,
+            int(merged["window_days"]),
+            int(merged["min_messages"]),
+        )
+        return await self.get_activity_role_settings(guild_id) or merged
+
+    async def clear_activity_role_settings(self, guild_id) -> bool:
+        """Delete the guild's activity-role settings row."""
+        result = await self.execute(
+            "DELETE FROM activity_role_settings WHERE guild_id = ?",
+            str(guild_id),
+        )
+        return getattr(result, "rowcount", 0) == 1
+
+    async def record_activity_role_grant(self, guild_id, user_id, role_id) -> None:
+        """Remember that this feature granted a role (provenance)."""
+        await self.execute(
+            "INSERT OR REPLACE INTO activity_role_grants "
+            "(guild_id, user_id, role_id, granted_at) VALUES (?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), str(user_id), str(role_id),
+        )
+
+    async def remove_activity_role_grant(self, guild_id, user_id, role_id) -> bool:
+        """Drop one provenance row; True when a row was deleted."""
+        result = await self.execute(
+            "DELETE FROM activity_role_grants "
+            "WHERE guild_id = ? AND user_id = ? AND role_id = ?",
+            str(guild_id), str(user_id), str(role_id),
+        )
+        return getattr(result, "rowcount", 0) == 1
+
+    async def get_activity_role_grants(self, guild_id, user_id=None) -> list:
+        """Return ``{"user_id", "role_id"}`` provenance rows for a guild."""
+        if user_id is None:
+            rows = await self.fetchall(
+                "SELECT user_id, role_id FROM activity_role_grants "
+                "WHERE guild_id = ?",
+                str(guild_id),
+            )
+        else:
+            rows = await self.fetchall(
+                "SELECT user_id, role_id FROM activity_role_grants "
+                "WHERE guild_id = ? AND user_id = ?",
+                str(guild_id), str(user_id),
+            )
+        result = []
+        for row in rows or ():
+            try:
+                user_val, role_val = row["user_id"], row["role_id"]
+            except (KeyError, IndexError, TypeError):
+                user_val, role_val = row[0], row[1]
+            result.append({"user_id": str(user_val), "role_id": str(role_val)})
+        return result
 
