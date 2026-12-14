@@ -990,6 +990,9 @@
     "reroll": {
       "help": "Wählt einen neuen Gewinner für ein beendetes Gewinnspiel."
     },
+    "restore": {
+      "help": "Erstellt gelöschte Rollen, Kategorien und Kanäle aus dem Snapshot neu (nur Serverinhaber)."
+    },
     "reward_add": {
       "help": "Definiert eine Rollen-Belohnung für ein Level."
     },
@@ -1060,6 +1063,9 @@
     },
     "slowmode": {
       "help": "Stellt die Slowmode-Verzögerung des Kanals ein"
+    },
+    "snapshot": {
+      "help": "Speichert ein Wiederherstellungsbild der Serverstruktur (nur Serverinhaber)."
     },
     "social": {
       "help": "Soziale Wirtschafts-Befehle: Raub und Heirat."
@@ -3643,6 +3649,23 @@
     "vote_recorded_body": "Deine Stimme für **{option}** wurde erfasst.",
     "vote_recorded_title": "🗳️ Stimme erfasst",
     "winner_line": "🏆 Gewinner: {options}"
+  },
+  "restore": {
+    "counts_value": "{roles} Rollen, {categories} Kategorien und {channels} Kanäle erstellt. {unchanged} Einträge existierten bereits und wurden nicht verändert.",
+    "done_body": "Wiederherstellung abgeschlossen. Nur fehlende Einträge wurden neu erstellt; nichts wurde gelöscht.",
+    "field_counts": "Erstellt",
+    "field_errors": "Fehler",
+    "field_skipped": "Übersprungene Rollen (über dem Bot oder verwaltet)",
+    "field_summary": "Inhalt des Snapshots",
+    "field_truncated": "Nicht gespeichert (dokumentierte Limits)",
+    "no_snapshot_body": "Für diesen Server existiert noch kein Snapshot. Führe zuerst /snapshot aus (nur Serverinhaber) — der automatische Sechs-Stunden-Snapshot lief möglicherweise noch nicht.",
+    "nothing_body": "Nichts fehlt: Jeder Eintrag im Snapshot existiert noch, daher wurde nichts erstellt.",
+    "snapshot_body": "Snapshot gespeichert. Dies ist jetzt das einzige aktive Wiederherstellungsbild für diesen Server; ein späterer Snapshot überschreibt es.",
+    "summary_value": "{roles} Rollen, {categories} Kategorien, {channels} Kanäle.",
+    "title": "Server-Snapshot / Wiederherstellung",
+    "truncated_note": "Einige Einträge überschritten die dokumentierten Limits (500 Kanäle / 250 Rollen / 50 Kategorien) und wurden nicht gespeichert.",
+    "truncated_value": "{roles} Rollen, {categories} Kategorien, {channels} Kanäle wurden nicht gespeichert.",
+    "unavailable_body": "Snapshot-Speicher ist gerade nicht verfügbar (Datenbank nicht bereit). Versuche es gleich erneut."
   },
   "role_menu": {
     "applied": "✅ Deine Rollen wurden aktualisiert. Hinzugefügt: {added}. Entfernt: {removed}.",

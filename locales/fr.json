@@ -990,6 +990,9 @@
     "reroll": {
       "help": "Désigne un nouveau gagnant pour un tirage terminé."
     },
+    "restore": {
+      "help": "Recrée les rôles, catégories et salons supprimés depuis l'instantané (propriétaire uniquement)."
+    },
     "reward_add": {
       "help": "Définit une récompense de rôle pour un niveau."
     },
@@ -1060,6 +1063,9 @@
     },
     "slowmode": {
       "help": "Définit le délai du mode lent du salon"
+    },
+    "snapshot": {
+      "help": "Stocke une image de récupération de la structure de ce serveur (propriétaire uniquement)."
     },
     "social": {
       "help": "Commandes économiques sociales : cambriolage et mariage."
@@ -3643,6 +3649,23 @@
     "vote_recorded_body": "Ton vote pour **{option}** a été enregistré.",
     "vote_recorded_title": "🗳️ Vote enregistré",
     "winner_line": "🏆 Gagnant : {options}"
+  },
+  "restore": {
+    "counts_value": "{roles} rôles, {categories} catégories et {channels} salons créés. {unchanged} entrées existaient déjà et n'ont pas été modifiées.",
+    "done_body": "Restauration terminée. Seules les entrées manquantes ont été recréées ; rien n'a été supprimé.",
+    "field_counts": "Créés",
+    "field_errors": "Échecs",
+    "field_skipped": "Rôles ignorés (au-dessus/du bot ou gérés)",
+    "field_summary": "Contenu de l'instantané",
+    "field_truncated": "Non stockés (limites documentées)",
+    "no_snapshot_body": "Aucun instantané n'existe encore pour ce serveur. Lancez d'abord /snapshot (propriétaire uniquement) — l'instantané automatique toutes les six heures n'a peut-être pas encore eu lieu.",
+    "nothing_body": "Rien ne manque : chaque entrée de l'instantané existe encore, donc rien n'a été créé.",
+    "snapshot_body": "Instantané stocké. C'est désormais la seule image de récupération active pour ce serveur ; un instantané ultérieur l'écrasera.",
+    "summary_value": "{roles} rôles, {categories} catégories, {channels} salons.",
+    "title": "Instantané du serveur / restauration",
+    "truncated_note": "Certaines entrées dépassaient les limites documentées (500 salons / 250 rôles / 50 catégories) et n'ont pas été stockées.",
+    "truncated_value": "{roles} rôles, {categories} catégories, {channels} salons non stockés.",
+    "unavailable_body": "Le stockage des instantanés est indisponible pour le moment (base de données pas prête). Réessayez dans un instant."
   },
   "role_menu": {
     "applied": "✅ Vos rôles ont été mis à jour. Ajoutés : {added}. Retirés : {removed}.",
