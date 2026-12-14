@@ -9,9 +9,9 @@ const CommandsPreview = () => {
       <div className="container">
         <div className="commands-section-inner">
         <div style={{ marginBottom: '2rem' }}>
-          <div className="hero-subtitle">Kolay ve Güçlü</div>
-          <h2 className="section-title">Temel Komutlarımız</h2>
-          <p className="hero-desc">Kumiho'yu sunucunuzda kullanmak sadece birkaç tuş uzaklıkta.</p>
+          <div className="hero-subtitle">Easy and powerful</div>
+          <h2 className="section-title">Core commands</h2>
+          <p className="hero-desc">Using Kumiho in your server is only a few clicks away.</p>
         </div>
         
         <div className="commands-showcase">
@@ -26,8 +26,8 @@ const CommandsPreview = () => {
             <div className="command-header">
               <Settings size={24} className="command-icon" />
               <div className="command-title-area">
-                <h3>Sunucu Kurulumu</h3>
-                <p>Her şeyi saniyeler içinde hazırlayın.</p>
+                <h3>Server setup</h3>
+                <p>Get everything ready in seconds.</p>
               </div>
             </div>
             <div className="terminal-window">
@@ -35,11 +35,11 @@ const CommandsPreview = () => {
                 <span className="dot dot-red"></span>
                 <span className="dot dot-yellow"></span>
                 <span className="dot dot-green"></span>
-                <span>Discord</span><span className="term-status">Bağlı</span>
+                <span>Discord</span><span className="term-status">Connected</span>
               </div>
               <div className="terminal-body">
                 <TypedCommand command="setup">
-                  <BotIcon /> <span>Kumiho kurulum sihirbazı başlatıldı. Lütfen log kanalını etiketleyin...</span>
+                  <BotIcon /> <span>Kumiho setup wizard started. Please mention your log channel...</span>
                 </TypedCommand>
               </div>
             </div>
@@ -56,8 +56,8 @@ const CommandsPreview = () => {
             <div className="command-header">
               <BarChart3 size={24} className="command-icon" style={{ color: 'var(--color-cyan)' }} />
               <div className="command-title-area">
-                <h3>Seviye Sistemi</h3>
-                <p>Üyelerinizin durumunu anında görüntüleyin.</p>
+                <h3>Leveling system</h3>
+                <p>See where your members stand, instantly.</p>
               </div>
             </div>
             <div className="terminal-window">
@@ -65,16 +65,16 @@ const CommandsPreview = () => {
                 <span className="dot dot-red"></span>
                 <span className="dot dot-yellow"></span>
                 <span className="dot dot-green"></span>
-                <span>Discord</span><span className="term-status">Bağlı</span>
+                <span>Discord</span><span className="term-status">Connected</span>
               </div>
               <div className="terminal-body">
                 <TypedCommand command="rank" responseClass="rank-response">
                   <div className="rank-card-mockup">
                     <div className="rank-avatar"></div>
                     <div className="rank-info">
-                      <div className="rank-name">kullanici_42</div>
+                      <div className="rank-name">user_42</div>
                       <div className="rank-bar"><div className="rank-fill" style={{width: '75%'}}></div></div>
-                      <div className="rank-level">Seviye 12 • Sıra #3</div>
+                      <div className="rank-level">Level 12 • Rank #3</div>
                     </div>
                   </div>
                 </TypedCommand>
@@ -92,8 +92,8 @@ const CommandsPreview = () => {
             <div className="command-header">
               <Wallet size={24} className="command-icon" style={{ color: 'var(--color-primary)' }} />
               <div className="command-title-area">
-                <h3>Ekonomi Sistemi</h3>
-                <p>Bakiye, envanter ve mağaza ile sunucunuza can katın.</p>
+                <h3>Economy system</h3>
+                <p>Balances, inventory and shop to bring your server to life.</p>
               </div>
             </div>
             <div className="terminal-window">
@@ -101,17 +101,17 @@ const CommandsPreview = () => {
                 <span className="dot dot-red"></span>
                 <span className="dot dot-yellow"></span>
                 <span className="dot dot-green"></span>
-                <span>Discord</span><span className="term-status">Bağlı</span>
+                <span>Discord</span><span className="term-status">Connected</span>
               </div>
               <div className="terminal-body">
                 <TypedCommand command="bal">
-                  <BotIcon /> <span><b>User#1234</b> kullanıcısının cüzdanında <b>1.500</b> coin bulunuyor.</span>
+                  <BotIcon /> <span><b>User#1234</b>'s wallet holds <b>1,500</b> coins.</span>
                 </TypedCommand>
               </div>
             </div>
           </motion.div>
 
-          {/* f.daily Command — 2x2 ızgaranın dördüncü hücresi */}
+          {/* f.daily Command — fourth cell of the 2x2 grid */}
           <motion.div 
             className="command-box"
             initial={{ opacity: 0, y: 24 }}
@@ -122,8 +122,8 @@ const CommandsPreview = () => {
             <div className="command-header">
               <Gift size={24} className="command-icon" style={{ color: 'var(--lime-ink)' }} />
               <div className="command-title-area">
-                <h3>Günlük Ödül</h3>
-                <p>Her gün gel, ödülünü al ve serini bozma.</p>
+                <h3>Daily reward</h3>
+                <p>Come back every day, claim your reward and keep your streak.</p>
               </div>
             </div>
             <div className="terminal-window">
@@ -131,11 +131,11 @@ const CommandsPreview = () => {
                 <span className="dot dot-red"></span>
                 <span className="dot dot-yellow"></span>
                 <span className="dot dot-green"></span>
-                <span>Discord</span><span className="term-status">Bağlı</span>
+                <span>Discord</span><span className="term-status">Connected</span>
               </div>
               <div className="terminal-body">
                 <TypedCommand command="daily">
-                  <BotIcon /> <span>Günlük ödülün hesabına eklendi: <b>2.500</b> coin. Seri: <b>4 gün</b></span>
+                  <BotIcon /> <span>Daily reward added to your account: <b>2,500</b> coins. Streak: <b>4 days</b></span>
                 </TypedCommand>
               </div>
             </div>
