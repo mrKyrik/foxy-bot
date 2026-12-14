@@ -174,6 +174,18 @@ class Settings(commands.Cog):
     async def log_mod_msg(self, ctx: commands.Context, state: str) -> None:
         await self._toggle_log(ctx, "mod_msg_on", state, "logsys.label_mod_msg")
 
+    @log_mod.command(name="nick")
+    async def log_mod_nick(self, ctx: commands.Context, state: str) -> None:
+        await self._toggle_log(ctx, "member_nick_on", state, "logsys.label_member_nick")
+
+    @log_mod.command(name="avatar")
+    async def log_mod_avatar(self, ctx: commands.Context, state: str) -> None:
+        await self._toggle_log(ctx, "member_avatar_on", state, "logsys.label_member_avatar")
+
+    @log_mod.command(name="thread")
+    async def log_mod_thread(self, ctx: commands.Context, state: str) -> None:
+        await self._toggle_log(ctx, "thread_state_on", state, "logsys.label_thread_state")
+
     # SERVER
     @log.group(name="server", invoke_without_command=True)
     async def log_server(self, ctx: commands.Context) -> None:

@@ -28,6 +28,52 @@ from core.join_gate import (
 
 log = logging.getLogger(__name__)
 
+# GAP-G21R member-update log rate limit (Discord sends only, mirroring
+# Events/messages.py): at most this many embeds per (guild, member, kind)
+# per fixed window; excess events are coalesced into a suppressed-count
+# note on the next allowed send. DB logging is not gated.
+MEMBER_LOG_RATE_LIMIT = 10
+MEMBER_LOG_RATE_WINDOW = 60.0  # seconds
+_MEMBER_ROLE_MENTION_CAP = 1024
+
+
+def _toggle_on(settings, column: str) -> bool:
+    """True unless the guild toggle column is explicitly 0.
+
+    A missing settings row/column or a NULL (pre-migration) value counts
+    as on, matching the default-on behaviour of the other log toggles.
+    """
+    if not settings:
+        return True
+    value = settings.get(column, 1) if hasattr(settings, "get") else 1
+    return value != 0
+
+
+def _member_nick_value(member):
+    """Guild nickname for display, falling back to the account name."""
+    nick = getattr(member, "nick", None)
+    if isinstance(nick, str) and nick.strip():
+        return nick
+    return getattr(member, "name", None)
+
+
+def _member_avatar_url(member):
+    """Effective avatar URL (guild avatar when set, else global), or None."""
+    avatar = getattr(member, "display_avatar", None)
+    url = getattr(avatar, "url", None) if avatar is not None else None
+    return url if isinstance(url, str) and url else None
+
+
+def _role_mentions(roles) -> str:
+    """Comma-joined role mentions capped to one embed field (1024)."""
+    text = ", ".join(
+        getattr(role, "mention", None) or f"<@&{getattr(role, 'id', '?')}>"
+        for role in roles or []
+    )
+    if len(text) > _MEMBER_ROLE_MENTION_CAP:
+        text = text[: _MEMBER_ROLE_MENTION_CAP - 3].rstrip() + "..."
+    return text
+
 
 async def _resolve_loc(db, user_id=None, guild_id=None) -> str:
     """Resolve the target-user locale for a system log message."""
@@ -174,6 +220,8 @@ class Members(commands.Cog):
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
+        # (guild_id, member_id, kind) -> [window_start, sent, suppressed]
+        self._log_rate: dict = {}
         # Verification expiry/reminder sweep (real bots only; lightweight
         # test doubles without wait_until_ready never start the loop).
         if callable(getattr(bot, "wait_until_ready", None)):
@@ -210,9 +258,30 @@ class Members(commands.Cog):
         except (ValueError, discord.NotFound, discord.Forbidden):
             return None
 
+    def _log_rate_gate(self, guild_id, member_id, kind: str, now=None):
+        """Fixed-window Discord-send gate; returns (allowed, suppressed).
+
+        ``suppressed`` is the coalesced count of events dropped since the
+        last allowed send (non-zero only on the first send after a window
+        rollover that had suppressions), for a footer note. Mirrors
+        ``Messages._log_rate_gate``.
+        """
+        moment = time.time() if now is None else now
+        key = (guild_id, member_id, kind)
+        entry = self._log_rate.get(key)
+        if entry is None or moment - entry[0] >= MEMBER_LOG_RATE_WINDOW:
+            suppressed = entry[2] if entry else 0
+            self._log_rate[key] = [moment, 1, 0]
+            return True, suppressed
+        if entry[1] < MEMBER_LOG_RATE_LIMIT:
+            entry[1] += 1
+            return True, 0
+        entry[2] += 1
+        return False, 0
+
     async def get_mod_settings(self, guild: discord.Guild) -> tuple[discord.TextChannel | None, dict | None]:
         row = await self.bot.db.fetchone(
-            "SELECT mod_channel, mod_role_on FROM log_settings WHERE guild_id=?", str(guild.id)
+            "SELECT mod_channel, mod_role_on, member_nick_on, member_avatar_on FROM log_settings WHERE guild_id=?", str(guild.id)
         )
         if not row or not row["mod_channel"]: return None, None
         try:
@@ -684,20 +753,116 @@ class Members(commands.Cog):
 
     @commands.Cog.listener()
     async def on_member_update(self, before: discord.Member, after: discord.Member) -> None:
-        if len(before.roles) == len(after.roles):
+        """Log nickname/avatar changes and a coalesced role-change summary.
+
+        Documented exceptions (no Discord embed; DB rows still follow
+        their own db_log_settings toggles where applicable):
+        - timeout-only updates (no nick/avatar/role diff) stay silent;
+        - role changes whose audit actor is the bot itself (join-gate
+          swaps, voice roles, saved-role restore) produce no embed;
+        - the bot's own nickname/avatar/role changes are not logged.
+        """
+        before_roles = list(getattr(before, "roles", None) or [])
+        after_roles = list(getattr(after, "roles", None) or [])
+        added_roles = [r for r in after_roles if r not in before_roles]
+        removed_roles = [r for r in before_roles if r not in after_roles]
+
+        nick_before = _member_nick_value(before)
+        nick_after = _member_nick_value(after)
+        avatar_before = _member_avatar_url(before)
+        avatar_after = _member_avatar_url(after)
+        nick_changed = nick_before != nick_after
+        avatar_changed = avatar_before != avatar_after
+
+        if not (added_roles or removed_roles or nick_changed or avatar_changed):
             return
 
         log_channel, settings = await self.get_mod_settings(before.guild)
-        discord_on = bool(settings and settings.get("mod_role_on") == 1 and log_channel)
+        loc = await _resolve_loc(self.bot.db, user_id=after.id, guild_id=before.guild.id)
+        bot_user_id = getattr(getattr(self.bot, "user", None), "id", None)
+        is_bot_self = bot_user_id is not None and getattr(after, "id", None) == bot_user_id
+        member_mention = getattr(after, "mention", None) or f"<@{after.id}>"
 
-        added_roles = [r for r in after.roles if r not in before.roles]
-        removed_roles = [r for r in before.roles if r not in after.roles]
+        if nick_changed:
+            await self.bot.db.log_db_event(
+                guild_id=before.guild.id,
+                event_type="member_nick",
+                setting_key="member_nick_on",
+                user_id=str(after.id),
+                details={
+                    "username": after.name,
+                    "avatar_url": avatar_after,
+                    "old_nick": nick_before,
+                    "new_nick": nick_after,
+                    "text": t("events.members.nick_changed_db_text", loc, old=nick_before or "-", new=nick_after or "-"),
+                },
+            )
+            if not is_bot_self and log_channel and _toggle_on(settings, "member_nick_on"):
+                allowed, suppressed = self._log_rate_gate(before.guild.id, after.id, "member_nick")
+                if allowed:
+                    embed = discord.Embed(
+                        title=t("events.members.nick_changed_title", loc),
+                        color=discord.Color.gold(),
+                        timestamp=discord.utils.utcnow(),
+                    )
+                    embed.add_field(name=t("events.members.role_member_field", loc), value=f"{member_mention} ({after.id})", inline=True)
+                    embed.add_field(name=t("events.members.nick_old_field", loc), value=str(nick_before or "-")[:1024], inline=True)
+                    embed.add_field(name=t("events.members.nick_new_field", loc), value=str(nick_after or "-")[:1024], inline=True)
+                    if suppressed:
+                        embed.set_footer(text=t("events.members.rate_suppressed_note", loc, count=suppressed))
+                    try: await log_channel.send(embed=embed)
+                    except discord.Forbidden as exc:
+                        log.warning(
+                            "could not send nickname-change log (guild=%s, channel=%s, member=%s): %s",
+                            before.guild.id, log_channel.id, after.id, exc, exc_info=True,
+                        )
+
+        if avatar_changed:
+            await self.bot.db.log_db_event(
+                guild_id=before.guild.id,
+                event_type="member_avatar",
+                setting_key="member_avatar_on",
+                user_id=str(after.id),
+                details={
+                    "username": after.name,
+                    "avatar_url": avatar_after,
+                    "old_avatar_url": avatar_before,
+                    "new_avatar_url": avatar_after,
+                    "text": t("events.members.avatar_changed_db_text", loc),
+                },
+            )
+            # Links only by design: no image/thumbnail is embedded.
+            if not is_bot_self and log_channel and _toggle_on(settings, "member_avatar_on"):
+                allowed, suppressed = self._log_rate_gate(before.guild.id, after.id, "member_avatar")
+                if allowed:
+                    def _avatar_link(url):
+                        if url:
+                            return url[:1024]
+                        return t("events.members.avatar_none_text", loc)
+
+                    embed = discord.Embed(
+                        title=t("events.members.avatar_changed_title", loc),
+                        color=discord.Color.gold(),
+                        timestamp=discord.utils.utcnow(),
+                    )
+                    embed.add_field(name=t("events.members.role_member_field", loc), value=f"{member_mention} ({after.id})", inline=True)
+                    embed.add_field(name=t("events.members.avatar_old_field", loc), value=_avatar_link(avatar_before), inline=False)
+                    embed.add_field(name=t("events.members.avatar_new_field", loc), value=_avatar_link(avatar_after), inline=False)
+                    if suppressed:
+                        embed.set_footer(text=t("events.members.rate_suppressed_note", loc, count=suppressed))
+                    try: await log_channel.send(embed=embed)
+                    except discord.Forbidden as exc:
+                        log.warning(
+                            "could not send avatar-change log (guild=%s, channel=%s, member=%s): %s",
+                            before.guild.id, log_channel.id, after.id, exc, exc_info=True,
+                        )
 
         if not added_roles and not removed_roles:
             return
 
+        discord_on = bool(settings and settings.get("mod_role_on") == 1 and log_channel) and not is_bot_self
+
         # Check the audit log
-        loc = await _resolve_loc(self.bot.db, user_id=after.id, guild_id=before.guild.id)
         mod_user_str = t("events.members.unknown_or_self_actor", loc)
         mod_user_obj = None
         if before.guild.me.guild_permissions.view_audit_log:
@@ -743,23 +908,6 @@ class Members(commands.Cog):
             if hasattr(self.bot, "db"):
                 await self.bot.db.add_user_role(str(before.guild.id), str(after.id), str(role.id), role.name)
 
-            # Discord embed log
-            if discord_on:
-                embed = discord.Embed(
-                    title=t("events.members.role_added_title", loc),
-                    color=discord.Color.blue(),
-                    timestamp=discord.utils.utcnow()
-                )
-                embed.add_field(name=t("events.members.role_member_field", loc), value=f"{after.mention} ({after.id})", inline=True)
-                embed.add_field(name=t("events.members.role_actor_field", loc), value=mod_user_str, inline=True)
-                embed.add_field(name=t("events.members.role_added_field", loc), value=role.mention, inline=False)
-                try: await log_channel.send(embed=embed)
-                except discord.Forbidden as exc:
-                    log.warning(
-                        "could not send role-added log (guild=%s, channel=%s, member=%s, role=%s): %s",
-                        before.guild.id, log_channel.id, after.id, role.id, exc, exc_info=True,
-                    )
-
         for role in removed_roles:
             # DB log
             await self.bot.db.log_db_event(
@@ -790,21 +938,36 @@ class Members(commands.Cog):
             if hasattr(self.bot, "db"):
                 await self.bot.db.remove_user_role(str(before.guild.id), str(after.id), str(role.id))
 
-            # Discord embed log
-            if discord_on:
+        # One coalesced Discord summary embed per member update (instead
+        # of one embed per role). Suppressed when the audit actor is the
+        # bot itself: join-gate/voice-role/saved-role churn is not log
+        # noise the staff channel needs (documented exception above).
+        bot_actor = bool(
+            mod_user_obj is not None
+            and bot_user_id is not None
+            and getattr(mod_user_obj, "id", None) == bot_user_id
+        )
+        if discord_on and not bot_actor:
+            allowed, suppressed = self._log_rate_gate(before.guild.id, after.id, "member_roles")
+            if allowed:
                 embed = discord.Embed(
-                    title=t("events.members.role_removed_title", loc),
-                    color=discord.Color.red(),
+                    title=t("events.members.roles_summary_title", loc),
+                    color=discord.Color.blue() if added_roles else discord.Color.red(),
                     timestamp=discord.utils.utcnow()
                 )
-                embed.add_field(name=t("events.members.role_member_field", loc), value=f"{after.mention} ({after.id})", inline=True)
+                embed.add_field(name=t("events.members.role_member_field", loc), value=f"{member_mention} ({after.id})", inline=True)
                 embed.add_field(name=t("events.members.role_actor_field", loc), value=mod_user_str, inline=True)
-                embed.add_field(name=t("events.members.role_removed_field", loc), value=role.mention, inline=False)
+                if added_roles:
+                    embed.add_field(name=t("events.members.roles_added_field", loc), value=_role_mentions(added_roles), inline=False)
+                if removed_roles:
+                    embed.add_field(name=t("events.members.roles_removed_field", loc), value=_role_mentions(removed_roles), inline=False)
+                if suppressed:
+                    embed.set_footer(text=t("events.members.rate_suppressed_note", loc, count=suppressed))
                 try: await log_channel.send(embed=embed)
                 except discord.Forbidden as exc:
                     log.warning(
-                        "could not send role-removed log (guild=%s, channel=%s, member=%s, role=%s): %s",
-                        before.guild.id, log_channel.id, after.id, role.id, exc, exc_info=True,
+                        "could not send role-change summary log (guild=%s, channel=%s, member=%s): %s",
+                        before.guild.id, log_channel.id, after.id, exc, exc_info=True,
                     )
 
     @commands.Cog.listener()

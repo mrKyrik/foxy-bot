@@ -6,6 +6,15 @@ import oracledb
 
 _UNSET = object()  # sentinel: "argument not supplied" for partial upserts
 
+# GAP-G21R member/thread update log toggles: columns added to both
+# log_settings (Discord embeds) and db_log_settings (DB archive) by
+# Database._ensure_member_update_log_columns.
+MEMBER_UPDATE_LOG_TOGGLE_COLUMNS = (
+    "member_avatar_on",
+    "member_nick_on",
+    "thread_state_on",
+)
+
 
 class DBRow(dict):
     def __init__(self, cols, vals):
@@ -312,6 +321,7 @@ class Database:
                 await self._ensure_suggestion_log_column()
                 await self._ensure_ticket_depth_tables()
                 await self._ensure_voice_role_tables()
+                await self._ensure_member_update_log_columns()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -1902,6 +1912,30 @@ class Database:
                     pass
                 else:
                     log.error("%s table could not be created: %s", table, e)
+
+    async def _ensure_member_update_log_columns(self) -> None:
+        """Add the GAP-G21R log toggles to log_settings/db_log_settings.
+
+        Idempotent, copies ``_ensure_suggestion_log_column``: each ALTER
+        is attempted and ORA-00955 (column already exists) swallowed; any
+        other error is logged and never raised -- a missing toggle column
+        must not block startup (the listeners treat a missing/NULL toggle
+        as on, matching the pre-migration behaviour). New columns default
+        to 1 (on), like the other log toggles.
+        """
+        for table in ("log_settings", "db_log_settings"):
+            for column in MEMBER_UPDATE_LOG_TOGGLE_COLUMNS:
+                try:
+                    await self.execute(
+                        f"ALTER TABLE {table} ADD ({column} NUMBER(1) DEFAULT 1)"
+                    )
+                    log.info("%s.%s column added by _ensure_member_update_log_columns.", table, column)
+                except Exception as e:
+                    msg = str(e)
+                    if "00955" in msg or "already exists" in msg.lower():
+                        pass
+                    else:
+                        log.error("%s.%s could not be added: %s", table, column, e)
 
     async def get_voice_role_settings(self, guild_id) -> dict | None:
         """Return ``{"enabled": bool}`` or None when no row exists."""
