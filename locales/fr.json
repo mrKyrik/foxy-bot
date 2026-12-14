@@ -1201,7 +1201,9 @@
       "status_installed": "✅ Installé",
       "status_not_installed": "⬜ Non installé",
       "status_title": "📊 État du système",
-      "status_unknown": "❔ Inconnu"
+      "status_unknown": "❔ Inconnu",
+      "opt_roles_label": "Menus de rôles",
+      "opt_roles_desc": "Panneaux de rôles en libre-service et rôle automatique à l'arrivée"
     },
     "reset": {
       "already_used": "ℹ️ Cette confirmation a déjà été utilisée.",
@@ -1284,6 +1286,37 @@
       "saved_body": "✅ Paramètre de bienvenue enregistré.",
       "saved_title": "Bienvenue enregistrée",
       "text_ready": "✅ Texte prêt — appuyez sur 💾 Enregistrer dans le panneau pour l'enregistrer définitivement."
+    },
+    "role_menu": {
+      "panel_title": "🎭 Configuration des menus de rôles et du rôle automatique",
+      "panel_desc": "Publiez un panneau où les membres choisissent leurs rôles dans un menu déroulant ou avec des boutons, et attribuez en option un rôle automatiquement à chaque nouveau membre.",
+      "roles_placeholder": "① Rôles que les membres peuvent choisir (25 max)...",
+      "channel_placeholder": "② Canal du panneau (laisser vide pour ce canal)...",
+      "mode_placeholder": "③ Style du panneau...",
+      "mode_select_label": "Menu déroulant",
+      "mode_buttons_label": "Boutons bascule (5 rôles max)",
+      "mode_select": "Menu déroulant",
+      "mode_buttons": "Boutons bascule",
+      "autorole_placeholder": "Rôle automatique à l'arrivée (vide pour aucun)...",
+      "publish_btn": "Publier le panneau",
+      "autorole_btn": "Enregistrer le rôle auto",
+      "no_roles_selected": "Aucun rôle sélectionné pour le moment. Choisissez au moins un rôle ci-dessus avant de publier.",
+      "current_channel_default": "Ce canal (où vous avez ouvert le panneau)",
+      "autorole_none": "Aucun (le rôle automatique est désactivé)",
+      "roles_line": "**Rôles que les membres peuvent choisir :** {roles}",
+      "channel_line": "**Canal du panneau :** {channel}",
+      "mode_line": "**Style du panneau :** {mode}",
+      "autorole_line": "**Rôle automatique à l'arrivée :** {role}",
+      "no_roles_error": "❌ Veuillez choisir au moins un rôle avant de publier le panneau.",
+      "roles_rejected": "❌ Ces rôles ne peuvent pas être proposés car ils sont gérés, administrateurs ou au-dessus du bot : {roles}",
+      "buttons_limit": "❌ Les panneaux à boutons peuvent proposer au maximum 5 rôles. Passez au menu déroulant ou choisissez moins de rôles.",
+      "publish_failed": "❌ Le panneau n'a pas pu être publié. Veuillez vérifier les permissions du bot dans ce canal et réessayer.",
+      "published_title": "🎭 Panneau de rôles publié",
+      "published_body": "✅ Le panneau de rôles a été publié dans {channel}. Les membres peuvent maintenant ajouter ou retirer ces rôles eux-mêmes.",
+      "autorole_saved_title": "👋 Rôle automatique enregistré",
+      "autorole_saved_body": "✅ Désormais, chaque nouveau membre recevra automatiquement le rôle **{role}** à son arrivée.",
+      "publish_log_text": "Un menu de rôles avec {count} rôle(s) a été publié.",
+      "autorole_log_text": "Le rôle automatique à l'arrivée a été défini sur {role}."
     }
   },
   "tour": {
@@ -4073,5 +4106,18 @@
     "logs_off_title": "Journaux de rôles désactivés",
     "progress_body": "Analyse des rôles des membres, veuillez patienter... (Cela peut prendre un moment selon la taille du serveur.)",
     "progress_title": "Synchronisation des rôles"
+  },
+  "role_menu": {
+    "panel_title": "🎭 Choisissez vos rôles",
+    "panel_body": "Utilisez le menu ci-dessous pour ajouter ou retirer des rôles. Votre choix est enregistré immédiatement et peut être modifié à tout moment.",
+    "select_placeholder": "Choisissez vos rôles...",
+    "apply_reason": "Sélection du menu de rôles",
+    "applied": "✅ Vos rôles ont été mis à jour. Ajoutés : {added}. Retirés : {removed}.",
+    "none": "aucun",
+    "guild_only": "❌ Les menus de rôles ne peuvent être utilisés qu'à l'intérieur du serveur.",
+    "log_added": "Le rôle {role} a été ajouté via le menu de rôles.",
+    "log_removed": "Le rôle {role} a été retiré via le menu de rôles.",
+    "auto_reason": "Rôle automatique à l'arrivée",
+    "auto_log_text": "Le rôle {role} a été attribué automatiquement lorsque le membre a rejoint."
   }
 }

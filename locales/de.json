@@ -1201,7 +1201,9 @@
       "status_installed": "✅ Installiert",
       "status_not_installed": "⬜ Nicht installiert",
       "status_title": "📊 Systemstatus",
-      "status_unknown": "❔ Unbekannt"
+      "status_unknown": "❔ Unbekannt",
+      "opt_roles_label": "Rollenmenüs",
+      "opt_roles_desc": "Selbstbedienungs-Rollenpanels und die Beitritts-Auto-Rolle"
     },
     "reset": {
       "already_used": "ℹ️ Diese Bestätigung wurde bereits verwendet.",
@@ -1284,6 +1286,37 @@
       "saved_body": "✅ Begrüßungseinstellung gespeichert.",
       "saved_title": "Begrüßung gespeichert",
       "text_ready": "✅ Text bereit — drücke 💾 Speichern im Panel, um ihn dauerhaft zu speichern."
+    },
+    "role_menu": {
+      "panel_title": "🎭 Rollenmenüs & Auto-Rollen-Einrichtung",
+      "panel_desc": "Veröffentliche ein Panel, in dem Mitglieder ihre Rollen aus einem Dropdown oder per Schaltflächen selbst wählen, und vergib optional beim Beitritt automatisch eine Rolle an alle.",
+      "roles_placeholder": "① Rollen, die Mitglieder wählen können (max. 25)...",
+      "channel_placeholder": "② Panel-Kanal (leer für diesen Kanal)...",
+      "mode_placeholder": "③ Panel-Stil...",
+      "mode_select_label": "Dropdown-Menü",
+      "mode_buttons_label": "Umschalt-Schaltflächen (max. 5 Rollen)",
+      "mode_select": "Dropdown-Menü",
+      "mode_buttons": "Umschalt-Schaltflächen",
+      "autorole_placeholder": "Beitritts-Auto-Rolle (leer für keine)...",
+      "publish_btn": "Panel veröffentlichen",
+      "autorole_btn": "Auto-Rolle speichern",
+      "no_roles_selected": "Noch keine Rollen ausgewählt. Wähle oben mindestens eine Rolle, bevor du veröffentlichst.",
+      "current_channel_default": "Dieser Kanal (wo du das Panel geöffnet hast)",
+      "autorole_none": "Keine (Auto-Rolle ist aus)",
+      "roles_line": "**Rollen, die Mitglieder wählen können:** {roles}",
+      "channel_line": "**Panel-Kanal:** {channel}",
+      "mode_line": "**Panel-Stil:** {mode}",
+      "autorole_line": "**Beitritts-Auto-Rolle:** {role}",
+      "no_roles_error": "❌ Bitte wähle mindestens eine Rolle, bevor du das Panel veröffentlichst.",
+      "roles_rejected": "❌ Diese Rollen können nicht angeboten werden, weil sie verwaltet werden, Administrator-Rechte haben oder über dem Bot liegen: {roles}",
+      "buttons_limit": "❌ Schaltflächen-Panels können höchstens 5 Rollen anbieten. Wechsle zum Dropdown-Stil oder wähle weniger Rollen.",
+      "publish_failed": "❌ Das Panel konnte nicht veröffentlicht werden. Bitte prüfe die Berechtigungen des Bots in diesem Kanal und versuche es erneut.",
+      "published_title": "🎭 Rollenpanel veröffentlicht",
+      "published_body": "✅ Das Rollenpanel wurde in {channel} veröffentlicht. Mitglieder können diese Rollen nun selbst hinzufügen oder entfernen.",
+      "autorole_saved_title": "👋 Beitritts-Auto-Rolle gespeichert",
+      "autorole_saved_body": "✅ Ab jetzt erhält jedes neue Mitglied beim Beitritt automatisch die Rolle **{role}**.",
+      "publish_log_text": "Ein Rollenmenü mit {count} Rolle(n) wurde veröffentlicht.",
+      "autorole_log_text": "Die Beitritts-Auto-Rolle wurde auf {role} gesetzt."
     }
   },
   "tour": {
@@ -4073,5 +4106,18 @@
     "logs_off_title": "Rollen-Logs deaktiviert",
     "progress_body": "Die Rollen der Mitglieder werden durchsucht, bitte warten … (Das kann je nach Servergröße eine Weile dauern.)",
     "progress_title": "Rollen werden synchronisiert"
+  },
+  "role_menu": {
+    "panel_title": "🎭 Wähle deine Rollen",
+    "panel_body": "Nutze das Menü unten, um Rollen hinzuzufügen oder zu entfernen. Deine Auswahl wird sofort gespeichert und kann jederzeit geändert werden.",
+    "select_placeholder": "Wähle deine Rollen...",
+    "apply_reason": "Rollenmenü-Auswahl",
+    "applied": "✅ Deine Rollen wurden aktualisiert. Hinzugefügt: {added}. Entfernt: {removed}.",
+    "none": "nichts",
+    "guild_only": "❌ Rollenmenüs können nur innerhalb des Servers verwendet werden.",
+    "log_added": "Die Rolle {role} wurde über das Rollenmenü hinzugefügt.",
+    "log_removed": "Die Rolle {role} wurde über das Rollenmenü entfernt.",
+    "auto_reason": "Beitritts-Auto-Rolle",
+    "auto_log_text": "Die Rolle {role} wurde dem Mitglied beim Beitritt automatisch verliehen."
   }
 }
