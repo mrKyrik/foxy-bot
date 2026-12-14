@@ -749,6 +749,38 @@ class TestStoreHooksLocales(unittest.TestCase):
         for lang, keys in loaded.items():
             self.assertEqual(keys, base, lang)
 
+    def test_flows_help_matches_parser_and_guide(self):
+        # FLOW-NIGHT-7: the in-bot help, the parser grammar and the
+        # docs guide must agree on subcommands, events, conditions,
+        # actions, template variables and headline limits.
+        with open(os.path.join(PROJECT_ROOT, "locales", "en.json"),
+                  encoding="utf-8") as fh:
+            help_text = json.load(fh)["flows"]["help"]
+        with open(os.path.join(PROJECT_ROOT, "web", "docs", "docs",
+                               "2-yonetim", "flows.mdx"),
+                  encoding="utf-8") as fh:
+            guide = fh.read()
+        tokens = [
+            "f.akıs ekle", "f.akıs test", "f.akıs enable",
+            "f.akıs disable", "f.akıs liste", "f.akıs sil",
+            *fc.EVENTS,
+            "min_level=", "has_role=", "lacks_role=", "channel_is=",
+            "cooldown=",
+            "send_message", "grant_role", "revoke_role", "timeout",
+            *fc.TEMPLATE_VARS,
+            str(fc.MAX_RULES_PER_GUILD),
+            str(fc.MAX_ACTIONS_PER_RULE),
+            str(fc.MAX_CONDITIONS_PER_RULE),
+        ]
+        for token in tokens:
+            self.assertIn(token, help_text, token)
+        for token in tokens:
+            self.assertIn(token, guide, token)
+        # Timeout ceiling terms must agree everywhere.
+        for text in (help_text, guide):
+            self.assertIn("Moderate Members", text)
+            self.assertIn("once per hour", text)
+
 
 if __name__ == "__main__":
     unittest.main()
