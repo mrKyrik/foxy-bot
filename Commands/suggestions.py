@@ -27,6 +27,7 @@ from core.embed import (
     usage_embed,
 )
 from core.i18n import normalize_locale, t
+from core.suggestion_votes import OUTCOME_COUNTED, OUTCOME_REJECTED, OUTCOME_REMOVED, emoji_choice
 
 log = logging.getLogger(__name__)
 
@@ -91,6 +92,39 @@ def _mention_of(user, fallback_id) -> str:
     return f"<@{fallback_id}>" if fallback_id else "—"
 
 
+def _vote_count_line(loc: str, votes) -> str:
+    """Render the persistent (yes, no) counters as one localized line."""
+    yes_count, no_count = votes or (0, 0)
+    return t("suggestions.vote_count_line", loc, yes=yes_count, no=no_count)
+
+
+async def _fetch_vote_counts(db, guild_id, suggestion_id) -> tuple[int, int]:
+    """Read persistent vote counters, tolerating partial DB doubles.
+
+    Legacy test doubles expose no coroutine ``get_suggestion_vote_counts``
+    accessor; those keep the old 0/0 display instead of consuming their
+    stubbed ``fetchone`` side effects (same inertness convention as the
+    starboard/voice-role listeners).
+    """
+    getter = getattr(db, "get_suggestion_vote_counts", None)
+    if getter is None or not inspect.iscoroutinefunction(getter):
+        return (0, 0)
+    try:
+        counts = await getter(guild_id, suggestion_id)
+    except Exception:
+        log.warning(
+            "Suggestion vote counts could not be read (guild_id=%s suggestion_id=%s)",
+            guild_id,
+            suggestion_id,
+        )
+        return (0, 0)
+    try:
+        yes_count, no_count = counts
+    except (TypeError, ValueError):
+        return (0, 0)
+    return (max(0, int(yes_count or 0)), max(0, int(no_count or 0)))
+
+
 def _suggestion_embed(
     suggestion_id: int,
     text: str,
@@ -101,6 +135,7 @@ def _suggestion_embed(
     color: discord.Color | None = None,
     footer: str | None = None,
     locale: str | None = None,
+    votes=None,
 ) -> discord.Embed:
     """Suggestion card embed (shared by board and status updates)."""
     loc = normalize_locale(locale) if locale else _LEGACY_DEFAULT_LOCALE
@@ -111,7 +146,10 @@ def _suggestion_embed(
     fields = [(t("suggestions.field_status", loc), status_text, False)]
     if reason:
         fields.append((t("suggestions.field_staff_note", loc), reason, False))
-    fields.append((t("suggestions.field_vote", loc), t("suggestions.card_vote_line", loc), False))
+    # With persistent counters the vote field shows the live tally; the
+    # static hint line stays for callers that pass no counters.
+    vote_value = _vote_count_line(loc, votes) if votes is not None else t("suggestions.card_vote_line", loc)
+    fields.append((t("suggestions.field_vote", loc), vote_value, False))
 
     embed = standard_embed(
         title=t("suggestions.card_title", loc, id=suggestion_id),
@@ -421,7 +459,7 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
         )
         s_id = s_id_row["suggestion_id"]
 
-        embed = _suggestion_embed(s_id, text, ctx.author, locale=loc)
+        embed = _suggestion_embed(s_id, text, ctx.author, locale=loc, votes=(0, 0))
         embed.set_footer(text=t("suggestions.card_footer", loc))
 
         try:
@@ -460,6 +498,156 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
                 ],
             )
         )
+
+    # -- persistent vote counting (raw reactions) -------------------------
+
+    async def _handle_vote_reaction(self, payload, event_kind: str) -> None:
+        """Apply one raw 👍/👎 reaction event to the persistent counters.
+
+        Mirrors the starboard raw-reaction precedent: DM payloads and
+        non-vote emoji are skipped, and partial DB doubles without the
+        coroutine vote accessors stay inert. The bot's own seeded
+        reactions never count. Only ``pending`` suggestions accept vote
+        changes, so the tally shown at decision time (card, author DM,
+        decision log) is frozen afterwards by construction.
+        """
+        guild_id = getattr(payload, "guild_id", None)
+        if guild_id is None:
+            return  # DM reactions never reach a guild suggestion board.
+        choice = emoji_choice(getattr(payload, "emoji", None))
+        if choice is None:
+            return
+        user_id = getattr(payload, "user_id", None)
+        member = getattr(payload, "member", None)
+        if user_id is None and member is not None:
+            user_id = getattr(member, "id", None)
+        if user_id is None:
+            return
+        if getattr(member, "bot", False):
+            return
+        bot_user_id = getattr(getattr(self.bot, "user", None), "id", None)
+        if bot_user_id is not None and int(user_id) == int(bot_user_id):
+            return  # the seeded 👍/👎 on the card are not votes
+        db = getattr(self.bot, "db", None)
+        accessor = getattr(db, "cast_suggestion_vote" if event_kind == "add" else "remove_suggestion_vote", None)
+        if accessor is None or not inspect.iscoroutinefunction(accessor):
+            return  # partial DB double: voting stays inert
+        message_id = getattr(payload, "message_id", None)
+        if message_id is None:
+            return
+        try:
+            row = await db.fetchone(
+                "SELECT suggestion_id, status, text, author_id, reason FROM suggestions "
+                "WHERE guild_id=? AND message_id=?",
+                str(guild_id), str(message_id),
+            )
+        except Exception:
+            log.warning(
+                "Suggestion vote lookup failed (guild_id=%s message_id=%s)",
+                guild_id, message_id,
+            )
+            return
+        if not row:
+            return  # not a suggestion card
+        if (_row_get(row, "status") or "pending") != "pending":
+            return  # decided suggestions keep their frozen tally
+        suggestion_id = int(_row_get(row, "suggestion_id"))
+        try:
+            outcome, yes_count, no_count = await accessor(guild_id, suggestion_id, user_id, choice)
+        except Exception:
+            log.warning(
+                "Suggestion vote could not be recorded (guild_id=%s suggestion_id=%s user_id=%s)",
+                guild_id, suggestion_id, user_id,
+            )
+            return
+        votes = (int(yes_count or 0), int(no_count or 0))
+        if outcome == OUTCOME_REJECTED:
+            await self._remove_rejected_reaction(payload, member, guild_id, user_id)
+            return
+        if outcome not in (OUTCOME_COUNTED, OUTCOME_REMOVED):
+            return  # already / ignored: counters unchanged, no card edit
+        await self._refresh_suggestion_card(payload, row, suggestion_id, votes)
+
+    async def _remove_rejected_reaction(self, payload, member, guild_id, user_id) -> None:
+        """Drop a second, opposite vote reaction so the refusal is visible."""
+        try:
+            channel = self.bot.get_channel(payload.channel_id)
+            if channel is None:
+                channel = await self.bot.fetch_channel(payload.channel_id)
+            message = await channel.fetch_message(payload.message_id)
+            target = member
+            if target is None:
+                guild = getattr(channel, "guild", None) or getattr(message, "guild", None)
+                get_member = getattr(guild, "get_member", None) if guild is not None else None
+                target = get_member(user_id) if callable(get_member) else None
+            if target is None:
+                return
+            remove = getattr(message, "remove_reaction", None)
+            if callable(remove):
+                await remove(payload.emoji, target)
+        except Exception:
+            log.debug(
+                "Rejected suggestion vote reaction could not be removed (guild_id=%s user_id=%s)",
+                guild_id, user_id,
+            )
+
+    async def _refresh_suggestion_card(self, payload, row, suggestion_id: int, votes) -> None:
+        """Rewrite the board card embed with the new live counters."""
+        try:
+            channel = self.bot.get_channel(payload.channel_id)
+            if channel is None:
+                channel = await self.bot.fetch_channel(payload.channel_id)
+            message = await channel.fetch_message(payload.message_id)
+        except Exception:
+            log.debug(
+                "Suggestion card could not be fetched for vote refresh (message_id=%s)",
+                getattr(payload, "message_id", None),
+            )
+            return
+        guild = getattr(message, "guild", None) or getattr(channel, "guild", None)
+        loc = await _resolve_loc(self.bot, guild_id=getattr(payload, "guild_id", None))
+        author = None
+        author_id = _row_get(row, "author_id")
+        if guild is not None and author_id:
+            get_member = getattr(guild, "get_member", None)
+            author = get_member(int(author_id)) if callable(get_member) else None
+            if author is None:
+                fetch_member = getattr(guild, "fetch_member", None)
+                if callable(fetch_member):
+                    try:
+                        author = await fetch_member(int(author_id))
+                    except Exception:
+                        author = None
+        status = _row_get(row, "status") or "pending"
+        status_key = _SUGGESTION_STATUS_KEYS.get(status)
+        embed = _suggestion_embed(
+            suggestion_id,
+            _row_get(row, "text") or "",
+            author,
+            status_text=t(status_key, loc) if status_key else str(status),
+            reason=_row_get(row, "reason") or "",
+            locale=loc,
+            votes=votes,
+        )
+        embed.set_footer(text=t("suggestions.card_footer", loc))
+        try:
+            await message.edit(embed=embed)
+        except Exception:
+            log.warning(
+                "Suggestion card vote refresh failed (suggestion_id=%s message_id=%s)",
+                suggestion_id,
+                getattr(payload, "message_id", None),
+            )
+
+    @commands.Cog.listener()
+    async def on_raw_reaction_add(self, payload) -> None:
+        """Count a 👍/👎 vote added to a suggestion card."""
+        await self._handle_vote_reaction(payload, "add")
+
+    @commands.Cog.listener()
+    async def on_raw_reaction_remove(self, payload) -> None:
+        """Withdraw a 👍/👎 vote removed from a suggestion card."""
+        await self._handle_vote_reaction(payload, "remove")
 
     @suggest.command(name="channel", description=app_commands.locale_str("cmd.suggest-channel.help"))
     @kumiho_check("owner")
@@ -541,6 +729,7 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
         log_channel_id,
         loc: str,
         color: discord.Color,
+        votes=None,
     ) -> None:
         """Best-effort decision record posted to the configured log channel.
 
@@ -565,6 +754,8 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             (t("suggestions.field_old_status", loc), old_display_status, True),
             (t("suggestions.field_new_status", loc), display_status, True),
         ]
+        if votes is not None:
+            fields.append((t("suggestions.field_votes", loc), _vote_count_line(loc, votes), True))
         if reason:
             fields.append((t("suggestions.field_staff_note", loc), reason, False))
         embed = standard_embed(
@@ -599,6 +790,7 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
         reason: str,
         loc: str,
         color: discord.Color,
+        votes=None,
     ) -> None:
         """Best-effort DM telling the suggestion author the new status.
 
@@ -616,6 +808,8 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             (t("suggestions.field_suggestion_no", loc), f"#{suggestion_id}", True),
             (t("suggestions.field_status", loc), display_status, True),
         ]
+        if votes is not None:
+            fields.append((t("suggestions.field_votes", loc), _vote_count_line(loc, votes), True))
         if reason:
             fields.append((t("suggestions.field_staff_note", loc), reason, False))
         embed = standard_embed(
@@ -695,6 +889,9 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
         old_status_key = _SUGGESTION_STATUS_KEYS.get(old_status)
         old_display_status = t(old_status_key, loc) if old_status_key else str(old_status)
         log_channel_id = _row_get(conf, "log_channel_id")
+        # Final tally frozen at decision time: the same counters go onto
+        # the rewritten card, the author DM and the decision log.
+        votes = await _fetch_vote_counts(self.bot.db, g_id, suggestion_id)
 
         await self.bot.db.execute("UPDATE suggestions SET status=?, reason=? WHERE suggestion_id=?", status, reason, suggestion_id)
 
@@ -719,12 +916,13 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             reason=reason,
             color=color,
             locale=loc,
+            votes=votes,
         )
         embed.set_footer(text=t("suggestions.card_footer", loc))
         await msg.edit(embed=embed)
 
         await self._notify_author_of_status_change(
-            ctx, author, suggestion_id, display_status, reason, loc, color
+            ctx, author, suggestion_id, display_status, reason, loc, color, votes=votes
         )
 
         await self._log_decision_to_channel(
@@ -739,6 +937,7 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             log_channel_id=log_channel_id,
             loc=loc,
             color=color,
+            votes=votes,
         )
 
         await ctx.send(
