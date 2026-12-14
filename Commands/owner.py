@@ -12,8 +12,8 @@ Economy coin operations go through the Economy cog when available.
 
 Slash grouping (FINAL5-G6): the `/givemoney`, `/takemoney`, `/ecoban`,
 `/ecounban`, `/botban` and `/botunban` top-level slots merge into one
-hybrid group `/owner` with leaves `eco-give`, `eco-take` and `ban`
-(choices: system eco|bot, action ban|unban). `/sync` stays top-level
+hybrid group `/owner` with leaves `eco-give`, `eco-take`, `ban` and
+`intent-summary` (GAP-G15-P0 Phase 0 counters). `/sync` stays top-level
 on purpose. No guild-admin permission check is added here: the bot-owner
 `cog_check` below remains the only gate. Legacy flat prefix names
 keep working via prefix-only shims (no slash slot consumed).
@@ -199,16 +199,16 @@ class Owner(commands.Cog):
     async def owner_group(self, ctx: commands.Context) -> None:
         """Owner group entry point.
 
-        Slash: pick a sub-command (`/owner eco-give|eco-take|ban`).
+        Slash: pick a sub-command (`/owner eco-give|eco-take|ban|intent-summary`).
         Bare invocation shows the available sub-commands.
 
-        **Usage:** `{prefix}owner` • `/owner eco-give|eco-take|ban`
+        **Usage:** `{prefix}owner` • `/owner eco-give|eco-take|ban|intent-summary`
         Legacy flat prefix names (`f.givemoney`, `f.ecoban`, ...) keep
         working via the prefix-only shims below."""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc(ctx)
         await _send(ctx, embed=usage_embed(
-            "/owner eco-give|eco-take|ban",
+            "/owner eco-give|eco-take|ban|intent-summary",
             description=t("owner.usage_body", loc),
             locale=loc,
         ))
@@ -488,6 +488,57 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
 
 **Usage:** `{prefix}botunban <@user/ID/username>` • `/owner ban target:<user> system:bot action:unban`"""
         await self.owner_ban.callback(self, ctx, target, "bot", "unban")
+
+    # ── AI Phase 0 intent-gap summary ─────────────────────────────────────────
+
+    @owner_group.command(
+        name="intent-summary",
+        description=app_commands.locale_str("cmd.intent-summary.help"),
+    )
+    @commands.guild_only()
+    async def intent_summary(self, ctx: commands.Context) -> None:
+        """Show the top missed intents counted by Phase 0 (owner only).
+
+        The Owner cog_check above is the gate: non-owners never reach
+        this body. Only normalized tokens/catalog names are shown.
+
+**Usage:** `{prefix}owner intent-summary` • `/owner intent-summary`"""
+        await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(ctx)
+        summary = {}
+        getter = getattr(self.db, "get_intent_metric_summary", None)
+        if getter is not None and inspect.iscoroutinefunction(getter):
+            try:
+                summary = await getter(20) or {}
+            except Exception:
+                log.exception("Intent metric summary failed; showing empty summary")
+                summary = {}
+        fields = []
+        for kind, label_key in (
+            ("unknown_command", "owner.intent_summary.label_unknown_command"),
+            ("help_miss", "owner.intent_summary.label_help_miss"),
+            ("invalid_argument", "owner.intent_summary.label_invalid_argument"),
+            ("help_hit", "owner.intent_summary.label_help_hit"),
+        ):
+            rows = summary.get(kind) or []
+            if rows:
+                value = "\n".join(
+                    t(
+                        "owner.intent_summary.line_value",
+                        loc,
+                        intent=key,
+                        count=count,
+                    )
+                    for key, count in rows
+                )
+            else:
+                value = t("owner.intent_summary.body_empty", loc)
+            fields.append((t(label_key, loc), value, False))
+        await _send(ctx, embed=standard_embed(
+            t("owner.intent_summary.title", loc),
+            fields=fields,
+            footer="Kumiho • /owner intent-summary",
+        ))
 
     # ── Slash sync ────────────────────────────────────────────────────────────
 

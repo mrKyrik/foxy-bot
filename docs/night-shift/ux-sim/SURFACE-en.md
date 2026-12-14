@@ -4059,6 +4059,19 @@ f.[oneripanel|suggestpanel] ```
   - `target`: Target user (pick from the server)
   - `amount`: Amount to remove (whole number greater than 0)
 
+#### `f.owner intent-summary`
+**⚙️ Management & Settings ⚙️**
+*No category description specified.*
+- `f.[botban|banbot] [target]`: Bans a user from using the bot (legacy prefix path).
+- `f.[botunban|unbanbot] [target]`: Removes a user's bot ban (legacy prefix path).
+- `f.[ecoban|economyban] [target]`: Bans a user from the economy system (legacy prefix path).
+- `f.[ecounban|economyunban] [target]`: Removes a user's economy ban (legacy prefix path).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Adds economy balance to a user (legacy prefix path).
+- `f.owner `: Bot owner admin commands (economy balance, bans).
+- `f.sync `: Syncs slash commands to this server.
+- `f.[takemoney|ecotake] [target] [amount]`: Removes economy balance from a user (legacy prefix path).
+- Slash usage: `/owner intent-summary`
+
 #### `f.owners`
 **🔧 owners 🔧**
 Lists the bot owners.

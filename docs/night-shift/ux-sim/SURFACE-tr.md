@@ -4059,6 +4059,19 @@ f.[oneripanel|suggestpanel] ```
   - `target`: Hedef kullanıcı (sunucudan seçin)
   - `amount`: Düşülecek miktar (0'dan büyük tam sayı)
 
+#### `f.owner intent-summary`
+**⚙️ Yönetim ve Ayarlar ⚙️**
+*Kategori açıklaması belirtilmemiş.*
+- `f.[botban|banbot] [target]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
+- `f.[botunban|unbanbot] [target]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
+- `f.[ecoban|economyban] [target]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
+- `f.[ecounban|economyunban] [target]`: Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).
+- `f.owner `: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
+- `f.sync `: Slash komutlarını bu sunucuya senkronize eder.
+- `f.[takemoney|ecotake] [target] [amount]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
+- Eğik çizgili kullanım: `/owner intent-summary`
+
 #### `f.owners`
 **🔧 owners 🔧**
 Botun sahiplerini listeler

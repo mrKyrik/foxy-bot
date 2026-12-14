@@ -637,6 +637,9 @@
     "ignore_remove": {
       "help": "Retire l'exemption d'XP d'un salon."
     },
+    "intent-summary": {
+      "help": "Affiche les intentions manquées les plus fréquentes de la phase 0 (propriétaires uniquement)."
+    },
     "inventory": {
       "help": "Affiche ton inventaire."
     },
@@ -3621,6 +3624,15 @@
     "field_subject_user": "Utilisateur",
     "field_synced": "Synchronisé",
     "field_system": "Système",
+    "intent_summary": {
+      "body_empty": "Aucune donnée n'a été enregistrée pour le moment.",
+      "label_help_hit": "Pages d'aide ouvertes",
+      "label_help_miss": "Recherches d'aide sans correspondance",
+      "label_invalid_argument": "Répétitions d'arguments invalides",
+      "label_unknown_command": "Commandes inconnues essayées",
+      "line_value": "`{intent}` ×{count}",
+      "title": "📊 Intentions manquées (Phase 0)"
+    },
     "only_owner_body": "Ces commandes ne peuvent être utilisées que par les propriétaires du bot.",
     "only_owner_footer": "Kumiho • Propriétaire",
     "only_owner_title": "Aucune permission",
@@ -3634,7 +3646,7 @@
       "success_title": "Commandes slash synchronisées"
     },
     "unresolved_user": "Utilisateur (ID : {user_id})",
-    "usage_body": "Sous-commandes : `eco-give` (ajouter des pièces), `eco-take` (retirer des pièces), `ban` (système : eco|bot, action : ban|unban).",
+    "usage_body": "Sous-commandes : `eco-give` (ajouter des pièces), `eco-take` (retirer des pièces), `ban` (système : eco|bot, action : ban|unban), `intent-summary` (intentions manquées de la phase 0).",
     "user_not_found_body": "L’utilisateur cible indiqué est introuvable. Essayez une mention, un ID ou le nom d’utilisateur sur ce serveur.",
     "user_not_found_title": "Utilisateur introuvable"
   },

@@ -4059,6 +4059,19 @@ f.[oneripanel|suggestpanel] ```
   - `target`: Zielbenutzer (vom Server auswählen)
   - `amount`: Zu entfernender Betrag (ganze Zahl größer als 0)
 
+#### `f.owner intent-summary`
+**⚙️ Verwaltung & Einstellungen ⚙️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
+- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
+- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
+- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
+- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
+- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+- Slash-Verwendung: `/owner intent-summary`
+
 #### `f.owners`
 **🔧 owners 🔧**
 Listet die Bot-Besitzer auf.

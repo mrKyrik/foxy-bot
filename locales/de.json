@@ -637,6 +637,9 @@
     "ignore_remove": {
       "help": "Entfernt die XP-Ausnahme eines Kanals."
     },
+    "intent-summary": {
+      "help": "Zeigt die häufigsten verpassten Absichten aus Phase 0 (nur Eigentümer)."
+    },
     "inventory": {
       "help": "Zeigt dein Inventar."
     },
@@ -3621,6 +3624,15 @@
     "field_subject_user": "Benutzer",
     "field_synced": "Synchronisiert",
     "field_system": "System",
+    "intent_summary": {
+      "body_empty": "Noch keine Daten aufgezeichnet.",
+      "label_help_hit": "Geöffnete Hilfeseiten",
+      "label_help_miss": "Hilfesuchen ohne Treffer",
+      "label_invalid_argument": "Wiederholte ungültige Argumente",
+      "label_unknown_command": "Versuchte unbekannte Befehle",
+      "line_value": "`{intent}` ×{count}",
+      "title": "📊 Verpasste Absichten (Phase 0)"
+    },
     "only_owner_body": "Diese Befehle können nur von den Bot-Besitzern verwendet werden.",
     "only_owner_footer": "Kumiho • Besitzer",
     "only_owner_title": "Keine Berechtigung",
@@ -3634,7 +3646,7 @@
       "success_title": "Slash-Befehle synchronisiert"
     },
     "unresolved_user": "Benutzer (ID: {user_id})",
-    "usage_body": "Unterbefehle: `eco-give` (Münzen hinzufügen), `eco-take` (Münzen entfernen), `ban` (System: eco|bot, Aktion: ban|unban).",
+    "usage_body": "Unterbefehle: `eco-give` (Münzen hinzufügen), `eco-take` (Münzen entfernen), `ban` (System: eco|bot, Aktion: ban|unban), `intent-summary` (Verpasste Absichten aus Phase 0).",
     "user_not_found_body": "Der angegebene Zielbenutzer konnte nicht aufgelöst werden. Versuche eine Erwähnung, eine ID oder den Benutzernamen auf diesem Server.",
     "user_not_found_title": "Benutzer nicht gefunden"
   },

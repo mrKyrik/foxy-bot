@@ -129,7 +129,7 @@ class TestOwnerSlashGrouping(unittest.TestCase):
         for old in ("givemoney", "takemoney", "ecoban", "ecounban", "botban", "botunban"):
             self.assertNotIn(old, tree, old)
         subs = {c.name: c for c in tree["owner"].commands}
-        self.assertEqual(set(subs), {"eco-give", "eco-take", "ban"})
+        self.assertEqual(set(subs), {"eco-give", "eco-take", "ban", "intent-summary"})
 
     def test_ban_leaf_choices(self) -> None:
         tree = {c.name: c for c in self.bot.tree.get_commands()}
