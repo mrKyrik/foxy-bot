@@ -1667,7 +1667,8 @@
       "help": "Birini fırlatır."
     },
     "joingate": {
-      "help": "Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar."
+      "help": "Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.",
+      "desc": "Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar."
     },
     "joingate-status": {
       "help": "Geçerli katılım kapısı ayarlarını gösterir."

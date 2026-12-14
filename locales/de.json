@@ -3980,7 +3980,8 @@
       "help": "Wirft jemanden."
     },
     "joingate": {
-      "help": "Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes."
+      "help": "Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.",
+      "desc": "Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes."
     },
     "joingate-status": {
       "help": "Zeigt die aktuellen Beitritts-Gate-Einstellungen."
