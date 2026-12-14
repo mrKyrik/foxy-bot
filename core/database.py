@@ -7,6 +7,16 @@ import oracledb
 _UNSET = object()  # sentinel: "argument not supplied" for partial upserts
 
 
+def _flow_actor_state_key(guild_id, rule_id, actor_id) -> str:
+    """flow_guard_state key for one (guild, rule, actor) cooldown stamp."""
+    return f"a:{guild_id}:{rule_id}:{actor_id}"
+
+
+def _flow_breaker_state_key(guild_id, rule_id) -> str:
+    """flow_guard_state key for one (guild, rule) breaker snapshot."""
+    return f"b:{guild_id}:{rule_id}"
+
+
 
 CUSTOM_COMMAND_COLUMNS = (
     "trigger_name",
@@ -145,6 +155,7 @@ TABLE_PRIMARY_KEYS = {
     "custom_commands": ["guild_id", "trigger_name"],
     "flow_rules": ["rule_id"],
     "flow_executions": ["execution_id"],
+    "flow_guard_state": ["state_key"],
     "intent_metric_counters": ["metric_kind", "metric_key"],
     "guild_string_overrides": ["guild_id", "string_key"],
     "channel_message_stats": ["guild_id", "channel_id", "user_id"],
@@ -2543,6 +2554,24 @@ class Database:
                 "created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
                 "PRIMARY KEY (execution_id))",
             ),
+            (
+                # Persisted guard state (FLOW-NIGHT-6 item 4): actor
+                # cooldown stamps (key "a:...") and breaker snapshots
+                # (key "b:...") must survive restarts; token buckets
+                # deliberately stay in memory (bounded burst refill).
+                "flow_guard_state",
+                "CREATE TABLE flow_guard_state "
+                "(state_key VARCHAR2(256) NOT NULL, "
+                "guild_id VARCHAR2(20) NOT NULL, "
+                "rule_id VARCHAR2(40) NOT NULL, "
+                "actor_id VARCHAR2(20), "
+                "stamp_ts NUMBER, "
+                "denials_json VARCHAR2(4000), "
+                "error_streak NUMBER DEFAULT 0 NOT NULL, "
+                "target_streak NUMBER DEFAULT 0 NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (state_key))",
+            ),
         )
         for table, ddl in ddls:
             try:
@@ -2725,6 +2754,99 @@ class Database:
             str(row["rendered_preview_hash"]) if row.get("rendered_preview_hash") else None,
             int(row["rendered_preview_len"]) if row.get("rendered_preview_len") is not None else None,
             str(row["target_name"])[:256] if row.get("target_name") else None,
+        )
+
+    async def get_flow_actor_stamps(self, guild_id, actor_id) -> dict:
+        """Persisted (rule_id -> epoch stamp) cooldowns for one actor."""
+        rows = await self.fetchall(
+            "SELECT rule_id, stamp_ts FROM flow_guard_state "
+            "WHERE guild_id = ? AND actor_id = ? AND stamp_ts IS NOT NULL",
+            str(guild_id), str(actor_id),
+        )
+        stamps = {}
+        for row in rows or ():
+            try:
+                rule_id = row["rule_id"]
+                stamp = row["stamp_ts"]
+            except (KeyError, IndexError, TypeError):
+                try:
+                    rule_id, stamp = row[0], row[1]
+                except (IndexError, TypeError):
+                    continue
+            try:
+                stamps[str(rule_id)] = float(stamp)
+            except (TypeError, ValueError):
+                continue
+        return stamps
+
+    async def upsert_flow_actor_stamp(self, guild_id, rule_id, actor_id,
+                                      stamp_ts) -> None:
+        """Persist one (guild, rule, actor) cooldown stamp (epoch)."""
+        await self.execute(
+            "INSERT OR REPLACE INTO flow_guard_state "
+            "(state_key, guild_id, rule_id, actor_id, stamp_ts, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, SYSTIMESTAMP)",
+            _flow_actor_state_key(guild_id, rule_id, actor_id),
+            str(guild_id), str(rule_id), str(actor_id), float(stamp_ts),
+        )
+
+    async def get_flow_breaker_states(self, guild_id) -> dict:
+        """Persisted breaker snapshots: rule_id -> snapshot dict."""
+        rows = await self.fetchall(
+            "SELECT rule_id, denials_json, error_streak, target_streak "
+            "FROM flow_guard_state "
+            "WHERE guild_id = ? AND actor_id IS NULL",
+            str(guild_id),
+        )
+        states = {}
+        for row in rows or ():
+            values = []
+            for index, column in enumerate(
+                    ("rule_id", "denials_json", "error_streak", "target_streak")):
+                try:
+                    values.append(row[column])
+                except (KeyError, IndexError, TypeError):
+                    try:
+                        values.append(row[index])
+                    except (IndexError, TypeError):
+                        values.append(None)
+            rule_id, denials_json, error_streak, target_streak = values
+            try:
+                import json as _json
+
+                stamps = _json.loads(denials_json or "[]")
+            except Exception:
+                stamps = []
+            try:
+                streak_value = int(error_streak or 0)
+            except (TypeError, ValueError):
+                streak_value = 0
+            try:
+                target_value = int(target_streak or 0)
+            except (TypeError, ValueError):
+                target_value = 0
+            states[str(rule_id)] = {
+                "denial_stamps": stamps if isinstance(stamps, list) else [],
+                "error_streak": streak_value,
+                "target_streak": target_value,
+            }
+        return states
+
+    async def upsert_flow_breaker_state(self, guild_id, rule_id,
+                                        denial_stamps, error_streak,
+                                        target_streak) -> None:
+        """Persist one (guild, rule) breaker snapshot."""
+        import json as _json
+
+        await self.execute(
+            "INSERT OR REPLACE INTO flow_guard_state "
+            "(state_key, guild_id, rule_id, actor_id, stamp_ts, "
+            "denials_json, error_streak, target_streak, updated_at) "
+            "VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, SYSTIMESTAMP)",
+            _flow_breaker_state_key(guild_id, rule_id),
+            str(guild_id), str(rule_id),
+            _json.dumps([float(s) for s in (denial_stamps or ())]),
+            int(error_streak or 0), int(target_streak or 0),
         )
 
     async def _ensure_intent_metric_tables(self) -> None:
