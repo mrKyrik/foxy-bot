@@ -2138,6 +2138,7 @@
       "param_form_turu": "Formulartyp: nur Protokoll, Rollenauswahl oder Auto-Veröffentlichung",
       "param_hedef_kanal": "Kanal für Bewerbungen/Logs (erforderlich für Protokoll- und Rollenformulare)",
       "param_hedef_roller": "Rollen-IDs für ein Rollenauswahl-Formular (kommagetrennt, höchstens 5; z. B. 123456789012345678)",
+      "param_hedef_roller_desc": "Rollen-IDs für ein Rollenauswahl-Formular (kommagetrennt, höchstens 5).",
       "param_soru_1": "Frage 1 des Formulars (erforderlich)",
       "param_soru_2": "Frage 2 des Formulars (optional)",
       "param_soru_3": "Frage 3 des Formulars (optional)",
@@ -2563,6 +2564,7 @@
     "param_duration": "Dauer der Verlosung (z. B. 30s, 15m, 2h, 1d)",
     "param_message_id_edit": "Erforderlich. ID aus der Startbestätigung oder /giveaway list (Vorschläge erscheinen beim Tippen)",
     "param_message_id_end": "Erforderlich. ID aus Startbestätigung oder /giveaway list (Vorschläge beim Tippen)",
+    "param_message_id_end_desc": "Erforderlich. Nachrichten-ID aus Startbestätigung oder /giveaway list.",
     "param_message_id_reroll": "ID der neu auszulovenden Verlosungsnachricht (vergangene Verlosungen erscheinen beim Tippen)",
     "param_prize": "Zu verlosender Gewinn",
     "param_winners": "Wie viele Gewinner ausgewählt werden sollen (Standard 1)",
@@ -3132,7 +3134,8 @@
       "help": "Verkauft einen Gegenstand aus deinem Inventar."
     },
     "set": {
-      "help": "Legt den Kanal für den angegebenen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+      "help": "Legt den Kanal für den angegebenen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",
+      "desc": "Legt den Kanal für den angegebenen Log-Typ fest."
     },
     "slots": {
       "help": "Spielt den Spielautomaten mit einem Einsatz."
@@ -3168,7 +3171,8 @@
       "help": "Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf"
     },
     "timeout": {
-      "help": "Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten."
+      "help": "Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.",
+      "desc": "Versetzt ein Mitglied in eine Auszeit (Panel: `1d2h30m`; Befehl: nur Minuten)."
     },
     "unban": {
       "help": "Hebt die Sperre eines gebannten Benutzers auf"
@@ -3282,13 +3286,15 @@
       "help": "Erstellt und verwaltet Forumskanäle"
     },
     "suggest": {
-      "help": "Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis."
+      "help": "Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.",
+      "desc": "Reiche mit Text deinen Vorschlag ein; `/suggest` ohne Text öffnet Panel oder Hinweis."
     },
     "db": {
       "help": "Zeigt die Datenbank- & Dashboard-Log-Schalter."
     },
     "db-app": {
-      "help": "Datenbank-Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject)."
+      "help": "Datenbank-Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).",
+      "desc": "Schaltet die Datenbank-Aufzeichnung für Bewerbungs-Logs um."
     },
     "db-app-accept": {
       "help": "Bewerbung angenommen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
@@ -3300,7 +3306,8 @@
       "help": "Bewerbung abgelehnt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "db-invite": {
-      "help": "Datenbank-Schalter für Einladungs-Logs (Unterbefehle: create/use)."
+      "help": "Datenbank-Schalter für Einladungs-Logs (Unterbefehle: create/use).",
+      "desc": "Schaltet die Datenbank-Aufzeichnung für Einladungs-Logs um."
     },
     "db-invite-create": {
       "help": "Einladung erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
@@ -3309,19 +3316,22 @@
       "help": "Einladung verwendet: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "db-mod": {
-      "help": "Datenbank-Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role)."
+      "help": "Datenbank-Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).",
+      "desc": "Schaltet die Datenbank-Aufzeichnung für Moderations-Logs um."
     },
     "db-mod-channel": {
       "help": "Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "db-mod-msg": {
-      "help": "Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
+      "help": "Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.",
+      "desc": "Schaltet das Löschen fremder Nachrichten durch Team ein/aus (`on`/`off`)."
     },
     "db-mod-role": {
       "help": "Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "db-role": {
-      "help": "Datenbank-Schalter für Rollen-Logs (Unterbefehle: add/remove)."
+      "help": "Datenbank-Schalter für Rollen-Logs (Unterbefehle: add/remove).",
+      "desc": "Schaltet die Datenbank-Aufzeichnung für Rollen-Logs um."
     },
     "db-role-add": {
       "help": "Rolle vergeben: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
@@ -3330,7 +3340,8 @@
       "help": "Rolle entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "db-server": {
-      "help": "Datenbank-Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update)."
+      "help": "Datenbank-Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update).",
+      "desc": "Schaltet die Datenbank-Aufzeichnung für Server-Logs um."
     },
     "db-server-emoji": {
       "help": "Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
@@ -3345,7 +3356,8 @@
       "help": "Server-Einstellungen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "db-text": {
-      "help": "Datenbank-Schalter für Nachrichten-Logs (Unterbefehle: delete/edit)."
+      "help": "Datenbank-Schalter für Nachrichten-Logs (Unterbefehle: delete/edit).",
+      "desc": "Schaltet die Datenbank-Aufzeichnung für Nachrichten-Logs um."
     },
     "db-text-delete": {
       "help": "Gelöschte Nachricht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
@@ -3354,7 +3366,8 @@
       "help": "Bearbeitete Nachricht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "db-ticket": {
-      "help": "Datenbank-Schalter für Ticket-Logs (Unterbefehle: close/create)."
+      "help": "Datenbank-Schalter für Ticket-Logs (Unterbefehle: close/create).",
+      "desc": "Schaltet die Datenbank-Aufzeichnung für Ticket-Logs um."
     },
     "db-ticket-close": {
       "help": "Ticket geschlossen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
@@ -3363,7 +3376,8 @@
       "help": "Ticket erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "db-voice": {
-      "help": "Datenbank-Schalter für Voice-Logs (Unterbefehle: join/stream/switch)."
+      "help": "Datenbank-Schalter für Voice-Logs (Unterbefehle: join/stream/switch).",
+      "desc": "Schaltet die Datenbank-Aufzeichnung für Voice-Logs um."
     },
     "db-voice-join": {
       "help": "Sprachkanal betreten/verlassen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
@@ -3375,7 +3389,8 @@
       "help": "Kanal gewechselt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "db-warn": {
-      "help": "Datenbank-Schalter für Verwarnungs-Logs (Unterbefehle: add/remove)."
+      "help": "Datenbank-Schalter für Verwarnungs-Logs (Unterbefehle: add/remove).",
+      "desc": "Schaltet die Datenbank-Aufzeichnung für Verwarnungs-Logs um."
     },
     "db-warn-add": {
       "help": "Verwarnung hinzugefügt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
@@ -3417,7 +3432,8 @@
       "help": "Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "log-mod-msg": {
-      "help": "Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
+      "help": "Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.",
+      "desc": "Schaltet das Löschen fremder Nachrichten durch Team ein/aus (`on`/`off`)."
     },
     "log-mod-role": {
       "help": "Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
@@ -3486,7 +3502,8 @@
       "help": "Verwarnung entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "category-permissions": {
-      "help": "Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kanälen / legt die Sichtbarkeit einer Rolle fest."
+      "help": "Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kanälen / legt die Sichtbarkeit einer Rolle fest.",
+      "desc": "Synchronisiert Kategorie-Berechtigungen mit Kanälen oder setzt Rollen-Sichtbarkeit."
     },
     "command-disable": {
       "help": "Deaktiviert einen Befehl serverweit. (prefix)"
@@ -3501,7 +3518,8 @@
       "help": "Deaktiviert einen Befehl serverweit."
     },
     "panel-ekle": {
-      "help": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehlsberechtigung; dafür Rolle hinzufügen)."
+      "help": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehlsberechtigung; dafür Rolle hinzufügen).",
+      "desc": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehle)."
     },
     "panel-liste": {
       "help": "Listet Personen und Rollen mit Zugriff aufs Webpanel auf."
@@ -3513,7 +3531,8 @@
       "help": "Entzieht einer Rolle oder einem Mitglied den Zugriff aufs Webpanel."
     },
     "rol-ekle": {
-      "help": "Gewährt einer Rolle die Berechtigung, Bot-Befehle zu verwenden (kein Webpanel-Zugriff; dafür Panel hinzufügen)."
+      "help": "Gewährt einer Rolle die Berechtigung, Bot-Befehle zu verwenden (kein Webpanel-Zugriff; dafür Panel hinzufügen).",
+      "desc": "Gewährt einer Rolle die Berechtigung für Bot-Befehle (kein Webpanel-Zugriff)."
     },
     "rol-kaldir": {
       "help": "Entzieht einer Rolle die Berechtigung für einen Befehl."
@@ -3615,7 +3634,8 @@
       "help": "Entfernt die XP-Ausnahme eines Kanals."
     },
     "level": {
-      "help": "Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder."
+      "help": "Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.",
+      "desc": "Öffnet das Einrichtungs-Panel für Admins oder das Rang-Panel für Mitglieder."
     },
     "level-add": {
       "help": "Fügt einem Mitglied manuell XP hinzu."
@@ -3705,7 +3725,8 @@
       "help": "Lehnt einen Vorschlag ab."
     },
     "oneripanel": {
-      "help": "Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt."
+      "help": "Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.",
+      "desc": "Öffnet ein Panel für ausstehende Vorschläge zum Annehmen, Ablehnen oder Prüfen."
     },
     "send": {
       "help": "Reicht einen neuen Vorschlag auf dem Server ein."
@@ -3714,7 +3735,8 @@
       "help": "Legt den Kanal für Vorschläge des Servers fest."
     },
     "log-set": {
-      "help": "Legt den Kanal für einen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+      "help": "Legt den Kanal für einen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",
+      "desc": "Legt den Kanal für einen Log-Typ fest."
     },
     "end": {
       "help": "Beendet ein aktives Gewinnspiel vorzeitig."
