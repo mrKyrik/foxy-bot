@@ -2060,7 +2060,7 @@
     "enable_denied": "Activation impossible pour l'instant ({reason}). Lancez d'abord un essai : `f.akıs test <name>`.",
     "enabled_ok": "Flux **{name}** activé.",
     "guild_only": "Les flux logiques ne se gèrent qu'au sein d'un serveur.",
-    "help": "Flux logiques : `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` crée un brouillon ; `f.akıs test <name>` lance un essai ; `f.akıs enable <name>` active ; `f.akıs liste` liste ; `f.akıs sil <name>` supprime. Événements : level_up, voice_join, voice_leave, member_join. Actions : send_message, grant_role, revoke_role, timeout (60 min max).",
+    "help": "Flux logiques : `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` crée un brouillon ; `f.akıs test <name>` lance un essai ; `f.akıs enable <name>` active ; `f.akıs liste` liste ; `f.akıs sil <name>` supprime. Événements : level_up, voice_join, voice_leave, member_join. Actions : send_message, grant_role, revoke_role, timeout (60 min max). Variables de modèle : {user} {user.id} {user.name} {server.name} (tous les événements) ; {channel} (level_up/vocal) ; {role} (uniquement le rôle configuré dans cette règle) ; {level} (level_up uniquement) ; {duration} (minutes de voice_leave).",
     "invalid_rule": "Règle rejetée ({reason}).",
     "list_empty": "Aucune règle de flux sur ce serveur pour l'instant.",
     "list_line": "**{name}** — {event} (état : {state}, niveau : {tier})",

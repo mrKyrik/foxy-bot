@@ -2060,7 +2060,7 @@
     "enable_denied": "Cannot enable yet ({reason}). Run a dry-run first: `f.akıs test <name>`.",
     "enabled_ok": "Flow **{name}** enabled.",
     "guild_only": "Logic flows can only be managed inside a server.",
-    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft; `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs liste` lists; `f.akıs sil <name>` deletes. Events: level_up, voice_join, voice_leave, member_join. Actions: send_message, grant_role, revoke_role, timeout (max 60 min).",
+    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft; `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs liste` lists; `f.akıs sil <name>` deletes. Events: level_up, voice_join, voice_leave, member_join. Actions: send_message, grant_role, revoke_role, timeout (max 60 min). Variables de plantilla: {user} {user.id} {user.name} {server.name} (todos los eventos); {channel} (level_up/voz); {role} (solo el rol configurado en esta regla); {level} (solo level_up); {duration} (minutos de voice_leave).",
     "invalid_rule": "Rule rejected ({reason}).",
     "list_empty": "No flow rules in this server yet.",
     "list_line": "**{name}** — {event} (state: {state}, tier: {tier})",

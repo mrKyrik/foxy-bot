@@ -10,6 +10,16 @@ ceiling context, executes allowed decisions, and writes audit rows.
 Emission: host listeners (leveling, voice, members) call
 ``emit_flow_event`` next to their existing handling. Emission never
 raises into the host and never changes host behavior.
+
+Template variables (send_message text; see ``TEMPLATE_VAR_EVENTS`` in
+``core/flows.py`` for the machine-readable table):
+
+- ``{user}`` ``{user.id}`` ``{user.name}`` ``{server.name}`` — every event.
+- ``{channel}`` — level_up, voice_join, voice_leave (empty on member_join).
+- ``{role}`` — only the role this rule itself configures via
+  grant_role/revoke_role; payload-supplied roles never render.
+- ``{level}`` — level_up only. ``{duration}`` — voice_leave only
+  (whole minutes in voice). Unprovided variables render empty.
 """
 from __future__ import annotations
 
@@ -472,7 +482,15 @@ class Flows(commands.Cog):
         name="akıs", aliases=("akis", "flow", "flows"), invoke_without_command=True
     )
     async def akis(self, ctx, *, rest=""):
-        """Logic flows: event -> condition -> action automations."""
+        """Logic flows: event -> condition -> action automations.
+
+        Template variables for send_message text: {user} {user.id}
+        {user.name} {server.name} (every event); {channel} (level_up,
+        voice_join, voice_leave); {role} (only this rule's configured
+        grant/revoke role); {level} (level_up only); {duration}
+        (voice_leave only, minutes). Unprovided variables render empty;
+        message sends never ping @everyone/@here or any role/user.
+        """
         loc = await self._loc(ctx)
         await ctx.send(t("flows.help", loc))
 
@@ -786,7 +804,14 @@ def _event_channel(ctx):
 
 
 def _synthetic_event(record, ctx):
-    """Build a synthetic event that satisfies the rule's own conditions."""
+    """Build a synthetic event that satisfies the rule's own conditions.
+
+    Template values mirror the live emission contract
+    (``TEMPLATE_VAR_EVENTS``): level only on level_up rules, channel
+    only when a channel is known, role from the rule's configured role
+    actions, and no duration (a dry run has no real session length, so
+    ``{duration}`` renders empty exactly as it would for a switch).
+    """
     guild = ctx.guild
     member = ctx.author
     level_value = 15
@@ -809,6 +834,17 @@ def _synthetic_event(record, ctx):
     for condition in record.get("conditions") or ():
         if condition.get("kind") == "actor_has_role":
             actor_role_ids.add(str(condition["role_id"]))
+    values = {
+        "user_id": str(member.id),
+        "user_name": str(getattr(member, "display_name", "") or ""),
+        "server_name": str(guild.name or ""),
+        "role_id": role_id,
+    }
+    if channel is not None:
+        values["channel_id"] = str(channel.id)
+        values["channel_name"] = str(getattr(channel, "name", "") or "")
+    if record.get("event_type") == "level_up":
+        values["level"] = level_value
     return {
         "type": record.get("event_type"),
         "guild_id": str(guild.id),
@@ -816,26 +852,47 @@ def _synthetic_event(record, ctx):
         "actor_is_bot": bool(getattr(member, "bot", False)),
         "actor_role_ids": actor_role_ids,
         "channel_id": str(channel.id) if channel else None,
-        "level": level_value,
-        "old_level": old_level,
+        "level": level_value if record.get("event_type") == "level_up" else 0,
+        "old_level": old_level if record.get("event_type") == "level_up" else 0,
         "trace_id": f"test:{record.get('id')}",
         "depth": 0,
         "origin": "user",
-        "values": {
-            "user_id": str(member.id),
-            "user_name": str(getattr(member, "display_name", "") or ""),
-            "server_name": str(guild.name or ""),
-            "channel_id": str(channel.id) if channel else None,
-            "channel_name": str(getattr(channel, "name", "") or ""),
-            "role_id": role_id,
-            "level": level_value,
-        },
+        "values": values,
     }
 
 
-def build_event(event_type, guild, member, channel=None, *, level=0, old_level=0,
-                bot_initiated=False):
-    """Build a core event dict from live objects for host listeners."""
+def build_event(event_type, guild, member, channel=None, *, level=None, old_level=0,
+                bot_initiated=False, duration_minutes=None, role_id=None,
+                role_name=None):
+    """Build a core event dict from live objects for host listeners.
+
+    Payload completeness contract (mirrors ``TEMPLATE_VAR_EVENTS``):
+    ``{user}``/``{user.id}``/``{user.name}``/``{server.name}`` are
+    populated for every Phase-1 event; ``{channel}`` only when a
+    channel is passed (member_join passes none); ``{level}`` only when
+    ``level`` is given (level_up emission); ``{duration}`` only when
+    ``duration_minutes`` is given (voice_leave, catalog E3). ``role_id``
+    /``role_name`` are accepted for completeness but the dispatcher
+    never renders a payload-supplied role — ``{role}`` comes only from
+    the rule's own configured role actions (allowlist policy).
+    Absent keys render empty, never a fabricated ``0``.
+    """
+    values = {
+        "user_id": str(member.id) if member else None,
+        "user_name": str(getattr(member, "display_name", "") or ""),
+        "server_name": str(getattr(guild, "name", "") or ""),
+    }
+    if channel is not None:
+        values["channel_id"] = str(channel.id)
+        values["channel_name"] = str(getattr(channel, "name", "") or "")
+    if level is not None:
+        values["level"] = int(level or 0)
+    if duration_minutes is not None:
+        values["duration_minutes"] = max(0, int(duration_minutes or 0))
+    if role_id:
+        values["role_id"] = str(role_id)
+    if role_name:
+        values["role_name"] = str(role_name)
     return {
         "type": event_type,
         "guild_id": str(guild.id),
@@ -849,14 +906,7 @@ def build_event(event_type, guild, member, channel=None, *, level=0, old_level=0
         "depth": 0,
         "origin": "bot" if getattr(member, "bot", False) else "user",
         "bot_initiated": bool(bot_initiated),
-        "values": {
-            "user_id": str(member.id) if member else None,
-            "user_name": str(getattr(member, "display_name", "") or ""),
-            "server_name": str(getattr(guild, "name", "") or ""),
-            "channel_id": str(channel.id) if channel else None,
-            "channel_name": str(getattr(channel, "name", "") or ""),
-            "level": int(level or 0),
-        },
+        "values": values,
     }
 
 
