@@ -173,7 +173,7 @@ panel is 9px; a deliberate deviation for marketing-page sharpness). No pill butt
   parallax (logo +48px, text −24px); "Scroll to explore" quoted UI line at the bottom.
 - **Terminal typewriter:** the command is typed when it enters view (55ms/char), the square
   caret blinks, the reply then arrives with opacity.
-- **Counters:** 100+ commands / 18 panel pages / 6 featured systems; counts up from 0
+- **Counters:** 100+ commands / 18 panel pages / 4 languages; counts up from 0
   when in view, single easing, 1s.
 
 The Anime.js (v5) `onScroll` + timeline pattern was referenced, but no second

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { motion, useInView, animate } from 'framer-motion'
-import { Trophy, ShieldCheck, Headphones, Activity, Ticket, Zap } from 'lucide-react'
+import { Trophy, ShieldCheck, Headphones, Activity, Ticket, Zap, Languages, Compass, KeyRound } from 'lucide-react'
 
 const EASE = [0.2, 0.8, 0.2, 1]
 
@@ -34,7 +34,7 @@ const CountingNumber = ({ value, suffix = '' }) => {
 const STATS = [
   { value: 100, suffix: '+', label: 'Commands' },
   { value: 18, suffix: '', label: 'Panel pages' },
-  { value: 6, suffix: '', label: 'Featured systems' },
+  { value: 4, suffix: '', label: 'Languages' },
 ]
 
 const Features = () => {
@@ -56,12 +56,15 @@ const Features = () => {
 
         <div className="features-grid">
           {[
-            { icon: <Trophy />, title: "Leveling & Economy", desc: "A detailed leveling system that motivates your members and a fully customizable, wide-ranging economy foundation." },
+            { icon: <Trophy />, title: "Leveling & Economy", desc: "A detailed leveling system that motivates your members — rank cards also show voice time — and a fully customizable, wide-ranging economy foundation." },
             { icon: <ShieldCheck />, title: "Moderation & Forums", desc: "Rock-solid moderation tools and advanced forum systems tailored to your server and fully customizable." },
-            { icon: <Headphones />, title: "Dynamic voice rooms", desc: "An automatic, seamless voice room network where users create their own voice channels and run them with full control." },
+            { icon: <Headphones />, title: "Dynamic voice rooms", desc: "An automatic, seamless private voice room network where members create their own channels and manage them as the room owner." },
             { icon: <Activity />, title: "Timeline-based logs", desc: "A highly readable, detailed timeline-based log system you can follow live from the web panel." },
             { icon: <Ticket />, title: "Ticket & form system", desc: "Advanced application and request management with dynamic buttons and forum integration, so users can get support." },
-            { icon: <Zap />, title: "Advanced entertainment", desc: "Keep your server always active with advanced entertainment systems, mini-games and reaction-based interactions." }
+            { icon: <Zap />, title: "Advanced entertainment", desc: "Keep your server always active with advanced entertainment systems, mini-games and reaction-based interactions." },
+            { icon: <Languages />, title: "Four languages", desc: "English, Turkish, German and French. Set a default language for the whole server, or let each member pick their own with /language." },
+            { icon: <Compass />, title: "Interactive tour & help", desc: "New members get a button-driven tour (/tur) that walks through the commands category by category, with a try-it example on every stop — and /help is always one tap away." },
+            { icon: <KeyRound />, title: "Security & admin tools", desc: "Granular per-command permissions, AutoMod rules, guided server setup and a full audit log — your admins control who can do what, from Discord or the web panel." }
           ].map((feature, idx) => (
             <motion.div 
               className="feature-card" 
@@ -81,7 +84,7 @@ const Features = () => {
           ))}
         </div>
 
-        {/* Stats strip — numbers from the codebase: command registrations, dashboard pages, featured systems */}
+        {/* Stats strip — numbers from the codebase: 100+ command registrations, 18 dashboard pages, 4 supported languages */}
         <div className="features-stats">
           {STATS.map((stat) => (
             <div className="stat-cell" key={stat.label}>
