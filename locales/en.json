@@ -825,7 +825,8 @@
       "help": "Sells an item from your inventory."
     },
     "set": {
-      "help": "Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+      "help": "Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",
+      "desc": "Sets the channel for the specified log type."
     },
     "slots": {
       "help": "Plays the slot machine with a bet."
@@ -861,7 +862,8 @@
       "help": "Bans a member, deletes their recent messages, then instantly unbans"
     },
     "timeout": {
-      "help": "Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only."
+      "help": "Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.",
+      "desc": "Times out a member for the given duration (panel: `1d2h30m`; command: minutes only)."
     },
     "unban": {
       "help": "Removes a banned user's server ban"
@@ -975,13 +977,15 @@
       "help": "Creates and manages forum channels"
     },
     "suggest": {
-      "help": "Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members."
+      "help": "Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.",
+      "desc": "Submit a suggestion with text; bare `/suggest` opens the setup panel or usage hint."
     },
     "db": {
       "help": "Shows the database & dashboard log switches."
     },
     "db-app": {
-      "help": "Database recording toggle for the application logs switches (subcommands: accept/create/reject)."
+      "help": "Database recording toggle for the application logs switches (subcommands: accept/create/reject).",
+      "desc": "Toggles database recording for application logs."
     },
     "db-app-accept": {
       "help": "Application accepted switch — turn on/off. Accepted values: `on`/`off`."
@@ -993,7 +997,8 @@
       "help": "Application rejected switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-invite": {
-      "help": "Database recording toggle for the invite logs switches (subcommands: create/use)."
+      "help": "Database recording toggle for the invite logs switches (subcommands: create/use).",
+      "desc": "Toggles database recording for invite logs."
     },
     "db-invite-create": {
       "help": "Invite created switch — turn on/off. Accepted values: `on`/`off`."
@@ -1002,19 +1007,22 @@
       "help": "Invite used switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-mod": {
-      "help": "Database recording toggle for the moderator logs switches (subcommands: channel/msg/role)."
+      "help": "Database recording toggle for the moderator logs switches (subcommands: channel/msg/role).",
+      "desc": "Toggles database recording for moderation logs."
     },
     "db-mod-channel": {
       "help": "Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-mod-msg": {
-      "help": "Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`."
+      "help": "Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`.",
+      "desc": "Toggles whether staff can delete other members' messages (`on`/`off`)."
     },
     "db-mod-role": {
       "help": "Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-role": {
-      "help": "Database recording toggle for the role logs switches (subcommands: add/remove)."
+      "help": "Database recording toggle for the role logs switches (subcommands: add/remove).",
+      "desc": "Toggles database recording for role logs."
     },
     "db-role-add": {
       "help": "Role granted switch — turn on/off. Accepted values: `on`/`off`."
@@ -1023,7 +1031,8 @@
       "help": "Role removed switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-server": {
-      "help": "Database recording toggle for the server logs switches (subcommands: emoji/perm/role/update)."
+      "help": "Database recording toggle for the server logs switches (subcommands: emoji/perm/role/update).",
+      "desc": "Toggles database recording for server logs."
     },
     "db-server-emoji": {
       "help": "Emoji add/remove switch — turn on/off. Accepted values: `on`/`off`."
@@ -1038,7 +1047,8 @@
       "help": "Server settings switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-text": {
-      "help": "Database recording toggle for the message logs switches (subcommands: delete/edit)."
+      "help": "Database recording toggle for the message logs switches (subcommands: delete/edit).",
+      "desc": "Toggles database recording for message logs."
     },
     "db-text-delete": {
       "help": "Deleted message switch — turn on/off. Accepted values: `on`/`off`."
@@ -1047,7 +1057,8 @@
       "help": "Edited message switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-ticket": {
-      "help": "Database recording toggle for the ticket logs switches (subcommands: close/create)."
+      "help": "Database recording toggle for the ticket logs switches (subcommands: close/create).",
+      "desc": "Toggles database recording for ticket logs."
     },
     "db-ticket-close": {
       "help": "Ticket closed switch — turn on/off. Accepted values: `on`/`off`."
@@ -1056,7 +1067,8 @@
       "help": "Ticket created switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-voice": {
-      "help": "Database recording toggle for the voice logs switches (subcommands: join/stream/switch)."
+      "help": "Database recording toggle for the voice logs switches (subcommands: join/stream/switch).",
+      "desc": "Toggles database recording for voice logs."
     },
     "db-voice-join": {
       "help": "Voice join/leave switch — turn on/off. Accepted values: `on`/`off`."
@@ -1068,7 +1080,8 @@
       "help": "Channel switch switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-warn": {
-      "help": "Database recording toggle for the warning logs switches (subcommands: add/remove)."
+      "help": "Database recording toggle for the warning logs switches (subcommands: add/remove).",
+      "desc": "Toggles database recording for warning logs."
     },
     "db-warn-add": {
       "help": "Warn added switch — turn on/off. Accepted values: `on`/`off`."
@@ -1110,7 +1123,8 @@
       "help": "Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-mod-msg": {
-      "help": "Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`."
+      "help": "Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`.",
+      "desc": "Toggles whether staff can delete other members' messages (`on`/`off`)."
     },
     "log-mod-role": {
       "help": "Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`."
@@ -1179,7 +1193,8 @@
       "help": "Warn removed switch — turn on/off. Accepted values: `on`/`off`."
     },
     "category-permissions": {
-      "help": "Syncs a category's permission overwrites to its channels / sets a role's visibility."
+      "help": "Syncs a category's permission overwrites to its channels / sets a role's visibility.",
+      "desc": "Syncs category permission overwrites to channels or sets role visibility."
     },
     "command-disable": {
       "help": "Disables a command server-wide. (prefix)"
@@ -1194,7 +1209,8 @@
       "help": "Disables a command server-wide."
     },
     "panel-ekle": {
-      "help": "Grants web panel access to a role or member (not bot command permission; use role-add for that)."
+      "help": "Grants web panel access to a role or member (not bot command permission; use role-add for that).",
+      "desc": "Grants web panel access to a role or member (not bot commands)."
     },
     "panel-liste": {
       "help": "Lists people and roles with web panel access."
@@ -1206,7 +1222,8 @@
       "help": "Removes a role or member's web panel access."
     },
     "rol-ekle": {
-      "help": "Grants a role permission to use bot commands (not web panel access; use panel-add for that)."
+      "help": "Grants a role permission to use bot commands (not web panel access; use panel-add for that).",
+      "desc": "Grants a role permission to use bot commands (not web panel access)."
     },
     "rol-kaldir": {
       "help": "Removes a role's permission for a command."
@@ -1308,7 +1325,8 @@
       "help": "Removes a channel's XP exemption."
     },
     "level": {
-      "help": "Open the setup panel for admins; the member rank panel for regular members."
+      "help": "Open the setup panel for admins; the member rank panel for regular members.",
+      "desc": "Opens the setup panel for admins or the rank panel for members."
     },
     "level-add": {
       "help": "Manually adds XP to a member."
@@ -1398,7 +1416,8 @@
       "help": "Rejects a suggestion."
     },
     "oneripanel": {
-      "help": "Opens a panel to list pending suggestions in a select menu and approve, reject or consider them."
+      "help": "Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.",
+      "desc": "Opens a panel listing pending suggestions to approve, reject or review."
     },
     "send": {
       "help": "Submits a new suggestion to the server."
@@ -1407,7 +1426,8 @@
       "help": "Sets the server's suggestion channel."
     },
     "log-set": {
-      "help": "Sets the channel for a log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+      "help": "Sets the channel for a log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",
+      "desc": "Sets the channel for a log type."
     },
     "end": {
       "help": "Ends an active giveaway early."
@@ -3001,6 +3021,7 @@
       "param_form_turu": "Form type: log only, role selection, or auto-publish",
       "param_hedef_kanal": "Channel applications/logs go to (required for log and role forms)",
       "param_hedef_roller": "Role IDs for a role-selection form (comma-separated, at most 5; e.g. 123456789012345678)",
+      "param_hedef_roller_desc": "Role IDs for a role-selection form (comma-separated, max 5).",
       "param_soru_1": "Question 1 of the form (required)",
       "param_soru_2": "Question 2 of the form (optional)",
       "param_soru_3": "Question 3 of the form (optional)",
@@ -3729,6 +3750,7 @@
     "param_duration": "Giveaway duration (e.g. 30s, 15m, 2h, 1d)",
     "param_message_id_edit": "Required. Message ID from the start confirmation or /giveaway list (suggestions appear while typing)",
     "param_message_id_end": "Required. Message ID from the start confirmation or /giveaway list (suggestions appear while typing)",
+    "param_message_id_end_desc": "Required. Message ID from the start confirmation or /giveaway list.",
     "param_message_id_reroll": "ID of the giveaway message to reroll (past giveaways appear while typing)",
     "param_prize": "Prize to give away",
     "param_winners": "How many winners to pick (default 1)",

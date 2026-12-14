@@ -2252,6 +2252,7 @@
       "param_form_turu": "Type de formulaire : journal uniquement, sélection de rôle ou publication automatique",
       "param_hedef_kanal": "Salon où vont les candidatures/journaux (requis pour les formulaires de journal et de rôle)",
       "param_hedef_roller": "ID des rôles pour un formulaire de sélection de rôle (séparés par des virgules, 5 max ; ex. 123456789012345678)",
+      "param_hedef_roller_desc": "IDs des rôles pour un formulaire de rôle (séparés par des virgules, 5 max).",
       "param_soru_1": "Question 1 du formulaire (requise)",
       "param_soru_2": "Question 2 du formulaire (facultative)",
       "param_soru_3": "Question 3 du formulaire (facultative)",
@@ -2684,6 +2685,7 @@
     "param_duration": "Durée du tirage au sort (ex. 30s, 15m, 2h, 1d)",
     "param_message_id_edit": "Requis. ID du message (confirmation de démarrage ou /giveaway list, suggestions pendant la saisie)",
     "param_message_id_end": "Obligatoire. ID du message issu de la confirmation de lancement ou de /giveaway list (des suggestions apparaissent pendant la saisie)",
+    "param_message_id_end_desc": "Obligatoire. ID du message issu de la confirmation ou de /giveaway list.",
     "param_message_id_reroll": "ID du message du tirage au sort à relancer (les anciens tirages apparaissent pendant la saisie)",
     "param_prize": "Lot à mettre en jeu",
     "param_winners": "Nombre de gagnants à désigner (1 par défaut)",
@@ -3132,7 +3134,8 @@
       "help": "Vend un article de ton inventaire."
     },
     "set": {
-      "help": "Définit le salon pour le type de journal indiqué (types : mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+      "help": "Définit le salon pour le type de journal indiqué (types : mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",
+      "desc": "Définit le salon pour le type de journal indiqué."
     },
     "slots": {
       "help": "Joue à la machine à sous avec une mise."
@@ -3168,7 +3171,8 @@
       "help": "Bannit un membre, supprime ses messages récents, puis le débannit aussitôt"
     },
     "timeout": {
-      "help": "Met un membre en pause pour la durée indiquée. Panneau : format composite `1d2h30m` · Commande : minutes uniquement."
+      "help": "Met un membre en pause pour la durée indiquée. Panneau : format composite `1d2h30m` · Commande : minutes uniquement.",
+      "desc": "Met un membre en pause pour la durée donnée (panneau : `1d2h30m` ; commande : minutes)."
     },
     "unban": {
       "help": "Retire le bannissement d'un utilisateur banni du serveur"
@@ -3282,13 +3286,15 @@
       "help": "Crée et gère les salons de forum"
     },
     "suggest": {
-      "help": "Système de suggestions : panneau, configuration du salon et commandes de traitement. Avec un texte, il soumet ta suggestion ; `/suggest` seul ouvre le panneau de configuration pour les administrateurs et l'aide d'utilisation pour les membres."
+      "help": "Système de suggestions : panneau, configuration du salon et commandes de traitement. Avec un texte, il soumet ta suggestion ; `/suggest` seul ouvre le panneau de configuration pour les administrateurs et l'aide d'utilisation pour les membres.",
+      "desc": "Envoie ta suggestion avec un texte ; `/suggest` seul ouvre le panneau ou l'aide."
     },
     "db": {
       "help": "Affiche les interrupteurs de journaux base de données et tableau de bord."
     },
     "db-app": {
-      "help": "Bascule d'enregistrement en base de données pour les journaux de candidatures (sous-commandes : accept/create/reject)."
+      "help": "Bascule d'enregistrement en base de données pour les journaux de candidatures (sous-commandes : accept/create/reject).",
+      "desc": "Bascule l'enregistrement en base pour les journaux de candidatures."
     },
     "db-app-accept": {
       "help": "Interrupteur candidature acceptée — activer/désactiver."
@@ -3300,7 +3306,8 @@
       "help": "Interrupteur candidature rejetée — activer/désactiver."
     },
     "db-invite": {
-      "help": "Bascule d'enregistrement en base de données pour les journaux d'invitations (sous-commandes : create/use)."
+      "help": "Bascule d'enregistrement en base de données pour les journaux d'invitations (sous-commandes : create/use).",
+      "desc": "Bascule l'enregistrement en base pour les journaux d'invitations."
     },
     "db-invite-create": {
       "help": "Interrupteur invitation créée — activer/désactiver."
@@ -3309,19 +3316,22 @@
       "help": "Interrupteur invitation utilisée — activer/désactiver."
     },
     "db-mod": {
-      "help": "Bascule d'enregistrement en base de données pour les journaux de modération (sous-commandes : channel/msg/role)."
+      "help": "Bascule d'enregistrement en base de données pour les journaux de modération (sous-commandes : channel/msg/role).",
+      "desc": "Bascule l'enregistrement en base pour les journaux de modération."
     },
     "db-mod-channel": {
       "help": "Interrupteur création/suppression de salon par le personnel — activer/désactiver."
     },
     "db-mod-msg": {
-      "help": "Interrupteur suppression par le personnel du message d'autrui — activer/désactiver."
+      "help": "Interrupteur suppression par le personnel du message d'autrui — activer/désactiver.",
+      "desc": "Active ou désactive la suppression des messages d'autrui par le personnel."
     },
     "db-mod-role": {
       "help": "Interrupteur attribution/retrait de rôle par le personnel — activer/désactiver."
     },
     "db-role": {
-      "help": "Bascule d'enregistrement en base de données pour les journaux de rôles (sous-commandes : add/remove)."
+      "help": "Bascule d'enregistrement en base de données pour les journaux de rôles (sous-commandes : add/remove).",
+      "desc": "Bascule l'enregistrement en base pour les journaux de rôles."
     },
     "db-role-add": {
       "help": "Interrupteur rôle attribué — activer/désactiver."
@@ -3330,7 +3340,8 @@
       "help": "Interrupteur rôle retiré — activer/désactiver."
     },
     "db-server": {
-      "help": "Bascule d'enregistrement en base de données pour les journaux du serveur (sous-commandes : emoji/perm/role/update)."
+      "help": "Bascule d'enregistrement en base de données pour les journaux du serveur (sous-commandes : emoji/perm/role/update).",
+      "desc": "Bascule l'enregistrement en base pour les journaux du serveur."
     },
     "db-server-emoji": {
       "help": "Interrupteur ajout/retrait d'emoji — activer/désactiver."
@@ -3345,7 +3356,8 @@
       "help": "Interrupteur paramètres du serveur — activer/désactiver."
     },
     "db-text": {
-      "help": "Bascule d'enregistrement en base de données pour les journaux de messages (sous-commandes : delete/edit)."
+      "help": "Bascule d'enregistrement en base de données pour les journaux de messages (sous-commandes : delete/edit).",
+      "desc": "Bascule l'enregistrement en base pour les journaux de messages."
     },
     "db-text-delete": {
       "help": "Interrupteur message supprimé — activer/désactiver."
@@ -3354,7 +3366,8 @@
       "help": "Interrupteur message modifié — activer/désactiver."
     },
     "db-ticket": {
-      "help": "Bascule d'enregistrement en base de données pour les journaux de tickets (sous-commandes : close/create)."
+      "help": "Bascule d'enregistrement en base de données pour les journaux de tickets (sous-commandes : close/create).",
+      "desc": "Bascule l'enregistrement en base pour les journaux de tickets."
     },
     "db-ticket-close": {
       "help": "Interrupteur ticket fermé — activer/désactiver."
@@ -3363,7 +3376,8 @@
       "help": "Interrupteur ticket créé — activer/désactiver."
     },
     "db-voice": {
-      "help": "Bascule d'enregistrement en base de données pour les journaux vocaux (sous-commandes : join/stream/switch)."
+      "help": "Bascule d'enregistrement en base de données pour les journaux vocaux (sous-commandes : join/stream/switch).",
+      "desc": "Bascule l'enregistrement en base pour les journaux vocaux."
     },
     "db-voice-join": {
       "help": "Interrupteur entrée/sortie vocale — activer/désactiver."
@@ -3375,7 +3389,8 @@
       "help": "Interrupteur changement de salon — activer/désactiver."
     },
     "db-warn": {
-      "help": "Bascule d'enregistrement en base de données pour les journaux d'avertissements (sous-commandes : add/remove)."
+      "help": "Bascule d'enregistrement en base de données pour les journaux d'avertissements (sous-commandes : add/remove).",
+      "desc": "Bascule l'enregistrement en base pour les journaux d'avertissements."
     },
     "db-warn-add": {
       "help": "Interrupteur avertissement ajouté — activer/désactiver."
@@ -3417,7 +3432,8 @@
       "help": "Interrupteur création/suppression de salon par le personnel — activer/désactiver."
     },
     "log-mod-msg": {
-      "help": "Interrupteur suppression par le personnel du message d'autrui — activer/désactiver."
+      "help": "Interrupteur suppression par le personnel du message d'autrui — activer/désactiver.",
+      "desc": "Active ou désactive la suppression des messages d'autrui par le personnel."
     },
     "log-mod-role": {
       "help": "Interrupteur attribution/retrait de rôle par le personnel — activer/désactiver."
@@ -3486,7 +3502,8 @@
       "help": "Interrupteur avertissement retiré — activer/désactiver."
     },
     "category-permissions": {
-      "help": "Synchronise les autorisations d'une catégorie vers ses salons / définit la visibilité d'un rôle."
+      "help": "Synchronise les autorisations d'une catégorie vers ses salons / définit la visibilité d'un rôle.",
+      "desc": "Synchronise les autorisations de catégorie vers les salons ou règle la visibilité."
     },
     "command-disable": {
       "help": "Désactive une commande sur tout le serveur. (préfixe)"
@@ -3501,7 +3518,8 @@
       "help": "Désactive une commande sur tout le serveur."
     },
     "panel-ekle": {
-      "help": "Accorde l'accès au panneau web à un rôle ou un membre (pas l'autorisation de commande du bot ; utilise role-add pour cela)."
+      "help": "Accorde l'accès au panneau web à un rôle ou un membre (pas l'autorisation de commande du bot ; utilise role-add pour cela).",
+      "desc": "Donne l'accès au panneau web à un rôle ou un membre (pas les commandes du bot)."
     },
     "panel-liste": {
       "help": "Liste les personnes et les rôles ayant accès au panneau web."
@@ -3513,7 +3531,8 @@
       "help": "Retire l'accès au panneau web d'un rôle ou d'un membre."
     },
     "rol-ekle": {
-      "help": "Accorde à un rôle l'autorisation d'utiliser les commandes du bot (pas l'accès au panneau web ; utilise panel-add pour cela)."
+      "help": "Accorde à un rôle l'autorisation d'utiliser les commandes du bot (pas l'accès au panneau web ; utilise panel-add pour cela).",
+      "desc": "Donne à un rôle l'autorisation d'utiliser les commandes du bot (pas le panneau web)."
     },
     "rol-kaldir": {
       "help": "Retire l'autorisation d'utiliser une commande à un rôle."
@@ -3615,7 +3634,8 @@
       "help": "Retire l'exemption d'XP d'un salon."
     },
     "level": {
-      "help": "Ouvre le panneau de configuration pour les administrateurs ; le panneau de rang du membre pour les membres ordinaires."
+      "help": "Ouvre le panneau de configuration pour les administrateurs ; le panneau de rang du membre pour les membres ordinaires.",
+      "desc": "Ouvre le panneau de configuration (admins) ou le panneau de rang (membres)."
     },
     "multiplier_add": {
       "help": "Ajoute un multiplicateur d'XP à un rôle."
@@ -3666,7 +3686,8 @@
       "help": "Rejette une suggestion."
     },
     "oneripanel": {
-      "help": "Ouvre un panneau pour lister les suggestions en attente dans un menu de sélection et les approuver, les rejeter ou les examiner."
+      "help": "Ouvre un panneau pour lister les suggestions en attente dans un menu de sélection et les approuver, les rejeter ou les examiner.",
+      "desc": "Ouvre un panneau des suggestions en attente pour les approuver, rejeter ou examiner."
     },
     "send": {
       "help": "Soumet une nouvelle suggestion au serveur."
@@ -3675,7 +3696,8 @@
       "help": "Définit le salon de suggestions du serveur."
     },
     "log-set": {
-      "help": "Définit le salon pour un type de journal (types : mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+      "help": "Définit le salon pour un type de journal (types : mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",
+      "desc": "Définit le salon pour un type de journal."
     },
     "end": {
       "help": "Termine un tirage en cours de manière anticipée."

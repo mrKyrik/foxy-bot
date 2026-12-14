@@ -226,22 +226,24 @@ def _bare_help_should_skip(command, name, parent_name):
 
 
 def _cmd_help_key_candidates(name, parent_name=None, grandparent_name=None,
-                             skip_bare=False):
-    """Ogul once: cmd.{grandparent}-{parent}-{name}.help, sonra parent'li
-    (cmd.{parent}.{name}.help / cmd.{parent}-{name}.help), en son bare.
+                             skip_bare=False, suffix="help"):
+    """Child first: cmd.{grandparent}-{parent}-{name}.<suffix>, then parented
+    (cmd.{parent}.{name}.<suffix> / cmd.{parent}-{name}.<suffix>), bare last.
 
-    Grandparent'li aday once denenir ki `log warn` gibi dugumler bare
-    `cmd.warn.help`'e dusup baska komutun ozetini basmasin ve
-    `log mod role` ile `db mod role` ayni parent'li anahtara dusmesin.
-    `skip_bare` yalniz parent varken gecerlidir (bkz. _bare_help_should_skip).
+    Grandparented candidate is tried first so nodes like `log warn` do not
+    fall to bare `cmd.warn.help` and print another command's summary, and
+    `log mod role` vs `db mod role` do not land on the same parented key.
+    `skip_bare` applies only when a parent exists (see
+    _bare_help_should_skip). The translator passes suffix="desc" to look up
+    the short slash-description sibling of each help key in the same order.
     """
     if grandparent_name and parent_name and name:
-        yield f"cmd.{grandparent_name}-{parent_name}-{name}.help"
+        yield f"cmd.{grandparent_name}-{parent_name}-{name}.{suffix}"
     if parent_name and name:
-        yield f"cmd.{parent_name}.{name}.help"
-        yield f"cmd.{parent_name}-{name}.help"
+        yield f"cmd.{parent_name}.{name}.{suffix}"
+        yield f"cmd.{parent_name}-{name}.{suffix}"
     if name and not (parent_name and skip_bare):
-        yield f"cmd.{name}.help"
+        yield f"cmd.{name}.{suffix}"
 
 
 def _localized_cmd_help(command, locale=None):
@@ -921,13 +923,39 @@ def _fit_slash_description(text: str) -> str:
     return text[:97].rstrip() + "…"
 
 
+def _slash_desc_candidates(message: str) -> list[str]:
+    """Ordered catalog keys for a slash description string, short key first.
+
+    A ``cmd.*.help`` key prefers its ``cmd.*.desc`` sibling (a complete
+    sentence of at most 90 chars, written for every help key that exceeds
+    Discord's 100-char slash limit in some locale). A parameter key
+    (containing ``param``) prefers its ``<key>_desc`` sibling leaf, since
+    the original parameter key is a plain string leaf and cannot gain a
+    nested ``.desc`` child. Every other key is tried as-is only.
+    """
+    if message.endswith(".help"):
+        return [message[:-len(".help")] + ".desc", message]
+    if message.endswith(".desc"):
+        return [message]
+    if "param" in message:
+        return [message + "_desc", message]
+    return [message]
+
+
+def _key_in_any_locale(key: str) -> bool:
+    return any(has_key(key, loc) for loc in SUPPORTED_LOCALES)
+
+
 class KumihoTranslator(app_commands.Translator):
     """discord.py Translator bridge: command NAMES are never translated.
 
     In name contexts the string is returned as-is. In description
     contexts, a dotted catalog key (e.g. "cmd.ping.help") or the
     command's `cmd.<name>.help` key is translated; otherwise None
-    (Discord keeps the original text).
+    (Discord keeps the original text). Slash descriptions prefer the
+    short `cmd.<name>.desc` sibling (see _slash_desc_candidates) so the
+    100-char cap in _fit_slash_description is only a safety net, never
+    the normal path.
     """
 
     async def translate(self, string, locale, context):
@@ -938,20 +966,26 @@ class KumihoTranslator(app_commands.Translator):
             return message
         # Dotted catalog key passed directly, e.g. locale_str("cmd.ping.help")
         if "." in message and all(part for part in message.split(".")):
-            if has_key(message, "en") or has_key(message, "tr"):
-                return _fit_slash_description(_t(message, locale))
+            for candidate in _slash_desc_candidates(message):
+                if _key_in_any_locale(candidate):
+                    return _fit_slash_description(_t(candidate, locale))
         ctx_obj = getattr(context, "context", None)
         cmd_name = getattr(ctx_obj, "name", None)
         if cmd_name:
-            # UX-FIX1/F1: parented key first (cmd.{parent}.{name}.help /
-            # cmd.{parent}-{name}.help), else the bare cmd.{name}.help.
+            # UX-FIX1/F1 + CONF-2: parented keys first
+            # (cmd.{parent}.{name}.help / cmd.{parent}-{name}.help), else
+            # the bare cmd.{name}.help. For each stem in that order the
+            # short .desc sibling wins over .help, so a parented stem
+            # never loses to a bare .desc of another command.
             parent_name = _cmd_parent_name(ctx_obj)
             grandparent_name = _cmd_grandparent_name(ctx_obj)
             skip_bare = _bare_help_should_skip(ctx_obj, cmd_name, parent_name)
             for key in _cmd_help_key_candidates(cmd_name, parent_name, grandparent_name,
                                                 skip_bare=skip_bare):
-                if has_key(key, "en") or has_key(key, "tr") or has_key(key, "de"):
-                    return _fit_slash_description(_t(key, locale))
+                desc_key = key[:-len(".help")] + ".desc"
+                for candidate in (desc_key, key):
+                    if _key_in_any_locale(candidate):
+                        return _fit_slash_description(_t(candidate, locale))
         return None
 
 
