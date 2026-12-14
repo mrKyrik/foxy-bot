@@ -392,7 +392,7 @@ class TestSetupPanelGuard(unittest.IsolatedAsyncioTestCase):
         "RewardRoleSelectView", "MultiplierRoleSelectView", "LevelSetupView",
         "FormSummonView", "FormStep3View", "FormTypeSelectView", "FormSetupView",
         "SuggestionSetupView", "AutoModSetupView", "ForumSetupView",
-        "GiveawaySetupView", "SetupMainView",
+        "GiveawaySetupView", "RoleMenuSetupView", "SetupMainView",
     }
 
     def _interaction(self, user_id=999, admin=False, guild_owner=111):
