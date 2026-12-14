@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import axios from 'axios';
 import { NavLink } from 'react-router-dom';
 import { API_BASE_URL } from '../config';
-import { LayoutDashboard, Terminal, LogOut, Activity, Server, Shield, FileText, Keyboard } from 'lucide-react';
+import { LayoutDashboard, Terminal, LogOut, Activity, Server, Shield, ShieldAlert, FileText, Keyboard, Type, BarChart3, Award, Ticket } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { GuildContext } from '../GuildContext';
 import TailMark from './TailMark';
@@ -16,6 +16,11 @@ const MainSidebar = ({ setAuthToken }) => {
     { to: "/commands", icon: <Terminal size={18} />, label: "Komut Yönetimi" },
     { to: "/forms", icon: <FileText size={18} />, label: "Form Yönetimi" },
     { to: "/custom-commands", icon: <Keyboard size={18} />, label: "Özel Komutlar" },
+    { to: "/strings", icon: <Type size={18} />, label: "Özel Metinler" },
+    { to: "/anti-nuke", icon: <ShieldAlert size={18} />, label: "Anti-Nuke" },
+    { to: "/analytics", icon: <BarChart3 size={18} />, label: "Topluluk Analitiği" },
+    { to: "/rep", icon: <Award size={18} />, label: "İtibar Ödülleri" },
+    { to: "/ticket-depth", icon: <Ticket size={18} />, label: "Destek ve Öneriler" },
     { to: "/logs/ses", icon: <Activity size={18} />, label: "Log Sistemi" },
   ];
 
