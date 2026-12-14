@@ -5271,6 +5271,8 @@ this log.
 - (c) `Commands/polls.py`: `_find_active` compares message/guild ids string-normalized (JSON stores may stringify ids); new `is_poll_live` mirrors the `cast_vote` expiry rule and `poll list` filters expired records with it, so list and vote can no longer disagree. Emulator engine `_interaction_for` now binds `interaction.message.id` to the captured sent message via the existing `_capture_by_state` map (`_bound_sent_message_id`), which was the emu-surface root cause of "live poll votes as closed" (constant fake id 99001 never matched the stored record).
 - (d) `Commands/invites.py` `invite_count`: `count or 0` / `rewards or ()` guards so a None-returning partial DB surface renders the own count (target-less form already defaults to the author) instead of crashing into the generic error.
 - Verified: all 12 GAPFIX-1 pins green; `test_polls`, `test_ticket_depth_g9`, `test_invite_leaderboard`, `test_ux_emulator` green (174 passed).
+- Final verification: full `pytest -q` — 2360 passed, 7 skipped, 0 failed (no new failures); `compileall` clean over Commands/core/Events/main.py + touched test/harness files. No push (per task rules).
+
 
 
 
