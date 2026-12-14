@@ -583,6 +583,13 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 #### `f.akıs`
 **🔀 AKIS 🔀**
 Logic flows: event -> condition -> action automations.
+
+Template variables for send_message text: {user} {user.id}
+{user.name} {server.name} (every event); {channel} (level_up,
+voice_join, voice_leave); {role} (only this rule's configured
+grant/revoke role); {level} (level_up only); {duration}
+(voice_leave only, minutes). Unprovided variables render empty;
+message sends never ping @everyone/@here or any role/user.
 - Basissignatur der Gruppe: ```json
 f.[akıs|akis|flow|flows] [rest]```
 - Verfügbare Unterbefehle: `akıs disable` - Disable a flow rule (preserved, never fires).
@@ -1259,6 +1266,13 @@ f.[about|botinfo|stats] ```
 #### `f.akıs`
 **🔀 AKIS 🔀**
 Logic flows: event -> condition -> action automations.
+
+Template variables for send_message text: {user} {user.id}
+{user.name} {server.name} (every event); {channel} (level_up,
+voice_join, voice_leave); {role} (only this rule's configured
+grant/revoke role); {level} (level_up only); {duration}
+(voice_leave only, minutes). Unprovided variables render empty;
+message sends never ping @everyone/@here or any role/user.
 - Basissignatur der Gruppe: ```json
 f.[akıs|akis|flow|flows] [rest]```
 - Verfügbare Unterbefehle: `akıs disable` - Disable a flow rule (preserved, never fires).
