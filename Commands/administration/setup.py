@@ -2394,6 +2394,174 @@ class WelcomeMessageModal(discord.ui.Modal):
         )
 
 
+#: GAP G16: curated overridable keys are defined in one place.
+from core.string_overrides import OVERRIDABLE_KEYS as _OVERRIDABLE_KEYS
+
+
+class StringOverrideSelect(discord.ui.Select):
+    """Key picker for the custom-texts sub-panel (curated keys only)."""
+
+    def __init__(self, parent_view: "StringOverrideView"):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
+        options = [
+            discord.SelectOption(
+                label=t(label_key, loc), value=key, default=(key == parent_view.selected_key)
+            )
+            for key, label_key in _OVERRIDABLE_KEYS.items()
+        ]
+        super().__init__(
+            placeholder=t("setup.welcome_override.select_placeholder", loc),
+            options=options,
+            min_values=1, max_values=1, row=0,
+        )
+        self.parent_view = parent_view
+
+    async def callback(self, interaction: discord.Interaction):
+        self.parent_view.selected_key = self.values[0]
+        await interaction.response.edit_message(
+            embed=self.parent_view.build_embed(), view=self.parent_view
+        )
+
+
+class StringOverrideModal(discord.ui.Modal):
+    """Edit one curated text. Submitting persists immediately for this
+    guild (blank text resets the key to the default translation); the
+    parent panel is refreshed when the modal interaction carries the
+    panel message, otherwise the ephemeral reply confirms the save."""
+
+    def __init__(self, parent_view: "StringOverrideView", loc=None):
+        loc = _initial_loc(loc)
+        super().__init__(title=t("setup.welcome_override.modal_title", loc))
+        self.parent_view = parent_view
+        self.loc = loc
+        current = (parent_view.overrides or {}).get(parent_view.selected_key, "")
+        self.text_input = discord.ui.TextInput(
+            label=t("setup.welcome_override.modal_label", loc),
+            style=discord.TextStyle.paragraph,
+            placeholder=t("setup.welcome_override.modal_placeholder", loc),
+            required=False,
+            max_length=1000,
+            default=current[:1000],
+        )
+        self.add_item(self.text_input)
+
+    async def on_submit(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(getattr(self.parent_view, "bot", None), interaction)
+        guild_id = str(interaction.guild.id)
+        key = self.parent_view.selected_key
+        text = self.text_input.value.strip()
+        self.parent_view.overrides = await i18n_store.set_guild_string_override(
+            self.parent_view.bot.db, guild_id, key, text
+        )
+        embed = discord.Embed(
+            title=t("setup.welcome_override.saved_title", loc),
+            description=t("setup.welcome_override.saved_body", loc),
+            color=discord.Color.green(),
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        message = getattr(interaction, "message", None)
+        if message is not None:
+            try:
+                await message.edit(
+                    embed=self.parent_view.build_embed(), view=self.parent_view
+                )
+            except Exception:
+                log.debug("string override panel refresh failed", exc_info=True)
+
+
+class StringOverrideView(_GuardedSetupView):
+    """GAP G16 sub-panel: view/edit/reset one curated welcome text."""
+
+    def __init__(self, bot, loc=None, parent_view=None, overrides=None, selected_key=None):
+        super().__init__(timeout=None)
+        self.bot = bot
+        self.loc = _initial_loc(loc)
+        self.parent_view = parent_view
+        self.overrides = dict(overrides or {})
+        self.selected_key = selected_key or next(iter(_OVERRIDABLE_KEYS))
+        self.add_item(StringOverrideSelect(self))
+
+        self._edit_button = discord.ui.Button(
+            label=t("setup.welcome_override.edit_btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="✏️", row=1,
+        )
+        self._edit_button.callback = self.edit_text
+        self.add_item(self._edit_button)
+
+        self._reset_button = discord.ui.Button(
+            label=t("setup.welcome_override.reset_btn", self.loc),
+            style=discord.ButtonStyle.danger, emoji="🗑️", row=1,
+        )
+        self._reset_button.callback = self.reset_text
+        self.add_item(self._reset_button)
+
+        self._back_button = discord.ui.Button(
+            label=t("setup.welcome_override.back_btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="↩️", row=1,
+        )
+        self._back_button.callback = self.go_back
+        self.add_item(self._back_button)
+
+    def build_embed(self) -> discord.Embed:
+        loc = self.loc
+        key = self.selected_key
+        label = t(_OVERRIDABLE_KEYS[key], loc)
+        current = (self.overrides or {}).get(key)
+        if current:
+            body_line = t(
+                "setup.welcome_override.panel_body_override", loc, text=current[:500]
+            )
+        else:
+            body_line = t(
+                "setup.welcome_override.panel_body_default", loc, text=t(key, loc)[:500]
+            )
+        return discord.Embed(
+            title=t("setup.welcome_override.panel_title", loc),
+            description=(
+                f"{t('setup.welcome_override.panel_desc', loc)}\n\n"
+                f"**{label}** (`{key}`)\n{body_line}"
+            ),
+            color=discord.Color.blurple(),
+        )
+
+    async def edit_text(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        await interaction.response.send_modal(StringOverrideModal(self, loc=loc))
+
+    async def reset_text(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        guild_id = str(interaction.guild.id)
+        await i18n_store.delete_guild_string_override(
+            self.bot.db, guild_id, self.selected_key
+        )
+        self.overrides = await i18n_store.get_guild_overrides(self.bot.db, guild_id)
+        embed = discord.Embed(
+            title=t("setup.welcome_override.reset_done_title", loc),
+            description=t("setup.welcome_override.reset_done_body", loc),
+            color=discord.Color.red(),
+        )
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        await interaction.followup.send(embed=embed, ephemeral=True)
+
+    async def go_back(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        parent = self.parent_view
+        if parent is None:
+            await interaction.response.edit_message(embed=self.build_embed(), view=self)
+            return
+        welcome_view = WelcomeSetupView(
+            self.bot,
+            loc=loc,
+            channel_id=getattr(parent, "channel_id", None),
+            custom_message=getattr(parent, "custom_message", None),
+        )
+        welcome_view.dirty = bool(getattr(parent, "dirty", False))
+        await interaction.response.edit_message(
+            embed=welcome_view.build_embed(), view=welcome_view
+        )
+        self.stop()
+
+
 class WelcomeSetupView(_GuardedSetupView):
     """System 11: Welcome — channel selection + custom text (F9/E15).
 
@@ -2428,6 +2596,13 @@ class WelcomeSetupView(_GuardedSetupView):
         )
         self._auto_button.callback = self.use_automatic_channel
         self.add_item(self._auto_button)
+
+        self._override_button = discord.ui.Button(
+            label=t("setup.welcome_override.btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="✏️", row=1,
+        )
+        self._override_button.callback = self.open_overrides
+        self.add_item(self._override_button)
 
         self._save_button = discord.ui.Button(
             label=t("setup.common.save", self.loc),
@@ -2479,6 +2654,24 @@ class WelcomeSetupView(_GuardedSetupView):
     async def edit_text(self, interaction: discord.Interaction):
         loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.send_modal(WelcomeMessageModal(self, loc=loc))
+
+    async def open_overrides(self, interaction: discord.Interaction):
+        """Open the GAP G16 custom-texts sub-panel for this guild."""
+        loc = await _resolve_loc(self.bot, interaction)
+        try:
+            overrides = await i18n_store.get_guild_overrides(
+                self.bot.db, str(interaction.guild.id)
+            )
+        except Exception:
+            log.debug("string override load failed for welcome panel", exc_info=True)
+            overrides = {}
+        override_view = StringOverrideView(
+            self.bot, loc=loc, parent_view=self, overrides=overrides
+        )
+        await interaction.response.edit_message(
+            embed=override_view.build_embed(), view=override_view
+        )
+        self.stop()
 
     async def use_automatic_channel(self, interaction: discord.Interaction):
         self.channel_id = None

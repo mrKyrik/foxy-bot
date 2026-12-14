@@ -4234,6 +4234,29 @@
       "saved_body": "✅ Begrüßungseinstellung gespeichert.",
       "saved_title": "Begrüßung gespeichert",
       "text_ready": "✅ Text bereit — drücke 💾 Speichern im Panel, um ihn dauerhaft zu speichern."
+    },
+    "welcome_override": {
+      "back_btn": "Zurück",
+      "btn": "Eigene Texte",
+      "edit_btn": "Text bearbeiten",
+      "label_footer_private": "Fußzeile der Begrüßung",
+      "label_welcome_body": "Begrüßungstext",
+      "label_welcome_guidance": "Anleitung für die ersten Schritte",
+      "label_welcome_ping": "Begrüßungs-Pingzeile",
+      "label_welcome_title": "Begrüßungstitel",
+      "modal_label": "Neuer Text",
+      "modal_placeholder": "Leer lassen, um zur Standardübersetzung zurückzukehren.",
+      "modal_title": "Eigenen Text bearbeiten",
+      "panel_body_default": "Standard: {text}",
+      "panel_body_override": "Eigene: {text}",
+      "panel_desc": "Ersetze einzelne Begrüßungstexte nur für diesen Server. Das Zurücksetzen stellt die Standardübersetzung wieder her.",
+      "panel_title": "✏️ Eigene Begrüßungstexte",
+      "reset_btn": "Text zurücksetzen",
+      "reset_done_body": "✅ Der eigene Text wurde zurückgesetzt; die Standardübersetzung wird wieder verwendet.",
+      "reset_done_title": "Eigener Text zurückgesetzt",
+      "saved_body": "✅ Der eigene Text wurde für diesen Server gespeichert.",
+      "saved_title": "Eigener Text gespeichert",
+      "select_placeholder": "👋 Wähle einen Text zum Anpassen"
     }
   },
   "starboard": {

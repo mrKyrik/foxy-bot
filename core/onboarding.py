@@ -23,7 +23,7 @@ import re
 
 import discord
 
-from core.i18n import has_key, normalize_locale
+from core.i18n import get_guild_override, has_key, normalize_locale
 from core.i18n import t as _t
 
 log = logging.getLogger(__name__)
@@ -174,13 +174,13 @@ def is_last_category(key: str) -> bool:
     return bool(CATEGORIES) and CATEGORIES[-1]["key"] == key
 
 
-def build_landing_embed(title: str, description: str, locale=None) -> discord.Embed:
+def build_landing_embed(title: str, description: str, locale=None, guild_id=None) -> discord.Embed:
     embed = discord.Embed(
         title=title,
         description=description,
         color=discord.Color.blurple(),
     )
-    embed.set_footer(text=_t("tour.footer_private", _loc(locale)))
+    embed.set_footer(text=_t("tour.footer_private", _loc(locale), guild_id=guild_id))
     return embed
 
 
@@ -212,6 +212,7 @@ def build_welcome_embed(
     locale=None,
     custom_message=None,
     mention=None,
+    guild_id=None,
 ) -> discord.Embed:
     """Welcome embed. When ``custom_message`` is empty, the legacy fixed body is used.
 
@@ -224,10 +225,16 @@ def build_welcome_embed(
     itself stays verbatim as the prefix and yields to the guidance
     only when the 4000-char embed limit would be exceeded.
     The title is always the localized default (the setup panel shows it).
+
+    ``guild_id`` (GAP G16): when given, per-guild string overrides for
+    the welcome keys win over the locale catalog (title, default body,
+    guidance, footer). Precedence is unchanged otherwise: an explicit
+    custom welcome text still owns the body; overrides only replace
+    the localized default body when no custom text is set.
     """
     loc = _loc(locale)
     custom = str(custom_message).strip() if custom_message is not None else ""
-    guidance = _t("tour.welcome_guidance", loc) if has_key("tour.welcome_guidance", loc) else ""
+    guidance = _t("tour.welcome_guidance", loc, guild_id=guild_id) if (has_key("tour.welcome_guidance", loc) or get_guild_override(guild_id, "tour.welcome_guidance")) else ""
     if custom:
         body = _format_welcome_text(custom, member_name, guild_name, mention)
         if guidance:
@@ -236,12 +243,13 @@ def build_welcome_embed(
         else:
             description = body[:4000]
     else:
-        base = _t("tour.welcome_body", loc)
+        base = _t("tour.welcome_body", loc, guild_id=guild_id)
         description = f"{base}\n\n{guidance}" if guidance else base
     embed = build_landing_embed(
-        _t("tour.welcome_title", loc, guild=guild_name, member=member_name),
+        _t("tour.welcome_title", loc, guild=guild_name, member=member_name, guild_id=guild_id),
         description,
         locale=loc,
+        guild_id=guild_id,
     )
     return embed
 
