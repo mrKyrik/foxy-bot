@@ -5227,3 +5227,10 @@ this log.
 - `f.anti-nuke thresholds 60 2 2 2 1` reports success but status still shows 5/5/10/3 — update not reflected.
 - Auto-trigger unreachable in emu: kick confirm flow renders correctly but execution fails with generic "İşlem uygulanamadı" (alex and deniz); warn works (undo+kayit) but is not a counted action type.
 - Manual `f.panic-lock` (owner): clear lock message + ANTI_NUKE_LOCK kayit row (mode=stop_actions), BUT status still reads "Panik kilidi Kapalı" and `f.warn` executes normally while locked. Owner unlock replies title "kaldırıldı" with desc "şu an panik kilitli değil" (contradiction). Non-owner panic-unlock/lock denials correct. Score 3/7. Details: report Scenario 2.
+
+## EMU-GAP-P3 — step 3: Voice roles scenario (emu-22 owner)
+
+- `f.help voiceroles` is a category stub (no syntax/examples). `f.voiceroles` status embed works (enabled, no mappings). Missing-arg error gives example usage.
+- Fixture guild has NO voice channel; created one via `f.oda-kurulum` quick-setup button (9002 type=voice). Afterwards every mapping form (`<#9002> Destek`, `9002 4004`, `<#9002> <@&4004>`, `<#9002> @Destek`) still returns identical generic "❌ Geçersiz bilgi" with no indication which argument failed; guidance points to `f.help voiceroles add` = another stub.
+- Join/leave untestable: six candidate voice act types all silent no-ops (ok:true, absent from transcript) — emu protocol has no voice act.
+- `disable` reply is informative ("already-granted roles still removed on leave") but next status still reads "Durum: açık" (stale-status pattern, same as anti-nuke). Score 2/5. Details: report Scenario 3.
