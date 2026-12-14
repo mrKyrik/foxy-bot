@@ -1,0 +1,172 @@
+---
+title: Logic Flows (Event Automations)
+sidebar_position: 8
+---
+
+# 🔀 Logic Flows
+
+A **flow** is a small automation you build from three parts:
+
+1. **Event** — something happens in your server (a member levels up, joins voice, leaves voice, or joins the server).
+2. **Condition** (optional) — an extra check that must also be true (the member reached level 15, has a role, is in a specific channel...).
+3. **Action** — what the bot does when the event and all conditions match (send a message, give or remove a role, or time a member out).
+
+You manage flows with the `f.akıs` command group. You need the **Manage Server** permission, and flows only work inside a server (never in DMs).
+
+> **The one sentence to remember:** a flow can never do more than you + the bot could do right now. If you or the bot loses a permission, the flow stops instead of working around it.
+
+---
+
+## 🚀 Your first rule, step by step
+
+Every rule goes through the same lifecycle: **draft → test (dry-run) → enable**. A new rule never fires until you have tested and enabled it.
+
+```
+f.akıs ekle <name> | on=<event> | <conditions> | action=<action> ...
+f.akıs test <name>        → dry-run: shows what *would* happen, changes nothing
+f.akıs enable <name>      → turns the rule on
+f.akıs liste              → lists your rules with their state
+f.akıs disable <name>     → turns a rule off (kept, can be re-enabled)
+f.akıs sil <name>         → deletes a rule
+```
+
+Rule names are a single word (no spaces), because later commands refer to the rule by that one word.
+
+### Example 1 — "Level 15 grants a role"
+
+```
+f.akıs ekle Seviye15 | on=level_up | min_level=15 | action=grant_role role=@Level15
+f.akıs test Seviye15
+f.akıs enable Seviye15
+```
+
+- `on=level_up` is the event, `min_level=15` is the condition.
+- The condition uses **crossing** semantics: the rule fires once when a member crosses up to level 15, not again at level 16, 17, ...
+- Role rules always need a successful dry-run before they can be enabled.
+
+### Example 2 — "Joining voice sends a message"
+
+```
+f.akıs ekle Hosgeldin | on=voice_join | action=send_message channel=#genel text=meow {user}
+f.akıs test Hosgeldin
+f.akıs enable Hosgeldin
+```
+
+- The message is sent **as the bot** (never impersonating a user), and it pings nobody.
+- If you leave out `channel=`, the message goes to the channel where the event happened.
+- `text=` takes everything after it in that segment, so message text may contain spaces. Put `text=` last.
+
+### Example 3 — "Leaving voice applies a timeout" (extra owner gate)
+
+```
+f.akıs ekle Mola | on=voice_leave | action=timeout minutes=30
+f.akıs test Mola
+f.akıs enable Mola
+```
+
+This is the most sensitive built-in action, so it carries an extra gate on top of the normal rules:
+
+- **You** (the rule owner) must hold the **Moderate Members** permission (or Administrator, or be the server owner) when the rule fires — not only when you created it. If you lose it, the timeout stops firing.
+- The bot must also hold Moderate Members at that moment.
+- The timeout lasts between 1 and 60 minutes.
+- The same member can be timed out by the same rule **at most once per hour**, no matter what — flapping in and out of voice cannot spam timeouts.
+- While the server is panic-locked, timeouts from flows are blocked.
+- Note: in this phase, a moderator dragging a member out of voice also counts as "leaving". If that is not what you want, do not enable this rule — or disable it after use.
+
+---
+
+## 🧩 Building blocks
+
+### Events (`on=`)
+
+| Event | Fires when |
+|---|---|
+| `level_up` | A member gains a level (the event carries the old and new level, so `min_level=` can check the crossing) |
+| `voice_join` | A member joins a voice channel |
+| `voice_leave` | A member leaves a voice channel |
+| `member_join` | A member joins the server (after the join gate, if one is enabled) |
+
+### Conditions (segments between `on=` and `action=`, all must be true)
+
+| Condition | Meaning | Example |
+|---|---|---|
+| `min_level=<n>` | The member crosses up to at least this level | `min_level=15` |
+| `has_role=@Role` | The member currently has this role | `has_role=@VIP` |
+| `lacks_role=@Role` | The member does **not** have this role | `lacks_role=@Muted` |
+| `channel_is=#channel` | The event happened in this channel (`kanal=` is accepted as a legacy alias) | `channel_is=#genel` |
+| `cooldown=<seconds>` | Minimum seconds between two firings of this rule for the same member (0–86400; this can only slow a rule down, never speed it past the built-in limits below) | `cooldown=60` |
+
+### Actions (repeat the `action=` segment to add more, up to 3)
+
+| Action | Parameters | Notes |
+|---|---|---|
+| `send_message` | `channel=#channel` (optional), `text=<template>` | Sent as the bot, pings nobody. Without `channel=`, uses the event's channel. |
+| `grant_role` | `role=@Role` | The role must sit **below your highest role and below the bot's highest role**. |
+| `revoke_role` | `role=@Role` | Same position rules as `grant_role`. |
+| `timeout` | `minutes=<1-60>` | See Example 3 for the owner gate. |
+
+### Message templates (`text=`)
+
+Templates may use these variables; anything else in `{...}` is rejected when you save the rule:
+
+| Variable | Replaced with |
+|---|---|
+| `{user}` | A mention of the member the event is about |
+| `{user.id}` | The member's user ID |
+| `{user.name}` | The member's display name (sanitized) |
+| `{server.name}` | The server name |
+| `{channel}` | A mention of the channel |
+| `{role}` | A mention of the role used by the action, if any |
+| `{level}` | The member's new level |
+
+Names coming from users are escaped before they are placed into a message: `@everyone`/`@here` cannot ping, markdown characters are neutralized, and a name that literally contains `{level}` stays plain text — values are never re-parsed. Templates are limited to 2000 characters, checked again after the variables are filled in.
+
+---
+
+## 🛡️ Guardrails, in plain language
+
+Flows are powerful because they run without anyone typing a command. These bounds are built in; you cannot configure them away from a rule:
+
+- **Permission ceiling.** A flow can never do more than you + the bot could do right now. At the moment a rule fires, the bot re-checks both you (the rule owner) and itself. The role involved must be below your highest role *and* below the bot's highest role. Roles carrying Administrator, Manage Server, Manage Roles, Kick Members, Ban Members, or Mention Everyone can **never** be granted by a flow, no matter who owns the rule. If you lose the authority a rule depends on, the rule is automatically suspended (kept, not deleted) so you can fix permissions and re-enable it.
+- **No loops.** Flows never react to the bot's own actions, a rule that would feed back into itself is rejected when you save it, and chains are capped at a depth of 3 with a per-event memory so the same rule cannot fire twice inside one chain. There is no way to build an infinite role/message ping-pong.
+- **Rate limits.** No matter how the rule is written: at most once per 5 seconds per member per rule (longer if you set `cooldown=`), at most 10 actions per minute per rule (burst 20), at most 120 per minute for the whole server (burst 240), at most 5 rules firing on a single event, and at most 10,000 flow executions per server per day. Denied firings are silent in chat — members never see error spam because a limit was hit.
+- **Circuit breakers.** If a rule racks up 50 denied firings within a minute, or 10 Discord errors in a row, it suspends itself and stays off until a manager re-enables it. A misbehaving rule goes quiet instead of getting louder.
+- **Dry-run first.** Role and timeout rules cannot be enabled until a dry-run against the current rule text has succeeded. Message-only rules may be enabled without a test using `f.akıs enable <name> bypass`, which is recorded in the audit log.
+- **You cannot make a rule do anything else.** There is no "run a command", script, regex, webhook-impersonation, DM-sending, kick/ban, or cross-server action. Unknown actions are rejected when the rule is saved.
+
+---
+
+## 📏 Limits
+
+| Limit | Value |
+|---|---|
+| Rules per server | 50 |
+| Actions per rule | 3 |
+| Conditions per rule | 3 |
+| Rule name | 1 word, up to 64 characters |
+| Message template | 2000 characters (before and after filling in variables) |
+| Timeout length | 1–60 minutes |
+| Timeout per (rule, member) | At most once per hour |
+| Cooldown you can set (`cooldown=`) | 0–86400 seconds |
+| Firings per rule | 10/minute sustained, burst 20 |
+| Firings per server | 120/minute sustained, burst 240; 10,000/day |
+| Rules firing on one event | 5 |
+
+---
+
+## 🔍 Troubleshooting: "Why didn't my rule fire?"
+
+Work through this list in order. `f.akıs liste` shows each rule's state; `f.akıs test <name>` shows, per action, the outcome and reason a dry-run produced — that is the fastest way to see exactly which check failed.
+
+1. **State.** Is the rule `enabled`? A `draft` has never been tested, a `testing` rule passed a dry-run but is not live yet, a `disabled` rule was turned off, and a `suspended` rule was stopped automatically (see 4–6 below). Run `f.akıs test <name>`, then `f.akıs enable <name>`.
+2. **Condition not met.** `min_level=` fires only on the upward crossing of that exact threshold — a member already above it who keeps levelling will not re-fire it. `has_role=`/`lacks_role=` read the member's roles at the moment of the event. `channel_is=` must match the event's channel.
+3. **The event actor is a bot.** Flows deliberately ignore bot actors and anything the bot itself caused, so flow actions can never chain into other flows.
+4. **Permission ceiling lost (`suspended`).** You (the owner) no longer hold what the rule needs — for example the role moved above your highest role, you lost Moderate Members for a timeout rule, the bot lost its permission or channel access, or a snapshotted role was removed from you. Restore the permission, then dry-run and re-enable. A promotion does **not** silently widen an old rule: re-enabling records a fresh check.
+5. **Breaker tripped (`suspended`).** 50 denials in a minute or 10 Discord errors in a row suspend the rule. The usual cause is a condition that matches constantly (e.g. voice flapping) or a deleted role/channel target. Fix the cause, add a `cooldown=`, then re-enable.
+6. **Rate limit.** Rapid repeats are denied silently: the 5-second per-member floor, your own `cooldown=`, the per-rule and per-server minute buckets, the 5-rules-per-event cap, or the daily cap. Voice join/leave flapping is the classic case — add a cooldown.
+7. **Target problem.** The role or channel was deleted, the channel is no longer one the bot can post in, or the action targets the server owner (always denied). Recreate the target, update the rule, dry-run, re-enable.
+8. **Panic lock.** While a server is panic-locked, flow timeouts are blocked.
+
+Every firing decision — executed, dry-run, or denied, with its reason — is written to the flow audit log (`flow_executions`, metadata only; rendered message text is never stored). Use the dry-run output and the rule state in `f.akıs liste` as your in-bot view of that log: if a reason like `ceiling_owner_lost`, `rate_rule_actor`, or a breaker code appears there, the checks above tell you which one it was.
+
+As a final safety net, the bot owner can switch flows off globally, and any single rule can be stopped instantly with `f.akıs disable <name>` — disabling never deletes the rule or its history.
