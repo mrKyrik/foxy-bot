@@ -3674,7 +3674,7 @@
       "success_title": "Slash Commands Synced"
     },
     "unresolved_user": "User (ID: {user_id})",
-    "usage_body": "Sub-commands: `eco-give` (add coins), `eco-take` (remove coins), `ban` (system: eco|bot, action: ban|unban), `intent-summary` (Phase 0 missed intents).",
+    "usage_body": "Sub-commands: `eco-give` (add coins), `eco-take` (remove coins), `ban` (system: eco|bot, action: ban|unban).",
     "user_not_found_body": "The specified target user could not be resolved. Try a mention, ID, or the username on this server.",
     "user_not_found_title": "User Not Found"
   },
@@ -3796,6 +3796,47 @@
     "vote_recorded_body": "Your vote for **{option}** was recorded.",
     "vote_recorded_title": "🗳️ Vote Recorded",
     "winner_line": "🏆 Winner: {options}"
+  },
+  "rep": {
+    "bot_rejected": "Bots cannot receive rep. {member} was not given any.",
+    "count": {
+      "body": "{name} has received {total} rep in this server.\nNext reward: {next}",
+      "next_reward": "{remaining} more rep earns {role}.",
+      "no_next": "There is no higher rep reward to reach.",
+      "role_id_text": "the role (ID {role_id})",
+      "title": "🏅 Reputation"
+    },
+    "daily_limit_reached": "🏅 You have reached your daily limit of {limit} rep. {member} was not given any rep this time.",
+    "given_ok": "🏅 {giver} gave +1 rep to {target}. {target} now has {total} rep.",
+    "guild_only": "Rep can only be used inside a server.",
+    "leaderboard": {
+      "empty_body": "No rep has been given in this server yet.",
+      "empty_title": "🏅 Rep Leaderboard",
+      "row": "{rank}. {name} — {total} rep",
+      "title": "🏅 Rep Leaderboard",
+      "unknown_member": "Unknown member ({user_id})"
+    },
+    "member_not_found": "I could not find member {user_id} in this server, so no rep was given.",
+    "no_permission": "You need the Manage Server permission to configure rep rewards.",
+    "reward": {
+      "added_ok": "🏅 Rep reward set: members with {threshold} rep receive {role}. {granted} member(s) already earned it and were given the role now.",
+      "invalid": "The threshold must be at least 1 rep.",
+      "list_row": "{threshold} rep → {role}",
+      "list_title": "🏅 Rep Role Rewards",
+      "missing": "Please provide both a threshold and a role. Usage: rep reward_add <threshold> <@role>.",
+      "none": "No rep role rewards are defined yet.",
+      "not_defined": "There is no rep reward defined for {threshold} rep.",
+      "removed_ok": "🏅 Rep reward removed: the role for {threshold} rep is no longer granted. Roles already given stay with their members.",
+      "role_everyone": "The @everyone role cannot be a rep reward.",
+      "role_hierarchy": "That role is at or above my highest role, so I could never grant it. It was rejected.",
+      "role_id_text": "the role (ID {role_id})",
+      "role_managed": "Managed roles (for example bot or integration roles) cannot be rep rewards.",
+      "role_wrong_guild": "That role belongs to another server, so it was rejected."
+    },
+    "reward_earned": "🏅 {roles} earned at this rep total.",
+    "same_target_cooldown": "You already gave rep to {member} recently. You can rep them again in about {hours} hour(s).",
+    "self_rejected": "You cannot rep yourself. {member} was not given any rep.",
+    "usage": "Give rep with {prefix} <@member>, for example: {prefix} <@123456789>."
   },
   "restore": {
     "counts_value": "{roles} roles, {categories} categories and {channels} channels created. {unchanged} entries already existed and were left untouched.",
