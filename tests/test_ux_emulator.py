@@ -1992,3 +1992,16 @@ def test_hb2_seeded_open_poll_is_votable_and_starboard_record_exists(emu):
 
     row = emu_engine._HANDLE.run(_entry())
     assert row is not None and int(row["star_count"]) == 5
+
+    # Cleanup (giveaway-pin pattern): the counted vote persisted to
+    # the shared polls.json fixture store — reset the seeded record's
+    # votes so the committed fixture stays byte-stable across runs.
+    _poll_path = os.path.join(REPO_ROOT, "docs", "night-shift", "ux-sim",
+                              "emu", "Data", "polls.json")
+    with open(_poll_path, encoding="utf-8") as fh:
+        _data = json.load(fh)
+    for _rec in _data.get("active", []):
+        if _rec.get("message_id") == 99100:
+            _rec["votes"] = {}
+    with open(_poll_path, "w", encoding="utf-8") as fh:
+        json.dump(_data, fh, indent=4, ensure_ascii=False)

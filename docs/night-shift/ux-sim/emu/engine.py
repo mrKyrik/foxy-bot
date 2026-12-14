@@ -1979,7 +1979,7 @@ def _seeded_poll_record(session: Session):
     """Upsert the seeded open poll into the polls JSON store (idempotent)."""
     import Commands.polls as polls_mod
 
-    created_at = session._clock.timestamp()
+    created_at = fx.EXAMPLE_POLL_CREATED_AT
     record = {
         "guild_id": session.server.guild.id,
         "channel_id": fx.EXAMPLE_POLL_CHANNEL_ID,

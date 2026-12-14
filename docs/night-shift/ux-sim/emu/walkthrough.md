@@ -344,3 +344,8 @@ __str__; pins + README snowflake note last. No push.
 
 ## EMU-HB2 step 3 (HTTP envelope pin) — 2026-12-14
 - Added test_hb2_http_unknown_act_refused_and_actor_role_validated against a real ephemeral-port server: actor_role=moderator creates a session whose STATE carries actor_role=moderator; an unknown act type answers ok:false with the type named in reason; actor_role=superuser answers HTTP 400 invalid_actor_role with the value named in reason. Related suites green: voice/poll/starboard/ticket/form/setup/snapshot batches (197 + 37 + 42 passed). No push.
+
+## EMU-HB2 step 4 (fixture stability + protocol docs + full verification) — 2026-12-14
+- The seeded poll record now uses a fixed seed instant (EXAMPLE_POLL_CREATED_AT) and the poll pin resets votes after its counted vote (giveaway-pin cleanup pattern), so emu/Data/polls.json is byte-stable across runs; verified clean in git status after the HB2 batch.
+- README protocol block documents the delete/voice_join act shapes, the ok:false refusal envelope, and the actor_role session field with its 400 refusal.
+- Full verification: `pytest tests/ -q` = 2357 passed, 7 skipped, 0 failed (174s); compileall clean on the emu tree + fixtures + touched tests. No push (per task rules).

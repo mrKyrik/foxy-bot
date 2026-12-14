@@ -64,6 +64,10 @@ SUGGEST_CHANNEL_ID = 2001
 EXAMPLE_POLL_MESSAGE_ID = 99100
 EXAMPLE_POLL_CHANNEL_ID = 2001
 EXAMPLE_POLL_AUTHOR_ID = 1002
+# Fixed seed instant (2026-12-13T12:00:00Z, the session clock start) so
+# the upserted record is byte-stable across runs instead of churned by
+# however many ticks the join dispatch consumed.
+EXAMPLE_POLL_CREATED_AT = 1797163200.0
 EXAMPLE_POLL_QUESTION = "Hafta sonu film gecesi yapalim mi?"
 EXAMPLE_POLL_OPTIONS = ("Evet", "Hayir")
 STARBOARD_CHANNEL_ID = 2002
