@@ -46,7 +46,24 @@ Sessions: emu-20 (p4 admin), emu-21 (p2 server owner mayasem).
 
 ## Scenario 3 — Voice-linked roles
 
-TBD
+Session: emu-22 (p2 owner mayasem).
+
+**Expected (from SURFACE only):** `f.voiceroles add <voice channel> <role>` maps a fixed voice channel to a role; joining grants the role, leaving removes it; `f.voiceroles` status lists mappings.
+
+**Walkthrough:**
+1. `f.help voiceroles` → "🎧 Genel Araçlar" category stub (one-line description, no syntax, no examples). Blind discovery stops there.
+2. `f.voiceroles` → status embed: "Durum: açık / Henüz hiçbir ses kanalı bir role eşlenmedi." ✓ readable.
+3. `f.voiceroles add` (no args) → good missing-arg embed with example usage. Then every concrete form failed with the same generic "❌ Geçersiz bilgi" (no hint which argument or why): `add genel Destek`, `add <#2001> Destek`, `add ses Destek`, `add 2001 4004`. The fixture guild contains **no voice channel at all**, so a blind user cannot even attempt a valid mapping until they create one.
+4. Created one via `f.oda-kurulum` → panel → ✨ Hızlı Kurulum button: channels 9001 (category) + 9002 "➕ Oda Oluştur" (**type voice** in STATE) appeared. Retried mapping in all forms — `<#9002> Destek`, `9002 4004`, `<#9002> <@&4004>`, `<#9002> @Destek` — all "Geçersiz bilgi", status unchanged. A blind user has no way to know which token the converter wants; the error never names the failing argument.
+5. Join/leave leg: six candidate voice act types (`voice_join`, `join_voice`, `voice`, `voice_state`, `join_channel`, `voice_enter`) all returned ok:true with **zero** effect — nothing in STATE, nothing in transcript. The emulator exposes no voice join/leave act, so grant-on-join / remove-on-leave cannot be exercised at all (protocol limit, not a product verdict).
+6. `f.voiceroles disable` → "Ses rolleri kapatıldı. Zaten verilmiş roller üyeler ayrıldığında yine kaldırılır." (good, informative) — but the very next `f.voiceroles` status still reads "Durum: açık". `enable` → "açıldı." Same stale-status pattern as anti-nuke thresholds.
+7. `f.voiceroles remove <#9002> Destek` → same generic "Geçersiz bilgi".
+
+**Actual vs expected:** the mapping — the feature's core action — could not be created through any form a blind user would try; the join/leave behaviour is unreachable in emu; status does not reflect the toggle. What works: status empty-state embed and enable/disable replies.
+
+**Error/message quality:** missing-arg error is good; invalid-info error is the worst in this run — identical for wrong channel type, unknown channel, mention forms and id forms, pointing at `f.help voiceroles add`, which is another category stub (dead-end guidance loop).
+
+**Score: 2/5** (status embed ✓, enable/disable replies ✓; help discoverability ✗, mapping creation ✗, join/leave grant untestable ✗).
 
 ## Scenario 4 — Edit/delete message logs
 
