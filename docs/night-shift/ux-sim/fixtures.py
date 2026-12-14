@@ -58,6 +58,25 @@ EVENT_ROLE_ID = 4006
 EVENT_ROLE_COMMAND = "giveaway"
 SUGGEST_CHANNEL_ID = 2001
 
+# EMU-HB2: seeded open poll + starboard example (P1 fixture legs). The
+# poll record lives in the polls JSON store (see engine seed); these
+# constants are the shared ids the engine renders into STATE with.
+EXAMPLE_POLL_MESSAGE_ID = 99100
+EXAMPLE_POLL_CHANNEL_ID = 2001
+EXAMPLE_POLL_AUTHOR_ID = 1002
+# Fixed seed instant (2026-12-13T12:00:00Z, the session clock start) so
+# the upserted record is byte-stable across runs instead of churned by
+# however many ticks the join dispatch consumed.
+EXAMPLE_POLL_CREATED_AT = 1797163200.0
+EXAMPLE_POLL_QUESTION = "Hafta sonu film gecesi yapalim mi?"
+EXAMPLE_POLL_OPTIONS = ("Evet", "Hayir")
+STARBOARD_CHANNEL_ID = 2002
+STARBOARD_ORIGIN_CHANNEL_ID = 2001
+STARBOARD_MESSAGE_ID = 88001
+STARBOARD_POST_MESSAGE_ID = 88002
+STARBOARD_STAR_COUNT = 5
+STARBOARD_EXAMPLE_CONTENT = "Film gecesi cuma 20:00'de, fikirlerinizi bekliyoruz!"
+
 
 async def _noop(*args, **kwargs):
     return None
@@ -581,6 +600,70 @@ class FakeDB:
             *params,
         )
 
+    # -- EMU-HB2: voice-role surface, sqlite-backed ------------------------
+    # Mirrors core/database.py get/set_voice_role_settings and
+    # add/remove/get_voice_roles: without these the __getattr__ _noop
+    # answered the Events/voice.py listener with None and every grant
+    # silently no-opped in emu.
+    async def get_voice_role_settings(self, guild_id):
+        row = await self.fetchone(
+            "SELECT enabled FROM voice_role_settings WHERE guild_id = ?",
+            str(guild_id))
+        if row is None:
+            return None
+        try:
+            enabled = row["enabled"]
+        except (KeyError, IndexError, TypeError):
+            enabled = row[0]
+        return {"enabled": bool(int(enabled)) if enabled is not None else True}
+
+    async def set_voice_role_enabled(self, guild_id, enabled):
+        await self.execute(
+            "INSERT OR REPLACE INTO voice_role_settings "
+            "(guild_id, enabled, updated_at) VALUES (?, ?, SYSTIMESTAMP)",
+            str(guild_id), 1 if enabled else 0)
+
+    async def add_voice_role(self, guild_id, channel_id, role_id):
+        existing = await self.fetchone(
+            "SELECT role_id FROM voice_roles "
+            "WHERE guild_id = ? AND channel_id = ? AND role_id = ?",
+            str(guild_id), str(channel_id), str(role_id))
+        if existing is not None:
+            return False
+        await self.execute(
+            "INSERT INTO voice_roles (guild_id, channel_id, role_id, updated_at) "
+            "VALUES (?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), str(channel_id), str(role_id))
+        return True
+
+    async def remove_voice_role(self, guild_id, channel_id, role_id):
+        result = await self.execute(
+            "DELETE FROM voice_roles "
+            "WHERE guild_id = ? AND channel_id = ? AND role_id = ?",
+            str(guild_id), str(channel_id), str(role_id))
+        return getattr(result, "rowcount", 0) == 1
+
+    async def get_voice_roles(self, guild_id, channel_id=None):
+        if channel_id is None:
+            rows = await self.fetchall(
+                "SELECT channel_id, role_id FROM voice_roles "
+                "WHERE guild_id = ? ORDER BY channel_id, role_id",
+                str(guild_id))
+        else:
+            rows = await self.fetchall(
+                "SELECT channel_id, role_id FROM voice_roles "
+                "WHERE guild_id = ? AND channel_id = ? ORDER BY role_id",
+                str(guild_id), str(channel_id))
+        mappings = []
+        for row in rows or ():
+            try:
+                channel_val, role_val = row["channel_id"], row["role_id"]
+            except (KeyError, IndexError, TypeError):
+                channel_val, role_val = row[0], row[1]
+            mappings.append(
+                {"channel_id": str(channel_val), "role_id": str(role_val)})
+        return mappings
+
     def __getattr__(self, name):
         # Bilinmeyen DB yuzeyi: sessiz no-op coroutine (render kirilmaz).
         return _noop
@@ -690,6 +773,36 @@ async def seed_example_ticket(db, guild_id=GUILD_ID,
         "VALUES (?, ?, ?, ?, ?, ?)",
         ticket_id, str(guild_id), str(channel_id), str(owner_id),
         "seeded example ticket", "open",
+    )
+
+
+async def seed_example_starboard(db, guild_id=GUILD_ID,
+                                 channel_id=STARBOARD_CHANNEL_ID,
+                                 origin_channel_id=STARBOARD_ORIGIN_CHANNEL_ID,
+                                 message_id=STARBOARD_MESSAGE_ID,
+                                 starboard_message_id=STARBOARD_POST_MESSAGE_ID,
+                                 star_count=STARBOARD_STAR_COUNT):
+    """Seed starboard settings + one entry for the example guild.
+
+    EMU-HB2 (P1): mirrors the product insert shapes in
+    Commands/starboard.py (``starboard_settings`` guild/channel/
+    threshold and ``starboard_entries`` guild/message/channel/post/
+    count) so a member persona finds a configured board with a starred
+    example instead of an empty/unconfigured surface. The settings row
+    points at #duyurular (2002); the entry's origin is #genel (2001).
+    """
+    await db.execute(
+        "INSERT OR REPLACE INTO starboard_settings "
+        "(guild_id, channel_id, threshold, updated_at) "
+        "VALUES (?, ?, ?, SYSTIMESTAMP)",
+        str(guild_id), str(channel_id), 3,
+    )
+    await db.execute(
+        "INSERT OR REPLACE INTO starboard_entries "
+        "(guild_id, message_id, channel_id, starboard_message_id, "
+        "star_count, updated_at) VALUES (?, ?, ?, ?, ?, SYSTIMESTAMP)",
+        str(guild_id), str(message_id), str(origin_channel_id),
+        str(starboard_message_id), int(star_count),
     )
 
 
@@ -997,6 +1110,7 @@ class FakeMember:
             self.status = "online"
             self.color = SimpleNamespace(value=0x5865F2)
         self.activity = None
+        self.voice = None
         self.created_at = datetime(2023, 5, 17, 12, 0, tzinfo=timezone.utc)
         self.joined_at = datetime(2024, 3, 2, 9, 30, tzinfo=timezone.utc)
         self.banner = _FakeBannerAsset(user_id)
@@ -1015,6 +1129,43 @@ class FakeMember:
 
     def __repr__(self):  # pragma: no cover - debug yardimi
         return f"<FakeMember {self.name!r}>"
+
+    # EMU-HB2: role/voice mutation surface the real listeners call
+    # (Events/voice.py grants, role menus, joingate holds, private_voice
+    # move_to). Mutates the roles list like a gateway update would and
+    # keeps top_role coherent for hierarchy checks.
+    async def add_roles(self, *roles, reason=None, **kwargs):
+        for role in roles:
+            if role is not None and not any(r.id == role.id for r in self.roles):
+                self.roles.append(role)
+        if self.roles:
+            self.top_role = max(self.roles, key=lambda r: getattr(r, "position", 0))
+        return self
+
+    async def remove_roles(self, *roles, reason=None, **kwargs):
+        remove_ids = {getattr(r, "id", None) for r in roles}
+        self.roles = [r for r in self.roles if r.id not in remove_ids]
+        if self.roles:
+            self.top_role = max(self.roles, key=lambda r: getattr(r, "position", 0))
+        return self
+
+    async def move_to(self, channel, reason=None, **kwargs):
+        # Mirror discord.py Member.move_to: the voice state follows.
+        from types import SimpleNamespace as _NS
+
+        if channel is None:
+            self.voice = None
+        else:
+            self.voice = _NS(
+                channel=channel, afk=False, mute=False, deaf=False,
+                self_mute=False, self_deaf=False, self_stream=False,
+                self_video=False, suppress=False,
+                request_to_speak_timestamp=None)
+            members = getattr(channel, "_fake_members", None)
+            if members is not None and self not in members and \
+                    not any(m.id == self.id for m in members):
+                members.append(self)
+        return self
 
 
 class FakeChannel:
@@ -1046,6 +1197,8 @@ class FakeChannel:
         # permissions_for() below derives the member-visible effect.
         self.hidden = bool(hidden)
         self.sent = []  # (args, kwargs) kaydi
+        self.deleted = False
+        self.edits = []
         self._sent_messages = []  # FakeSentMessage kaydi (fetch_message)
         # FIX-R7-HF (H-R7-3): the channel record purge()/history()
         # read — direct sends plus inbound messages the engine
@@ -1071,6 +1224,12 @@ class FakeChannel:
             ("position", 0),
             ("category_id", getattr(category, "id", None) if category else None),
             ("nsfw", False),
+            # EMU-HB2: private_voice reads/writes channel.bitrate (the
+            # pv_bitrate button cycles it) and create_voice_channel
+            # receives user_limit/bitrate kwargs; seed voice defaults.
+            ("bitrate", 64000),
+            ("user_limit", 0),
+            ("slowmode_delay", 0),
         ):
             try:
                 setattr(self, _attr, _value)
@@ -1250,6 +1409,28 @@ class FakeChannel:
         self.overwrites.append((target, kwargs))
         return None
 
+    # EMU-HB2: channel edit/delete surface private_voice drives off the
+    # real voice listener (bitrate button edits, empty-room deletion
+    # deletes). Edits apply the known fields and record the call;
+    # delete marks the channel gone from its guild like the gateway.
+    async def edit(self, reason=None, **kwargs):
+        for key in ("name", "topic", "bitrate", "user_limit", "slowmode_delay",
+                    "position", "nsfw"):
+            if key in kwargs:
+                try:
+                    setattr(self, key, kwargs[key])
+                except Exception:
+                    pass
+        self.edits = getattr(self, "edits", []) + [(kwargs, reason)]
+        return self
+
+    async def delete(self, reason=None, **kwargs):
+        self.deleted = True
+        guild = getattr(self, "guild", None)
+        if guild is not None and self in getattr(guild, "channels", []):
+            guild.channels.remove(self)
+        return None
+
     async def create_text_channel(self, name=None, **kwargs):
         # Real CategoryChannel.create_text_channel shape (setup chains
         # may call it on the category instead of the guild).
@@ -1304,6 +1485,10 @@ class FakeGuild:
         # wallet leaderboard reads `ctx.guild.icon.url if ctx.guild.icon`
         # (economy.py:2820) unguarded against a missing attribute.
         self.icon = None
+        # EMU-HB2: private_voice reads guild.bitrate_limit unguarded
+        # (room creation caps the requested bitrate by it, the bitrate
+        # button cycles against it) — its absence crashed the listener.
+        self.bitrate_limit = 384000
         self._next_channel_id = 9001
         # FIX-R3-H1 (R3-02): discord.py MemberConverter's fallback reads
         # guild._state.member_cache_flags.joined before querying; the
@@ -1438,11 +1623,19 @@ class FakeGuild:
     def get_role(self, role_id):
         return next((r for r in self.roles if r.id == role_id), None)
 
+    async def audit_logs(self, *args, **kwargs):
+        # EMU-HB2: the message-delete listener scans audit logs for the
+        # deleting moderator; an empty history is the faithful stand-in
+        # for a fresh fake guild (no moderators acted).
+        if False:
+            yield None
+        return
+
     def get_channel(self, channel_id):
         return next((c for c in self.channels if c.id == channel_id), None)
 
     # -- FIX-R2-B3: guild mutation surface (setup.py quick-setup chains)
-    def _new_channel(self, name, channel_type, category=None, topic=""):
+    def _new_channel(self, name, channel_type, category=None, topic="", **kwargs):
         try:
             import discord
 
@@ -1453,6 +1646,14 @@ class FakeGuild:
             self._next_channel_id, name, guild=self, topic=topic or "",
             category=category, channel_type=ctype)
         self._next_channel_id += 1
+        # EMU-HB2: honour the voice kwargs private_voice passes at room
+        # creation (bitrate/user_limit) instead of dropping them.
+        for key in ("bitrate", "user_limit"):
+            if kwargs.get(key) is not None:
+                try:
+                    setattr(ch, key, kwargs[key])
+                except Exception:
+                    pass
         self.channels.append(ch)
         self._by_id[ch.id] = ch
         return ch
@@ -1471,7 +1672,8 @@ class FakeGuild:
                                    **kwargs):
         return self._new_channel(
             name or kwargs.get("name") or "voice", "voice",
-            category=category)
+            category=category,
+            bitrate=kwargs.get("bitrate"), user_limit=kwargs.get("user_limit"))
 
 
 def make_example_server(*, include_hidden=False, include_forum=False):

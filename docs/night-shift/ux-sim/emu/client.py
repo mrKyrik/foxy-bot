@@ -188,13 +188,18 @@ class EmuClient:
     def create_session(self, persona_id: str, locale: str = "tr", *,
                        moderator_grant=None, automod_grant=None,
                        giveaway_grant=None, suggest_channel=None,
-                       hidden_channel=None, forum_channel=None) -> EmuSession:
+                       hidden_channel=None, forum_channel=None,
+                       actor_role=None) -> EmuSession:
         """POST /api/session -> EmuSession(session_id, state).
 
         EMU-R8-P5: the opt-in seed flags mirror the engine's
         ``create_session`` kwargs. A flag left as ``None`` is omitted
         from the body (legacy shape, engine defaults apply); a flag
         passed explicitly is forwarded as a bool.
+
+        EMU-HB2: ``actor_role`` (kurucu/moderator/uye/uye2/yonetici/
+        etkinlik) selects the acting member; an unknown role is
+        refused by the server (EmuError), never silently fallen back.
         """
         if locale not in SUPPORTED_LOCALES:
             raise ValueError(
@@ -208,9 +213,10 @@ class EmuClient:
                 ("giveaway_grant", giveaway_grant),
                 ("suggest_channel", suggest_channel),
                 ("hidden_channel", hidden_channel),
-                ("forum_channel", forum_channel)):
+                ("forum_channel", forum_channel),
+                ("actor_role", actor_role)):
             if _val is not None:
-                body[_key] = bool(_val)
+                body[_key] = _val if _key == "actor_role" else bool(_val)
         data = self._json("POST", "/api/session", body)
         if not isinstance(data, dict) or not data.get("session_id"):
             raise EmuError(f"create_session yaniti gecersiz: {data!r}")
@@ -297,6 +303,34 @@ class EmuClient:
         return self._act(session, {"type": "modal_submit", "modal_id": modal_id,
                                     "values": dict(values)})
 
+    def act_voice_join(self, session: Any, channel_id=None) -> dict:
+        """Voice join: {"type":"voice_join","channel_id":...} (EMU-HB2).
+
+        Drives the real on_voice_state_update path (voice-role grants,
+        private-voice room creation). ``channel_id`` omitted joins the
+        default fixture channel.
+        """
+        payload: dict = {"type": "voice_join"}
+        if channel_id is not None:
+            payload["channel_id"] = channel_id
+        return self._act(session, payload)
+
+    def act_voice_leave(self, session: Any, channel_id=None) -> dict:
+        """Voice leave: {"type":"voice_leave","channel_id":...} (EMU-HB2)."""
+        payload: dict = {"type": "voice_leave"}
+        if channel_id is not None:
+            payload["channel_id"] = channel_id
+        return self._act(session, payload)
+
+    def act_delete(self, session: Any, message_id: str) -> dict:
+        """Mesaj silme: {"type":"delete","message_id":...} (EMU-HB2).
+
+        The member deletes their own STATE message; the real
+        on_message_delete listeners fire.
+        """
+        return self._act(session, {"type": "delete",
+                                    "message_id": message_id})
+
     # sozlesme disi ama okunabilir alias
     act_modal_submit = act_modal
 
@@ -336,7 +370,8 @@ def create_session(persona_id: str, locale: str = "tr", *,
                    base_url: str = DEFAULT_BASE_URL,
                    moderator_grant=None, automod_grant=None,
                    giveaway_grant=None, suggest_channel=None,
-                   hidden_channel=None, forum_channel=None) -> EmuSession:
+                   hidden_channel=None, forum_channel=None,
+                   actor_role=None) -> EmuSession:
     resolved = client
     if resolved is None and base_url != DEFAULT_BASE_URL:
         resolved = EmuClient(base_url)
@@ -344,7 +379,8 @@ def create_session(persona_id: str, locale: str = "tr", *,
         persona_id, locale,
         moderator_grant=moderator_grant, automod_grant=automod_grant,
         giveaway_grant=giveaway_grant, suggest_channel=suggest_channel,
-        hidden_channel=hidden_channel, forum_channel=forum_channel)
+        hidden_channel=hidden_channel, forum_channel=forum_channel,
+        actor_role=actor_role)
 
 
 def state(session: Any, *, client: Optional[EmuClient] = None) -> dict:
@@ -385,6 +421,21 @@ def act_select(session: Any, select_id: str, values, *,
 def act_modal(session: Any, modal_id: str, values: dict, *,
               client: Optional[EmuClient] = None) -> dict:
     return _resolve_client(session, client).act_modal(session, modal_id, values)
+
+
+def act_voice_join(session: Any, channel_id=None, *,
+                   client: Optional[EmuClient] = None) -> dict:
+    return _resolve_client(session, client).act_voice_join(session, channel_id)
+
+
+def act_voice_leave(session: Any, channel_id=None, *,
+                    client: Optional[EmuClient] = None) -> dict:
+    return _resolve_client(session, client).act_voice_leave(session, channel_id)
+
+
+def act_delete(session: Any, message_id: str, *,
+               client: Optional[EmuClient] = None) -> dict:
+    return _resolve_client(session, client).act_delete(session, message_id)
 
 
 def transcript(session: Any, *, client: Optional[EmuClient] = None) -> str:
@@ -523,7 +574,8 @@ def print_state_human(state: Optional[dict], *, file=None) -> str:
 __all__ = [
     "DEFAULT_BASE_URL", "SUPPORTED_LOCALES", "EmuClient", "EmuError",
     "EmuSession", "create_session", "state", "act_message", "act_button",
-    "act_select", "act_modal", "act_slash", "act_mention", "act_edit",
+    "act_select", "act_modal", "act_voice_join", "act_voice_leave",
+    "act_delete", "act_slash", "act_mention", "act_edit",
     "transcript", "format_state_human",
     "print_state_human",
 ]
