@@ -1788,6 +1788,7 @@
       "welcome_title": "📥 Nouveau membre inscrit"
     },
     "messages": {
+      "attachments_field": "Pièces jointes",
       "bulk_deleted_one": "**{count}** message a été supprimé dans {channel}.",
       "bulk_deleted_other": "**{count}** messages ont été supprimés dans {channel}.",
       "bulk_deleted_title": "🗑️ Messages supprimés",
@@ -1795,6 +1796,7 @@
       "content_field": "Contenu du message",
       "deleted_desc": "Un message de {author} a été supprimé dans {channel}.",
       "deleted_title": "🗑️ Message supprimé",
+      "diff_field": "Modifications",
       "edited_desc": "{author} a modifié un message dans {channel}. [Aller au message]({url})",
       "edited_title": "✏️ Message modifié",
       "footer_ids": "ID utilisateur : {user_id} • ID du message : {message_id}",
@@ -1802,7 +1804,8 @@
       "mod_deleted_title": "🗑️ Message supprimé par un modérateur",
       "new_message_field": "Nouveau message",
       "no_content": "(aucun contenu)",
-      "old_message_field": "Ancien message"
+      "old_message_field": "Ancien message",
+      "suppressed_note": "+{count} événements similaires supprimés par la limite de débit"
     },
     "moderation": {
       "action_ban": "Bannissement manuel",
