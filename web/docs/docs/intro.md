@@ -1,19 +1,19 @@
 ---
 sidebar_position: 1
-title: Kumiho Bot Dokümantasyonu & Geliştirici Kılavuzu
+title: Kumiho Bot Documentation & Developer Guide
 ---
 
-# 🦊 Kumiho Bot Mimarisi ve Geliştirici Kılavuzu
+# 🦊 Kumiho Bot Architecture and Developer Guide
 
-**Kumiho Bot**, modern Discord topluluklarının ihtiyaç duyduğu tüm yönetim, moderasyon, ekonomi, seviye ve özel etkileşim sistemlerini tek çatı altında toplayan yüksek performanslı, asenkron ve açık kaynaklı bir Discord botudur.
+**Kumiho Bot** is a high-performance, async, open-source Discord bot that brings together all the management, moderation, economy, leveling, and special interaction systems modern Discord communities need, under a single roof.
 
-Bu dokümantasyon, hem botu sunucusunda barındırmak veya kullanmak isteyen son kullanıcılara hem de botun mimarisini öğrenmek, kod kesitlerini incelemek ve kendi Discord bot projelerine entegre etmek isteyen **yazılımcılara ve yeni başlayan geliştiricilere** hitap edecek şekilde hazırlanmıştır.
+This documentation is prepared to address both end users who want to host or use the bot on their server, and **software developers and newcomers** who want to learn the bot's architecture, examine code sections, and integrate it into their own Discord bot projects.
 
 ---
 
-## 🏛️ Mimari Genel Bakış (Architecture Overview)
+## 🏛️ Architecture Overview
 
-Kumiho Bot, `discord.py 2.x` altyapısı üzerine inşa edilmiş olup modüler **Cog** mimarisi, React 19 tabanlı **Web Dashboard** ve kurumsal seviye **Oracle Autonomous Database (Thin Mode)** asenkron bağlantı havuzunu kullanır.
+Kumiho Bot is built on the `discord.py 2.x` infrastructure and uses a modular **Cog** architecture, a React 19-based **Web Dashboard**, and an enterprise-grade **Oracle Autonomous Database (Thin Mode)** async connection pool.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -30,7 +30,7 @@ Kumiho Bot, `discord.py 2.x` altyapısı üzerine inşa edilmiş olup modüler *
                │                              │
                ▼                              ▼
 ┌─────────────────────────────┐ ┌─────────────────────────────┐
-│   Komut Modülleri (Cogs)    │ │   FastAPI Backend API       │
+│   Command Modules (Cogs)    │ │   FastAPI Backend API       │
 │ • Commands/leveling.py      │ │ • /api/stats /api/logs      │
 │ • Commands/economy.py       │ │ • /api/commands /api/forms  │
 │ • Commands/moderation.py    │ └─────────────┬───────────────┘
@@ -43,7 +43,7 @@ Kumiho Bot, `discord.py 2.x` altyapısı üzerine inşa edilmiş olup modüler *
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
 │             Oracle Autonomous Cloud Database                │
-│       • Thin Mode (C-kütüphanesiz oracledb driver)          │
+│       • Thin Mode (C-library-free oracledb driver)          │
 │       • Async Connection Pool (min=2, max=20)               │
 │       • SQL Translation Engine (_translate_query)           │
 └─────────────────────────────────────────────────────────────┘
@@ -51,51 +51,51 @@ Kumiho Bot, `discord.py 2.x` altyapısı üzerine inşa edilmiş olup modüler *
 
 ---
 
-## 📂 Dizin Yapısı ve Dosya Atıfları
+## 📂 Directory Structure and File References
 
-Projedeki anahtar dosyalar ve GitHub deposundaki konumları:
+The key files in the project and their locations in the GitHub repository:
 
-| Dosya Yolu | Açıklama | GitHub Kaynak Kodu |
+| File Path | Description | GitHub Source Code |
 |:---|:---|:---:|
-| `main.py` | Botun başlangıç noktası, Cog yükleyici ve olay dinleyicileri. | [main.py](https://github.com/mrKyrik/foxy-bot/blob/main/main.py) |
-| `core/database.py` | Oracle DB asenkron bağlantı havuzu ve sorgu dönüştürücü. | [core/database.py](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L77-L127) |
-| `core/embed.py` | Standartlaştırılmış zengin Discord Embed üreticisi. | [core/embed.py](https://github.com/mrKyrik/foxy-bot/blob/main/core/embed.py) |
-| `core/checks.py` | Yetki ve komut erişim doğrulama dekoratörleri (`kumiho_check`). | [core/checks.py](https://github.com/mrKyrik/foxy-bot/blob/main/core/checks.py) |
-| `Commands/administration/moderation.py` | Hiyerarşi kontrollü ceza sistemi (`ban`, `kick`, `modpanel`, `vmute`, `nuke`). | [Commands/administration/moderation.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py) |
-| `Commands/administration/permissions.py` | Slash komut erişim kontrolü, komut aç/kapat, web panel yetki delegasyonu. | [Commands/administration/permissions.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py) |
-| `Commands/administration/db_settings.py` | 34 granular Oracle Cloud DB log şalteri (`f.db`, `f.dblog`). | [Commands/administration/db_settings.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/db_settings.py) |
-| `Commands/administration/settings.py` | Discord metin kanalı log atamaları (`f.log set`). | [Commands/administration/settings.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/settings.py) |
-| `Commands/leveling.py` | XP formülü, görsel rank kartı, sesli/yazılı XP, rol çarpanları, `lb_vc`. | [Commands/leveling.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py) |
-| `Commands/economy.py` | Cüzdan, banka, rulet, blackjack, suç/dilenme, çiftçilik, evlilik sistemi. | [Commands/economy.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py) |
-| `Commands/tickets.py` | Modal açılır pencereli destek talebi, `f.ticket setup/add/remove`, HTML transkript. | [Commands/tickets.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py) |
-| `Commands/forms.py` | Dinamik başvuru/itiraf formları (`/form_olustur`, `/form_sil`, `/form_mesaji_gonder`). | [Commands/forms.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py) |
-| `Commands/automod.py` | Kayan zaman pencereli antispam, antilink, antiprofanity, antizalgo, whitelist. | [Commands/automod.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py) |
-| `Commands/giveaways.py` | Arka plan çekiliş döngüsü (`f.giveaway start/reroll/end/list`). | [Commands/giveaways.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/giveaways.py) |
-| `Commands/suggestions.py` | Öneri kutusu, `f.suggest channel`, oylama ve karar mekanizması. | [Commands/suggestions.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/suggestions.py) |
-| `web/dashboard/` | React 19 + Vite Web Yönetim Paneli ve 10 bağımsız denetim günlüğü. | [web/dashboard/](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard) |
+| `main.py` | The bot's entry point, Cog loader, and event listeners. | [main.py](https://github.com/mrKyrik/foxy-bot/blob/main/main.py) |
+| `core/database.py` | Oracle DB async connection pool and query translator. | [core/database.py](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L77-L127) |
+| `core/embed.py` | Standardized rich Discord Embed producer. | [core/embed.py](https://github.com/mrKyrik/foxy-bot/blob/main/core/embed.py) |
+| `core/checks.py` | Permission and command-access verification decorators (`kumiho_check`). | [core/checks.py](https://github.com/mrKyrik/foxy-bot/blob/main/core/checks.py) |
+| `Commands/administration/moderation.py` | Hierarchy-controlled punishment system (`ban`, `kick`, `modpanel`, `vmute`, `nuke`). | [Commands/administration/moderation.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py) |
+| `Commands/administration/permissions.py` | Slash command access control, command enable/disable, web panel permission delegation. | [Commands/administration/permissions.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py) |
+| `Commands/administration/db_settings.py` | 34 granular Oracle Cloud DB log toggles (`f.db`, `f.dblog`). | [Commands/administration/db_settings.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/db_settings.py) |
+| `Commands/administration/settings.py` | Discord text channel log assignments (`f.log set`). | [Commands/administration/settings.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/settings.py) |
+| `Commands/leveling.py` | XP formula, visual rank card, voice/text XP, role multipliers, `lb_vc`. | [Commands/leveling.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py) |
+| `Commands/economy.py` | Wallet, bank, roulette, blackjack, crime/begging, farming, marriage system. | [Commands/economy.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py) |
+| `Commands/tickets.py` | Support request with a modal popup, `f.ticket setup/add/remove`, HTML transcript. | [Commands/tickets.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py) |
+| `Commands/forms.py` | Dynamic application/confession forms (`/form_olustur`, `/form_sil`, `/form_mesaji_gonder`). | [Commands/forms.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py) |
+| `Commands/automod.py` | Sliding-time-window antispam, antilink, antiprofanity, antizalgo, whitelist. | [Commands/automod.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/automod.py) |
+| `Commands/giveaways.py` | Background giveaway loop (`f.giveaway start/reroll/end/list`). | [Commands/giveaways.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/giveaways.py) |
+| `Commands/suggestions.py` | Suggestion box, `f.suggest channel`, voting and decision mechanism. | [Commands/suggestions.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/suggestions.py) |
+| `web/dashboard/` | React 19 + Vite Web Management Panel and 10 independent audit logs. | [web/dashboard/](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard) |
 
 ---
 
-## 🧭 Dokümantasyon Bölümleri Rehberi
+## 🧭 Documentation Sections Guide
 
-- [**1. Başlangıç:**](/baslangic/hakkinda) Kurulum adımları, temel araçlar (`f.ping`, `f.about`, `f.avatar`, `f.banner`, `f.owners`).
-- [**2. Yönetim ve Moderasyon:**](/yonetim/genel) İnteraktif kurulum, ceza hiyerarşisi (`f.modpanel`, `f.kick`, `f.ban`, ses moderasyonu, `f.nuke`), AutoMod (antispam, antiprofanity, antizalgo), [Yetki Yönetimi](/yonetim/yetki-yonetimi) ve [Veritabanı Ayarları](/yonetim/veritabani-ayarlari).
-- [**3. Ekonomi ve Ticaret:**](/ekonomi/temel) Cüzdan/banka, iş ve toplayıcılık (`f.beg`, `f.crime`, `f.farm`), market ve sosyal ekonomi (`f.marry`, `f.profile`, `f.sell`), [Şans Oyunları](/ekonomi/sans-oyunlari) (`f.roulette`, `f.blackjack`, `f.highlow`, `f.scratch`).
-- [**4. Seviye ve XP:**](/seviye/genel) XP formülü, Pillow rank kartı, ses liderlik tablosu (`f.lb_vc`), rol ödülleri ve admin XP yönetimi.
-- [**5. Özel Sistemler:**](/ozel-sistemler/ozel-ses) Dinamik geçici ses kanalları (JTC), destek biletleri (`f.ticket`), dinamik formlar (`/form_olustur`), çekilişler ve forum yönetimi.
-- [**6. Eğlence ve Sosyal:**](/eglence/etkilesim) Anime etkileşimleri, trivia, 8ball ve 15 genel eğlence komutu.
-- [**7. Yetişkin İçerik (NSFW):**](/nsfw/genel) Anti-NSFW troll koruması ve komut tablosu.
-- [**8. Web Dashboard:**](/web-dashboard/genel-bakis) React 19 web yönetim paneli, OAuth2 mimarisi, sunucu ayarları, komut matrisi, form yöneticisi ve 10 bağımsız denetim günlüğü.
+- [**1. Getting Started:**](/baslangic/hakkinda) Installation steps, basic tools (`f.ping`, `f.about`, `f.avatar`, `f.banner`, `f.owners`).
+- [**2. Administration and Moderation:**](/yonetim/genel) Interactive setup, punishment hierarchy (`f.modpanel`, `f.kick`, `f.ban`, voice moderation, `f.nuke`), AutoMod (antispam, antiprofanity, antizalgo), [Permission Management](/yonetim/yetki-yonetimi) and [Database Settings](/yonetim/veritabani-ayarlari).
+- [**3. Economy and Trade:**](/ekonomi/temel) Wallet/bank, work and gathering (`f.beg`, `f.crime`, `f.farm`), market and social economy (`f.marry`, `f.profile`, `f.sell`), [Games of Chance](/ekonomi/sans-oyunlari) (`f.roulette`, `f.blackjack`, `f.highlow`, `f.scratch`).
+- [**4. Leveling and XP:**](/seviye/genel) XP formula, Pillow rank card, voice leaderboard (`f.lb_vc`), role rewards, and admin XP management.
+- [**5. Special Systems:**](/ozel-sistemler/ozel-ses) Dynamic temporary voice channels (JTC), support tickets (`f.ticket`), dynamic forms (`/form_olustur`), giveaways, and forum management.
+- [**6. Fun and Social:**](/eglence/etkilesim) Anime interactions, trivia, 8ball, and 15 general fun commands.
+- [**7. Adult Content (NSFW):**](/nsfw/genel) Anti-NSFW troll protection and command table.
+- [**8. Web Dashboard:**](/web-dashboard/genel-bakis) React 19 web management panel, OAuth2 architecture, server settings, command matrix, form manager, and 10 independent audit logs.
 
 ---
 
-## ⚙️ Botun Arka Plan Çalışma Algoritması
+## ⚙️ The Bot's Background Working Algorithm
 
-### 1. Asenkron Olay Döngüsü (Event Loop) ve Gateway Dinleme
-Discord botları WebSocket protokolü aracılığıyla Discord Gateway'e bağlı kalır. Gelen her paket (örneğin bir mesaj atılması, birinin ses kanalına girmesi veya bir butona tıklanması) `asyncio` tabanlı bir olay olarak karşılanır:
+### 1. Async Event Loop (Event Loop) and Gateway Listening
+Discord bots stay connected to the Discord Gateway via the WebSocket protocol. Every incoming packet (for example a message being sent, someone joining a voice channel, or a button being clicked) is received as an event based on `asyncio`:
 
 ```python
-# main.py içerisinden olay döngüsü ve bot yükleme örneği
+# Event loop and bot loading example from main.py
 # https://github.com/mrKyrik/foxy-bot/blob/main/main.py
 
 class KumihoBot(commands.AutoShardedBot):
@@ -116,15 +116,15 @@ class KumihoBot(commands.AutoShardedBot):
         await self.load_all_cogs()
 ```
 
-### 2. Veritabanı Bağlantı Havuzu (Connection Pooling)
-Kumiho Bot, `core/database.py` içerisinde [Oracle Async Connection Pool](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L106-L116) kullanır:
-- Minimum 2 adet hazır açık bağlantı tutulur.
-- Yük arttığında otomatik olarak 20 bağlantıya kadar genişler.
-- İşlem bittiğinde bağlantı kapatılmaz, havuza iade edilir (`async with self.pool.acquire() as conn`).
+### 2. Database Connection Pooling
+Kumiho Bot uses the [Oracle Async Connection Pool](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L106-L116) inside `core/database.py`:
+- A minimum of 2 ready open connections are kept.
+- It automatically expands up to 20 connections as load increases.
+- When the transaction finishes, the connection is not closed; it is returned to the pool (`async with self.pool.acquire() as conn`).
 
 ---
 
-## 🚀 Kendi Botunu Geliştirenler İçin Çalıştırılabilir Kod
+## 🚀 Runnable Code for Those Building Their Own Bot
 
 ```python
 """

@@ -1,13 +1,14 @@
-"""Slash geçişi — F1 dilimi (fun / nsfw / utils) regresyon testleri.
+"""Slash migration — F1 slice (fun / nsfw / utils) regression tests.
 
-Kurallar (docs/slash-migration/PLAN.md §4.1):
-- Her prefix komutunun bir slash karşılığı var; prefix komutlar silinmedi.
-- Her slash komutunda Türkçe, 1-100 karakter açıklama ve her seçenek için açıklama.
-- Her slash callback'inin ilk çalıştırılabilir satırı ``interaction.response.defer``.
-- Her komut görsel embed üretir (``build_*_embed`` / ``EmbedBuilder``).
-- Sunucuya bağlı komutlarda ``guild_only``; NSFW komutlarında ``nsfw=True``.
+Rules (docs/slash-migration/PLAN.md §4.1):
+- Every prefix command has a slash counterpart; prefix commands were not removed.
+- Every slash command has a Turkish description of 1-100 characters and a
+  description for every option.
+- The first executable line of every slash callback is ``interaction.response.defer``.
+- Every command produces a visual embed (``build_*_embed`` / ``EmbedBuilder``).
+- ``guild_only`` on server-bound commands; ``nsfw=True`` on NSFW commands.
 
-Testler ağ/DB kullanmaz: cog'lar sahte bir ``Bot`` nesnesine yüklenir.
+Tests use no network/DB: cogs are loaded onto a fake ``Bot`` object.
 """
 from __future__ import annotations
 
@@ -40,24 +41,41 @@ FUN_PREFIX = {
     "meme", "cat", "dog", "coinflip", "roll", "rps", "choose", "fact", "trivia",
     "slap", "hug", "pat", "kiss", "cuddle", "bite", "punch", "poke", "lick",
     "boop", "tickle", "wave", "highfive", "cry", "laugh", "blush", "yeet", "dance",
+    "funpanel",  # UX-D (t_70768248): prefix-only fun panel
 }
-# "ver" prefix tarafında grubun kendisi (invoke_without_command) olarak çalışır.
-FUN_RAGE_PREFIX = {"list", "remove", "set"}
+# rage prefix subset expanded with parity in G4: {add, list, remove, set}
+FUN_RAGE_PREFIX = {"add", "list", "remove", "set"}
 UTILS_PREFIX = {"ping", "owners", "banner", "avatar", "about", "userinfo"}
 NSFW_PREFIX = {"bdsm", "hentai", "feet", "rule34"}
 
+# FINAL5-G4: fun slash roots grouped (etkilesim/olcu/rastgele/rage);
+# remaining direct roots: 8ball, say, meme, cat, dog, coinflip, roll, rps,
+# choose, trivia.
 FUN_SLASH = {
-    "8ball", "say", "joke", "mock", "love", "howgay", "howaustic", "iq", "meme",
-    "cat", "dog", "coinflip", "roll", "rps", "choose", "fact", "trivia", "slap",
-    "hug", "pat", "kiss", "cuddle", "bite", "punch", "poke", "lick", "boop",
-    "tickle", "wave", "highfive", "cry", "laugh", "blush", "yeet", "dance",
+    "8ball", "say", "meme", "cat", "dog", "coinflip", "roll", "rps", "choose",
+    "trivia", "etkilesim", "olcu", "rastgele",
 }
-FUN_RAGE_SLASH = {"ver", "listele", "sil", "ayarla"}
-UTILS_SLASH = {"ping", "owners", "banner", "avatar", "about", "userinfo"}
+FUN_SLASH_GROUPS = {
+    "etkilesim": {
+        "slap", "hug", "pat", "kiss", "cuddle", "bite", "punch", "poke",
+        "lick", "boop", "tickle", "wave", "highfive", "cry", "laugh",
+        "blush", "yeet", "dance",
+    },
+    "olcu": {"love", "howgay", "howaustic", "iq"},
+    "rastgele": {"joke", "mock", "fact"},
+}
+FUN_RAGE_SLASH = {"add", "list", "remove", "set"}
+# After FINAL5-G4, utils: ping/userinfo are plain roots; avatar/banner are in
+# the profil group, owners/about are in the bot group.
+UTILS_SLASH = {"ping", "userinfo", "profil", "bot"}
+UTILS_SLASH_GROUPS = {
+    "profil": {"avatar", "banner"},
+    "bot": {"owners", "about"},
+}
 NSFW_SLASH = {"bdsm", "hentai", "feet", "rule34"}
 
-EXPECTED_TOTAL_NODES = 51  # 43 kök (35 fun + rage + 6 utils + nsfw) + 8 alt komut
-EXPECTED_CALLBACKS = 49  # 39 fun + 6 utils + 4 nsfw (grup düğümlerinin gövdesi yok)
+EXPECTED_TOTAL_NODES = 56  # 19 roots (14 fun + 4 utils + nsfw) + 37 subcommands
+EXPECTED_CALLBACKS = 49  # 39 fun + 6 utils + 4 nsfw (group nodes have no body)
 
 
 class _FakeDB:
@@ -80,7 +98,7 @@ class _FakeUser:
 
 
 class _FakeInteraction:
-    """Gerçek Discord bağlantısı olmadan callback çalıştırmak için asgari sahte etkileşim."""
+    """Minimal fake interaction for running callbacks without a real Discord connection."""
 
     def __init__(self) -> None:
         self.user = _FakeUser()
@@ -114,7 +132,7 @@ def _slash_nodes():
     return bot, nodes
 
 
-# ── AST yardımcıları ─────────────────────────────────────────────────────────
+# ── AST helpers ──────────────────────────────────────────────────────────────
 
 
 def _parse(path: Path) -> ast.Module:
@@ -122,7 +140,7 @@ def _parse(path: Path) -> ast.Module:
 
 
 def _slash_callbacks(tree: ast.Module) -> dict[str, ast.AsyncFunctionDef]:
-    """Slash komut callback'lerini döndürür (prefix @commands.command hariç)."""
+    """Returns slash command callbacks (excluding prefix @commands.command)."""
     found = {}
     for node in ast.walk(tree):
         if not isinstance(node, ast.AsyncFunctionDef):
@@ -132,7 +150,7 @@ def _slash_callbacks(tree: ast.Module) -> dict[str, ast.AsyncFunctionDef]:
                 continue
             root = dec.func.value
             root_name = root.id if isinstance(root, ast.Name) else ""
-            if root_name == "commands":  # prefix dekoratörü
+            if root_name == "commands":  # prefix decorator
                 continue
             if dec.func.attr == "command" and (
                 root_name == "app_commands" or root_name.endswith("_slash")
@@ -190,7 +208,7 @@ def _app_check_level(fn: ast.AsyncFunctionDef) -> str | None:
     return None
 
 
-# ── Testler ──────────────────────────────────────────────────────────────────
+# ── Tests ────────────────────────────────────────────────────────────────────
 
 
 class TestSlashEglence(unittest.TestCase):
@@ -207,7 +225,7 @@ class TestSlashEglence(unittest.TestCase):
     def tearDownClass(cls):
         asyncio.run(cls.bot.close())
 
-    # 1) Prefix komutlar korunuyor (geriye dönük uyumluluk)
+    # 1) Prefix commands are retained (backward compatibility)
     def test_prefix_commands_retained(self):
         fun = {c.name for c in self.bot.get_cog("Fun").get_commands()}
         utils = {c.name for c in self.bot.get_cog("Utils").get_commands()}
@@ -224,7 +242,7 @@ class TestSlashEglence(unittest.TestCase):
         nsfw_group = discord.utils.get(nsfw_cog.get_commands(), name="nsfw")
         self.assertEqual({c.name for c in nsfw_group.commands}, NSFW_PREFIX)
 
-    # 2) Slash paritesi: her dilim komutunun slash kaydı var
+    # 2) Slash parity: every slice command has a slash registration
     def test_slash_parity(self):
         roots = {c.name for c in self.bot.tree.get_commands()}
         self.assertTrue(FUN_SLASH | {"rage"} <= roots)
@@ -232,80 +250,86 @@ class TestSlashEglence(unittest.TestCase):
         self.assertTrue("nsfw" in roots)
 
         for base in FUN_SLASH:
-            self.assertIn(base, self.nodes, f"/{base} eksik")
+            self.assertIn(base, self.nodes, f"/{base} missing")
+        for group, leaves in FUN_SLASH_GROUPS.items():
+            for name in leaves:
+                self.assertIn(f"{group} {name}", self.nodes)
         for name in FUN_RAGE_SLASH:
             self.assertIn(f"rage {name}", self.nodes)
         for name in UTILS_SLASH:
             self.assertIn(name, self.nodes)
+        for group, leaves in UTILS_SLASH_GROUPS.items():
+            for name in leaves:
+                self.assertIn(f"{group} {name}", self.nodes)
         for name in NSFW_SLASH:
             self.assertIn(f"nsfw {name}", self.nodes)
 
         self.assertEqual(len(self.nodes), EXPECTED_TOTAL_NODES)
 
-    # 3) Açıklamalar Türkçe ve Discord sınırlarında
+    # 3) Descriptions are Turkish and within Discord limits
     def test_descriptions_turkish_and_bounded(self):
         for qualified, cmd in self.nodes.items():
             desc = cmd.description or ""
-            self.assertTrue(1 <= len(desc) <= 100, f"/{qualified} açıklama uzunluğu: {len(desc)}")
+            self.assertTrue(1 <= len(desc) <= 100, f"description length for /{qualified}: {len(desc)}")
             words = set(re.findall(r"[a-zçğıöşü]+", desc.lower()))
             looks_turkish = any(ch in TURKISH_CHARS for ch in desc) or (
                 len(words) >= 2 and not (words & ENGLISH_STOPWORDS)
             )
             self.assertTrue(
                 looks_turkish,
-                f"/{qualified} açıklaması Türkçe görünmüyor: {desc!r}",
+                f"description of /{qualified} does not look Turkish: {desc!r}",
             )
             self.assertNotIn("{prefix}", desc)
             self.assertNotIn("<", desc)
 
-    # 4) İsim sözleşmesi ve çakışma yok
+    # 4) Name contract and no collisions
     def test_slash_names_valid_and_unique(self):
         seen = {}
         for qualified, cmd in self.nodes.items():
             leaf = qualified.split()[-1]
-            self.assertRegex(leaf, NAME_RE, f"geçersiz slash adı: {qualified}")
-            self.assertNotIn(qualified, seen, f"çift kayıt: {qualified}")
+            self.assertRegex(leaf, NAME_RE, f"invalid slash name: {qualified}")
+            self.assertNotIn(qualified, seen, f"duplicate registration: {qualified}")
             seen[qualified] = cmd
 
         roots = [c.name for c in self.bot.tree.get_commands()]
-        self.assertEqual(len(roots), len(set(roots)), f"kök ad çakışması: {roots}")
+        self.assertEqual(len(roots), len(set(roots)), f"root name collision: {roots}")
 
-    # 5) Her seçeneğin açıklaması var, sıra Discord kuralına uygun
+    # 5) Every option has a description, order follows Discord rules
     def test_options_described_and_ordered(self):
         checked = 0
         for qualified, cmd in self.nodes.items():
             optional_seen = False
             for param in getattr(cmd, "parameters", []):
-                self.assertRegex(param.name, NAME_RE, f"/{qualified} seçenek adı: {param.name}")
+                self.assertRegex(param.name, NAME_RE, f"option name for /{qualified}: {param.name}")
                 self.assertTrue(
                     (param.description or "").strip(),
-                    f"/{qualified} → '{param.name}' seçeneğinin açıklaması boş",
+                    f"option '{param.name}' of /{qualified} has an empty description",
                 )
                 if param.required:
                     self.assertFalse(
                         optional_seen,
-                        f"/{qualified}: zorunlu '{param.name}' opsiyonel seçenekten sonra",
+                        f"/{qualified}: required '{param.name}' after an optional option",
                     )
                     checked += 1
                 else:
                     optional_seen = True
             self.assertLessEqual(len(getattr(cmd, "parameters", [])), 25)
-        self.assertGreaterEqual(checked, 6, "seçenek taraması beklenenden az")
+        self.assertGreaterEqual(checked, 6, "fewer options scanned than expected")
 
-    # 6) Defer: her slash callback'in ilk çalıştırılabilir satırı
+    # 6) Defer: first executable line of every slash callback
     def test_defer_is_first_statement(self):
         self.assertEqual(len(self.callbacks), EXPECTED_CALLBACKS,
-                         "AST taraması beklenen komut sayısını bulamadı")
+                         "AST scan did not find the expected number of commands")
         for name, (path, fn) in self.callbacks.items():
             first = _first_executable(fn)
-            self.assertIsNotNone(first, f"{path.name}:{name} gövdesi boş")
+            self.assertIsNotNone(first, f"{path.name}:{name} has an empty body")
             assert first is not None
             self.assertTrue(
                 _is_defer(first),
-                f"{path.name}:{name} ilk satırı interaction.response.defer değil",
+                f"first line of {path.name}:{name} is not interaction.response.defer",
             )
 
-    # 7) Görsel embed: doğrudan ya da yardımcı (_slash_*) üzerinden
+    # 7) Visual embed: directly or via a helper (_slash_*)
     def test_every_command_produces_embed(self):
         for path, tree in self.trees.items():
             helpers = {
@@ -317,32 +341,32 @@ class TestSlashEglence(unittest.TestCase):
             }
             for name, fn in _slash_callbacks(tree).items():
                 ok = _uses_embed(fn) or bool(_call_names(fn) & helpers)
-                self.assertTrue(ok, f"{path.name}:{name} embed üretmiyor")
+                self.assertTrue(ok, f"{path.name}:{name} produces no embed")
 
-    # 8) Yetki seviyesi prefix ile aynı
+    # 8) Permission level same as prefix
     def test_app_check_levels_match_prefix(self):
         expected_owner = {"slash_say"}
         for name, (path, fn) in self.callbacks.items():
             level = _app_check_level(fn)
-            self.assertIn(level, {"public", "owner"}, f"{path.name}:{name} kumiho_app_check yok")
+            self.assertIn(level, {"public", "owner"}, f"{path.name}:{name} has no kumiho_app_check")
             if name in expected_owner:
-                self.assertEqual(level, "owner", f"{name} owner olmalı")
+                self.assertEqual(level, "owner", f"{name} must be owner")
             else:
-                self.assertEqual(level, "public", f"{name} public olmalı")
+                self.assertEqual(level, "public", f"{name} must be public")
 
-    # 9) Sunucu bağlamı ve NSFW işaretleri
+    # 9) Server context and NSFW flags
     def test_guild_only_and_nsfw_flags(self):
-        for qualified in ("rage ver", "rage listele", "rage sil", "rage ayarla", "trivia",
-                          "banner", "avatar", "userinfo"):
-            self.assertTrue(self.nodes[qualified].guild_only, f"/{qualified} guild_only değil")
+        for qualified in ("rage add", "rage list", "rage remove", "rage set", "trivia",
+                          "profil banner", "profil avatar", "userinfo"):
+            self.assertTrue(self.nodes[qualified].guild_only, f"/{qualified} is not guild_only")
 
-        self.assertTrue(self.nodes["nsfw"].nsfw, "/nsfw nsfw=True değil")
+        self.assertTrue(self.nodes["nsfw"].nsfw, "/nsfw does not have nsfw=True")
         for name in NSFW_SLASH:
             node = self.nodes[f"nsfw {name}"]
-            self.assertTrue(node.nsfw, f"/nsfw {name} nsfw=True değil")
-            self.assertTrue(node.guild_only, f"/nsfw {name} guild_only değil")
+            self.assertTrue(node.nsfw, f"/nsfw {name} does not have nsfw=True")
+            self.assertTrue(node.guild_only, f"/nsfw {name} is not guild_only")
 
-    # 10) Dilim dışındaki slash adlarıyla çakışma yok
+    # 10) No collision with slash names outside this slice
     def test_no_collision_with_other_slash_modules(self):
         slice_names = set(FUN_SLASH) | {"rage"} | UTILS_SLASH | {"nsfw"}
         pattern = re.compile(r"app_commands\.(?:command|Group)\(\s*name=\"([a-z0-9_-]+)\"")
@@ -351,9 +375,9 @@ class TestSlashEglence(unittest.TestCase):
             if path in SLICE_FILES:
                 continue
             others.update(pattern.findall(path.read_text(encoding="utf-8")))
-        self.assertEqual(slice_names & others, set(), "başka modülle slash adı çakışıyor")
+        self.assertEqual(slice_names & others, set(), "slash name collides with another module")
 
-    # 11) Davranış smoke: defer + embed gerçekten gönderiliyor mu?
+    # 11) Behavior smoke: is defer + embed really sent?
     async def _invoke(self, cog_name, attr, *args):
         cog = self.bot.get_cog(cog_name)
         command = getattr(cog, attr)

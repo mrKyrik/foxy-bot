@@ -2,15 +2,15 @@ from __future__ import annotations
 """
 core/embed.py
 -------------
-Zengin Discord embed'leri oluşturmak için Builder pattern.
+Builder pattern for rich Discord embeds.
 
-Tüm cog'lar bu sınıfı import eder; discord.Embed'i doğrudan kullanmak yerine
-bu wrapper, tutarlı görünüm ve kolay timestamp/footer yönetimi sağlar.
+Every cog imports this class; instead of using discord.Embed directly,
+this wrapper gives a consistent look and easy timestamp/footer handling.
 
-Kullanım:
+Usage:
     from core.embed import EmbedBuilder
     embed = (
-        EmbedBuilder(title="Başarılı", description="Kullanıcı banlandı.", color=discord.Color.green())
+        EmbedBuilder(title="Success", description="The user was banned.", color=discord.Color.green())
         .set_footer("Azalea Bot")
         .set_timestamp()
         .build()
@@ -21,9 +21,12 @@ Kullanım:
 import datetime
 import discord
 
+from core.i18n import has_key
+from core.i18n import t as _t
+
 
 class EmbedBuilder:
-    """Zincirleme (fluent) API ile discord.Embed oluşturucu."""
+    """discord.Embed builder with a fluent (chained) API."""
 
     def __init__(
         self,
@@ -74,8 +77,8 @@ class EmbedBuilder:
         self, dt: datetime.datetime | None = None
     ) -> "EmbedBuilder":
         """
-        Embed'e zaman damgası ekle.
-        dt verilmezse şu anki UTC zamanı kullanılır.
+        Add a timestamp to the embed.
+        Uses the current UTC time when dt is not given.
         """
         self.embed.timestamp = dt or datetime.datetime.now(datetime.timezone.utc)
         return self
@@ -89,21 +92,21 @@ class EmbedBuilder:
     # ------------------------------------------------------------------
 
     def build(self) -> discord.Embed:
-        """Tamamlanmış discord.Embed nesnesini döndür."""
+        """Return the finished discord.Embed object."""
         return self.embed
 
 
 # ---------------------------------------------------------------------------
-# Ortak embed standardı (slash göçü)
+# Shared embed standard (slash migration)
 # ---------------------------------------------------------------------------
-# Tüm slash komutları aynı görsel dili kullanır: başlık, açıklama, renk,
-# bot avatarı (thumbnail), "Kumiho" footer'ı ve UTC zaman damgası.
+# Every slash command uses the same visual language: title, description,
+# color, bot avatar (thumbnail), "Kumiho" footer, and UTC timestamp.
 
 BOT_NAME = "Kumiho"
 
 
 def bot_thumbnail(bot: object) -> str | None:
-    """Bot avatarının URL'i (hazır değilse None)."""
+    """URL of the bot avatar (None when not ready yet)."""
     user = getattr(bot, "user", None)
     if user is None:
         return None
@@ -121,18 +124,18 @@ def standard_embed(
     fields: list[tuple[str, str, bool]] | None = None,
 ) -> discord.Embed:
     """
-    Komut yanıtları için standart embed üret.
+    Build the standard embed for command responses.
 
     Args:
-        title: Embed başlığı (emoji ile birlikte).
-        description: Gövde metni.
-        color: Embed rengi (varsayılan blurple).
-        thumbnail_url: Sağ üstteki küçük görsel (genelde bot avatarı).
-        footer: Footer metni (varsayılan "Kumiho").
-        fields: [(isim, değer, inline), ...] biçiminde alanlar.
+        title: Embed title (including emoji).
+        description: Body text.
+        color: Embed color (default blurple).
+        thumbnail_url: Small image at the top right (usually the bot avatar).
+        footer: Footer text (default "Kumiho").
+        fields: Fields as [(name, value, inline), ...].
 
     Returns:
-        discord.Embed: footer + timestamp eklenmiş hazır embed.
+        discord.Embed: Ready embed with footer + timestamp added.
     """
     builder = EmbedBuilder(
         title=title,
@@ -155,7 +158,7 @@ def success_embed(
     footer: str | None = None,
     fields: list[tuple[str, str, bool]] | None = None,
 ) -> discord.Embed:
-    """Yeşil (başarı) standardında embed."""
+    """Embed in the green (success) standard."""
     return standard_embed(
         title,
         description,
@@ -173,7 +176,7 @@ def error_embed(
     thumbnail_url: str | None = None,
     footer: str | None = None,
 ) -> discord.Embed:
-    """Kırmızı (hata) standardında embed."""
+    """Embed in the red (error) standard."""
     return standard_embed(
         title,
         description,
@@ -188,13 +191,58 @@ def usage_embed(
     *,
     description: str | None = None,
     thumbnail_url: str | None = None,
+    locale: str | None = "tr",
 ) -> discord.Embed:
-    """Eksik/geçersiz parametre için kullanım yardımı embed'i."""
+    """Usage-help embed for missing/invalid parameters.
+
+    ``locale`` is the caller's resolved language; the ``tr`` default
+    preserves the behavior of legacy callers (cog bodies that do not
+    pass a locale yet).
+    """
+    loc = locale or "tr"
     return standard_embed(
-        "ℹ️ Kullanım",
-        description or "Komut şu şekilde kullanılır:",
+        _t("embed.usage_title", loc),
+        description or _t("embed.usage_body", loc),
         discord.Color.orange(),
         thumbnail_url=thumbnail_url,
-        footer=f"{BOT_NAME} • Yardım",
-        fields=[("Komut", f"`{usage}`", False)],
+        footer=_t("embed.usage_footer", loc, bot=BOT_NAME),
+        fields=[(_t("embed.usage_command_field", loc), f"`{usage}`", False)],
     )
+
+
+def _panel_permission_label(permission: str, locale: str) -> str:
+    """Convert a Discord permission flag to a label, same path as `command_errors`."""
+    key = f"errors.permissions.{permission}"
+    if has_key(key, locale) or has_key(key, "en"):
+        return f"`{_t(key, locale)}`"
+    return f"`{str(permission).replace('_', ' ').title()}`"
+
+
+def panel_denial_text(
+    headline_key: str,
+    locale: str | None = None,
+    *,
+    permission: str | None = None,
+    required_key: str | None = None,
+) -> str:
+    """Panel permission-denial text (FIX-EMU-A4): instead of a bare
+    headline, the required permission/role name plus a line on whom
+    to ask.
+
+    Lines: headline key, ``errors.panel_required`` (label: localized
+    ``required_key`` text, else the ``permission`` Discord flag label,
+    else the generic permission name), and the same
+    ``errors.missing_permissions_hint`` line as the command gate.
+    """
+    loc = locale or "tr"
+    if required_key:
+        label = _t(required_key, loc)
+    elif permission:
+        label = _panel_permission_label(permission, loc)
+    else:
+        label = _t("errors.generic_permissions", loc)
+    lines = [_t(headline_key, loc), _t("errors.panel_required", loc, permission=label)]
+    hint_key = "errors.missing_permissions_hint"
+    if has_key(hint_key, loc) or has_key(hint_key, "en"):
+        lines.append(_t(hint_key, loc))
+    return "\n".join(lines)

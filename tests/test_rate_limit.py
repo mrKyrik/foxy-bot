@@ -53,7 +53,7 @@ class TestRateLimitMiddleware(unittest.TestCase):
                     self.assertEqual(res.status_code, 401)
                 res = await client.get("/api/guilds")
                 self.assertEqual(res.status_code, 429)
-                self.assertIn("Rate Limit", res.json()["detail"])
+                self.assertIn("rate limit", res.json()["detail"])
 
         asyncio.run(_run())
 

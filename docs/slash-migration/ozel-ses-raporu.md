@@ -1,93 +1,93 @@
-# Slash Dilimi Raporu — Özel Ses + AutoMod + Owner
+# Slash Slice Report — Private Voice + AutoMod + Owner
 
-- **Tarih:** 2026-12-11
-- **Kart:** t_61ea7a93 — SLASH özel-ses: slash geçiş (embed+görsel+açıklama)
-- **Dal:** `night/slash-ozel-ses` (worktree `t_61ea7a93`)
-- **Kapsam:** `Commands/private_voice.py` (1), `Commands/automod.py` (8), `Commands/owner.py` (7) — toplam **16 düğüm**
-- **Kural:** Push / deploy / SSH / `.env` / DB şeması yok. Yalnız bu dilimin dosyaları değişti.
+- **Date:** 2026-12-11
+- **Card:** t_61ea7a93 — SLASH private-voice: slash migration (embed+visual+description)
+- **Branch:** `night/slash-ozel-ses` (worktree `t_61ea7a93`)
+- **Scope:** `Commands/private_voice.py` (1), `Commands/automod.py` (8), `Commands/owner.py` (7) — **16 nodes** in total
+- **Rule:** No push / deploy / SSH / `.env` / DB schema. Only this slice's files changed.
 
-## 1. Sonuç özeti
+## 1. Result summary
 
-| Ölçüm | Sonuç |
+| Measurement | Result |
 |---|---|
-| Hybrid'e çevrilen düğüm | 16/16 (2 grup kökü `hybrid_group`, 14 `hybrid_command`) |
-| Slash ağacında görünen düğüm | 16 (7 owner + 8 automod + 1 private_voice) |
-| Türkçe `description` | 16/16, 1–100 karakter |
-| `app_commands.describe` | Parametreli tüm komutlarda (owner 6, automod 6) |
-| `choices` | `automod` filtre komutlarında `Aç` / `Kapat` |
-| İlk satır `ctx.defer(...)` | 16/16 (+ `ephemeral=True`) |
-| Embed | `core/embed.py` fabrikaları: `standard_embed`, `success_embed`, `error_embed`, `usage_embed` |
-| Prefix parite | Adlar ve tüm alias'lar korundu; hiçbir komut silinmedi |
-| Regresyon testi | `tests/test_slash_ozel_ses.py` — 12 test |
-| Tam paket | `py -3 -m pytest -q` → **171 passed, 7 skipped** |
+| Nodes converted to hybrid | 16/16 (2 group roots `hybrid_group`, 14 `hybrid_command`) |
+| Nodes visible in the slash tree | 16 (7 owner + 8 automod + 1 private_voice) |
+| Turkish `description` | 16/16, 1–100 characters |
+| `app_commands.describe` | On all commands with parameters (owner 6, automod 6) |
+| `choices` | `Aç` / `Kapat` on the `automod` filter commands |
+| First-line `ctx.defer(...)` | 16/16 (+ `ephemeral=True`) |
+| Embed | `core/embed.py` factories: `standard_embed`, `success_embed`, `error_embed`, `usage_embed` |
+| Prefix parity | Names and all aliases preserved; no command deleted |
+| Regression tests | `tests/test_slash_ozel_ses.py` — 12 tests |
+| Full suite | `py -3 -m pytest -q` → **171 passed, 7 skipped** |
 
-## 2. Komut bazında
+## 2. Per command
 
-### `Commands/automod.py` — 8 düğüm
+### `Commands/automod.py` — 8 nodes
 
-| Slash yolu | Değişim |
+| Slash path | Change |
 |---|---|
-| `/automod` (grup) | Hybrid grup; panel embed'i + `AutoModSetupView`, ephemeral |
-| `/automod antilink|antispam|antiprofanity|antizalgo` | Hybrid alt komut, `Aç/Kapat` choices, durum embed'i (yeşil/kırmızı) |
-| `/automod whitelist` (alt grup) | Hybrid alt grup, kullanım embed'i |
-| `/automod whitelist add|remove` | Hybrid alt komut, `domain` açıklaması, sonuç embed'i |
+| `/automod` (group) | Hybrid group; panel embed + `AutoModSetupView`, ephemeral |
+| `/automod antilink|antispam|antiprofanity|antizalgo` | Hybrid subcommand, `Aç/Kapat` choices, status embed (green/red) |
+| `/automod whitelist` (subgroup) | Hybrid subgroup, usage embed |
+| `/automod whitelist add|remove` | Hybrid subcommand, `domain` description, result embed |
 
-Yetki: `kumiho_check("owner")` korundu (hybrid komutlarda `Context` üzerinden slash yolunda da çalışır).
-Dinleyiciler (`on_message`, `on_message_edit`) ve JSON ayar biçimi değişmedi.
+Permission: `kumiho_check("owner")` preserved (works on the slash path via `Context` in hybrid commands).
+Listeners (`on_message`, `on_message_edit`) and the JSON settings format are unchanged.
 
-### `Commands/owner.py` — 7 düğüm
+### `Commands/owner.py` — 7 nodes
 
-| Slash yolu | Not |
+| Slash path | Note |
 |---|---|
-| `/givemoney`, `/takemoney` | `target` + `amount`, geçersiz girişte `usage_embed`, başarıda bakiye embed'i |
-| `/ecoban`, `/ecounban`, `/botban`, `/botunban` | `target`, yasak tabloları (bot_bans/eco_bans) korundu |
-| `/sync` | Guild-scope sync; önce/sonra komut sayısı raporlanır |
+| `/givemoney`, `/takemoney` | `target` + `amount`; on invalid input a `usage_embed`, on success a balance embed |
+| `/ecoban`, `/ecounban`, `/botban`, `/botunban` | `target`; ban tables (bot_bans/eco_bans) preserved |
+| `/sync` | Guild-scope sync; command count reported before/after |
 
-Yetki: cog `cog_check` korundu. Slash yolunda ret yanıtı **ephemeral embed**, prefix yolunda eski `NotOwner` davranışı.
-Alias'lar: `ecogive`, `mint`, `ecotake`, `economyban`, `economyunban`, `banbot`, `unbanbot`.
+Permission: the cog's `cog_check` is preserved. On the slash path the refusal response is an **ephemeral embed**, on the prefix path the old `NotOwner` behavior.
+Aliases: `ecogive`, `mint`, `ecotake`, `economyban`, `economyunban`, `banbot`, `unbanbot`.
 
-### `Commands/private_voice.py` — 1 düğüm
+### `Commands/private_voice.py` — 1 node
 
-| Slash yolu | Not |
+| Slash path | Note |
 |---|---|
-| `/oda-kurulum` | Hybrid komut; `VoiceSetupView` ephemeral embed ile açılır (`oda` alias'ı korundu) |
+| `/oda-kurulum` | Hybrid command; `VoiceSetupView` opens with an ephemeral embed (the `oda` alias is preserved) |
 
-Görünümler (`PrivateVoiceView`, modallar, seçimler) değiştirilmedi.
+Views (`PrivateVoiceView`, modals, selections) were not changed.
 
-## 3. Ortak altyapı
+## 3. Shared infrastructure
 
 - `core/embed.py`: `standard_embed` / `success_embed` / `error_embed` / `usage_embed` / `bot_thumbnail`
-  fabrikaları eklendi (diğer slash dilimleriyle **birebir aynı** içerik; çakışmasız birleşir).
-  Renkler plan paletiyle aynı: yeşil `#2ECC71`, kırmızı `#E74C3C`, turuncu `#E67E22`, blurple `#5865F2`.
-- Footer standardı `Kumiho • /<komut>`, her durum embed'inde UTC timestamp.
-- Defer sonrası yanıtlar modül içi `_send()` ile: slash'te `interaction.followup.send(ephemeral=...)`,
-  prefix'te `ctx.send(...)` — görünürlük iki yolda da doğru.
-- `main.py` **değiştirilmedi**: global `tree.sync` ve slash hata yanıtı K-01/K-04 kapsamında
-  `night/slash-*` düzeltme diliminin (t_cb4b53eb) işidir; bu dilim onu tekrar etmez.
+  factories added (**bit-for-bit identical** content to the other slash slices; merges without conflict).
+  Colors identical to the plan palette: green `#2ECC71`, red `#E74C3C`, orange `#E67E22`, blurple `#5865F2`.
+- Footer standard `Kumiho • /<command>`, UTC timestamp on every status embed.
+- Post-defer responses go through the in-module `_send()`: on slash `interaction.followup.send(ephemeral=...)`,
+  on prefix `ctx.send(...)` — visibility is correct on both paths.
+- `main.py` was **not** changed: the global `tree.sync` and the slash error response are the work of the
+  `night/slash-*` fix slice (t_cb4b53eb) under K-01/K-04; this slice does not repeat it.
 
-## 4. Testler
+## 4. Tests
 
-`tests/test_slash_ozel_ses.py` (12 test):
+`tests/test_slash_ozel_ses.py` (12 tests):
 
-1. **Kayıt:** üç cog gerçek `commands.Bot`'a yüklenir; 16 düğüm, Türkçe açıklamalar,
-   `automod → whitelist → add/remove` hiyerarşisi doğrulanır.
-2. **Parametre açıklamaları:** ağaçtaki her seçenek için `describe` dolu.
-3. **Hybrid + prefix parite:** `HybridCommand` tipi ve alias kümeleri.
-4. **AST sözleşmesi:** her handler'ın ilk satırı `defer`; gövdede doğrudan `discord.Embed` yok;
-   yanıt `_send`/`_toggle` üzerinden.
-5. **Davranış:** geçersiz miktar → kullanım embed'i + DB yazımı yok; geçerli miktar → `UPDATE economy`
-   + başarı embed'i; `ecoban` → yasak tablosu; automod toggle geçersiz/geçerli (geçici JSON dizini).
-6. **PLAN.md:** bu dilimin 16 satırı S1–S10 ☑.
+1. **Registration:** the three cogs load into a real `commands.Bot`; 16 nodes, Turkish descriptions,
+   and the `automod → whitelist → add/remove` hierarchy are verified.
+2. **Parameter descriptions:** `describe` filled for every option in the tree.
+3. **Hybrid + prefix parity:** the `HybridCommand` type and alias sets.
+4. **AST contract:** every handler's first line is `defer`; no direct `discord.Embed` in bodies;
+   responses go via `_send`/`_toggle`.
+5. **Behavior:** invalid amount → usage embed + no DB write; valid amount → `UPDATE economy`
+   + success embed; `ecoban` → ban table; automod toggle invalid/valid (temporary JSON directory).
+6. **PLAN.md:** this slice's 16 rows are S1–S10 ☑.
 
-Komut: `py -3 -m pytest tests/test_slash_ozel_ses.py -q` → **12 passed**.
-Tam paket: `py -3 -m pytest -q` → **171 passed, 7 skipped** (Oracle wallet yok).
+Command: `py -3 -m pytest tests/test_slash_ozel_ses.py -q` → **12 passed**.
+Full suite: `py -3 -m pytest -q` → **171 passed, 7 skipped** (no Oracle wallet).
 
-## 5. Bilinen sınırlar
+## 5. Known limits
 
-- **Grup kökü slash'te çağrılamaz:** Discord, uygulama komutu gruplarının kökünü çalıştırmaz.
-  `/automod` ve `/automod whitelist` panelleri prefix (`f.automod`) yolundan açılır; slash'te alt
-  komutlar kullanılır. `fallback=` ile ek bir alt komut uydurmak envanteri (248 düğüm) bozacağı için
-  tercih edilmedi; diğer dilimlerdeki `/level` grubu da aynı davranıştadır.
-- **Canlı Discord doğrulaması yapılmadı:** kart push/deploy/SSH'i yasaklıyor. Kayıt ve davranış
-  testleri çevrimdışı `commands.Bot` üzerinde doğrulandı; `tree.sync` çıktısı deploy sonrası `f.sync`
-  ile teyit edilmeli.
+- **The group root cannot be invoked on slash:** Discord does not run the root of application command groups.
+  The `/automod` and `/automod whitelist` panels open via the prefix (`f.automod`) path; on slash the subcommands
+  are used. Inventing an extra subcommand with `fallback=` was not preferred because it would break the inventory (248 nodes);
+  the `/level` group in the other slices behaves the same way.
+- **No live Discord verification was done:** the card forbids push/deploy/SSH. Registration and behavior
+  tests were verified offline on a `commands.Bot`; the `tree.sync` output must be confirmed after deploy
+  with `f.sync`.

@@ -1,0 +1,121 @@
+# Emulator transcript — emu-2
+
+- Persona: `p5` (etkinlik)
+- Dil: `tr`
+- Sunucu: Example Community
+
+## Turlar
+
+- **2026-12-13T12:00:01+00:00** `session acildi` -> persona=p5 locale=tr
+- **2026-12-13T12:00:05+00:00** `message @ 2026-12-13T12:00:02+00:00` -> gercek dispatch (process_commands); bot: ❓ Etkileşimli Yardım Merkezi ❓
+- **2026-12-13T12:00:09+00:00** `message @ 2026-12-13T12:00:06+00:00` -> gercek dispatch (process_commands); bot: 💰 WALLET 💰
+- **2026-12-13T12:00:13+00:00** `message @ 2026-12-13T12:00:10+00:00` -> gercek dispatch (process_commands); bot: ⭐ LEADERBOARD ⭐
+- **2026-12-13T12:00:17+00:00** `message @ 2026-12-13T12:00:14+00:00` -> gercek dispatch (process_commands); bot: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- **2026-12-13T12:00:20+00:00** `button @ 2026-12-13T12:00:18+00:00` -> bot: 💰 Ekonomi Komutları💰
+- **2026-12-13T12:00:23+00:00** `button @ 2026-12-13T12:00:21+00:00` -> bot: 📈 Seviye Komutları📈
+- **2026-12-13T12:00:27+00:00** `message @ 2026-12-13T12:00:24+00:00` -> gercek dispatch (process_commands); bot: ✅ Günlük Ödül Alındı
+- **2026-12-13T12:00:31+00:00** `message @ 2026-12-13T12:00:28+00:00` -> gercek dispatch (process_commands); bot: 💰 etkinlik Bakiyesi
+- **2026-12-13T12:00:35+00:00** `message @ 2026-12-13T12:00:32+00:00` -> gercek dispatch (process_commands); bot: 💰 Sunucu Zenginlik Sıralaması
+- **2026-12-13T12:00:39+00:00** `message @ 2026-12-13T12:00:36+00:00` -> gercek dispatch (process_commands); bot: ℹ️ Liderlik Tablosu
+- **2026-12-13T12:00:43+00:00** `message @ 2026-12-13T12:00:40+00:00` -> gercek dispatch (process_commands); bot: • Sıralama Boş
+- **2026-12-13T12:00:47+00:00** `message @ 2026-12-13T12:00:44+00:00` -> gercek dispatch (process_commands); bot: • Ses Sıralaması Boş
+- **2026-12-13T12:00:51+00:00** `slash @ 2026-12-13T12:00:48+00:00` -> slash interaction (/leaderboard xp): gercek dispatch (process_commands); bot: • Sıralama Boş
+- **2026-12-13T12:00:55+00:00** `slash @ 2026-12-13T12:00:52+00:00` -> slash interaction (/wallet leaderboard): gercek dispatch (process_commands); bot: 💰 Sunucu Zenginlik Sıralaması
+- **2026-12-13T12:00:59+00:00** `slash @ 2026-12-13T12:00:56+00:00` -> slash interaction (/leaderboard voice): gercek dispatch (process_commands); bot: • Ses Sıralaması Boş
+- **2026-12-13T12:01:03+00:00** `message @ 2026-12-13T12:01:00+00:00` -> gercek dispatch (process_commands); bot: [dosya eklentisi: rank-1006.png]
+- **2026-12-13T12:01:07+00:00** `message @ 2026-12-13T12:01:04+00:00` -> gercek dispatch (process_commands); bot: 💰 pay 💰
+- **2026-12-13T12:01:11+00:00** `message @ 2026-12-13T12:01:08+00:00` -> gercek dispatch (process_commands); bot: ❌ Üye bulunamadı
+- **2026-12-13T12:01:15+00:00** `message @ 2026-12-13T12:01:12+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:01:19+00:00** `message @ 2026-12-13T12:01:16+00:00` -> gercek dispatch (process_commands); bot: ❌ Eksik Parametre
+- **2026-12-13T12:01:23+00:00** `message @ 2026-12-13T12:01:20+00:00` -> gercek dispatch (process_commands); bot: 💰 alex Bakiyesi
+- **2026-12-13T12:01:27+00:00** `message @ 2026-12-13T12:01:24+00:00` -> gercek dispatch (process_commands); bot: ✅ Para Gönderildi
+- **2026-12-13T12:01:31+00:00** `message @ 2026-12-13T12:01:28+00:00` -> gercek dispatch (process_commands); bot: 💰 Sunucu Zenginlik Sıralaması
+- **2026-12-13T12:01:35+00:00** `slash @ 2026-12-13T12:01:32+00:00` -> slash interaction (/wallet leaderboard): gercek dispatch (process_commands); bot: ⏳ Biraz bekleyin
+- **2026-12-13T12:01:39+00:00** `message @ 2026-12-13T12:01:36+00:00` -> gercek dispatch (process_commands); bot: 💰 alex Bakiyesi
+- **2026-12-13T12:01:43+00:00** `message @ 2026-12-13T12:01:40+00:00` -> gercek dispatch (process_commands); bot: ❌ Üye bulunamadı
+- **2026-12-13T12:01:47+00:00** `slash @ 2026-12-13T12:01:44+00:00` -> slash interaction (/wallet leaderboard): gercek dispatch (process_commands); bot: 💰 Sunucu Zenginlik Sıralaması
+- **2026-12-13T12:01:51+00:00** `message @ 2026-12-13T12:01:48+00:00` -> gercek dispatch (process_commands); bot: ✅ Para Gönderildi
+- **2026-12-13T12:01:55+00:00** `message @ 2026-12-13T12:01:52+00:00` -> gercek dispatch (process_commands); bot: 💰 Sunucu Zenginlik Sıralaması
+- **2026-12-13T12:01:59+00:00** `slash @ 2026-12-13T12:01:56+00:00` -> slash interaction (/wallet alex): gercek dispatch (process_commands); bot: 💰 alex Bakiyesi
+- **2026-12-13T12:02:03+00:00** `message @ 2026-12-13T12:02:00+00:00` -> gercek dispatch (process_commands); bot: 💰 etkinlik Bakiyesi
+- **2026-12-13T12:02:07+00:00** `message @ 2026-12-13T12:02:04+00:00` -> gercek dispatch (process_commands); bot: 💰 wallet leaderboard 💰
+- **2026-12-13T12:02:11+00:00** `message @ 2026-12-13T12:02:08+00:00` -> gercek dispatch (process_commands); bot: 💰 Sunucu Zenginlik Sıralaması
+- **2026-12-13T12:02:16+00:00** `message @ 2026-12-13T12:02:12+00:00` -> gercek dispatch (process_commands); bot: ⏳ Tablo yükleniyor...; bot: Sayfa 1/1
+- **2026-12-13T12:02:18+00:00** `button @ 2026-12-13T12:02:17+00:00` -> mesaj guncellendi: Sayfa 1/1
+- **2026-12-13T12:02:22+00:00** `message @ 2026-12-13T12:02:19+00:00` -> gercek dispatch (process_commands); bot: • Ses Sıralaması Boş
+- **2026-12-13T12:02:27+00:00** `message @ 2026-12-13T12:02:23+00:00` -> gercek dispatch (process_commands); bot: ⏳ Tablo yükleniyor...; bot: Sayfa 1/1
+
+## Mesajlar
+
+- `2026-12-13T12:00:03+00:00` **etkinlik**: f.help
+- `2026-12-13T12:00:04+00:00` **Kumiho (bot)**: ❓ Etkileşimli Yardım Merkezi ❓
+- `2026-12-13T12:00:07+00:00` **etkinlik**: f.help wallet
+- `2026-12-13T12:00:08+00:00` **Kumiho (bot)**: 💰 WALLET 💰
+- `2026-12-13T12:00:11+00:00` **etkinlik**: f.help leaderboard
+- `2026-12-13T12:00:12+00:00` **Kumiho (bot)**: ⭐ LEADERBOARD ⭐
+- `2026-12-13T12:00:15+00:00` **etkinlik**: f.tur
+- `2026-12-13T12:00:16+00:00` **Kumiho (bot)**: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- `2026-12-13T12:00:19+00:00` **Kumiho (bot)**: 💰 Ekonomi Komutları💰
+- `2026-12-13T12:00:22+00:00` **Kumiho (bot)**: 📈 Seviye Komutları📈
+- `2026-12-13T12:00:25+00:00` **etkinlik**: f.daily
+- `2026-12-13T12:00:26+00:00` **Kumiho (bot)**: ✅ Günlük Ödül Alındı
+- `2026-12-13T12:00:29+00:00` **etkinlik**: f.wallet
+- `2026-12-13T12:00:30+00:00` **Kumiho (bot)**: 💰 etkinlik Bakiyesi
+- `2026-12-13T12:00:33+00:00` **etkinlik**: f.wallet leaderboard
+- `2026-12-13T12:00:34+00:00` **Kumiho (bot)**: 💰 Sunucu Zenginlik Sıralaması
+- `2026-12-13T12:00:37+00:00` **etkinlik**: f.leaderboard
+- `2026-12-13T12:00:38+00:00` **Kumiho (bot)**: ℹ️ Liderlik Tablosu
+- `2026-12-13T12:00:41+00:00` **etkinlik**: f.leaderboard xp
+- `2026-12-13T12:00:42+00:00` **Kumiho (bot)**: • Sıralama Boş
+- `2026-12-13T12:00:45+00:00` **etkinlik**: f.leaderboard voice
+- `2026-12-13T12:00:46+00:00` **Kumiho (bot)**: • Ses Sıralaması Boş
+- `2026-12-13T12:00:49+00:00` **etkinlik**: /leaderboard xp
+- `2026-12-13T12:00:50+00:00` **Kumiho (bot)**: • Sıralama Boş
+- `2026-12-13T12:00:53+00:00` **etkinlik**: /wallet leaderboard
+- `2026-12-13T12:00:54+00:00` **Kumiho (bot)**: 💰 Sunucu Zenginlik Sıralaması
+- `2026-12-13T12:00:57+00:00` **etkinlik**: /leaderboard voice
+- `2026-12-13T12:00:58+00:00` **Kumiho (bot)**: • Ses Sıralaması Boş
+- `2026-12-13T12:01:01+00:00` **etkinlik**: f.rank
+- `2026-12-13T12:01:02+00:00` **Kumiho (bot)**: [dosya eklentisi: rank-1006.png]
+- `2026-12-13T12:01:05+00:00` **etkinlik**: f.help pay
+- `2026-12-13T12:01:06+00:00` **Kumiho (bot)**: 💰 pay 💰
+- `2026-12-13T12:01:09+00:00` **etkinlik**: f.wallet uye
+- `2026-12-13T12:01:10+00:00` **Kumiho (bot)**: ❌ Üye bulunamadı
+- `2026-12-13T12:01:13+00:00` **etkinlik**: f.modpanel
+- `2026-12-13T12:01:14+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:01:17+00:00` **etkinlik**: f.pay
+- `2026-12-13T12:01:18+00:00` **Kumiho (bot)**: ❌ Eksik Parametre
+- `2026-12-13T12:01:21+00:00` **etkinlik**: f.wallet alex
+- `2026-12-13T12:01:22+00:00` **Kumiho (bot)**: 💰 alex Bakiyesi
+- `2026-12-13T12:01:25+00:00` **etkinlik**: f.pay alex 700
+- `2026-12-13T12:01:26+00:00` **Kumiho (bot)**: ✅ Para Gönderildi
+- `2026-12-13T12:01:29+00:00` **etkinlik**: f.wallet leaderboard
+- `2026-12-13T12:01:30+00:00` **Kumiho (bot)**: 💰 Sunucu Zenginlik Sıralaması
+- `2026-12-13T12:01:33+00:00` **etkinlik**: /wallet leaderboard
+- `2026-12-13T12:01:34+00:00` **Kumiho (bot)**: ⏳ Biraz bekleyin
+- `2026-12-13T12:01:37+00:00` **etkinlik**: f.wallet alex
+- `2026-12-13T12:01:38+00:00` **Kumiho (bot)**: 💰 alex Bakiyesi
+- `2026-12-13T12:01:41+00:00` **etkinlik**: f.wallet <@1003>
+- `2026-12-13T12:01:42+00:00` **Kumiho (bot)**: ❌ Üye bulunamadı
+- `2026-12-13T12:01:45+00:00` **etkinlik**: /wallet leaderboard
+- `2026-12-13T12:01:46+00:00` **Kumiho (bot)**: 💰 Sunucu Zenginlik Sıralaması
+- `2026-12-13T12:01:49+00:00` **etkinlik**: f.pay alex 50
+- `2026-12-13T12:01:50+00:00` **Kumiho (bot)**: ✅ Para Gönderildi
+- `2026-12-13T12:01:53+00:00` **etkinlik**: f.wallet leaderboard
+- `2026-12-13T12:01:54+00:00` **Kumiho (bot)**: 💰 Sunucu Zenginlik Sıralaması
+- `2026-12-13T12:01:57+00:00` **etkinlik**: /wallet alex
+- `2026-12-13T12:01:58+00:00` **Kumiho (bot)**: 💰 alex Bakiyesi
+- `2026-12-13T12:02:01+00:00` **etkinlik**: f.wallet
+- `2026-12-13T12:02:02+00:00` **Kumiho (bot)**: 💰 etkinlik Bakiyesi
+- `2026-12-13T12:02:05+00:00` **etkinlik**: f.help wallet leaderboard
+- `2026-12-13T12:02:06+00:00` **Kumiho (bot)**: 💰 wallet leaderboard 💰
+- `2026-12-13T12:02:09+00:00` **etkinlik**: f.wallet lb
+- `2026-12-13T12:02:10+00:00` **Kumiho (bot)**: 💰 Sunucu Zenginlik Sıralaması
+- `2026-12-13T12:02:13+00:00` **etkinlik**: f.leaderboard xp
+- `2026-12-13T12:02:14+00:00` **Kumiho (bot)**: ⏳ Tablo yükleniyor...
+- `2026-12-13T12:02:15+00:00` **Kumiho (bot)**: Sayfa 1/1
+- `2026-12-13T12:02:20+00:00` **etkinlik**: f.leaderboard voice
+- `2026-12-13T12:02:21+00:00` **Kumiho (bot)**: • Ses Sıralaması Boş
+- `2026-12-13T12:02:24+00:00` **etkinlik**: f.leaderboard xp
+- `2026-12-13T12:02:25+00:00` **Kumiho (bot)**: ⏳ Tablo yükleniyor...
+- `2026-12-13T12:02:26+00:00` **Kumiho (bot)**: Sayfa 1/1

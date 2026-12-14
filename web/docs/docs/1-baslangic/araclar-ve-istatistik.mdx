@@ -1,24 +1,24 @@
 ---
-title: Genel Araçlar & Sistem İstatistikleri
+title: General Tools & System Statistics
 sidebar_position: 3
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🔧 Genel Araçlar ve Sistem İstatistikleri (`utils.py`)
+# 🔧 General Tools and System Statistics (`utils.py`)
 
-Kumiho Bot, sunucu yöneticilerinin ve üyelerin botun anlık donanım kaynak kullanımını (PM2 CPU/RAM), Discord API gecikmesini, bot sahiplerini ve kullanıcı profil görsellerini (avatar, banner) inceleyebileceği kapsamlı bir araç setine sahiptir.
+Kumiho Bot has a comprehensive toolset that lets server administrators and members inspect the bot's real-time hardware resource usage (PM2 CPU/RAM), Discord API latency, bot owners, and user profile images (avatar, banner).
 
 ---
 
-## 🏓 Gecikme Ölçümü (`f.ping`)
+## 🏓 Latency Measurement (`f.ping`)
 
-Discord WebSocket Gateway gecikmesini milisaniye cinsinden ölçer.
+Measures the Discord WebSocket Gateway latency in milliseconds.
 
-### 📌 Kullanım
+### 📌 Usage
 `f.ping`
 
-Kaynak Kodu İncele: [Commands/utils.py#L39-L52](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L39-L52)
+View source code: [Commands/utils.py#L39-L52](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L39-L52)
 
 ```python
 # Commands/utils.py dosyasından ping komutu
@@ -33,7 +33,7 @@ async def ping(self, ctx):
     await ctx.send(embed=embed)
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#00C8FF" 
   title="🏓 Pong!" 
@@ -42,14 +42,14 @@ async def ping(self, ctx):
 
 ---
 
-## 👑 Bot Sahipleri (`f.owners`)
+## 👑 Bot Owners (`f.owners`)
 
-Botun yetkili kurucu ve geliştirici listesini görüntüler.
+Displays the bot's authorized founder and developer list.
 
-### 📌 Kullanım
+### 📌 Usage
 `f.owners`
 
-Kaynak Kodu İncele: [Commands/utils.py#L55-L66](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L55-L66)
+View source code: [Commands/utils.py#L55-L66](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L55-L66)
 
 ```python
 # Commands/utils.py bot sahipleri listesi
@@ -68,15 +68,15 @@ async def owners(self, ctx):
 
 ---
 
-## 🖼️ Profil Görselleri: Avatar ve Banner (`f.avatar`, `f.banner`)
+## 🖼️ Profile Images: Avatar and Banner (`f.avatar`, `f.banner`)
 
-Kullanıcıların veya sunucu üyelerinin yüksek çözünürlüklü Discord profil fotoğraflarını ve banner görsellerini çeker.
+Fetches high-resolution Discord profile photos and banner images of users or server members.
 
-### 📌 Komutlar ve Kullanım
-- `f.avatar [@üye]`: Üyenin genel veya sunucuya özel profil resmini (avatar) tam çözünürlüklü linkiyle birlikte gösterir.
-- `f.banner [@üye]`: Üyenin Discord profil afişini (hareketli GIF veya statik PNG banner) tam boyutta görüntüler.
+### 📌 Commands and Usage
+- `f.avatar [@üye]`: Shows the member's global or server-specific profile picture (avatar) together with its full-resolution link.
+- `f.banner [@üye]`: Displays the member's Discord profile banner (animated GIF or static PNG banner) at full size.
 
-Kaynak Kodu İncele: [Commands/utils.py#L69-L110](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L69-L110)
+View source code: [Commands/utils.py#L69-L110](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L69-L110)
 
 ```python
 # Commands/utils.py banner ve avatar komutları
@@ -95,7 +95,7 @@ async def banner(self, ctx, member: discord.Member = None):
         await ctx.send("❌ Kullanıcının özel bir afişi (banner) bulunmuyor.")
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#5865F2" 
   title="🖼️ Kullanıcı's Avatar" 
@@ -105,18 +105,18 @@ async def banner(self, ctx, member: discord.Member = None):
 
 ---
 
-## 🤖 Bot Bilgisi ve PM2 Canlı Süreç İzleme (`f.about`)
+## 🤖 Bot Information and Live PM2 Process Monitoring (`f.about`)
 
-Botun uptime süresi, işletim sistemi, Python ve discord.py sürümlerinin yanı sıra **PM2 altında çalışan 3 kritik bileşenin** (Kumiho-Bot, Kumiho-API ve Kumiho-Dashboard) anlık CPU ve RAM tüketimini `psutil` ile asenkron olarak tarar.
+Along with the bot's uptime, operating system, Python and discord.py versions, it asynchronously scans the real-time CPU and RAM consumption of the **3 critical components running under PM2** (Kumiho-Bot, Kumiho-API and Kumiho-Dashboard) with `psutil`.
 
-### ⚙️ Asenkron Donanım Ölçüm Algoritması:
-1. `psutil.process_iter(['cmdline'])` ile işletim sistemindeki tüm süreçlerin komut satırı argümanları taranır.
-2. `main.py` -> **Kumiho-Bot**, `uvicorn` -> **Kumiho-API**, `node/vite` -> **Kumiho-Dashboard** olarak eşleştirilir.
-3. Discord event loop'unu bloklamamak için `interval=None` kullanılır ve `await asyncio.sleep(0.5)` sonrasında ikinci bir okuma yapılarak doğru CPU yüzdesi hesaplanır.
+### ⚙️ Asynchronous Hardware Measurement Algorithm:
+1. With `psutil.process_iter(['cmdline'])`, the command line arguments of all processes on the operating system are scanned.
+2. `main.py` -> **Kumiho-Bot**, `uvicorn` -> **Kumiho-API**, `node/vite` -> **Kumiho-Dashboard** are matched.
+3. To avoid blocking the Discord event loop, `interval=None` is used and after `await asyncio.sleep(0.5)` a second reading is taken to calculate the correct CPU percentage.
 
-Kaynak Kodu İncele: [Commands/utils.py#L113-L225](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L113-L225)
+View source code: [Commands/utils.py#L113-L225](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L113-L225)
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#5865F2" 
   title="🤖 Bot Information & System Stats" 
@@ -134,8 +134,8 @@ Kaynak Kodu İncele: [Commands/utils.py#L113-L225](https://github.com/mrKyrik/fo
 
 ---
 
-## 👤 Kullanıcı Bilgisi (`f.userinfo` / `f.whois`)
+## 👤 User Information (`f.userinfo` / `f.whois`)
 
-Kullanıcının Discord'a kayıt tarihi, sunucuya katılım tarihi, rolleri ve kritik yetkilerini (`administrator`, `manage_guild`, `kick_members` vb.) biçimlendirilmiş bir kartta sunar.
+Presents the user's Discord registration date, server join date, roles and critical permissions (`administrator`, `manage_guild`, `kick_members`, etc.) on a formatted card.
 
-Kaynak Kodu İncele: [Commands/utils.py#L228-L300](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L228-L300)
+View source code: [Commands/utils.py#L228-L300](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L228-L300)

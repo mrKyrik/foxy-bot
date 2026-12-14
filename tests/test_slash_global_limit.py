@@ -1,11 +1,12 @@
-"""FINAL-3: Discord 100 global slash limiti regresyon testi.
+"""FINAL-3: regression test for Discord's 100 global slash limit.
 
-Toplam üst-düzey slash komutu 100'ü aşıyor; aşan hibrit komutlar cog
-yüklenirken yakalanıp guild kapsamına taşınmalı (prefix yolları ve cog
-yüklenmesi etkilenmemeli — özellikle Moderation cogu düşmemeli).
+The total number of top-level slash commands exceeds 100; overflowing hybrid
+commands must be captured while the cog loads and moved to guild scope
+(prefix paths and cog loading must not be affected — in particular, the
+Moderation cog must not fall over).
 
-Cog yükleme, paylaşılan süreç durumunu kirletmemek için alt süreçte yapılır;
-ebeveyn yalnızca basılan JSON özetini doğrular. Gerçek Discord/DB yok.
+Cog loading runs in a subprocess so shared process state is not polluted;
+the parent only verifies the printed JSON summary. No real Discord/DB.
 """
 import json
 import os
@@ -68,12 +69,16 @@ class TestGlobalSlashLimitOverflow(unittest.TestCase):
 
         self.assertIn("Moderation", result["cogs"])
         for name, present in result["prefix"].items():
-            self.assertTrue(present, f"prefix komutu kayıp: {name}")
+            self.assertTrue(present, f"missing prefix command: {name}")
         self.assertLessEqual(result["global_top"], 100)
-        self.assertGreater(len(result["overflow"]), 0)
-        self.assertEqual(result["guild_count"], len(result["overflow"]))
-        # Toplam üst-düzey slash = global + taşma (kayıp komut yok)
-        self.assertEqual(result["global_top"] + len(result["overflow"]), 122)
+        # FINAL5 grouping landed at 55 top-level slots; CATPERM added
+        # /category-permissions (+1) and I18N-S1 adds /language (+1), so
+        # the integrated tree totals 57. Nothing overflows to guild
+        # scope; /sync stays global (overflow empty below, total = 57).
+        self.assertEqual(result["overflow"], [])
+        self.assertEqual(result["guild_count"], 0)
+        # Total top-level slash = global + overflow (no missing commands)
+        self.assertEqual(result["global_top"] + len(result["overflow"]), 57)
 
 
 if __name__ == "__main__":

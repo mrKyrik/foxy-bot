@@ -1,9 +1,10 @@
-"""P1-1: main.py on_ready tekrar-calisi guard testi (mock smoke).
+"""P1-1: main.py on_ready re-run guard test (mock smoke).
 
-discord.py 2.x on_ready'i her READY/reconnect'te tetikler. Ilk cagri tam
-senkronizasyonu (cache sync + presence + owner DM + komut registry) yapmali;
-sonraki cagrilar DB yazimi / DM / sync gorevi uretmeden erken donmeli.
-Gercek Discord/DB baglantisi yok: bot uzerindeki tum ag/DB cagrilari mock'lanir.
+discord.py 2.x fires on_ready on every READY/reconnect. The first call must
+do the full synchronization (cache sync + presence + owner DM + command
+registry); later calls must return early without producing DB writes / DMs /
+sync tasks. No real Discord/DB connection: all network/DB calls on the bot
+are mocked.
 """
 import asyncio
 import os
@@ -16,7 +17,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-# main.py import aninda TOKEN zorunlu tutuyor ve OWNER_IDS_RAW'i env'den okuyor.
+# main.py requires TOKEN at import time and reads OWNER_IDS_RAW from env.
 os.environ.setdefault("TOKEN", "dummy-token-for-test")
 os.environ["OWNER_ID"] = "123456789"
 
@@ -24,8 +25,8 @@ import main  # noqa: E402
 
 
 class _FakeLoop:
-    """Client.loop property'si baglantisiz botta erisilemez; gercek running
-    loop'a delege eden sahte loop (bg_sync_cache gorevini gercekten calistirir)."""
+    """Client.loop property is unreachable on a bot with no connection; fake
+    loop delegating to the real running loop (actually runs the bg_sync_cache task)."""
 
     def create_task(self, coro):
         return asyncio.get_running_loop().create_task(coro)
@@ -71,7 +72,7 @@ class TestOnReadyGuard(unittest.TestCase):
         db.bulk_sync_channel_cache = AsyncMock()
         db.update_user_cache = AsyncMock()
         self.bot.db = db
-        # guilds/user discord.py'de setter'siz property -> sinif seviyesinde yama
+        # guilds/user are setter-less properties in discord.py -> patch at class level
         self._patchers = [
             patch.object(main.KumihoBot, "guilds",
                          new_callable=PropertyMock, return_value=[_fake_guild()]),
@@ -82,13 +83,19 @@ class TestOnReadyGuard(unittest.TestCase):
         for p in self._patchers:
             p.start()
         self.bot._ready_done = False
-        # discord.py 2.7'de Client.loop __getattr__ ile ozel; instance attrs set et
+        # UX-I: OWNER_IDS_RAW is fixed at import time; if another test
+        # imported main first, OWNER_ID in env may have stayed empty, do not
+        # create an ordering dependency (send was called 0 times in full-suite runs).
+        self._saved_owner_ids_raw = main.OWNER_IDS_RAW
+        main.OWNER_IDS_RAW = "123456789"
+        # in discord.py 2.7 Client.loop is special via __getattr__; set instance attrs
         self.bot.loop = _FakeLoop()
         self.bot.change_presence = AsyncMock()
         self.bot.fetch_user = AsyncMock(return_value=self.owner_user)
         self.bot.walk_commands = lambda: iter([_fake_cmd()])
 
     def tearDown(self):
+        main.OWNER_IDS_RAW = self._saved_owner_ids_raw
         for p in getattr(self, "_patchers", []):
             p.stop()
         if "loop" in vars(self.bot):
@@ -110,10 +117,10 @@ class TestOnReadyGuard(unittest.TestCase):
     def test_first_ready_runs_full_sync_and_second_is_guarded(self):
         async def _run():
             await main.on_ready()
-            # Arka-plandaki bg_sync_cache gorevinin bitmesini bekle
+            # wait for the background bg_sync_cache task to finish
             await asyncio.sleep(0.1)
 
-            # Ilk READY: tam davranis
+            # first READY: full behavior
             self.assertTrue(getattr(self.bot, "_ready_done", False))
             self.bot.db.execute.assert_awaited()  # registry CREATE/DELETE/INSERT
             self.assertGreater(self.bot.db.execute.await_count, 0)
@@ -127,7 +134,7 @@ class TestOnReadyGuard(unittest.TestCase):
             bulk_count = self.bot.db.bulk_sync_channel_cache.await_count
             presence_count = self.bot.change_presence.await_count
 
-            # Ikinci READY (reconnect): hicbir agir is tekrarlanmamali
+            # second READY (reconnect): no heavy work may repeat
             await main.on_ready()
             await asyncio.sleep(0.05)
 
@@ -136,7 +143,7 @@ class TestOnReadyGuard(unittest.TestCase):
                 self.bot.db.bulk_sync_channel_cache.await_count, bulk_count
             )
             self.assertEqual(self.bot.change_presence.await_count, presence_count)
-            self.owner_user.send.assert_awaited_once()  # DM tek seferlik
+            self.owner_user.send.assert_awaited_once()  # DM is one-time-only
             self.bot.fetch_user.assert_awaited_once()
 
         asyncio.run(_run())

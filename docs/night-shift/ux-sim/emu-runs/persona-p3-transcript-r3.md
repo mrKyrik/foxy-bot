@@ -1,0 +1,158 @@
+# Emulator transcript — emu-1
+
+- Persona: `p3` (deniz)
+- Dil: `tr`
+- Sunucu: Example Community
+
+## Turlar
+
+- **2026-12-13T12:00:01+00:00** `session acildi` -> persona=p3 locale=tr
+- **2026-12-13T12:00:05+00:00** `message @ 2026-12-13T12:00:02+00:00` -> gercek dispatch (process_commands); bot: ❓ Etkileşimli Yardım Merkezi ❓
+- **2026-12-13T12:00:07+00:00** `select @ 2026-12-13T12:00:06+00:00` -> mesaj guncellendi: 🔨 Moderasyon 🔨
+- **2026-12-13T12:00:11+00:00** `message @ 2026-12-13T12:00:08+00:00` -> gercek dispatch (process_commands); bot: 🔨 purge 🔨
+- **2026-12-13T12:00:15+00:00** `message @ 2026-12-13T12:00:12+00:00` -> gercek dispatch (process_commands); bot: ⚠️ İşlem Onayı
+- **2026-12-13T12:00:17+00:00** `act hatasi` -> AttributeError("'FakeMessage' object has no attribute 'content'")
+- **2026-12-13T12:00:21+00:00** `message @ 2026-12-13T12:00:18+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Moderatör Kontrol Paneli
+- **2026-12-13T12:00:24+00:00** `button @ 2026-12-13T12:00:22+00:00` -> modal acildi (modal:purge): Mesajları Temizle
+- **2026-12-13T12:00:27+00:00** `modal_submit @ 2026-12-13T12:00:25+00:00` -> bot: ⚠️ İşlem Onayı
+- **2026-12-13T12:00:29+00:00** `act hatasi` -> AttributeError("'FakeMessage' object has no attribute 'content'")
+- **2026-12-13T12:00:31+00:00** `button @ 2026-12-13T12:00:30+00:00` -> stopped/disabled button cagrilmadi: modconfirm:purge:cancel
+- **2026-12-13T12:00:34+00:00** `button @ 2026-12-13T12:00:32+00:00` -> bot: Kimi uyaracaksınız?
+- **2026-12-13T12:00:37+00:00** `select @ 2026-12-13T12:00:35+00:00` -> modal acildi (modal:reason): Uyarı - alex
+- **2026-12-13T12:00:40+00:00** `modal_submit @ 2026-12-13T12:00:38+00:00` -> bot: ⚠️ İşlem Onayı
+- **2026-12-13T12:00:42+00:00** `act hatasi` -> AttributeError("'FakeMessage' object has no attribute 'content'")
+- **2026-12-13T12:00:46+00:00** `message @ 2026-12-13T12:00:43+00:00` -> gercek dispatch (process_commands); bot: ❌ Bir şeyler ters gitti
+- **2026-12-13T12:00:50+00:00** `message @ 2026-12-13T12:00:47+00:00` -> gercek dispatch (process_commands); bot: ❌ Bir şeyler ters gitti
+- **2026-12-13T12:00:54+00:00** `message @ 2026-12-13T12:00:51+00:00` -> gercek dispatch (process_commands); bot: 🔨 kayit uyari-sil 🔨
+- **2026-12-13T12:00:58+00:00** `message @ 2026-12-13T12:00:55+00:00` -> gercek dispatch (process_commands); bot: 🔨 kayit uyarilar 🔨
+- **2026-12-13T12:01:02+00:00** `message @ 2026-12-13T12:00:59+00:00` -> gercek dispatch (process_commands); bot: ℹ️ Kullanım
+- **2026-12-13T12:01:05+00:00** `select @ 2026-12-13T12:01:03+00:00` -> bot: 📋 alex — Uyarılar
+- **2026-12-13T12:01:09+00:00** `message @ 2026-12-13T12:01:06+00:00` -> gercek dispatch (process_commands); bot: ❌ Bulunamadı
+- **2026-12-13T12:01:12+00:00** `button @ 2026-12-13T12:01:10+00:00` -> bot: Geçmişini görmek istediğin üyeyi seç:
+- **2026-12-13T12:01:15+00:00** `select @ 2026-12-13T12:01:13+00:00` -> bot: 📜 Mod Log
+- **2026-12-13T12:01:19+00:00** `message @ 2026-12-13T12:01:16+00:00` -> gercek dispatch (process_commands); bot: 🔨 modlogs 🔨
+- **2026-12-13T12:01:23+00:00** `message @ 2026-12-13T12:01:20+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:01:27+00:00** `message @ 2026-12-13T12:01:24+00:00` -> gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:01:31+00:00** `message @ 2026-12-13T12:01:28+00:00` -> gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:01:35+00:00** `message @ 2026-12-13T12:01:32+00:00` -> gercek dispatch (process_commands); bot: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- **2026-12-13T12:01:38+00:00** `button @ 2026-12-13T12:01:36+00:00` -> bot: 🛡️ Moderasyon Komutları🛡️
+- **2026-12-13T12:01:42+00:00** `message @ 2026-12-13T12:01:39+00:00` -> gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:01:46+00:00** `slash @ 2026-12-13T12:01:43+00:00` -> slash interaction (/modlogs donem:hafta): gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:01:50+00:00** `message @ 2026-12-13T12:01:47+00:00` -> gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:01:54+00:00** `message @ 2026-12-13T12:01:51+00:00` -> gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:01:58+00:00** `message @ 2026-12-13T12:01:55+00:00` -> gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:02:02+00:00** `message @ 2026-12-13T12:01:59+00:00` -> gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:02:06+00:00** `message @ 2026-12-13T12:02:03+00:00` -> gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:02:10+00:00** `message @ 2026-12-13T12:02:07+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:02:14+00:00** `slash @ 2026-12-13T12:02:11+00:00` -> slash interaction (/modlogs hafta): gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:02:18+00:00** `slash @ 2026-12-13T12:02:15+00:00` -> slash interaction (/modlogs week): gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:02:22+00:00** `slash @ 2026-12-13T12:02:19+00:00` -> slash interaction (/modlogs alex): gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:02:26+00:00** `slash @ 2026-12-13T12:02:23+00:00` -> slash interaction (/modlogs 1003): gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:02:30+00:00** `slash @ 2026-12-13T12:02:27+00:00` -> slash interaction (/modlogs 1003 10 hafta): gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:02:34+00:00** `slash @ 2026-12-13T12:02:31+00:00` -> slash interaction (/modlogs 1003 10 week): gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:02:38+00:00** `slash @ 2026-12-13T12:02:35+00:00` -> slash interaction (/modlogs 1003 10 7gun): gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:02:42+00:00** `slash @ 2026-12-13T12:02:39+00:00` -> slash interaction (/modlogs 1003 10 7): gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:02:46+00:00** `slash @ 2026-12-13T12:02:43+00:00` -> slash interaction (/modlogs 1003 10 son7): gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:02:50+00:00** `slash @ 2026-12-13T12:02:47+00:00` -> slash interaction (/modlogs 1003 10 hepsi): gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:02:54+00:00** `slash @ 2026-12-13T12:02:51+00:00` -> slash interaction (/modlogs 1003 10 all): gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:02:58+00:00** `slash @ 2026-12-13T12:02:55+00:00` -> slash interaction (/modlogs 1003 10 7d): gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:03:02+00:00** `slash @ 2026-12-13T12:02:59+00:00` -> slash interaction (/modlogs 1003 10 last7): gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:03:06+00:00** `message @ 2026-12-13T12:03:03+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:03:10+00:00** `message @ 2026-12-13T12:03:07+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:03:14+00:00** `message @ 2026-12-13T12:03:11+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:03:18+00:00** `message @ 2026-12-13T12:03:15+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:03:22+00:00** `message @ 2026-12-13T12:03:19+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+
+## Mesajlar
+
+- `2026-12-13T12:00:03+00:00` **deniz**: f.help
+- `2026-12-13T12:00:04+00:00` **Kumiho (bot)**: 🔨 Moderasyon 🔨
+- `2026-12-13T12:00:09+00:00` **deniz**: f.help purge
+- `2026-12-13T12:00:10+00:00` **Kumiho (bot)**: 🔨 purge 🔨
+- `2026-12-13T12:00:13+00:00` **deniz**: f.purge 20
+- `2026-12-13T12:00:14+00:00` **Kumiho (bot)**: ⚠️ İşlem Onayı
+- `2026-12-13T12:00:19+00:00` **deniz**: f.modpanel
+- `2026-12-13T12:00:20+00:00` **Kumiho (bot)**: 🛡️ Moderatör Kontrol Paneli
+- `2026-12-13T12:00:23+00:00` **Kumiho (bot)**: modal
+- `2026-12-13T12:00:26+00:00` **Kumiho (bot)**: ⚠️ İşlem Onayı
+- `2026-12-13T12:00:33+00:00` **Kumiho (bot)**: Kimi uyaracaksınız?
+- `2026-12-13T12:00:36+00:00` **Kumiho (bot)**: modal
+- `2026-12-13T12:00:39+00:00` **Kumiho (bot)**: ⚠️ İşlem Onayı
+- `2026-12-13T12:00:44+00:00` **deniz**: f.warn alex spam mesajlari
+- `2026-12-13T12:00:45+00:00` **Kumiho (bot)**: ❌ Bir şeyler ters gitti
+- `2026-12-13T12:00:48+00:00` **deniz**: f.warn <@1003> spam
+- `2026-12-13T12:00:49+00:00` **Kumiho (bot)**: ❌ Bir şeyler ters gitti
+- `2026-12-13T12:00:52+00:00` **deniz**: f.help kayit uyari-sil
+- `2026-12-13T12:00:53+00:00` **Kumiho (bot)**: 🔨 kayit uyari-sil 🔨
+- `2026-12-13T12:00:56+00:00` **deniz**: f.help kayit uyarilar
+- `2026-12-13T12:00:57+00:00` **Kumiho (bot)**: 🔨 kayit uyarilar 🔨
+- `2026-12-13T12:01:00+00:00` **deniz**: f.kayit uyarilar alex
+- `2026-12-13T12:01:01+00:00` **Kumiho (bot)**: ℹ️ Kullanım
+- `2026-12-13T12:01:04+00:00` **Kumiho (bot)**: 📋 alex — Uyarılar
+- `2026-12-13T12:01:07+00:00` **deniz**: f.kayit uyari-sil 1
+- `2026-12-13T12:01:08+00:00` **Kumiho (bot)**: ❌ Bulunamadı
+- `2026-12-13T12:01:11+00:00` **Kumiho (bot)**: Geçmişini görmek istediğin üyeyi seç:
+- `2026-12-13T12:01:14+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:01:17+00:00` **deniz**: f.help modlogs
+- `2026-12-13T12:01:18+00:00` **Kumiho (bot)**: 🔨 modlogs 🔨
+- `2026-12-13T12:01:21+00:00` **deniz**: f.modlogs
+- `2026-12-13T12:01:22+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:01:25+00:00` **deniz**: f.modlogs alex 10 hafta
+- `2026-12-13T12:01:26+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:01:29+00:00` **deniz**: f.modlogs alex 10 7gun
+- `2026-12-13T12:01:30+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:01:33+00:00` **deniz**: f.tur
+- `2026-12-13T12:01:34+00:00` **Kumiho (bot)**: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- `2026-12-13T12:01:37+00:00` **Kumiho (bot)**: 🛡️ Moderasyon Komutları🛡️
+- `2026-12-13T12:01:40+00:00` **deniz**: f.modlogs alex 10 7
+- `2026-12-13T12:01:41+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:01:44+00:00` **deniz**: /modlogs donem:hafta
+- `2026-12-13T12:01:45+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:01:48+00:00` **deniz**: f.modlogs alex 10 hepsi
+- `2026-12-13T12:01:49+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:01:52+00:00` **deniz**: f.modlogs alex 10 all
+- `2026-12-13T12:01:53+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:01:56+00:00` **deniz**: f.modlogs <@1003> 10 hepsi
+- `2026-12-13T12:01:57+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:02:00+00:00` **deniz**: f.modlogs alex 10
+- `2026-12-13T12:02:01+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:02:04+00:00` **deniz**: f.modlogs <@1003> 10
+- `2026-12-13T12:02:05+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:02:08+00:00` **deniz**: f.kayit liste
+- `2026-12-13T12:02:09+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:02:12+00:00` **deniz**: /modlogs hafta
+- `2026-12-13T12:02:13+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:02:16+00:00` **deniz**: /modlogs week
+- `2026-12-13T12:02:17+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:02:20+00:00` **deniz**: /modlogs alex
+- `2026-12-13T12:02:21+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:02:24+00:00` **deniz**: /modlogs 1003
+- `2026-12-13T12:02:25+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:02:28+00:00` **deniz**: /modlogs 1003 10 hafta
+- `2026-12-13T12:02:29+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:02:32+00:00` **deniz**: /modlogs 1003 10 week
+- `2026-12-13T12:02:33+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:02:36+00:00` **deniz**: /modlogs 1003 10 7gun
+- `2026-12-13T12:02:37+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:02:40+00:00` **deniz**: /modlogs 1003 10 7
+- `2026-12-13T12:02:41+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:02:44+00:00` **deniz**: /modlogs 1003 10 son7
+- `2026-12-13T12:02:45+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:02:48+00:00` **deniz**: /modlogs 1003 10 hepsi
+- `2026-12-13T12:02:49+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:02:52+00:00` **deniz**: /modlogs 1003 10 all
+- `2026-12-13T12:02:53+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:02:56+00:00` **deniz**: /modlogs 1003 10 7d
+- `2026-12-13T12:02:57+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:03:00+00:00` **deniz**: /modlogs 1003 10 last7
+- `2026-12-13T12:03:01+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:03:04+00:00` **deniz**: f.modlogs 1003 10 hafta
+- `2026-12-13T12:03:05+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:03:08+00:00` **deniz**: f.modlogs 1003 10 hepsi
+- `2026-12-13T12:03:09+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:03:12+00:00` **deniz**: f.modlogs 1003 10 7gun
+- `2026-12-13T12:03:13+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:03:16+00:00` **deniz**: f.modlogs 1003 5 hafta
+- `2026-12-13T12:03:17+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:03:20+00:00` **deniz**: f.modlogs 1003 10 xyzqq
+- `2026-12-13T12:03:21+00:00` **Kumiho (bot)**: 📜 Mod Log

@@ -1,15 +1,15 @@
-"""Panel-auth API testleri: GET/POST/DELETE /api/panel_auth/{guild_id}.
+"""Panel-auth API tests: GET/POST/DELETE /api/panel_auth/{guild_id}.
 
-Kapsam (web/api/main.py:2079-2116, ``verify_owner_access``):
-- tokensiz istek -> 401 (üç endpoint)
-- panel_access_controls'ta read/write izni olan (owner olmayan) kullanıcı -> 403 (üç endpoint)
-- owner + boş DB (bağlantı yok) -> GET 200 ``{"permissions": []}`` (main.py:2082-2083 davranışı pinlenir)
-- owner ile POST/DELETE başarı + ``{"status": "success"}``
-- geçersiz ``permission_level`` / ``target_type`` -> 400 (main.py:2091-2094; permission önce kontrol edilir)
+Scope (web/api/main.py:2079-2116, ``verify_owner_access``):
+- request without a token -> 401 (all three endpoints)
+- user with read/write permission in panel_access_controls (non-owner) -> 403 (all three endpoints)
+- owner + empty DB (no connection) -> GET 200 ``{"permissions": []}`` (the main.py:2082-2083 behavior is pinned)
+- success with owner POST/DELETE + ``{"status": "success"}``
+- invalid ``permission_level`` / ``target_type`` -> 400 (main.py:2091-2094; permission is checked first)
 
-Desen: tests/test_api_endpoints.py (ASGI + gerçek JWT) + tests/test_webapi_error_leak.py
-(``patch.object(api_main, "get_db_connection", ...)`` ile fake DB). Canlı DB'ye dokunulmaz.
-DELETE rotası iki path param'lıdır: ``/api/panel_auth/{guild_id}/{target_id}`` (main.py:2108).
+Pattern: tests/test_api_endpoints.py (ASGI + real JWT) + tests/test_webapi_error_leak.py
+(fake DB via ``patch.object(api_main, "get_db_connection", ...)``). The live DB is never touched.
+The DELETE route has two path parameters: ``/api/panel_auth/{guild_id}/{target_id}`` (main.py:2108).
 """
 
 import os
@@ -26,7 +26,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+os.environ.setdefault("JWT_SECRET", "kumiho-test-jwt-secret-not-for-production-0123456789abcdef")  # noqa: E402 (legacy dbtools side effect: test default before importing web.api.main)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import JWT_SECRET, app  # noqa: E402
 
@@ -34,7 +34,7 @@ GUILD_ID = "999888777666555444"
 USER_ID = "111222333444555666"
 TARGET_ID = "222333444555666777"
 
-OWNER_REQUIRED_DETAIL = "Bu işlem için Sunucu Sahibi (Owner) yetkisi gereklidir."
+OWNER_REQUIRED_DETAIL = "Server Owner permission is required for this action."
 
 
 def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
@@ -54,18 +54,18 @@ def _owner_headers() -> dict:
 
 
 def _member_headers() -> dict:
-    """Owner olmayan ama guild'e erişimi olan üye token'ı.
+    """Non-owner member token with guild access.
 
-    read/write seviyesi token claim'i değildir; verify_guild_access bunu
-    panel_access_controls'tan (target_type='user', target_id=user_id) çözer
-    (main.py:319). Seviyeyi fake DB belirler.
+    The read/write level is not a token claim; verify_guild_access resolves it
+    from panel_access_controls (target_type='user', target_id=user_id)
+    (main.py:319). The fake DB determines the level.
     """
     token = _make_token(allowed_guilds=[GUILD_ID], owned_guilds=[])
     return {"Authorization": f"Bearer {token}"}
 
 
 class _FakeCursor:
-    """verify_guild_access + panel_auth handler sorgularını SQL'e göre yanıtlar."""
+    """Responds to verify_guild_access + panel_auth handler queries based on SQL."""
 
     def __init__(self, db):
         self._db = db
@@ -76,13 +76,13 @@ class _FakeCursor:
         self._db.executed.append((sql, params))
         lowered = " ".join(str(sql).lower().split())
         if "from panel_access_controls" in lowered and "target_type = 'user'" in lowered:
-            self._kind = "user_perm"  # verify_guild_access'in 1. sorgusu
+            self._kind = "user_perm"  # verify_guild_access's 1st query
         elif "from user_current_roles" in lowered:
-            self._kind = "roles"  # verify_guild_access'in 2. sorgusu
+            self._kind = "roles"  # verify_guild_access's 2nd query
         elif "from panel_access_controls" in lowered and "target_type = 'role'" in lowered:
             self._kind = "role_perms"
         elif lowered.startswith("select") and "from panel_access_controls" in lowered:
-            self._kind = "list"  # GET handler sorgusu
+            self._kind = "list"  # GET handler query
         else:
             self._kind = "write"  # INSERT ... ON CONFLICT (POST) / DELETE
 
@@ -102,10 +102,10 @@ class _FakeCursor:
 
 
 class _FakeDb:
-    """test_webapi_error_leak._FakeDb deseni + sorgu kaydı.
+    """test_webapi_error_leak._FakeDb pattern + query recording.
 
-    ``conn`` None ise bağlantısız DB taklidi yapılır (get_db_connection'ın
-    hata yolundaki ``AsyncOracleConnection(None, None)`` karşılığı).
+    If ``conn`` is None, a disconnected DB is faked (the
+    ``AsyncOracleConnection(None, None)`` counterpart on get_db_connection's error path).
     """
 
     def __init__(self, *, conn=True, user_permission=None, user_roles=(),
@@ -140,13 +140,13 @@ class _FakeDbCtx:
 
 
 class _FakeRaiseDb(_FakeDb):
-    """Hata fırlatan cursor varyantı.
+    """Cursor variant that raises an error.
 
-    test_webapi_error_leak'teki _FakeSessionRaise deseninin DB karşılığı:
-    execute hata fırlatır. verify_guild_access bu hatayı yutup 'read'
-    fallback'ine düşer (main.py:345-347); panel_auth GET handler'ında ise
-    try/except yoktur, hata yüzeye çıkar — bu dosyada yalnızca üye
-    fallback senaryosunda kullanılır.
+    DB counterpart of the _FakeSessionRaise pattern in test_webapi_error_leak:
+    execute raises an error. verify_guild_access swallows this error and falls back to 'read'
+    (main.py:345-347); in the panel_auth GET handler, however,
+    there is no try/except and the error surfaces — used in this file only in the member
+    fallback scenario.
     """
 
     def cursor(self):
@@ -161,7 +161,7 @@ class _FakeRaiseDb(_FakeDb):
 
 
 def _fake_connection_factory(db, calls):
-    """``await get_db_connection()`` -> async context manager dönen fabrika."""
+    """Factory returning an async context manager for ``await get_db_connection()``."""
 
     async def _get_db_connection(*a, **kw):
         calls.append(1)
@@ -179,7 +179,7 @@ VALID_POST_BODY = {
 
 class TestPanelAuthAPI(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        # Rate-limit sayacı testler arası taşınırsa 429 sürprizi çıkar.
+        # If the rate-limit counter carries over between tests, a surprise 429 appears.
         api_main.ip_request_counts.clear()
         self.transport = httpx.ASGITransport(app=app)
         self.client = httpx.AsyncClient(
@@ -189,7 +189,7 @@ class TestPanelAuthAPI(unittest.IsolatedAsyncioTestCase):
         await self.client.aclose()
 
     async def _call_all_endpoints(self, headers):
-        """Üç endpoint'i de geçerli gövde/parametrelerle çağırır."""
+        """Calls all three endpoints with a valid body/parameters."""
         return {
             "GET": await self.client.get(
                 f"/api/panel_auth/{GUILD_ID}", headers=headers),
@@ -211,7 +211,7 @@ class TestPanelAuthAPI(unittest.IsolatedAsyncioTestCase):
         for method, res in responses.items():
             with self.subTest(method=method):
                 self.assertEqual(res.status_code, 401)
-        # Auth, handler gövdesinden ve DB'den önce reddeder.
+        # Auth rejects before the handler body and the DB.
         self.assertEqual(calls, [])
 
     # ------------------------------------------------------------------ 403
@@ -226,14 +226,14 @@ class TestPanelAuthAPI(unittest.IsolatedAsyncioTestCase):
             with self.subTest(permission=permission_level, method=method):
                 self.assertEqual(res.status_code, 403)
                 self.assertEqual(res.json().get("detail"), OWNER_REQUIRED_DETAIL)
-        # Yetki çözümü, üyenin (guild, user) satırını panel_access_controls'ta sorar.
+        # Permission resolution queries the member's (guild, user) row in panel_access_controls.
         user_perm_queries = [
             params for sql, params in db.executed
             if "target_type = 'user'" in " ".join(str(sql).lower().split())
         ]
         self.assertTrue(user_perm_queries)
         self.assertEqual(user_perm_queries[0], (GUILD_ID, USER_ID))
-        # Hiçbir yazma sorgusu çalışmadı, commit atılmadı.
+        # No write query ran, no commit was made.
         self.assertFalse(any(
             "insert" in str(sql).lower() or "delete" in str(sql).lower()
             for sql, _ in db.executed))
@@ -246,8 +246,8 @@ class TestPanelAuthAPI(unittest.IsolatedAsyncioTestCase):
         await self._assert_member_forbidden("write")
 
     async def test_member_with_db_error_falls_back_and_is_forbidden(self):
-        """verify_guild_access DB hatasında 'read' fallback'ine düşer (main.py:345-347);
-        owner olmayan üye yine 403 alır."""
+        """verify_guild_access falls back to 'read' on a DB error (main.py:345-347);
+        a non-owner member still gets 403."""
         db = _FakeRaiseDb()
         calls = []
         with patch.object(api_main, "get_db_connection",
@@ -257,10 +257,10 @@ class TestPanelAuthAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 403)
         self.assertEqual(res.json().get("detail"), OWNER_REQUIRED_DETAIL)
 
-    # ------------------------------------------------------- owner: GET/boş DB
+    # ------------------------------------------------------- owner: GET/empty DB
 
     async def test_owner_get_without_db_connection_returns_empty_permissions(self):
-        """Bağlantısız DB'de GET 500 fırlatmaz, 200 {"permissions": []} döner (main.py:2082-2083)."""
+        """With a disconnected DB, GET does not raise 500; it returns 200 {"permissions": []} (main.py:2082-2083)."""
         db = _FakeDb(conn=False)
         calls = []
         with patch.object(api_main, "get_db_connection",
@@ -269,7 +269,7 @@ class TestPanelAuthAPI(unittest.IsolatedAsyncioTestCase):
                 f"/api/panel_auth/{GUILD_ID}", headers=_owner_headers())
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {"permissions": []})
-        # Bağlantı yoksa sorgu da çalışmaz.
+        # If there is no connection, no query runs either.
         self.assertEqual(db.executed, [])
 
     async def test_owner_get_empty_db_with_connection_returns_empty_permissions(self):
@@ -345,11 +345,11 @@ class TestPanelAuthAPI(unittest.IsolatedAsyncioTestCase):
                 headers=_owner_headers())
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.json().get("detail"), expected_detail)
-        # Enum kontrolü DB'ye dokunmadan önce çalışır (main.py:2091-2094).
+        # The enum check runs before touching the DB (main.py:2091-2094).
         self.assertEqual(calls, [])
 
     async def test_owner_post_invalid_permission_level_returns_400(self):
-        # 'owner' bir permission_level değildir; POST ile atanamaz.
+        # 'owner' is not a permission_level; it cannot be assigned via POST.
         await self._assert_post_rejected_400(
             {**VALID_POST_BODY, "permission_level": "owner"},
             "Invalid permission level")
@@ -360,7 +360,7 @@ class TestPanelAuthAPI(unittest.IsolatedAsyncioTestCase):
             "Invalid target type")
 
     async def test_owner_post_both_invalid_permission_level_wins(self):
-        """İki alan da geçersizse permission_level kontrolü önce gelir (main.py:2091-2092)."""
+        """If both fields are invalid, the permission_level check comes first (main.py:2091-2092)."""
         await self._assert_post_rejected_400(
             {**VALID_POST_BODY, "permission_level": "admin",
              "target_type": "channel"},

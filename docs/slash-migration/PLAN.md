@@ -1,119 +1,119 @@
-# Kumiho Bot — Slash Komut Geçiş Planı
+# Kumiho Bot — Slash Command Migration Plan
 
-> **Durum:** PLAN — bu belge yalnızca yol haritasıdır; bu görevde kod değiştirilmemiştir.  
-> **Sürüm:** 1.0  
-> **Tarih:** 2026-12-11  
-> **Kapsam:** `Commands/` altındaki tüm prefix komutları (kullanıcı tarafından 134 olarak anılan set) + mevcut 7 slash komutu/grup  
-> **Hedef:** Slash birincil arayüz; prefix geriye dönük uyumluluk katmanı olarak korunur.
+> **Status:** PLAN — this document is only a roadmap; no code was changed in this task.  
+> **Version:** 1.0  
+> **Date:** 2026-12-11  
+> **Scope:** all prefix commands under `Commands/` (the set referred to by the user as 134) + the existing 7 slash commands/groups  
+> **Goal:** Slash is the primary interface; prefix is kept as a backward-compatibility layer.
 
 ---
 
-## 0. Yönetici özeti
+## 0. Executive summary
 
-### 0.1 Karar özeti
+### 0.1 Decision summary
 
-| Konu | Karar | Gerekçe |
+| Topic | Decision | Rationale |
 |---|---|---|
-| Dönüşüm yöntemi | `commands.hybrid_command` / `commands.hybrid_group` | Tek gövde, iki arayüz; prefix davranışı bozulmadan slash kazanılır. `discord.py 2.7.1` hybrid katmanı slash çağrısında da `Context` üretir; mevcut `kumiho_check`, cooldown ve `on_command_error` zinciri çalışmaya devam eder. |
-| Prefix desteği | Korunur (en az F5 sonuna kadar; F6 karar kapısı) | Kullanıcı talimatı: slash ana arayüz, prefix geçiş desteği. Ani kesme yapılmayacak. |
-| Komut adları | Mevcut ASCII adlar korunur; boşluklar alt komut hiyerarşisine dönüşür | Tüm adlar `[a-z0-9_-]{1,32}` doğrulamasından geçiyor; derinlik en fazla 3 düğüm (kök + alt grup + alt komut) ve Discord sınırına uygun. |
-| Açıklamalar | Türkçe, 1–100 karakter, eylem odaklı | Discord zorunluluğu + kullanıcı beklentisi. Bkz. §1.6 ve §4. |
-| Görsel dil | `core/embed.py` üzerine standart fabrikalar | 213 doğrudan renk kullanımı ve 148 çıplak `discord.Embed` dağınıklığı tek palete çekilecek. |
-| Yanıt modeli | `respond()` yardımcısı + `ctx.defer()` | Slash’te `ctx.send` etkileşim yanıtı sayılmaz; ephemeral yalnızca etkileşim yanıtıyla mümkün. |
-| Sync | `setup_hook` içinde otomatik global sync + `f.sync` manuel | Bugün yalnızca `f.sync` var; slash’ler kendiliğinden görünmüyor. |
-| Emeklilik | Prefix otomatik kaldırılmaz | Kullanım ölçümü ve kullanıcı onayı olmadan geri dönüşü olmayan adım atılmayacak. |
+| Conversion method | `commands.hybrid_command` / `commands.hybrid_group` | One body, two interfaces; slash is gained without breaking prefix behavior. The `discord.py 2.7.1` hybrid layer also produces a `Context` on a slash invocation; the existing `kumiho_check`, cooldown, and `on_command_error` chain keeps working. |
+| Prefix support | Kept (at least until the end of F5; F6 decision gate) | User instruction: slash is the main interface, prefix is migration support. No abrupt cutover. |
+| Command names | Existing ASCII names are kept; spaces become subcommand hierarchy | All names pass `[a-z0-9_-]{1,32}` validation; depth is at most 3 nodes (root + subgroup + subcommand) and fits the Discord limit. |
+| Descriptions | Turkish, 1–100 characters, action-focused | Discord requirement + user expectation. See §1.6 and §4. |
+| Visual language | Standard factories on `core/embed.py` | 213 direct color usages and 148 bare `discord.Embed` scattered uses will be pulled into a single palette. |
+| Response model | `respond()` helper + `ctx.defer()` | On slash, `ctx.send` does not count as an interaction response; ephemeral is only possible via an interaction response. |
+| Sync | Automatic global sync inside `setup_hook` + manual `f.sync` | Today only `f.sync` exists; slashes do not appear on their own. |
+| Retirement | Prefix is not removed automatically | No irreversible step will be taken without usage measurement and user approval. |
 
-### 0.2 Envanter gerçeği ve “134” mutabakatı
+### 0.2 Inventory reality and the “134” consensus
 
-Bu plan için `Commands/` altındaki 19 modül AST ile tarandı. Sonuç: **248 kayıtlı komut düğümü**.
+For this plan, the 19 modules under `Commands/` were scanned with AST. Result: **248 registered command nodes**.
 
-| Ölçüm | Sayı |
+| Measurement | Count |
 |---|---:|
-| Üst düzey giriş (kök komut + kök grup) | 129 |
-| — bunlardan komut | 114 |
-| — bunlardan grup | 15 |
-| Alt komut / alt grup düğümü | 119 |
-| **Toplam kayıtlı düğüm** | **248** |
-| Zaten slash olan (app-only) düğüm | 7 |
+| Top-level entry (root command + root group) | 129 |
+| — of which commands | 114 |
+| — of which groups | 15 |
+| Subcommand / subgroup node | 119 |
+| **Total registered nodes** | **248** |
+| Already-slash (app-only) node | 7 |
 
-**“134” nereden geliyor?** Kullanıcı talimatındaki 134, geçmiş bir yardım çıktısındaki *üst düzey giriş* sayısıdır. Bugünkü kodda AST üst düzeyde 129 giriş veriyor (yardım komutunun kendisiyle 130); fark, talimat yazıldıktan sonra yapılan komut ekleme/çıkarmalardan kaynaklanır. Bu belge **134’ü kapsar ve aşar**: 129 üst düzey girişin tamamı ve bunlara bağlı 119 alt komut tek tek listelenmiştir (bkz. §1.3). Sayı farkı bir eksiklik değildir; tersine, eski sayımda alt komutlar görünmüyordu.
+**“134” where does it come from?** The 134 in the user instruction is the *top-level entry* count from a past help output. In today's code AST yields 129 top-level entries (130 including the help command itself); the difference comes from command additions/removals made after the instruction was written. This document **covers and exceeds 134**: all 129 top-level entries and their 119 attached subcommands are listed one by one (see §1.3). The count difference is not a shortfall; on the contrary, the old count did not show subcommands.
 
-> **Kabul notu:** “134 komutun tamamı listelendi” koşulu, §1.3’teki 19 modüllük cog tablolarında 129 üst düzey + 119 alt komut olarak sağlanmıştır. Her satırda prefix yolu, tür, parametre, erişim, cooldown, slash adı ve Türkçe açıklama bulunur.
+> **Acceptance note:** The “all 134 commands are listed” condition is met in the 19-module cog tables in §1.3 as 129 top-level + 119 subcommands. Every row contains the prefix path, type, parameters, access, cooldown, slash name, and Turkish description.
 
-### 0.3 Kapsam dışı
+### 0.3 Out of scope
 
-- Yeni özellik eklemek, komut davranışını değiştirmek (geçiş sırasında davranış korunur).
-- Web paneli arayüzünü yeniden tasarlamak (yalnızca komut registry ve yetki anahtarları uyumlanır).
-- Prefix’in tamamen kaldırılması (F6 karar kapısına bağlıdır).
+- Adding new features or changing command behavior (behavior is preserved during migration).
+- Redesigning the web panel interface (only the command registry and permission keys are harmonized).
+- Completely removing prefix (depends on the F6 decision gate).
 
 ---
-## 1. Envanter
+## 1. Inventory
 
-### 1.1 Yöntem
+### 1.1 Method
 
-Envanter, çalışan koda karşı `ast` ile üretildi (tahmin veya help çıktısı değil):
+The inventory was generated against the running code with `ast` (not from guesses or help output):
 
-- Taranan: `Commands/` altındaki 19 modül (administration alt paketi dahil).
-- Yakalanan dekoratörler: `@commands.command`, `@commands.group`, `@app_commands.command`, `@app_commands.Group`, `@<grup>.command`, `@<grup>.group`.
-- Her düğüm için: ad, takma adlar, parametreler (konumsal + keyword-only), zorunluluk, docstring, `kumiho_check` seviyesi, cooldown, izin dekoratörleri, `guild_only`, `choices`/`autocomplete`, kaynak satırı.
-- Grup ebeveynleri aynı sınıf içindeki dekoratör tabanına göre çözüldü; `app_commands.Group` sınıf değişkenleri de ebeveyn sayıldı.
-- Komut gövdesi, embed tasarımı veya iş mantığı **incelenmedi**; bu belge kod değiştirmez, yalnızca geçiş sözleşmesini tanımlar.
+- Scanned: the 19 modules under `Commands/` (including the administration subpackage).
+- Captured decorators: `@commands.command`, `@commands.group`, `@app_commands.command`, `@app_commands.Group`, `@<grup>.command`, `@<grup>.group`.
+- For each node: name, aliases, parameters (positional + keyword-only), requiredness, docstring, `kumiho_check` level, cooldown, permission decorators, `guild_only`, `choices`/`autocomplete`, source line.
+- Group parents were resolved by decorator base within the same class; `app_commands.Group` class variables were also counted as parents.
+- Command bodies, embed design, and business logic were **not inspected**; this document does not change code, it only defines the migration contract.
 
-### 1.2 Sayısal özet
+### 1.2 Numerical summary
 
-| Kategori | Toplam | Üst düzey | Alt komut | public | owner | check yok | cooldown | app-only |
+| Category | Total | Top-level | Subcommand | public | owner | no check | cooldown | app-only |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Genel Araçlar | 16 | 8 | 8 | 0 | 8 | 8 | 7 | 0 |
-| Eğlence ve Araçlar | 44 | 37 | 7 | 34 | 1 | 9 | 41 | 0 |
-| Gelişim ve Ekonomi | 58 | 35 | 23 | 34 | 11 | 13 | 17 | 0 |
-| Moderasyon | 30 | 23 | 7 | 0 | 30 | 0 | 0 | 0 |
-| Yetkilendirme | 10 | 4 | 6 | 0 | 8 | 2 | 0 | 4 |
-| Yönetim ve Ayarlar | 81 | 16 | 65 | 0 | 6 | 75 | 0 | 0 |
-| Başvuru ve Formlar | 4 | 4 | 0 | 0 | 3 | 0 | 0 | 3 |
-| Destek ve İletişim | 4 | 1 | 3 | 0 | 4 | 0 | 0 | 0 |
-| Özel Ses Odaları | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **TOPLAM** | **248** | **129** | **119** | **68** | **71** | **107** | **65** | **7** |
+| General Utilities | 16 | 8 | 8 | 0 | 8 | 8 | 7 | 0 |
+| Fun and Utilities | 44 | 37 | 7 | 34 | 1 | 9 | 41 | 0 |
+| Development and Economy | 58 | 35 | 23 | 34 | 11 | 13 | 17 | 0 |
+| Moderation | 30 | 23 | 7 | 0 | 30 | 0 | 0 | 0 |
+| Authorization | 10 | 4 | 6 | 0 | 8 | 2 | 0 | 4 |
+| Management and Settings | 81 | 16 | 65 | 0 | 6 | 75 | 0 | 0 |
+| Applications and Forms | 4 | 4 | 0 | 0 | 3 | 0 | 0 | 3 |
+| Support and Communication | 4 | 1 | 3 | 0 | 4 | 0 | 0 | 0 |
+| Private Voice Rooms | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **TOTAL** | **248** | **129** | **119** | **68** | **71** | **107** | **65** | **7** |
 
-Parametre ve yetki dağılımı:
+Parameter and permission distribution:
 
-- Toplam konumsal parametre: 193; keyword-only parametre: 32.
-- Parametresiz düğüm: 80.
-- En az bir zorunlu seçeneği olan düğüm: 77.
-- `has_permissions` / `bot_has_permissions` / `default_permissions` taşıyan düğüm: 27.
-- `app_commands.choices` kullanan: 2; `autocomplete` kullanan: 2.
-- `guild_only` işaretli: 2.
-- Docstring'i olmayan düğüm: 74 (slash açıklamaları bu planda önerildi; uygulamada docstring de yazılmalı).
+- Total positional parameters: 193; keyword-only parameters: 32.
+- Nodes without parameters: 80.
+- Nodes with at least one required option: 77.
+- Nodes with `has_permissions` / `bot_has_permissions` / `default_permissions`: 27.
+- Using `app_commands.choices`: 2; using `autocomplete`: 2.
+- Marked `guild_only`: 2.
+- Nodes without a docstring: 74 (slash descriptions are proposed in this plan; a docstring must also be written during implementation).
 
-> **Erişim sütunu:** `public` = `@kumiho_check("public")`, `owner` = `@kumiho_check("owner")`, `miras` = kendi check’i yok (cog/global check veya varsayılan), `app` = `kumiho_app_check`/app-only.
-> **Parametre sütunu:** `<ad>` = zorunlu, `[ad]` = opsiyonel. Keyword-only zorunlu seçenekler de `<ad>` ile gösterilir.
+> **Access column:** `public` = `@kumiho_check('public')`, `owner` = `@kumiho_check('owner')`, `inherited` = has no check of its own (cog/global check or default), `app` = `kumiho_app_check`/app-only.
+> **Parameter column:** `<ad>` = required, `[ad]` = optional. Required keyword-only options are also shown with `<ad>`.
 
-### 1.3 Cog bazında tam envanter
+### 1.3 Full inventory by cog
 
-Her satır tek bir kayıtlı düğümdür. Alt komutlar ait oldukları grubun altında ve tam slash yoluyla listelenir.
+Each row is a single registered node. Subcommands are listed under their group with their full slash path.
 
-#### `Commands/giveaways.py` — Giveaways (5 düğüm, Genel Araçlar)
+#### `Commands/giveaways.py` — Giveaways (5 nodes, General Utilities)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
-| 1 | `f.giveaway` | group | — | owner | — | `/giveaway` | Sunucudaki çekilişleri yönetir. | 131 |
-| 2 | `f.giveaway start` | command | [duration] [prize] | owner | — | `/giveaway start` | Kanalda yeni bir çekiliş başlatır. | 143 |
-| 3 | `f.giveaway end` | command | [message_id] | owner | — | `/giveaway end` | Aktif bir çekilişi erken bitirir. | 199 |
-| 4 | `f.giveaway reroll` | command | [message_id] | owner | — | `/giveaway reroll` | Bitmiş bir çekilişte yeni kazanan seçer. | 222 |
-| 5 | `f.giveaway list` | command | — | miras | — | `/giveaway list` | Sunucudaki çekilişleri listeler. | 266 |
+| 1 | `f.giveaway` | group | — | owner | — | `/giveaway` | Manages the giveaways in the server. | 131 |
+| 2 | `f.giveaway start` | command | [duration] [prize] | owner | — | `/giveaway start` | Starts a new giveaway in the channel. | 143 |
+| 3 | `f.giveaway end` | command | [message_id] | owner | — | `/giveaway end` | Ends an active giveaway early. | 199 |
+| 4 | `f.giveaway reroll` | command | [message_id] | owner | — | `/giveaway reroll` | Picks a new winner in a finished giveaway. | 222 |
+| 5 | `f.giveaway list` | command | — | inherited | — | `/giveaway list` | Lists the giveaways in the server. | 266 |
 
-#### `Commands/suggestions.py` — Suggestions (5 düğüm, Genel Araçlar)
+#### `Commands/suggestions.py` — Suggestions (5 nodes, General Utilities)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
-| 6 | `f.suggest` | group | [text] | miras | 1/5.0sn/üye | `/suggest` | Sunucuya öneri gönderir. | 35 |
-| 7 | `f.suggest channel` | command | [channel] | owner | — | `/suggest channel` | Sunucunun öneri kanalını ayarlar. | 104 |
-| 8 | `f.suggest approve` | command | [suggestion_id] [reason] | owner | — | `/suggest approve` | Bir öneriyi onaylar. | 169 |
-| 9 | `f.suggest deny` | command | [suggestion_id] [reason] | owner | — | `/suggest deny` | Bir öneriyi reddeder. | 181 |
-| 10 | `f.suggest consider` | command | [suggestion_id] [reason] | owner | — | `/suggest consider` | Bir öneriyi değerlendirme aşamasına alır. | 193 |
+| 6 | `f.suggest` | group | [text] | inherited | 1/5.0s/member | `/suggest` | Sends a suggestion to the server. | 35 |
+| 7 | `f.suggest channel` | command | [channel] | owner | — | `/suggest channel` | Sets the server's suggestion channel. | 104 |
+| 8 | `f.suggest approve` | command | [suggestion_id] [reason] | owner | — | `/suggest approve` | Approves a suggestion. | 169 |
+| 9 | `f.suggest deny` | command | [suggestion_id] [reason] | owner | — | `/suggest deny` | Rejects a suggestion. | 181 |
+| 10 | `f.suggest consider` | command | [suggestion_id] [reason] | owner | — | `/suggest consider` | Moves a suggestion into review. | 193 |
 
-#### `Commands/utils.py` — Utils (6 düğüm, Genel Araçlar)
+#### `Commands/utils.py` — Utils (6 nodes, General Utilities)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
 | 11 | `f.ping` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 12 | `f.owners` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
@@ -122,16 +122,16 @@ Her satır tek bir kayıtlı düğümdür. Alt komutlar ait oldukları grubun al
 | 15 | `f.about` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 16 | `f.userinfo` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
-#### `Commands/fun.py` — Fun (39 düğüm, Eğlence ve Araçlar)
+#### `Commands/fun.py` — Fun (39 nodes, Fun and Utilities)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
 | 17 | `f.8ball` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 18 | `f.say` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 19 | `f.joke` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 20 | `f.mock` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 21 | `f.love` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| 22 | `f.rage` | ☑ | ☑ | miras | ☑ | ☑ | Bir üyeye rage puanı verir. | ☑ |
+| 22 | `f.rage` | ☑ | ☑ | inherited | ☑ | ☑ | Gives a member rage points. | ☑ |
 | 23 | `f.rage list` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 24 | `f.rage remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 25 | `f.rage set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
@@ -166,21 +166,21 @@ Her satır tek bir kayıtlı düğümdür. Alt komutlar ait oldukları grubun al
 | 54 | `f.yeet` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 55 | `f.dance` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
-#### `Commands/nsfw.py` — Nsfw (5 düğüm, Eğlence ve Araçlar)
+#### `Commands/nsfw.py` — Nsfw (5 nodes, Fun and Utilities)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
-| 56 | `f.nsfw` | ☑ | ☑ | miras | ☑ | ☑ | NSFW görsel komutlarını gruplar. | ☑ |
+| 56 | `f.nsfw` | ☑ | ☑ | inherited | ☑ | ☑ | Groups the NSFW visual commands. | ☑ |
 | 57 | `f.nsfw bdsm` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 58 | `f.nsfw hentai` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 59 | `f.nsfw feet` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 60 | `f.nsfw rule34` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
-#### `Commands/economy.py` — Economy (36 düğüm, Gelişim ve Ekonomi)
+#### `Commands/economy.py` — Economy (36 nodes, Development and Economy)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
-| 61 | `f.perk` | ☑ | ☑ | miras | ☑ | ☑ | Satın alınan ekonomik ayrıcalıkları yönetir. | ☑ |
+| 61 | `f.perk` | ☑ | ☑ | inherited | ☑ | ☑ | Manages purchased economy perks. | ☑ |
 | 62 | `f.perk color` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 63 | `f.perk title` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 64 | `f.balance` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
@@ -211,15 +211,15 @@ Her satır tek bir kayıtlı düğümdür. Alt komutlar ait oldukları grubun al
 | 89 | `f.profile` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 90 | `f.leaderboard` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 91 | `f.cooldowns` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| 92 | `f.farm` | ☑ | ☑ | miras | ☑ | ☑ | Sanal tarla yönetimini açar. | ☑ |
+| 92 | `f.farm` | ☑ | ☑ | inherited | ☑ | ☑ | Opens virtual farm management. | ☑ |
 | 93 | `f.farm plant` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 94 | `f.farm water` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 95 | `f.farm status` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 96 | `f.farm harvest` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
-#### `Commands/leveling.py` — Leveling (22 düğüm, Gelişim ve Ekonomi)
+#### `Commands/leveling.py` — Leveling (22 nodes, Development and Economy)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
 | 97 | `f.rank` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 98 | `f.rankpanel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
@@ -244,9 +244,9 @@ Her satır tek bir kayıtlı düğümdür. Alt komutlar ait oldukları grubun al
 | 117 | `f.level add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 118 | `f.level remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
-#### `Commands/administration/moderation.py` — Moderation (22 düğüm, Moderasyon)
+#### `Commands/administration/moderation.py` — Moderation (22 nodes, Moderation)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
 | 119 | `f.kick` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 120 | `f.ban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
@@ -271,9 +271,9 @@ Her satır tek bir kayıtlı düğümdür. Alt komutlar ait oldukları grubun al
 | 139 | `f.modlogs` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 140 | `f.modpanel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
-#### `Commands/automod.py` — AutoMod (8 düğüm, Moderasyon)
+#### `Commands/automod.py` — AutoMod (8 nodes, Moderation)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
 | 141 | `f.automod` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 142 | `f.automod antilink` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
@@ -284,117 +284,117 @@ Her satır tek bir kayıtlı düğümdür. Alt komutlar ait oldukları grubun al
 | 147 | `f.automod whitelist add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 148 | `f.automod whitelist remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
-#### `Commands/administration/permissions.py` — Permissions (10 düğüm, Yetkilendirme)
+#### `Commands/administration/permissions.py` — Permissions (10 nodes, Authorization)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
-| 149 | `f.yetki` | group | — | app | — | `/yetki` | Komut bazlı rol yetkilerini yönetir. | 21 |
-| 150 | `f.yetki ekle` | command | <komut_adi> <rol> | owner | — | `/yetki ekle` | Bir komutun kullanımı için belirli bir role yetki verir. | 26 |
-| 151 | `f.yetki kaldir` | command | <komut_adi> <rol> | owner | — | `/yetki kaldir` | Bir komutun yetkisini belirli bir rolden alır. | 61 |
-| 152 | `f.yetki listele` | command | — | owner | — | `/yetki listele` | Sunucudaki özel komut yetkilerini listeler. | 87 |
-| 153 | `f.komut-kapat` | command | <komut_adi> | owner | — | `/komut-kapat` | Belirtilen komutu sunucu genelinde kapatır. | 115 |
-| 154 | `f.komut-ac` | command | <komut_adi> | owner | — | `/komut-ac` | Kapatılmış bir komutu yeniden etkinleştirir. | 136 |
-| 155 | `f.panel-yetki` | group | — | app | — | `/panel-yetki` | Web paneli erişim yetkilerini yönetir. | 154 |
-| 156 | `f.panel-yetki ekle` | command | <hedef> <seviye> | owner | — | `/panel-yetki ekle` | Bir role veya üyeye web paneli yetkisi tanımlar. | 163 |
-| 157 | `f.panel-yetki sil` | command | <hedef> | owner | — | `/panel-yetki sil` | Bir rolün veya üyenin web paneli yetkisini kaldırır. | 183 |
-| 158 | `f.panel-yetki listele` | command | — | owner | — | `/panel-yetki listele` | Web paneli yetkisi olan rol ve üyeleri listeler. | 197 |
+| 149 | `f.yetki` | group | — | app | — | `/yetki` | Manages per-command role permissions. | 21 |
+| 150 | `f.yetki ekle` | command | <komut_adi> <rol> | owner | — | `/yetki ekle` | Grants a specific role permission to use a command. | 26 |
+| 151 | `f.yetki kaldir` | command | <komut_adi> <rol> | owner | — | `/yetki kaldir` | Removes a command's permission from a specific role. | 61 |
+| 152 | `f.yetki listele` | command | — | owner | — | `/yetki listele` | Lists the server's custom command permissions. | 87 |
+| 153 | `f.komut-kapat` | command | <komut_adi> | owner | — | `/komut-kapat` | Closes the specified command server-wide. | 115 |
+| 154 | `f.komut-ac` | command | <komut_adi> | owner | — | `/komut-ac` | Re-enables a closed command. | 136 |
+| 155 | `f.panel-yetki` | group | — | app | — | `/panel-yetki` | Manages web panel access permissions. | 154 |
+| 156 | `f.panel-yetki ekle` | command | <hedef> <seviye> | owner | — | `/panel-yetki ekle` | Grants web panel permission to a role or member. | 163 |
+| 157 | `f.panel-yetki sil` | command | <hedef> | owner | — | `/panel-yetki sil` | Removes a role's or member's web panel permission. | 183 |
+| 158 | `f.panel-yetki listele` | command | — | owner | — | `/panel-yetki listele` | Lists roles and members with web panel permission. | 197 |
 
-#### `Commands/administration/db_settings.py` — DBSettings (34 düğüm, Yönetim ve Ayarlar)
+#### `Commands/administration/db_settings.py` — DBSettings (34 nodes, Management and Settings)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
-| 159 | `f.db` | group | — | miras | — | `/db` | Veritabanı log şalterlerini olay bazında yönetir. | 21 |
-| 160 | `f.db text` | group | — | miras | — | `/db text` | Veritabanı metin log şalterleri. | 142 |
-| 161 | `f.db text delete` | command | <state> | miras | — | `/db text delete` | Metin silme olayının veritabanı kaydını açar/kapatır. | 146 |
-| 162 | `f.db text edit` | command | <state> | miras | — | `/db text edit` | Metin düzenleme olayının veritabanı kaydını açar/kapatır. | 150 |
-| 163 | `f.db voice` | group | — | miras | — | `/db voice` | Veritabanı ses log şalterleri. | 155 |
-| 164 | `f.db voice join` | command | <state> | miras | — | `/db voice join` | Ses katılma olayının veritabanı kaydını açar/kapatır. | 159 |
-| 165 | `f.db voice switch` | command | <state> | miras | — | `/db voice switch` | Ses kanal değiştirme olayının veritabanı kaydını açar/kapatır. | 163 |
-| 166 | `f.db voice stream` | command | <state> | miras | — | `/db voice stream` | Ses yayın olayının veritabanı kaydını açar/kapatır. | 167 |
-| 167 | `f.db mod` | group | — | miras | — | `/db mod` | Veritabanı moderasyon log şalterleri. | 172 |
-| 168 | `f.db mod role` | command | <state> | miras | — | `/db mod role` | Moderasyon rol değişikliği olayının veritabanı kaydını açar/kapatır. | 176 |
-| 169 | `f.db mod channel` | command | <state> | miras | — | `/db mod channel` | Moderasyon kanal değişikliği olayının veritabanı kaydını açar/kapatır. | 180 |
-| 170 | `f.db mod msg` | command | <state> | miras | — | `/db mod msg` | Moderasyon mesaj olayının veritabanı kaydını açar/kapatır. | 184 |
-| 171 | `f.db server` | group | — | miras | — | `/db server` | Veritabanı sunucu log şalterleri. | 189 |
-| 172 | `f.db server update` | command | <state> | miras | — | `/db server update` | Sunucu güncelleme olayının veritabanı kaydını açar/kapatır. | 193 |
-| 173 | `f.db server emoji` | command | <state> | miras | — | `/db server emoji` | Sunucu emoji olayının veritabanı kaydını açar/kapatır. | 197 |
-| 174 | `f.db server role` | command | <state> | miras | — | `/db server role` | Sunucu rol değişikliği olayının veritabanı kaydını açar/kapatır. | 201 |
-| 175 | `f.db server perm` | command | <state> | miras | — | `/db server perm` | Sunucu izin olayının veritabanı kaydını açar/kapatır. | 205 |
-| 176 | `f.db warn` | group | — | miras | — | `/db warn` | Veritabanı uyarı log şalterleri. | 210 |
-| 177 | `f.db warn add` | command | <state> | miras | — | `/db warn add` | Uyarı ekleme olayının veritabanı kaydını açar/kapatır. | 214 |
-| 178 | `f.db warn remove` | command | <state> | miras | — | `/db warn remove` | Uyarı kaldırma olayının veritabanı kaydını açar/kapatır. | 218 |
-| 179 | `f.db ticket` | group | — | miras | — | `/db ticket` | Veritabanı ticket log şalterleri. | 223 |
-| 180 | `f.db ticket create` | command | <state> | miras | — | `/db ticket create` | Ticket oluşturma olayının veritabanı kaydını açar/kapatır. | 227 |
-| 181 | `f.db ticket close` | command | <state> | miras | — | `/db ticket close` | Ticket kapatma olayının veritabanı kaydını açar/kapatır. | 231 |
-| 182 | `f.db app` | group | — | miras | — | `/db app` | Veritabanı başvuru log şalterleri. | 236 |
-| 183 | `f.db app create` | command | <state> | miras | — | `/db app create` | Başvuru oluşturma olayının veritabanı kaydını açar/kapatır. | 240 |
-| 184 | `f.db app accept` | command | <state> | miras | — | `/db app accept` | Başvuru kabul olayının veritabanı kaydını açar/kapatır. | 244 |
-| 185 | `f.db app reject` | command | <state> | miras | — | `/db app reject` | Başvuru ret olayının veritabanı kaydını açar/kapatır. | 248 |
-| 186 | `f.db invite` | group | — | miras | — | `/db invite` | Veritabanı davet log şalterleri. | 253 |
-| 187 | `f.db invite create` | command | <state> | miras | — | `/db invite create` | Davet oluşturma olayının veritabanı kaydını açar/kapatır. | 257 |
-| 188 | `f.db invite use` | command | <state> | miras | — | `/db invite use` | Davet kullanım olayının veritabanı kaydını açar/kapatır. | 261 |
-| 189 | `f.db role` | group | — | miras | — | `/db role` | Veritabanı rol log şalterleri. | 266 |
-| 190 | `f.db role add` | command | <state> | miras | — | `/db role add` | Rol ekleme olayının veritabanı kaydını açar/kapatır. | 270 |
-| 191 | `f.db role remove` | command | <state> | miras | — | `/db role remove` | Rol kaldırma olayının veritabanı kaydını açar/kapatır. | 274 |
-| 192 | `f.dblog` | command | [event_type] [user] [limit] | miras | — | `/dblog` | Veritabanında tutulan log kayıtlarını olay türüne göre listeler. | 279 |
+| 159 | `f.db` | group | — | inherited | — | `/db` | Manages database log toggles by event. | 21 |
+| 160 | `f.db text` | group | — | inherited | — | `/db text` | Database text log toggles. | 142 |
+| 161 | `f.db text delete` | command | <state> | inherited | — | `/db text delete` | Toggles database recording of the message-delete event. | 146 |
+| 162 | `f.db text edit` | command | <state> | inherited | — | `/db text edit` | Toggles database recording of the message-edit event. | 150 |
+| 163 | `f.db voice` | group | — | inherited | — | `/db voice` | Database voice log toggles. | 155 |
+| 164 | `f.db voice join` | command | <state> | inherited | — | `/db voice join` | Toggles database recording of the voice-join event. | 159 |
+| 165 | `f.db voice switch` | command | <state> | inherited | — | `/db voice switch` | Toggles database recording of the voice-channel-change event. | 163 |
+| 166 | `f.db voice stream` | command | <state> | inherited | — | `/db voice stream` | Toggles database recording of the voice-stream event. | 167 |
+| 167 | `f.db mod` | group | — | inherited | — | `/db mod` | Database moderation log toggles. | 172 |
+| 168 | `f.db mod role` | command | <state> | inherited | — | `/db mod role` | Toggles database recording of the moderation role-change event. | 176 |
+| 169 | `f.db mod channel` | command | <state> | inherited | — | `/db mod channel` | Toggles database recording of the moderation channel-change event. | 180 |
+| 170 | `f.db mod msg` | command | <state> | inherited | — | `/db mod msg` | Toggles database recording of the moderation message event. | 184 |
+| 171 | `f.db server` | group | — | inherited | — | `/db server` | Database server log toggles. | 189 |
+| 172 | `f.db server update` | command | <state> | inherited | — | `/db server update` | Toggles database recording of the server-update event. | 193 |
+| 173 | `f.db server emoji` | command | <state> | inherited | — | `/db server emoji` | Toggles database recording of the server-emoji event. | 197 |
+| 174 | `f.db server role` | command | <state> | inherited | — | `/db server role` | Toggles database recording of the server-role-change event. | 201 |
+| 175 | `f.db server perm` | command | <state> | inherited | — | `/db server perm` | Toggles database recording of the server-permission event. | 205 |
+| 176 | `f.db warn` | group | — | inherited | — | `/db warn` | Database warning log toggles. | 210 |
+| 177 | `f.db warn add` | command | <state> | inherited | — | `/db warn add` | Toggles database recording of the warning-add event. | 214 |
+| 178 | `f.db warn remove` | command | <state> | inherited | — | `/db warn remove` | Toggles database recording of the warning-remove event. | 218 |
+| 179 | `f.db ticket` | group | — | inherited | — | `/db ticket` | Database ticket log toggles. | 223 |
+| 180 | `f.db ticket create` | command | <state> | inherited | — | `/db ticket create` | Toggles database recording of the ticket-create event. | 227 |
+| 181 | `f.db ticket close` | command | <state> | inherited | — | `/db ticket close` | Toggles database recording of the ticket-close event. | 231 |
+| 182 | `f.db app` | group | — | inherited | — | `/db app` | Database application log toggles. | 236 |
+| 183 | `f.db app create` | command | <state> | inherited | — | `/db app create` | Toggles database recording of the application-create event. | 240 |
+| 184 | `f.db app accept` | command | <state> | inherited | — | `/db app accept` | Toggles database recording of the application-accept event. | 244 |
+| 185 | `f.db app reject` | command | <state> | inherited | — | `/db app reject` | Toggles database recording of the application-reject event. | 248 |
+| 186 | `f.db invite` | group | — | inherited | — | `/db invite` | Database invite log toggles. | 253 |
+| 187 | `f.db invite create` | command | <state> | inherited | — | `/db invite create` | Toggles database recording of the invite-create event. | 257 |
+| 188 | `f.db invite use` | command | <state> | inherited | — | `/db invite use` | Toggles database recording of the invite-use event. | 261 |
+| 189 | `f.db role` | group | — | inherited | — | `/db role` | Database role log toggles. | 266 |
+| 190 | `f.db role add` | command | <state> | inherited | — | `/db role add` | Toggles database recording of the role-add event. | 270 |
+| 191 | `f.db role remove` | command | <state> | inherited | — | `/db role remove` | Toggles database recording of the role-remove event. | 274 |
+| 192 | `f.dblog` | command | [event_type] [user] [limit] | inherited | — | `/dblog` | Lists log records kept in the database by event type. | 279 |
 
-#### `Commands/administration/settings.py` — Settings (34 düğüm, Yönetim ve Ayarlar)
+#### `Commands/administration/settings.py` — Settings (34 nodes, Management and Settings)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
-| 193 | `f.log` | group | — | miras | — | `/log` | Olay logu kanallarını yönetir. | 27 |
-| 194 | `f.log set` | command | <log_type> <channel> | miras | — | `/log set` | Tüm log olayları için tek hedef kanal ayarlar. | 39 |
-| 195 | `f.log text` | group | — | miras | — | `/log text` | Log kanalı ayarları: metin. | 80 |
-| 196 | `f.log text delete` | command | <state> | miras | — | `/log text delete` | Metin silme olayı için log kanalını ayarlar. | 84 |
-| 197 | `f.log text edit` | command | <state> | miras | — | `/log text edit` | Metin düzenleme olayı için log kanalını ayarlar. | 88 |
-| 198 | `f.log voice` | group | — | miras | — | `/log voice` | Log kanalı ayarları: ses. | 93 |
-| 199 | `f.log voice join` | command | <state> | miras | — | `/log voice join` | Ses katılma olayı için log kanalını ayarlar. | 97 |
-| 200 | `f.log voice switch` | command | <state> | miras | — | `/log voice switch` | Ses kanal değiştirme olayı için log kanalını ayarlar. | 101 |
-| 201 | `f.log voice stream` | command | <state> | miras | — | `/log voice stream` | Ses yayın olayı için log kanalını ayarlar. | 105 |
-| 202 | `f.log mod` | group | — | miras | — | `/log mod` | Log kanalı ayarları: moderasyon. | 110 |
-| 203 | `f.log mod role` | command | <state> | miras | — | `/log mod role` | Moderasyon rol değişikliği olayı için log kanalını ayarlar. | 114 |
-| 204 | `f.log mod channel` | command | <state> | miras | — | `/log mod channel` | Moderasyon kanal değişikliği olayı için log kanalını ayarlar. | 118 |
-| 205 | `f.log mod msg` | command | <state> | miras | — | `/log mod msg` | Moderasyon mesaj olayı için log kanalını ayarlar. | 122 |
-| 206 | `f.log server` | group | — | miras | — | `/log server` | Log kanalı ayarları: sunucu. | 127 |
-| 207 | `f.log server update` | command | <state> | miras | — | `/log server update` | Sunucu güncelleme olayı için log kanalını ayarlar. | 131 |
-| 208 | `f.log server emoji` | command | <state> | miras | — | `/log server emoji` | Sunucu emoji olayı için log kanalını ayarlar. | 135 |
-| 209 | `f.log server role` | command | <state> | miras | — | `/log server role` | Sunucu rol değişikliği olayı için log kanalını ayarlar. | 139 |
-| 210 | `f.log server perm` | command | <state> | miras | — | `/log server perm` | Sunucu izin olayı için log kanalını ayarlar. | 143 |
-| 211 | `f.log warn` | group | — | miras | — | `/log warn` | Log kanalı ayarları: uyarı. | 148 |
-| 212 | `f.log warn add` | command | <state> | miras | — | `/log warn add` | Uyarı ekleme olayı için log kanalını ayarlar. | 152 |
-| 213 | `f.log warn remove` | command | <state> | miras | — | `/log warn remove` | Uyarı kaldırma olayı için log kanalını ayarlar. | 156 |
-| 214 | `f.log ticket` | group | — | miras | — | `/log ticket` | Log kanalı ayarları: ticket. | 161 |
-| 215 | `f.log ticket create` | command | <state> | miras | — | `/log ticket create` | Ticket oluşturma olayı için log kanalını ayarlar. | 165 |
-| 216 | `f.log ticket close` | command | <state> | miras | — | `/log ticket close` | Ticket kapatma olayı için log kanalını ayarlar. | 169 |
-| 217 | `f.log app` | group | — | miras | — | `/log app` | Log kanalı ayarları: başvuru. | 174 |
-| 218 | `f.log app create` | command | <state> | miras | — | `/log app create` | Başvuru oluşturma olayı için log kanalını ayarlar. | 178 |
-| 219 | `f.log app accept` | command | <state> | miras | — | `/log app accept` | Başvuru kabul olayı için log kanalını ayarlar. | 182 |
-| 220 | `f.log app reject` | command | <state> | miras | — | `/log app reject` | Başvuru ret olayı için log kanalını ayarlar. | 186 |
-| 221 | `f.log invite` | group | — | miras | — | `/log invite` | Log kanalı ayarları: davet. | 191 |
-| 222 | `f.log invite create` | command | <state> | miras | — | `/log invite create` | Davet oluşturma olayı için log kanalını ayarlar. | 195 |
-| 223 | `f.log invite use` | command | <state> | miras | — | `/log invite use` | Davet kullanım olayı için log kanalını ayarlar. | 199 |
-| 224 | `f.log role` | group | — | miras | — | `/log role` | Log kanalı ayarları: rol. | 204 |
-| 225 | `f.log role add` | command | <state> | miras | — | `/log role add` | Rol ekleme olayı için log kanalını ayarlar. | 208 |
-| 226 | `f.log role remove` | command | <state> | miras | — | `/log role remove` | Rol kaldırma olayı için log kanalını ayarlar. | 212 |
+| 193 | `f.log` | group | — | inherited | — | `/log` | Manages event log channels. | 27 |
+| 194 | `f.log set` | command | <log_type> <channel> | inherited | — | `/log set` | Sets a single target channel for all log events. | 39 |
+| 195 | `f.log text` | group | — | inherited | — | `/log text` | Log channel settings: text. | 80 |
+| 196 | `f.log text delete` | command | <state> | inherited | — | `/log text delete` | Sets the log channel for the message-delete event. | 84 |
+| 197 | `f.log text edit` | command | <state> | inherited | — | `/log text edit` | Sets the log channel for the message-edit event. | 88 |
+| 198 | `f.log voice` | group | — | inherited | — | `/log voice` | Log channel settings: voice. | 93 |
+| 199 | `f.log voice join` | command | <state> | inherited | — | `/log voice join` | Sets the log channel for the voice-join event. | 97 |
+| 200 | `f.log voice switch` | command | <state> | inherited | — | `/log voice switch` | Sets the log channel for the voice-channel-change event. | 101 |
+| 201 | `f.log voice stream` | command | <state> | inherited | — | `/log voice stream` | Sets the log channel for the voice-stream event. | 105 |
+| 202 | `f.log mod` | group | — | inherited | — | `/log mod` | Log channel settings: moderation. | 110 |
+| 203 | `f.log mod role` | command | <state> | inherited | — | `/log mod role` | Sets the log channel for the moderation role-change event. | 114 |
+| 204 | `f.log mod channel` | command | <state> | inherited | — | `/log mod channel` | Sets the log channel for the moderation channel-change event. | 118 |
+| 205 | `f.log mod msg` | command | <state> | inherited | — | `/log mod msg` | Sets the log channel for the moderation message event. | 122 |
+| 206 | `f.log server` | group | — | inherited | — | `/log server` | Log channel settings: server. | 127 |
+| 207 | `f.log server update` | command | <state> | inherited | — | `/log server update` | Sets the log channel for the server-update event. | 131 |
+| 208 | `f.log server emoji` | command | <state> | inherited | — | `/log server emoji` | Sets the log channel for the server-emoji event. | 135 |
+| 209 | `f.log server role` | command | <state> | inherited | — | `/log server role` | Sets the log channel for the server-role-change event. | 139 |
+| 210 | `f.log server perm` | command | <state> | inherited | — | `/log server perm` | Sets the log channel for the server-permission event. | 143 |
+| 211 | `f.log warn` | group | — | inherited | — | `/log warn` | Log channel settings: warning. | 148 |
+| 212 | `f.log warn add` | command | <state> | inherited | — | `/log warn add` | Sets the log channel for the warning-add event. | 152 |
+| 213 | `f.log warn remove` | command | <state> | inherited | — | `/log warn remove` | Sets the log channel for the warning-remove event. | 156 |
+| 214 | `f.log ticket` | group | — | inherited | — | `/log ticket` | Log channel settings: ticket. | 161 |
+| 215 | `f.log ticket create` | command | <state> | inherited | — | `/log ticket create` | Sets the log channel for the ticket-create event. | 165 |
+| 216 | `f.log ticket close` | command | <state> | inherited | — | `/log ticket close` | Sets the log channel for the ticket-close event. | 169 |
+| 217 | `f.log app` | group | — | inherited | — | `/log app` | Log channel settings: application. | 174 |
+| 218 | `f.log app create` | command | <state> | inherited | — | `/log app create` | Sets the log channel for the application-create event. | 178 |
+| 219 | `f.log app accept` | command | <state> | inherited | — | `/log app accept` | Sets the log channel for the application-accept event. | 182 |
+| 220 | `f.log app reject` | command | <state> | inherited | — | `/log app reject` | Sets the log channel for the application-reject event. | 186 |
+| 221 | `f.log invite` | group | — | inherited | — | `/log invite` | Log channel settings: invite. | 191 |
+| 222 | `f.log invite create` | command | <state> | inherited | — | `/log invite create` | Sets the log channel for the invite-create event. | 195 |
+| 223 | `f.log invite use` | command | <state> | inherited | — | `/log invite use` | Sets the log channel for the invite-use event. | 199 |
+| 224 | `f.log role` | group | — | inherited | — | `/log role` | Log channel settings: role. | 204 |
+| 225 | `f.log role add` | command | <state> | inherited | — | `/log role add` | Sets the log channel for the role-add event. | 208 |
+| 226 | `f.log role remove` | command | <state> | inherited | — | `/log role remove` | Sets the log channel for the role-remove event. | 212 |
 
-#### `Commands/administration/setup.py` — SetupSystem (1 düğüm, Yönetim ve Ayarlar)
+#### `Commands/administration/setup.py` — SetupSystem (1 node, Management and Settings)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
-| 227 | `f.setup` | command | — | owner | — | `/setup` | Sunucu kurulum ve yönetim panelini açar. | 1513 |
+| 227 | `f.setup` | command | — | owner | — | `/setup` | Opens the server setup and management panel. | 1513 |
 
-#### `Commands/forums.py` — Forums (4 düğüm, Yönetim ve Ayarlar)
+#### `Commands/forums.py` — Forums (4 nodes, Management and Settings)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
-| 228 | `f.forum` | group | — | owner | — | `/forum` | Forum kurulum menüsünü açar. | 24 |
-| 229 | `f.forum_olustur` | command | <isim> | owner | — | `/forum_olustur` | Yeni bir forum kanalı oluşturur. | 36 |
-| 230 | `f.forum_mesaj` | command | <forum> <baslik> <icerik> | owner | — | `/forum_mesaj` | Forum kanalında yeni bir gönderi açar. | 58 |
-| 231 | `f.forum_sil` | command | <forum> | owner | — | `/forum_sil` | Bir forum kanalını siler. | 81 |
+| 228 | `f.forum` | group | — | owner | — | `/forum` | Opens the forum setup menu. | 24 |
+| 229 | `f.forum_olustur` | command | <isim> | owner | — | `/forum_olustur` | Creates a new forum channel. | 36 |
+| 230 | `f.forum_mesaj` | command | <forum> <baslik> <icerik> | owner | — | `/forum_mesaj` | Opens a new post in a forum channel. | 58 |
+| 231 | `f.forum_sil` | command | <forum> | owner | — | `/forum_sil` | Deletes a forum channel. | 81 |
 
-#### `Commands/owner.py` — Owner (7 düğüm, Yönetim ve Ayarlar)
+#### `Commands/owner.py` — Owner (7 nodes, Management and Settings)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
 | 232 | `f.givemoney` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 233 | `f.takemoney` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
@@ -404,234 +404,234 @@ Her satır tek bir kayıtlı düğümdür. Alt komutlar ait oldukları grubun al
 | 237 | `f.botunban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | 238 | `f.sync` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
-#### `Commands/role_sync.py` — RoleSync (1 düğüm, Yönetim ve Ayarlar)
+#### `Commands/role_sync.py` — RoleSync (1 node, Management and Settings)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
 | 239 | `f.sync_roles` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
-#### `Commands/forms.py` — FormsCog (4 düğüm, Başvuru ve Formlar)
+#### `Commands/forms.py` — FormsCog (4 nodes, Applications and Forms)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
-| 240 | `f.form` | group | — | app | — | `/form` | Başvuru formu sistemini açar. | 580 |
-| 241 | `f.form_olustur` | command | <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali] | owner | — | `/form_olustur` | Yeni bir özel başvuru formu oluşturur. | 665 |
-| 242 | `f.form_sil` | command | <form_id> | owner | — | `/form_sil` | Bir başvuru formunu siler. | 756 |
-| 243 | `f.form_mesaji_gonder` | command | <form_id> | owner | — | `/form_mesaji_gonder` | Formu doldurmak için tetik mesajını kanala gönderir. | 774 |
+| 240 | `f.form` | group | — | app | — | `/form` | Opens the application form system. | 580 |
+| 241 | `f.form_olustur` | command | <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali] | owner | — | `/form_olustur` | Creates a new custom application form. | 665 |
+| 242 | `f.form_sil` | command | <form_id> | owner | — | `/form_sil` | Deletes an application form. | 756 |
+| 243 | `f.form_mesaji_gonder` | command | <form_id> | owner | — | `/form_mesaji_gonder` | Sends the trigger message to the channel to fill out the form. | 774 |
 
-#### `Commands/tickets.py` — Tickets (4 düğüm, Destek ve İletişim)
+#### `Commands/tickets.py` — Tickets (4 nodes, Support and Communication)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
-| 244 | `f.ticket` | group | — | owner | — | `/ticket` | Ticket sistemini kurar ve yönetir. | 550 |
-| 245 | `f.ticket setup` | command | — | owner | — | `/ticket setup` | Ticket sistemini kurar. | 562 |
-| 246 | `f.ticket add` | command | [member] | owner | — | `/ticket add` | Mevcut bir ticket kanalına üye ekler. | 580 |
-| 247 | `f.ticket remove` | command | [member] | owner | — | `/ticket remove` | Bir üyeyi ticket kanalından çıkarır. | 632 |
+| 244 | `f.ticket` | group | — | owner | — | `/ticket` | Sets up and manages the ticket system. | 550 |
+| 245 | `f.ticket setup` | command | — | owner | — | `/ticket setup` | Sets up the ticket system. | 562 |
+| 246 | `f.ticket add` | command | [member] | owner | — | `/ticket add` | Adds a member to an existing ticket channel. | 580 |
+| 247 | `f.ticket remove` | command | [member] | owner | — | `/ticket remove` | Removes a member from a ticket channel. | 632 |
 
-#### `Commands/private_voice.py` — PrivateVoice (1 düğüm, Özel Ses Odaları)
+#### `Commands/private_voice.py` — PrivateVoice (1 node, Private Voice Rooms)
 
-| # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
+| # | Prefix path | Type | Parameters | Access | CD | Slash path | Description (proposed) | Source |
 |---:|---|---|---|---|---|---|---|---|
 | 248 | `f.oda-kurulum` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
-> Toplam listelenen düğüm: **248** (üst düzey 129 + alt 119).
-### 1.4 Slash uygunluk doğrulaması
+> Total listed nodes: **248** (top-level 129 + subcommands 119).
+### 1.4 Slash eligibility verification
 
-| Kontrol | Sonuç | Etki |
+| Check | Result | Impact |
 |---|---|---|
-| Ad formatı `[a-z0-9_-]{1,32}` | 248/248 geçti | Ad değişikliği gerekmiyor. |
-| Üst düzey ad çakışması | 0 | `/ekle` gibi çakışma yok; `ekle` yalnızca `yetki` ve `panel-yetki` altında. |
-| Aynı ebeveyn altında alt komut çakışması | 0 | Grup yolları benzersiz. |
-| Maksimum derinlik | 3 düğüm (51 düğüm) | “Komut → alt komut grubu → alt komut” sınırı içinde; `db text delete` geçerli. |
-| 32 karakterden uzun ad | 0 | — |
-| Geçersiz takma ad | 1 (`avatar` → `profile picture`) | Takma adlar slash’te kullanılmaz; prefix’te korunur. |
-| Toplam takma ad | 72 | Yalnızca prefix için. |
-| Parametresiz düğüm | 80 | Slash’te seçenek göstermez. |
-| Zorunlu parametreli düğüm | 75 | Slash’te zorunlu seçenek. |
-| En çok seçenekli komut | 11 (`form_olustur`) | Discord’un 25 sınırının altında. |
-| Zaten app-only düğüm | 7 (5 komut + 2 grup) | Hybrid’e çevrilecek veya app-only kalacak; karar §5.4. |
+| Name format `[a-z0-9_-]{1,32}` | 248/248 passed | No name change needed. |
+| Top-level name collision | 0 | No collision like `/ekle`; `ekle` exists only under `yetki` and `panel-yetki`. |
+| Subcommand collision under the same parent | 0 | Group paths are unique. |
+| Maximum depth | 3 nodes (51 nodes) | Within the “Command → subcommand group → subcommand” limit; `db text delete` valid. |
+| Names longer than 32 characters | 0 | — |
+| Invalid alias | 1 (`avatar` → `profile picture`) | Aliases are not used on slash; they are kept on prefix. |
+| Total aliases | 72 | For prefix only. |
+| Nodes without parameters | 80 | Shows no option on slash. |
+| Nodes with required parameters | 75 | Required option on slash. |
+| Command with the most options | 11 (`form_olustur`) | Below Discord's 25 limit. |
+| Already app-only nodes | 7 (5 commands + 2 groups) | Will be converted to hybrid or stay app-only; decision in §5.4. |
 
-### 1.5 Özel durumlar ve geçiş riskleri
+### 1.5 Special cases and migration risks
 
-Aşağıdaki komutlar mekanik dekoratör değişimiyle geçmez; her biri ayrı iş paketi ve canlı test gerektirir.
+The following commands do not migrate by a mechanical decorator swap; each requires a separate work package and live testing.
 
-| Komut(lar) | Risk | Planlanan davranış |
+| Command(s) | Risk | Planned behavior |
 |---|---|---|
-| `dblog` | Üç parametre de varsayılanlı; seçenekler karışabilir | `event_type`, `user`, `limit`; `user` opsiyonel, `limit` 1–100 |
-| `create_channel` | Kanal adı keyword-only ve zorunlu | Slash’te zorunlu `channel_name`; boş/geçersiz adda Türkçe hata |
-| `8ball`, `mock`, `choose`, `say` | Serbest metin | Uzunluk ve boş metin doğrulaması; `say` yalnızca sahip |
-| `form_olustur` | 11 seçenek, 4’ü opsiyonel; `Choice[int]` | Seçenek sırası korunur; `defer` ilk satır; choices taşınır |
-| `db.*` / `log.*` (68 düğüm) | Aynı desenin iki kopyası; 3 seviye | Ortak yardımcıyla tek tek dönüştürülür; iki ağaç karıştırılmaz |
-| `nuke`, `purge`, `delete_channel` | Yıkıcı ve geri alınamaz | Zorunlu onay, ephemeral yanıt, ayrı sonuç embed’i |
-| `rankpanel`, `modpanel`, `setup`, `rank`, `trivia`, `blackjack`, `highlow`, `slots`, `giveaway`, `ticket`, `form`, `oda-kurulum` | View/Modal/görsel; etkileşim şart | `ctx.interaction` üzerinden yanıt; ephemeral panel; timeout ve sahiplik kontrolü |
-| `slowmode` | `seconds: str` (“off”, “0”, sayı) | String + autocomplete (`kapalı`, `5`, `10`, `30`, `60`, `300`) |
-| `deposit`, `withdraw`, `buy`, `sell`, `gamble`, `roulette`, `slots` | `amount/bet: str` (“all”, “half”, “1k”) | String korunur; autocomplete (`all`, `half`, `100`, `1000`); hatalı girişte açıklama |
-| `rob`, `pay`, `marry`, `love`, `vmove` | Üye/kanal seçenekleri | `Member` / `VoiceChannel` tipleri korunur; DM’de `guild_only` hatası |
-| `avatar` | Takma adda boşluk | Slash adı `avatar`; boşluklu takma ad yalnızca prefix’te |
-| `say` | Mesajı olduğu gibi gönderir | `owner`; mention/uzunluk temizliği; kötüye kullanım logu |
-| `nsfw` alt komutları | Kanal yaş sınırına duyarlı | `@commands.is_nsfw()` + kanal kontrolü; hata ephemeral |
-| `sync` | Slash ağacını değiştirir | Yalnızca sahip; global/guild seçeneği; önce/sonra komut sayısı raporu |
-| `owner.py` komutları | `kumiho_check` yok | Slash’te de sahip kontrolü korunur; `default_permissions` tek başına yetmez |
-| `kumiho_check` + alt komutlar | `qualified_name` boşluklu; panelde anahtar kök ad olabilir | Yetki anahtarı kök komuta normalize edilir (`root_parent or command`); registry ve `command_permissions` aynı anahtarı kullanır |
-| `ctx.prefix` (8 dosya, 75 kullanım) | Slash’te boş olabilir; kullanım metni bozulur | `ctx.clean_prefix` veya `/komut` biçimine çevrilir |
+| `dblog` | All three parameters have defaults; options may get mixed up | `event_type`, `user`, `limit`; `user` optional, `limit` 1–100 |
+| `create_channel` | Channel name is keyword-only and required | Required `channel_name` on slash; Turkish error on an empty/invalid name |
+| `8ball`, `mock`, `choose`, `say` | Free text | Length and empty-text validation; `say` is owner-only |
+| `form_olustur` | 11 options, 4 of them optional; `Choice[int]` | Option order is preserved; `defer` is the first line; choices are carried over |
+| `db.*` / `log.*` (68 nodes) | Two copies of the same pattern; 3 levels | Converted one by one with a shared helper; the two trees are not mixed |
+| `nuke`, `purge`, `delete_channel` | Destructive and irreversible | Mandatory confirmation, ephemeral response, separate result embed |
+| `rankpanel`, `modpanel`, `setup`, `rank`, `trivia`, `blackjack`, `highlow`, `slots`, `giveaway`, `ticket`, `form`, `oda-kurulum` | View/Modal/visual; interaction required | `ctx.interaction` via response; ephemeral panel; timeout and ownership check |
+| `slowmode` | `seconds: str` (“off”, “0”, number) | String + autocomplete (`kapalı`, `5`, `10`, `30`, `60`, `300`) |
+| `deposit`, `withdraw`, `buy`, `sell`, `gamble`, `roulette`, `slots` | `amount/bet: str` (“all”, “half”, “1k”) | String is kept; autocomplete (`all`, `half`, `100`, `1000`); explanation on invalid input |
+| `rob`, `pay`, `marry`, `love`, `vmove` | Member/channel options | `Member` / `VoiceChannel` types are kept; in DM `guild_only` error |
+| `avatar` | Space in alias | Slash name is `avatar`; the alias with a space is prefix-only |
+| `say` | Sends the message as-is | `owner`; mention/length sanitization; abuse log |
+| `nsfw` subcommands | Sensitive to the channel age limit | `@commands.is_nsfw()` + channel check; error is ephemeral |
+| `sync` | Changes the slash tree | Owner only; global/guild option; before/after command count report |
+| Commands in `owner.py` | No `kumiho_check` | The owner check is also preserved on slash; `default_permissions` alone is not enough |
+| `kumiho_check`  + subcommands | `qualified_name` has spaces; the panel key may be the root name | The permission key is normalized to the root command (`root_parent or command`); registry and `command_permissions` use the same key |
+| `ctx.prefix` (8 files, 75 uses) | May be empty on slash; usage text breaks | `ctx.clean_prefix` or `/komut` form |
 
-### 1.6 Açıklama standardı
+### 1.6 Description standard
 
-- Türkçe, emir kipi, 1–100 karakter: “Bir üyeyi sunucudan atar.”
-- `eylem + nesne`; “Bu komut …” ile başlamaz, noktayla biter.
-- Parametre adları kullanıcıya görünür ve ASCII’dir: `kullanici`, `sebep`, `miktar`.
-- Teknik terimler korunur: `XP`, `embed`, `ticket`, `cooldown`, `NSFW`.
-- Aynı aile aynı fiil kalıbını kullanır: “açar/kapatır”, “ekler/kaldırır”, “listeler/ayarlar”.
+- Turkish, imperative mood, 1–100 characters: “Bir üyeyi sunucudan atar.”
+- `eylem + nesne`; does not start with “Bu komut …” and ends with a period.
+- Parameter names are user-visible and ASCII: `kullanici`, `sebep`, `miktar`.
+- Technical terms are preserved: `XP`, `embed`, `ticket`, `cooldown`, `NSFW`.
+- The same family uses the same verb pattern: “açar/kapatır”, “ekler/kaldırır”, “listeler/ayarlar”.
 
 ---
 
-## 2. Fazlar ve bağımlılıklar
+## 2. Phases and dependencies
 
-### 2.1 Faz haritası
+### 2.1 Phase map
 
-| Faz | Kapsam (dosyalar) | Düğüm | Bağımlılık | Çıkış kriteri |
+| Phase | Scope (files) | Nodes | Dependency | Exit criterion |
 |---|---|---:|---|---|
-| **F0 — Altyapı** | `core/embeds.py`, `core/responses.py`, `main.py` sync, `tests/test_slash_contract.py`; komut değişmez | 0 | — | `respond()`/`defer()` sözleşmesi donduruldu; `tree.sync()` çalışıyor; sözleşme testi kırmızı |
-| **F1 — Pilot** | `utils.py` (6), `fun.py` (39), `nsfw.py` (5) | 50 | F0 | 50/50 hybrid; prefix ve slash aynı gövdeyi çalıştırıyor; 20 komut canlı smoke |
-| **F2 — Ekonomi + Seviye** | `economy.py` (36), `leveling.py` (22) | 58 | F1 | Bakiye/ödeme yarış testi; “all/half” girişleri; rank görseli slash’te üretiliyor |
-| **F3 — Moderasyon + Yetki + AutoMod** | `moderation.py` (22), `permissions.py` (10), `automod.py` (8) | 40 | F1 | Yıkıcı komutlarda onay; `default_permissions` + `kumiho_check` birlikte doğrulandı |
-| **F4a — Yönetim üst düzey** | `setup.py` (1), `forums.py` (4), `owner.py` (7), `role_sync.py` (1) | 13 | F3 | Kurulum/forum panelleri slash’te açılıyor; registry ve yetki anahtarları uyumlu |
-| **F4b — db/log ağacı** | `db_settings.py` (34), `settings.py` (34) | 68 | F4a | 68/68 hybrid; 3 seviyeli yollar sync edildi; şalterler iki arayüzde aynı |
-| **F5 — Form/Ticket/Çekiliş/Öneri/Ses** | `forms.py` (4), `tickets.py` (4), `giveaways.py` (5), `suggestions.py` (5), `private_voice.py` (1) | 19 | F4b | Kalıcı View’lar iki arayüzde çalışıyor; modal ve ephemeral doğrulandı |
-| **F6 — Kapanış ve denetim** | Tam sync, doküman, prefix parite, kullanım ölçümü, karar | 0 | F1–F5 | 248/248 hybrid; 0 sync hatası; prefix smoke 248/248; rapor teslim |
+| **F0 — Infrastructure** | `core/embeds.py`, `core/responses.py`, `main.py` sync, `tests/test_slash_contract.py`; no command changes | 0 | — | `respond()`/`defer()` contract frozen; `tree.sync()` works; contract test is red |
+| **F1 — Pilot** | `utils.py` (6), `fun.py` (39), `nsfw.py` (5) | 50 | F0 | 50/50 hybrid; prefix and slash run the same body; live smoke of 20 commands |
+| **F2 — Economy + Leveling** | `economy.py` (36), `leveling.py` (22) | 58 | F1 | Balance/payment race test; “all/half” inputs; rank visual generated on slash |
+| **F3 — Moderation + Permissions + AutoMod** | `moderation.py` (22), `permissions.py` (10), `automod.py` (8) | 40 | F1 | Confirmation on destructive commands; `default_permissions` + `kumiho_check` verified together |
+| **F4a — Management top level** | `setup.py` (1), `forums.py` (4), `owner.py` (7), `role_sync.py` (1) | 13 | F3 | Setup/forum panels open on slash; registry and permission keys compatible |
+| **F4b — db/log tree** | `db_settings.py` (34), `settings.py` (34) | 68 | F4a | 68/68 hybrid; 3-level paths synced; toggles identical on both interfaces |
+| **F5 — Forms/Tickets/Giveaways/Suggestions/Voice** | `forms.py` (4), `tickets.py` (4), `giveaways.py` (5), `suggestions.py` (5), `private_voice.py` (1) | 19 | F4b | Persistent Views work on both interfaces; modal and ephemeral verified |
+| **F6 — Closing and audit** | Full sync, documentation, prefix parity, usage measurement, decision | 0 | F1–F5 | 248/248 hybrid; 0 sync errors; prefix smoke 248/248; report delivered |
 
-Toplam: 50+58+40+13+68+19 = **248**. Her düğüm tam olarak bir faza aittir; çift sayım yoktur.
+Total: 50+58+40+13+68+19 = **248**. Each node belongs to exactly one phase; there is no double counting.
 
-### 2.2 Faz bağımlılık grafiği
+### 2.2 Phase dependency graph
 
 ```text
 F0 ──► F1 ──► F2 ──► F3 ──► F4a ──► F4b ──► F5 ──► F6
          │        │
-         └────────┴──► (F2 ve F3 dosya bazında paralel yürüyebilir)
+         └────────┴──► (F2 and F3 can run in parallel, file by file)
 ```
 
-- F2 ve F3 farklı dosyalarda olduğu için paraleldir; ikisi de F0 sözleşmesine ve F1’de oturan desene bağlıdır.
-- F4b, F4a’ya bağlıdır: `db`/`log` ağacı, `setup` panelindeki log ayarlarıyla aynı tabloları paylaşır.
-- F5 en sona bırakılır: `TicketOpenView`, `PrivateVoiceView`, `AdminReviewView` gibi kalıcı View’lar bot yeniden başladığında da çalışmalıdır.
-- F6, tüm dosyalar birleştikten sonra tek sync ve tek denetim turudur.
+- F2 and F3 are parallel because they are in different files; both depend on the F0 contract and the pattern established in F1.
+- F4b depends on F4a: the `db`/`log` tree shares the same tables as the log settings in the `setup` panel.
+- F5 is left last: persistent Views such as `TicketOpenView`, `PrivateVoiceView`, and `AdminReviewView` must also work when the bot restarts.
+- F6 is a single sync and a single audit round after all files are merged.
 
-### 2.3 Faz içi iş paketleri
+### 2.3 Work packages within each phase
 
-Her faz şu sırayı izler: **(1)** envanter satırlarını işaretle, **(2)** dekoratörleri hybrid’e çevir, **(3)** seçenek ve Türkçe açıklama ekle, **(4)** yanıt/defer/ephemeral düzelt, **(5)** statik test, **(6)** canlı smoke, **(7)** supervisor raporu.
+Each phase follows this order: **(1)** mark the inventory rows, **(2)** convert the decorators to hybrid, **(3)** add options and Turkish descriptions, **(4)** fix response/defer/ephemeral, **(5)** static test, **(6)** live smoke, **(7)** supervisor report.
 
-| Faz | İş paketi sayısı | Önerilen tur | Not |
+| Phase | Work package count | Suggested round | Note |
 |---|---:|---|---|
 | F0 | 5 | 1 | `respond`, `embeds`, `sync`, `test harness`, `feature flag` |
-| F1 | 4 (utils, fun, nsfw, test) | 1–2 | En düşük risk; hata deseni burada oturur |
-| F2 | 3 (ekonomi, seviye, test) | 2 | Cooldown ve “all/half” girişleri |
-| F3 | 3 (moderasyon, yetki/automod, test) | 2 | Yıkıcı komut onayları |
-| F4a | 4 (setup, forum, owner/rol, test) | 2 | Registry ve sync |
-| F4b | 3 (db, log, test) | 2 | 68 düğüm, şablon ağırlıklı |
-| F5 | 4 (form, ticket+çekiliş+öneri, ses, test) | 2 | Kalıcı View’lar |
-| F6 | 4 (tam sync, doküman, denetim, rapor) | 1 | Karar kapısı |
+| F1 | 4 (utils, fun, nsfw, test) | 1–2 | Lowest risk; the error pattern is established here |
+| F2 | 3 (economy, leveling, test) | 2 | Cooldown and “all/half” inputs |
+| F3 | 3 (moderation, permissions/automod, test) | 2 | Destructive-command confirmations |
+| F4a | 4 (setup, forum, owner/role, test) | 2 | Registry and sync |
+| F4b | 3 (db, log, test) | 2 | 68 nodes, mostly templates |
+| F5 | 4 (form, ticket+giveaway+suggestion, voice, test) | 2 | Persistent Views |
+| F6 | 4 (full sync, documentation, audit, report) | 1 | Decision gate |
 
 ---
-## 3. Görsel ve embed tasarım sistemi
+## 3. Visual and embed design system
 
-### 3.1 Mevcut durum (ölçüm)
+### 3.1 Current state (measurement)
 
-| Ölçüm | Sayı | Yorum |
+| Measurement | Count | Yorum |
 |---|---:|---|
-| `EmbedBuilder(...)` kullanımı | 65 | Zaten standart olan kısım. |
-| Doğrudan `discord.Embed(...)` | 148 | Palet ve footer dağınık; standart fabrikalara çekilecek. |
-| Doğrudan `discord.Color.*` | 213 | 75 kırmızı, 66 yeşil, 42 blurple, 31 mavi, 19 turuncu, 11 altın, 4 mor, 3 sarı; geri kalan tek tük. |
-| `ephemeral=True` | 186 | Çoğu hata/panel yanıtı; kural setiyle tutarlılaştırılacak. |
-| `defer(` | 73 | Uzun süren işlemlerde kullanılıyor; “ilk satır” kuralı denetlenecek. |
-| `ctx.prefix` | 75 (8 dosya) | Slash’te boş kalabilir; kullanım metinleri düzeltilecek. |
+| `EmbedBuilder(...)` usage | 65 | The part that is already standard. |
+| Direct `discord.Embed(...)` | 148 | Palette and footer are scattered; will be pulled into standard factories. |
+| Direct `discord.Color.*` | 213 | 75 red, 66 green, 42 blurple, 31 blue, 19 orange, 11 gold, 4 purple, 3 yellow; the rest are one-offs. |
+| `ephemeral=True` | 186 | Mostly error/panel responses; will be made consistent with the rule set. |
+| `defer(` | 73 | Used in long-running operations; the “first line” rule will be audited. |
+| `ctx.prefix` | 75 (8 files) | May stay empty on slash; usage texts will be fixed. |
 
-### 3.2 EmbedBuilder sözleşmesi
+### 3.2 EmbedBuilder contract
 
-Mevcut `core/embed.py` korunur; üzerine **durum fabrikaları** eklenir. Amaç, her komutun aynı görsel dili üretmesi ve renk/footer kararlarının tek yerde olmasıdır.
+The existing `core/embed.py` is kept; **status factories** are added on top of it. The goal is for every command to produce the same visual language and for color/footer decisions to live in one place.
 
 ```python
-# core/embeds.py — F0 iş paketi (plan; bu görevde kod yok)
+# core/embeds.py — F0 work package (plan; no code in this task)
 from core.embed import EmbedBuilder
 
-def success(title, description=None, **kw): ...   # yeşil, ✅
-def error(title, description=None, **kw): ...     # kırmızı, ❌
-def warning(title, description=None, **kw): ...   # turuncu, ⚠️
+def success(title, description=None, **kw): ...   # green, ✅
+def error(title, description=None, **kw): ...     # red, ❌
+def warning(title, description=None, **kw): ...   # orange, ⚠️
 def info(title, description=None, **kw): ...      # blurple, ℹ️
-def neutral(title, description=None, **kw): ...   # gri, •
+def neutral(title, description=None, **kw): ...   # gray, •
 
 def for_category(category: str, title: str, description: str | None = None) -> EmbedBuilder: ...
 def with_footer(embed: EmbedBuilder, command: str) -> EmbedBuilder: ...
 def with_author(embed: EmbedBuilder, user) -> EmbedBuilder: ...
 ```
 
-Kurallar:
+Rules:
 
-1. **Tek giriş noktası.** Yeni/değişen komutlarda doğrudan `discord.Embed(` kullanılmaz; `success/error/warning/info/neutral` veya `for_category` kullanılır.
-2. **Footer zorunlu.** `Kumiho • /<komut>` biçimi; alt komutlarda kök ad (`/db`) yeterlidir, tam yol `description` içinde verilir.
-3. **Timestamp zorunlu.** Tüm durum embed’lerinde `.set_timestamp()`; kronik panellerde saat dilimi UTC.
-4. **Renk tek kaynaktan.** Durum rengi fabrikadan gelir; komut içinde `discord.Color.*` çağrılmaz.
-5. **Başlık ≤ 60 karakter.** Emoji + kısa Türkçe başlık: `✅ İşlem Tamamlandı`, `❌ Yetki Yok`.
-6. **Açıklama ≤ 2000 karakter.** İlk cümle sonucu söyler; ayrıntı madde işaretleriyle verilir.
-7. **Alan adı ≤ 256, değer ≤ 1024.** Alan sayısı 6’yı geçerse sayfalama veya özet kullanılır.
-8. **Kullanıcı hedefli komutlarda author.** `set_author(name=user.display_name, icon_url=user.display_avatar.url)`.
-9. **Görsel komutlarında image/thumbnail.** Rank kartı `image`, avatar `image`, banner `image`; memelerde `image`.
-10. **Boş durum.** Veri yoksa hata değil `neutral` embed: “Henüz kayıt yok.”
+1. **Single entry point.** In new/changed commands, do not use `discord.Embed(` directly; use `success/error/warning/info/neutral` or `for_category`.
+2. **Footer is mandatory.** Format is `Kumiho • /<command>`; for subcommands the root name (`/db`) is enough, the full path is given in `description`.
+3. **Timestamp is mandatory.** `.set_timestamp()` on all status embeds; timezone is UTC on chronic panels.
+4. **Color from a single source.** Status color comes from the factory; `discord.Color.*` is not called inside commands.
+5. **Title ≤ 60 characters.** Emoji + short Turkish title: `✅ İşlem Tamamlandı`, `❌ Yetki Yok`.
+6. **Description ≤ 2000 characters.** The first sentence states the result; details are given with bullet points.
+7. **Field name ≤ 256, value ≤ 1024.** If the field count exceeds 6, pagination or a summary is used.
+8. **Author on user-targeted commands.** `set_author(name=user.display_name, icon_url=user.display_avatar.url)`.
+9. **Image/thumbnail on visual commands.** Rank card `image`, avatar `image`, banner `image`; `image` on memes.
+10. **Empty state.** If there is no data, a `neutral` embed instead of an error: “Henüz kayıt yok.”
 
-### 3.3 Renk paleti
+### 3.3 Color palette
 
-| Rol | Renk | Hex | Kullanım |
+| Role | Color | Hex | Usage |
 |---|---|---|---|
-| Başarı | yeşil | `#2ECC71` | İşlem tamam, kayıt eklendi, açıldı |
-| Hata | kırmızı | `#E74C3C` | Yetki yok, doğrulama hatası, işlem başarısız |
-| Uyarı | turuncu | `#E67E22` | Dikkat, geri alınamaz işlem öncesi onay |
-| Bilgi | blurple | `#5865F2` | Genel bilgi, yardım, panel |
-| Nötr | gri | `#95A5A6` | Boş durum, listeleme, istatistik |
+| Success | green | `#2ECC71` | Operation complete, record added, opened |
+| Error | red | `#E74C3C` | No permission, validation error, failed operation |
+| Warning | orange | `#E67E22` | Attention, confirmation before an irreversible operation |
+| Info | blurple | `#5865F2` | General information, help, panel |
+| Neutral | gray | `#95A5A6` | Empty state, listing, statistics |
 
-Kategori vurguları (yalnızca panel/başlık embed’lerinde; durum rengini ezmez):
+Category accents (only on panel/title embeds; does not override the status color):
 
-| Kategori | Hex | | Kategori | Hex |
+| Category | Hex | | Category | Hex |
 |---|---|---|---|---|
-| Genel Araçlar | `#5865F2` | | Moderasyon | `#E67E22` |
-| Eğlence | `#3498DB` | | Yetkilendirme | `#607D8B` |
-| Ekonomi | `#F1C40F` | | Yönetim/Ayarlar | `#455A64` |
-| Seviye | `#9B59B6` | | Başvuru/Form | `#1ABC9C` |
-| Çekiliş | `#E91E63` | | Ticket | `#34495E` |
-| Öneri | `#00BCD4` | | Özel Ses | `#009688` |
+| General Utilities | `#5865F2` | | Moderation | `#E67E22` |
+| Fun | `#3498DB` | | Authorization | `#607D8B` |
+| Economy | `#F1C40F` | | Management/Settings | `#455A64` |
+| Leveling | `#9B59B6` | | Application/Form | `#1ABC9C` |
+| Giveaway | `#E91E63` | | Ticket | `#34495E` |
+| Suggestion | `#00BCD4` | | Private Voice | `#009688` |
 
-### 3.4 Yerleşim standartları
+### 3.4 Layout standards
 
-| Öğe | Kural | Örnek |
+| Element | Rule | Example |
 |---|---|---|
-| Başlık | Emoji + 2–5 kelime, cümle düzeni | `✅ Çekiliş Başlatıldı` |
-| Açıklama ilk satırı | Sonuç cümlesi | `**3 gün** süreli çekiliş başladı.` |
-| Alanlar | En fazla 3 satır içi; uzun listeler tek sütun | `Ödül`, `Bitiş`, `Katılım` |
+| Title | Emoji + 2–5 words, sentence case | `✅ Çekiliş Başlatıldı` |
+| First line of description | Result sentence | `**3 gün** süreli çekiliş başladı.` |
+| Fields | At most 3 inline; long lists in a single column | `Ödül`, `Bitiş`, `Katılım` |
 | Footer | `Kumiho • /giveaway start` | — |
-| Timestamp | Her durum embed’inde | — |
-| Thumbnail | Yalnızca kullanıcı/ikon bağlamında | avatar, sunucu ikonu |
-| Image | Görsel üreten komutlarda | rank kartı, meme, banner |
+| Timestamp | On every status embed | — |
+| Thumbnail | Only in a user/icon context | avatar, server icon |
+| Image | On commands that produce visuals | rank card, meme, banner |
 
-### 3.5 Ephemeral karar matrisi
+### 3.5 Ephemeral decision matrix
 
-| Yanıt türü | Ephemeral | Gerekçe |
+| Response type | Ephemeral | Rationale |
 |---|---|---|
-| Hata / yetki reddi / doğrulama | **Evet** | Kanalı kirletmez; kullanıcıya özel. |
-| Onay isteği (ban, nuke, purge, silme) | **Evet** | Yanlış tıklama riski; yalnızca çağırana görünür. |
-| Kurulum / ayar paneli | **Evet** | Sunucu düzenini gizler; yalnızca yönetici görür. |
-| Kişisel veri (bakiye, envanter, uyarılar, cooldown) | **Evet** | Gizlilik. |
-| Genel bilgi (ping, about, yardım) | **Hayır** | Herkes görebilir; istenirse `ephemeral` seçeneği. |
-| Liste / sıralama / liderlik | **Hayır** | Paylaşılabilir olmalı. |
-| Çekiliş, öneri, ticket duyurusu | **Hayır** | Kanala kalıcı mesaj. |
-| Görsel/eğlence komutları | **Hayır** | Kanal akışının parçası. |
+| Error / permission denial / validation | **Yes** | Does not pollute the channel; specific to the user. |
+| Confirmation request (ban, nuke, purge, delete) | **Yes** | Risk of a misclick; visible only to the caller. |
+| Setup / settings panel | **Yes** | Hides the server layout; only admins see it. |
+| Personal data (balance, inventory, warnings, cooldown) | **Yes** | Privacy. |
+| General information (ping, about, help) | **No** | Everyone can see it; an `ephemeral` option if desired. |
+| List / ranking / leaderboard | **No** | Must be shareable. |
+| Giveaway, suggestion, ticket announcement | **No** | Permanent message in the channel. |
+| Visual/fun commands | **No** | Part of the channel flow. |
 
-Kurallar:
+Rules:
 
-- `ephemeral=True` yalnızca **ilk etkileşim yanıtında** veya `followup.send` ile kullanılabilir; `ctx.send` ile kullanılamaz.
-- Bir kez `defer(ephemeral=...)` yapıldıysa sonraki tüm yanıtlar aynı görünürlükte olmalıdır.
-- Onay akışında “Onayla” butonu da ephemeral kalır; onay sonrası sonuç ayrı embed olarak kanala veya ephemeral olarak gönderilir (komut bazında §4’te belirtilir).
+- `ephemeral=True` can only be used on the **first interaction response** or with `followup.send`; it cannot be used with `ctx.send`.
+- Once `defer(ephemeral=...)` has been done, all subsequent responses must have the same visibility.
+- In a confirmation flow the “Onayla” button also stays ephemeral; after confirmation the result is sent as a separate embed to the channel or ephemerally (specified per command in §4).
 
-### 3.6 Yanıt ve defer sözleşmesi
+### 3.6 Response and defer contract
 
 ```python
-# core/responses.py — F0 iş paketi (plan)
+# core/responses.py — F0 work package (plan)
 async def respond(ctx, *, embed=None, content=None, view=None, ephemeral=False):
     if ctx.interaction is not None:
         if ctx.interaction.response.is_done():
@@ -640,65 +640,65 @@ async def respond(ctx, *, embed=None, content=None, view=None, ephemeral=False):
     return await ctx.send(embed=embed, content=content, view=view)
 ```
 
-Defer kuralları:
+Defer rules:
 
-1. Tahmini süre **> 1,5 saniye** ise ilk satır `await ctx.defer(ephemeral=...)` olur.
-2. `< 1,5 saniye` ise defer **edilmez**; doğrudan `respond()` kullanılır.
-3. Defer’den sonra `ctx.send` kullanılmaz; `ctx.followup.send` veya `respond()` kullanılır.
-4. Defer yalnızca bir kez yapılır; ikinci defer `InteractionResponded` hatası verir.
-5. Uzun işlemlerde (DB toplu yazma, görsel üretimi, dış API) işlem öncesi defer, işlem sonrası tek followup.
-6. Prefix’te `ctx.defer()` yazıyor durumu gösterir; slash’te “düşünüyor…” göstergesi olur.
+1. If the estimated duration is **> 1.5 seconds**, the first line is `await ctx.defer(ephemeral=...)`.
+2. If it is **< 1.5 seconds**, do **not** defer; use `respond()` directly.
+3. After defer, do not use `ctx.send`; use `ctx.followup.send` or `respond()`.
+4. Defer is done only once; a second defer raises an `InteractionResponded` error.
+5. In long operations (bulk DB writes, visual generation, external API), defer before the operation and a single followup after it.
+6. On prefix, `ctx.defer()` shows a typing state; on slash it shows the “düşünüyor…” indicator.
 
-### 3.7 Hata ve boş durum standardı
+### 3.7 Error and empty-state standard
 
-- Hata embed’i: `❌ <Kısa başlık>` + tek cümle neden + `**Çözüm:**` satırı (varsa).
-- Yetki hatası: “Bu komutu kullanmak için **Yönetici** yetkisi gerekli.”
-- Doğrulama hatası: hangi seçeneğin neden geçersiz olduğu; örnek değer.
-- Bekleme (cooldown): kalan süre saniye cinsinden; `retry_after` yuvarlanır.
-- Boş durum: `neutral` embed; “Henüz kayıt yok.” + nasıl oluşturulacağı.
-- Beklenmeyen hata: kullanıcıya kısa mesaj, log’a `log.exception`; iç hata metni sızdırılmaz.
+- Error embed: `❌ <Short title>` + one-sentence reason + `**Çözüm:**` line (if any).
+- Permission error: “Bu komutu kullanmak için **Yönetici** yetkisi gerekli.”
+- Validation error: which option is invalid and why; example value.
+- Wait (cooldown): remaining time in seconds; `retry_after` is rounded.
+- Empty state: `neutral` embed; “Henüz kayıt yok.” + how to create one.
+- Unexpected error: short message to the user, `log.exception` to the log; internal error text is not leaked.
 
-### 3.8 Kaldırılacak anti-desenler
+### 3.8 Anti-patterns to remove
 
-| Anti-desen | Neden | Yerine |
+| Anti-pattern | Why | Instead |
 |---|---|---|
-| Komut içinde `discord.Embed(title=..., color=discord.Color.red())` | Palet ve footer dağınık | `error(...)` fabrikası |
-| `ctx.send(embed=...)` ile slash yanıtı | Etkileşim yanıtı sayılmaz; “başarısız oldu” hatası | `respond()` |
-| `defer` sonrası `ctx.send` | Çift yanıt / görünürlük karışıklığı | `respond()` / `followup` |
-| Kullanıcıya ham exception metni | Güvenlik ve UX | `log.exception` + genel mesaj |
-| `ctx.prefix` ile sabit kullanım metni | Slash’te boş | `ctx.clean_prefix` veya `/komut` |
-| Uzun tek paragraf açıklama | Discord 2000 karakter sınırı | Madde işaretleri + sayfalama |
-| Renk olarak `dark_theme` / `brand_red` | Discord sürümüne bağlı, tutarsız | Sabit hex palet |
+| `discord.Embed(title=..., color=discord.Color.red())` inside a command | Palette and footer are scattered | `error(...)` factory |
+| Slash response via `ctx.send(embed=...)` | Does not count as an interaction response; “başarısız oldu” error | `respond()` |
+| `ctx.send` after `defer` | Double response / visibility confusion | `respond()` / `followup` |
+| Raw exception text to the user | Security and UX | `log.exception` + generic message |
+| Fixed usage text via `ctx.prefix` | Empty on slash | `ctx.clean_prefix` or `/komut` |
+| Long single-paragraph description | Discord 2000-character limit | Bullets + pagination |
+| `dark_theme` / `brand_red` as color | Depends on Discord version, inconsistent | Fixed hex palette |
 
 ---
-## 4. Komut başına uygulama checklist’i
+## 4. Per-command implementation checklist
 
-### 4.1 Standart adımlar
+### 4.1 Standard steps
 
-| Kod | Adım | Kabul ölçütü |
+| Code | Step | Acceptance criterion |
 |---|---|---|
-| **S1** | Slash kaydı | `@commands.command` → `@commands.hybrid_command`; `@commands.group` → `@commands.hybrid_group`; alt komutlar `@<grup>.command` olarak kalır. `name` korunur, `aliases` yalnızca prefix için kalır. |
-| **S2** | Türkçe açıklama | `description=` 1–100 karakter, Türkçe, emir kipi; docstring’in ilk satırı da güncellenir. |
-| **S3** | Defer | >1,5 sn süren işlemlerde `await ctx.defer(...)` **ilk satır**; sonrasında `respond()`/`followup`. |
-| **S4** | Yetki / autocomplete | `@kumiho_check` seviyesi korunur; alt komutlarda kök ada normalize edilir; string seçeneklerde `autocomplete` veya doğrulama; `default_permissions` yalnızca ek katman. |
-| **S5** | Seçenek sözleşmesi | Tüm parametreler Discord tiplerine uygun; `*args`, `Greedy`, özel converter yok; opsiyonel parametreler varsayılanlı; en fazla 25 seçenek. |
-| **S6** | Yanıt modeli | `ctx.send` yerine `respond()`; ephemeral kararı §3.5’e uygun; tek yanıt. |
-| **S7** | Embed | Durum fabrikası + footer + timestamp; doğrudan `discord.Embed`/`discord.Color` yok. |
-| **S8** | Prefix parite | Aynı komut `f.<yol>` ile aynı davranışı veriyor; kullanım metni iki arayüzde doğru. |
-| **S9** | Test | Statik sözleşme testi + ilgili birim testi + canlı smoke (en az bir başarı, bir hata yolu). |
-| **S10** | Kayıt | Envanter satırı işaretlendi; commit mesajı `slash(<faz>): <dosya> — N komut`; supervisor raporuna kanıt eklendi. |
+| **S1** | Slash registration | `@commands.command` → `@commands.hybrid_command`; `@commands.group` → `@commands.hybrid_group`; subcommands stay as `@<grup>.command`. `name` is preserved, `aliases` remain prefix-only. |
+| **S2** | Turkish description | `description=` 1–100 characters, Turkish, imperative mood; the first line of the docstring is also updated. |
+| **S3** | Defer | In operations lasting >1.5 s, `await ctx.defer(...)` is the **first line**; afterwards `respond()`/`followup`. |
+| **S4** | Permission / autocomplete | The `@kumiho_check` level is preserved; normalized to the root name on subcommands; `autocomplete` or validation on string options; `default_permissions` is only an extra layer. |
+| **S5** | Option contract | All parameters fit Discord types; no `*args`, `Greedy`, or custom converter; optional parameters have defaults; at most 25 options. |
+| **S6** | Response model | `respond()` instead of `ctx.send`; ephemeral decision per §3.5; a single response. |
+| **S7** | Embed | Status factory + footer + timestamp; no direct `discord.Embed`/`discord.Color`. |
+| **S8** | Prefix parity | The same command gives the same behavior via `f.<path>`; usage text is correct on both interfaces. |
+| **S9** | Test | Static contract test + relevant unit test + live smoke (at least one success and one error path). |
+| **S10** | Record | Inventory row marked; commit message `slash(<phase>): <file> — N commands`; evidence added to the supervisor report. |
 
-> **Not:** S1–S10’un tamamı her düğüm için zorunludur. Grup düğümlerinde S3/S6 uygulanmaz (gövdesi yoktur) ve bu durum tabloda “grup” olarak işaretlenir; yine de S1, S2, S4, S8, S9, S10 zorunludur.
+> **Note:** S1–S10 are mandatory for every node. On group nodes S3/S6 do not apply (they have no body) and this is marked as “group” in the table; S1, S2, S4, S8, S9, S10 are still mandatory.
 
-### 4.2 Düğüm bazında checklist
+### 4.2 Per-node checklist
 
-İşaretleme: `☐` = yapılacak, `☑` = tamam. “Özel” sütunu ek onay/görsel/view/autocomplete gereksinimini gösterir.
+Marking: `☐` = to do, `☑` = done. The “Special” column shows extra confirmation/visual/view/autocomplete requirements.
 
 #### `Commands/giveaways.py` — Giveaways
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 1 | `/giveaway` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view, grup |
+| 1 | `/giveaway` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view, group |
 | 2 | `/giveaway start` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 | 3 | `/giveaway end` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 | 4 | `/giveaway reroll` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
@@ -706,9 +706,9 @@ Defer kuralları:
 
 #### `Commands/suggestions.py` — Suggestions
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 6 | `/suggest` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view, grup |
+| 6 | `/suggest` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view, group |
 | 7 | `/suggest channel` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 | 8 | `/suggest approve` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 | 9 | `/suggest deny` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
@@ -716,38 +716,38 @@ Defer kuralları:
 
 #### `Commands/utils.py` — Utils
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
 | 11 | `/ping` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 12 | `/owners` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
-| 13 | `/banner` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
-| 14 | `/avatar` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
+| 13 | `/banner` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | visual |
+| 14 | `/avatar` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | visual |
 | 15 | `/about` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 16 | `/userinfo` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 
 #### `Commands/fun.py` — Fun
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 17 | `/8ball` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | metin |
-| 18 | `/say` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | metin |
+| 17 | `/8ball` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | text |
+| 18 | `/say` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | text |
 | 19 | `/joke` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
-| 20 | `/mock` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | metin |
+| 20 | `/mock` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | text |
 | 21 | `/love` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
-| 22 | `/rage` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | grup |
+| 22 | `/rage` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | group |
 | 23 | `/rage list` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 24 | `/rage remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 25 | `/rage set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 26 | `/howgay` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 27 | `/howaustic` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 28 | `/iq` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
-| 29 | `/meme` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
-| 30 | `/cat` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
-| 31 | `/dog` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
+| 29 | `/meme` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | visual |
+| 30 | `/cat` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | visual |
+| 31 | `/dog` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | visual |
 | 32 | `/coinflip` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 33 | `/roll` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 34 | `/rps` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
-| 35 | `/choose` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | metin |
+| 35 | `/choose` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | text |
 | 36 | `/fact` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 37 | `/trivia` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | view |
 | 38 | `/slap` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
@@ -771,9 +771,9 @@ Defer kuralları:
 
 #### `Commands/nsfw.py` — Nsfw
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 56 | `/nsfw` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | grup |
+| 56 | `/nsfw` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | group |
 | 57 | `/nsfw bdsm` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 58 | `/nsfw hentai` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 59 | `/nsfw feet` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
@@ -781,9 +781,9 @@ Defer kuralları:
 
 #### `Commands/economy.py` — Economy
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 61 | `/perk` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | grup |
+| 61 | `/perk` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | group |
 | 62 | `/perk color` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 63 | `/perk title` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 64 | `/balance` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
@@ -814,7 +814,7 @@ Defer kuralları:
 | 89 | `/profile` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 90 | `/leaderboard` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 91 | `/cooldowns` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
-| 92 | `/farm` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | grup |
+| 92 | `/farm` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | group |
 | 93 | `/farm plant` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 94 | `/farm water` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 95 | `/farm status` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
@@ -822,11 +822,11 @@ Defer kuralları:
 
 #### `Commands/leveling.py` — Leveling
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 97 | `/rank` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
+| 97 | `/rank` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | visual |
 | 98 | `/rankpanel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | view |
-| 99 | `/level` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | grup |
+| 99 | `/level` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | group |
 | 100 | `/level reward_add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 101 | `/level reward_remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 102 | `/level reward_list` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
@@ -835,11 +835,11 @@ Defer kuralları:
 | 105 | `/level multiplier_list` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 106 | `/level ignore_add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 107 | `/level ignore_remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
-| 108 | `/level channel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | grup |
-| 109 | `/level channel set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 seviye |
-| 110 | `/level channel remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 seviye |
-| 111 | `/level xp_rate` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | grup |
-| 112 | `/level xp_rate set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 seviye |
+| 108 | `/level channel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | group |
+| 109 | `/level channel set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 levels |
+| 110 | `/level channel remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 levels |
+| 111 | `/level xp_rate` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | group |
+| 112 | `/level xp_rate set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 levels |
 | 113 | `/level rank_bg` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 114 | `/level rank_color` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 115 | `/leaderboard_xp` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
@@ -849,19 +849,19 @@ Defer kuralları:
 
 #### `Commands/administration/moderation.py` — Moderation
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 119 | `/kick` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | doc yok, onay |
-| 120 | `/ban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | doc yok, onay |
+| 119 | `/kick` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | no doc, confirmation |
+| 120 | `/ban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | no doc, confirmation |
 | 121 | `/unban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
-| 122 | `/softban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | onay |
-| 123 | `/timeout` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | doc yok |
-| 124 | `/untimeout` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | doc yok |
-| 125 | `/purge` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | doc yok, onay |
+| 122 | `/softban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | confirmation |
+| 123 | `/timeout` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | no doc |
+| 124 | `/untimeout` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | no doc |
+| 125 | `/purge` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | no doc, confirmation |
 | 126 | `/slowmode` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | autocomplete |
 | 127 | `/warn` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 128 | `/warns` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
-| 129 | `/clearwarn` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | onay |
+| 129 | `/clearwarn` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | confirmation |
 | 130 | `/vmute` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 131 | `/vunmute` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 132 | `/vdeafen` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
@@ -869,135 +869,135 @@ Defer kuralları:
 | 134 | `/vdisconnect` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 135 | `/vmove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 136 | `/create_channel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
-| 137 | `/delete_channel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | onay |
-| 138 | `/nuke` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | onay |
+| 137 | `/delete_channel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | confirmation |
+| 138 | `/nuke` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | confirmation |
 | 139 | `/modlogs` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 140 | `/modpanel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | view |
 
 #### `Commands/automod.py` — AutoMod
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 141 | `/automod` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | grup |
+| 141 | `/automod` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | group |
 | 142 | `/automod antilink` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 143 | `/automod antispam` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 144 | `/automod antiprofanity` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 145 | `/automod antizalgo` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
-| 146 | `/automod whitelist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | grup |
-| 147 | `/automod whitelist add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 seviye |
-| 148 | `/automod whitelist remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 seviye |
+| 146 | `/automod whitelist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | group |
+| 147 | `/automod whitelist add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 levels |
+| 148 | `/automod whitelist remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 levels |
 
 #### `Commands/administration/permissions.py` — Permissions
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 149 | `/yetki` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | app-only, grup |
+| 149 | `/yetki` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | app-only, group |
 | 150 | `/yetki ekle` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 | 151 | `/yetki kaldir` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 | 152 | `/yetki listele` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 153 | `/komut-kapat` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | app-only, doc yok |
-| 154 | `/komut-ac` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | app-only, doc yok |
-| 155 | `/panel-yetki` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | app-only, grup |
-| 156 | `/panel-yetki ekle` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok |
-| 157 | `/panel-yetki sil` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok |
-| 158 | `/panel-yetki listele` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok |
+| 153 | `/komut-kapat` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | app-only, no doc |
+| 154 | `/komut-ac` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | app-only, no doc |
+| 155 | `/panel-yetki` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | app-only, group |
+| 156 | `/panel-yetki ekle` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc |
+| 157 | `/panel-yetki sil` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc |
+| 158 | `/panel-yetki listele` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc |
 
 #### `Commands/administration/db_settings.py` — DBSettings
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 159 | `/db` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | grup |
-| 160 | `/db text` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 161 | `/db text delete` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 162 | `/db text edit` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 163 | `/db voice` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 164 | `/db voice join` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 165 | `/db voice switch` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 166 | `/db voice stream` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 167 | `/db mod` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 168 | `/db mod role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 169 | `/db mod channel` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 170 | `/db mod msg` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 171 | `/db server` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 172 | `/db server update` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 173 | `/db server emoji` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 174 | `/db server role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 175 | `/db server perm` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 176 | `/db warn` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 177 | `/db warn add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 178 | `/db warn remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 179 | `/db ticket` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, view, grup |
-| 180 | `/db ticket create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 181 | `/db ticket close` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 182 | `/db app` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 183 | `/db app create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 184 | `/db app accept` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 185 | `/db app reject` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 186 | `/db invite` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 187 | `/db invite create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 188 | `/db invite use` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 189 | `/db role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 190 | `/db role add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 191 | `/db role remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
+| 159 | `/db` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | group |
+| 160 | `/db text` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 161 | `/db text delete` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 162 | `/db text edit` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 163 | `/db voice` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 164 | `/db voice join` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 165 | `/db voice switch` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 166 | `/db voice stream` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 167 | `/db mod` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 168 | `/db mod role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 169 | `/db mod channel` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 170 | `/db mod msg` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 171 | `/db server` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 172 | `/db server update` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 173 | `/db server emoji` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 174 | `/db server role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 175 | `/db server perm` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 176 | `/db warn` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 177 | `/db warn add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 178 | `/db warn remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 179 | `/db ticket` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, view, group |
+| 180 | `/db ticket create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 181 | `/db ticket close` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 182 | `/db app` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 183 | `/db app create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 184 | `/db app accept` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 185 | `/db app reject` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 186 | `/db invite` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 187 | `/db invite create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 188 | `/db invite use` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 189 | `/db role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 190 | `/db role add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 191 | `/db role remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
 | 192 | `/dblog` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 
 #### `Commands/administration/settings.py` — Settings
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 193 | `/log` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | grup |
+| 193 | `/log` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | group |
 | 194 | `/log set` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 195 | `/log text` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 196 | `/log text delete` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 197 | `/log text edit` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 198 | `/log voice` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 199 | `/log voice join` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 200 | `/log voice switch` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 201 | `/log voice stream` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 202 | `/log mod` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 203 | `/log mod role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 204 | `/log mod channel` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 205 | `/log mod msg` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 206 | `/log server` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 207 | `/log server update` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 208 | `/log server emoji` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 209 | `/log server role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 210 | `/log server perm` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 211 | `/log warn` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 212 | `/log warn add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 213 | `/log warn remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 214 | `/log ticket` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, view, grup |
-| 215 | `/log ticket create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 216 | `/log ticket close` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 217 | `/log app` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 218 | `/log app create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 219 | `/log app accept` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 220 | `/log app reject` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 221 | `/log invite` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 222 | `/log invite create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 223 | `/log invite use` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 224 | `/log role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, grup |
-| 225 | `/log role add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
-| 226 | `/log role remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye, doc yok |
+| 195 | `/log text` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 196 | `/log text delete` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 197 | `/log text edit` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 198 | `/log voice` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 199 | `/log voice join` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 200 | `/log voice switch` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 201 | `/log voice stream` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 202 | `/log mod` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 203 | `/log mod role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 204 | `/log mod channel` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 205 | `/log mod msg` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 206 | `/log server` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 207 | `/log server update` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 208 | `/log server emoji` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 209 | `/log server role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 210 | `/log server perm` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 211 | `/log warn` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 212 | `/log warn add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 213 | `/log warn remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 214 | `/log ticket` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, view, group |
+| 215 | `/log ticket create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 216 | `/log ticket close` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 217 | `/log app` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 218 | `/log app create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 219 | `/log app accept` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 220 | `/log app reject` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 221 | `/log invite` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 222 | `/log invite create` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 223 | `/log invite use` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 224 | `/log role` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | no doc, group |
+| 225 | `/log role add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
+| 226 | `/log role remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 levels, no doc |
 
 #### `Commands/administration/setup.py` — SetupSystem
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
 | 227 | `/setup` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view |
 
 #### `Commands/forums.py` — Forums
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 228 | `/forum` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | grup |
+| 228 | `/forum` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | group |
 | 229 | `/forum_olustur` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 | 230 | `/forum_mesaj` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 | 231 | `/forum_sil` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 
 #### `Commands/owner.py` — Owner
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
 | 232 | `/givemoney` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 | 233 | `/takemoney` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
@@ -1009,331 +1009,331 @@ Defer kuralları:
 
 #### `Commands/role_sync.py` — RoleSync
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
 | 239 | `/sync_roles` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 
 #### `Commands/forms.py` — FormsCog
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 240 | `/form` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view, grup |
+| 240 | `/form` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view, group |
 | 241 | `/form_olustur` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | app-only |
 | 242 | `/form_sil` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | app-only |
 | 243 | `/form_mesaji_gonder` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | app-only |
 
 #### `Commands/tickets.py` — Tickets
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 244 | `/ticket` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view, grup |
+| 244 | `/ticket` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view, group |
 | 245 | `/ticket setup` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view |
 | 246 | `/ticket add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 | 247 | `/ticket remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
 
 #### `Commands/private_voice.py` — PrivateVoice
 
-| # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
+| # | Command | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Special |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
 | 248 | `/oda-kurulum` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | view |
 
-> Checklist satırı: **248** — envanterdeki 248 düğümün tamamı.
+> Checklist rows: **248** — all 248 nodes in the inventory.
 
-### 4.3 Otomatik doğrulama komutları
+### 4.3 Automatic verification commands
 
 ```bash
-# 1) Hybrid kapsamı: prefix-only dekoratör kaldı mı?
+# 1) Hybrid scope: any prefix-only decorator left?
 rg -n "@commands\.(command|group)\(" Commands || echo "OK: prefix-only dekoratör yok"
 
-# 2) Türkçe açıklama + yasak desen sözleşmesi (AST)
+# 2) Turkish description + forbidden-pattern contract (AST)
 python -m pytest tests/test_slash_contract.py -q
 
-# 3) Ağaç sözleşmesi: ad çakışması, derinlik, seçenek sayısı, açıklama uzunluğu
+# 3) Tree contract: name collisions, depth, option count, description length
 python -m pytest tests/test_slash_tree.py -q
 
-# 4) Mevcut regresyon paketi
+# 4) Existing regression suite
 python -m pytest -q
 
-# 5) Botu başlatıp sync sayısını logla (staging token)
+# 5) Start the bot and log the sync count (staging token)
 python main.py  # log: "Slash komutları senkronize edildi: N"
 ```
 
-### 4.4 Faz kabul kapısı
+### 4.4 Phase acceptance gate
 
-Bir faz “tamam” sayılmaz; aşağıdakilerin **hepsi** sağlanana kadar:
+A phase is not counted as “complete” until **all** of the following are met:
 
-1. Fazdaki tüm düğümlerde S1–S10 işaretli.
-2. `pytest` yeşil; yeni sözleşme testleri kırmızıdan yeşile dönmüş.
-3. Canlı smoke: fazdaki her komut en az bir kez slash, en az bir kez prefix ile çalıştırılmış.
-4. Sync logunda hata yok; komut sayısı envanterle uyuşuyor.
-5. Supervisor raporu eklenmiş ve kanıt (log/ekran görüntüsü) bağlanmış.
-
----
-## 5. Geriye dönük uyumluluk kararı
-
-### 5.1 Neden hybrid?
-
-| Seçenek | Avantaj | Dezavantaj | Karar |
-|---|---|---|---|
-| Ayrı `app_commands.command` kopyaları | Slash için tam kontrol | 248 gövdenin ikinci kopyası; davranış sapması kaçınılmaz | ✗ |
-| Hybrid komutlar | Tek gövde, iki arayüz; mevcut check/cooldown/error zinciri çalışır | Tüm parametrelerin app-command uyumlu olması gerekir; `ctx.prefix` gibi prefix varsayımları ayıklanmalı | ✓ |
-| Sıfırdan slash-only yeniden yazım | Temiz tasarım | Prefix anında kaybolur; 248 komut riski; kullanıcı talimatına aykırı | ✗ |
-
-Hybrid’in teknik gerekçesi (discord.py 2.7.1 kaynağından doğrulandı):
-
-- Slash çağrısında `interaction._baton` üzerinden bir `Context` üretilir; komut gövdesi yine `ctx` alır.
-- `commands.check` predicate’leri slash yolunda da `ctx` ile çalışır (`hybrid.py` `_check_can_run`), bu yüzden `kumiho_check` yeniden yazılmaz.
-- Cooldown, `Command.prepare()` içinde uygulanır; hybrid slash yolu da `prepare()` çağırır. Yani mevcut 65 cooldown korunur.
-- Hata yolu `dispatch_error(ctx, ...)` üzerinden `on_command_error`’a düşer; mevcut hata mesajları çalışmaya devam eder.
-
-### 5.2 Prefix garantileri
-
-- `f.` öneki ve tüm takma adlar (72 adet) korunur.
-- Prefix’e özgü sözdizimi (`f.say ...`, `f.choose ...`) bozulmaz; hybrid gövdesi aynı `ctx` nesnesini alır.
-- Özel converter kullanan komutlar varsa (bu envanterde tespit edilmedi) hybrid’de string’e düşer; bu yüzden S5 kontrolü zorunludur.
-- `@commands.guild_only`, `has_permissions`, `bot_has_permissions` davranışı iki arayüzde aynı kalır.
-
-### 5.3 Slash garantileri
-
-- Kök komutlar global, geliştirme sırasında guild-scoped sync; üretimde tek global sync.
-- Sync `setup_hook` içinde bir kez; `f.sync` manuel yeniden sync için korunur.
-- Global yayılım gecikmesi (Discord tarafında dakikalar) kabul edilir; test guild’inde anında doğrulama.
-- DM’de yalnızca `guild_only` olmayan ve DM’de anlamlı komutlar çalışır; diğerleri Türkçe hata verir.
-- Slash yanıtları `respond()` üzerinden; ephemeral kararı §3.5.
-
-### 5.4 Mevcut app-only komutlar
-
-Bugün 7 düğüm app-only: `komut-kapat`, `komut-ac`, `form_olustur`, `form_sil`, `form_mesaji_gonder`, `yetki` grubu (+3 alt), `panel-yetki` grubu (+3 alt).
-
-- **Karar:** Bunlar da hybrid’e çevrilir; böylece `f.komut-kapat`, `f.form_olustur`, `f.yetki ekle` çalışır.
-- `app_commands.Group` sınıf değişkeni kaldırılır; yerine `@commands.hybrid_group` + `@yetki.command` deseni kullanılır.
-- Geçiş sırasında iki kayıt oluşmaması için aynı isimde app komutu ve hybrid komut **aynı anda** bulunmamalıdır; sync öncesi ağaçta çakışma testi yapılır.
-
-### 5.5 Dil ve adlandırma
-
-- Komut adları İngilizce/ASCII kalır (`balance`, `giveaway start`); açıklamalar Türkçe.
-- İsteğe bağlı F6: `name_localizations={"tr": "..."}` ile Türkçe görünen adlar; bu, komut adını değiştirmez, yalnızca istemci diline göre gösterir.
-- Parametre adları ASCII ve anlamlı: `kullanici`, `sebep`, `miktar`, `kanal`.
-
-### 5.6 Yardım sistemi
-
-- Mevcut `MyHelp` prefix yardımını korur; her komutun docstring’i güncellendiği için yardım metinleri de düzelir.
-- F6’da `/yardim` (veya mevcut `help`’in hybrid hali) eklenir; slash kullanıcısı için kategori menüsü aynı `category`/`category_emoji` alanlarından üretilir.
-- Yardım embed’lerinde komut yolu `/` ile gösterilir; prefix yolu parantez içinde ikincil bilgi olarak verilir.
-
-### 5.7 Web paneli ve registry
-
-- `bot.walk_commands()` hybrid komutları da kapsar; `bot_commands_registry` 248 satıra çıkar. Panelde kategori bazlı gruplama korunur.
-- `command_permissions.command_name` anahtarı kök komuta normalize edilir; aksi halde panelde “db” için verilen yetki `db text delete` alt komutunda okunmaz.
-- Panelde 248 satırlık düz liste yerine kök + alt komut açılır menüsü önerilir (F6, panel işi).
-
-### 5.8 Geri dönüş (rollback)
-
-1. Faz commit’i `git revert` ile geri alınır (tek dosya/tek faz).
-2. `f.sync` ile ağaç yeniden yayınlanır; eski app-only komutlar varsa geri gelir.
-3. Prefix hiçbir aşamada kesilmediği için kullanıcı etkisi sıfırdır.
-4. Rollback kanıtı supervisor raporuna eklenir.
+1. S1–S10 are marked on all nodes in the phase.
+2. `pytest` is green; the new contract tests have turned from red to green.
+3. Live smoke: every command in the phase has been run at least once via slash and at least once via prefix.
+4. No errors in the sync log; the command count matches the inventory.
+5. The supervisor report has been added and evidence (log/screenshot) attached.
 
 ---
+## 5. Backward-compatibility decision
 
-## 6. Test ve denetim adımları
+### 5.1 Why hybrid?
 
-### 6.1 Test piramidi
-
-| Katman | Araç | Kapsam | Kapı |
+| Option | Advantage | Disadvantage | Decision |
 |---|---|---|---|
-| Statik sözleşme | `ast` + pytest | 248 düğümde hybrid, ad, açıklama, parametre, yasak desen | Her commit |
-| Ağaç sözleşmesi | pytest + fake bot | Ad çakışması, derinlik, seçenek sayısı, açıklama uzunluğu | Her commit |
-| Birim | pytest + mock Context/Interaction | Defer sırası, ephemeral, hata mesajı, yetki reddi | Her faz |
-| Entegrasyon | staging guild | Sync + komut çalıştırma | Her faz |
-| Regresyon | mevcut 166 test | Ekonomi, moderasyon, panel, API | Her faz |
-| Canlı smoke | manuel/script | Gerçek Discord’da başarı + hata yolu | Faz kapanışı |
+| Separate `app_commands.command` copies | Full control for slash | A second copy of 248 bodies; behavior drift is inevitable | ✗ |
+| Hybrid commands | One body, two interfaces; the existing check/cooldown/error chain works | All parameters must be app-command compatible; prefix assumptions such as `ctx.prefix` must be removed | ✓ |
+| Slash-only rewrite from scratch | Clean design | Prefix disappears instantly; risk to 248 commands; contrary to the user instruction | ✗ |
 
-### 6.2 `tests/test_slash_contract.py` — kabul edilecek kurallar
+Technical rationale for hybrid (verified from the discord.py 2.7.1 source):
 
-1. `Commands/` altında `@commands.command(` veya `@commands.group(` kalmadı.
-2. Her hybrid komutun `description` değeri 1–100 karakter ve Türkçe karakter içeriyor.
-3. Her hybrid komutun adı `^[a-z0-9_-]{1,32}$`.
-4. Hiçbir fonksiyonda `*args`, `**kwargs` veya `commands.Greedy` yok.
-5. Hiçbir komut gövdesinde `ctx.prefix` doğrudan kullanılmıyor (istisna: yardım metni üreten tek yardımcı).
-6. Yeni/değişen komutlarda `discord.Embed(` ve `discord.Color.` yok.
-7. `ephemeral=True` yalnızca `interaction.response`/`followup`/`respond()` zincirinde.
-8. Her komutun en az bir `usage` docstring satırı var ve `/` yolunu gösteriyor.
+- On a slash invocation, a `Context` is produced via `interaction._baton`; the command body still receives `ctx`.
+- `commands.check` predicates also run with `ctx` on the slash path (`hybrid.py` `_check_can_run`), so `kumiho_check` is not rewritten.
+- Cooldown is applied inside `Command.prepare()`; the hybrid slash path also calls `prepare()`. That is, the existing 65 cooldowns are preserved.
+- The error path falls through `dispatch_error(ctx, ...)` to `on_command_error`; the existing error messages keep working.
 
-### 6.3 `tests/test_slash_tree.py` — ağaç kuralları
+### 5.2 Prefix guarantees
 
-1. `bot.tree.get_commands()` sayısı = 129 (kök) ve toplam düğüm = 248.
-2. Kök adlar benzersiz; alt komut yolları benzersiz.
-3. Maksimum derinlik 3; 4 seviyeli yol yok.
-4. Her komutun en fazla 25 seçeneği var; her seçeneğin adı `^[a-z0-9_-]{1,32}$`.
-5. Zorunlu seçenekler opsiyonel olanlardan önce.
-6. `form_olustur` 11 seçenek; `dblog` 3 seçenek; `create_channel` 1 zorunlu seçenek.
+- The `f.` prefix and all aliases (72 of them) are preserved.
+- Prefix-specific syntax (`f.say ...`, `f.choose ...`) is not broken; the hybrid body receives the same `ctx` object.
+- If there are commands using custom converters (none were detected in this inventory), they fall back to string in hybrid; that is why the S5 check is mandatory.
+- The behavior of `@commands.guild_only`, `has_permissions`, and `bot_has_permissions` stays the same on both interfaces.
 
-### 6.4 Canlı smoke matrisi
+### 5.3 Slash guarantees
 
-Her komut için en az:
+- Root commands are global, with guild-scoped sync during development; a single global sync in production.
+- Sync once inside `setup_hook`; `f.sync` is kept for manual re-sync.
+- Global propagation delay (minutes on Discord's side) is accepted; instant verification in the test guild.
+- In DM, only commands that are not `guild_only` and are meaningful in DM work; the others give a Turkish error.
+- Slash responses go through `respond()`; ephemeral decision in §3.5.
 
-| Senaryo | Beklenen |
+### 5.4 Existing app-only commands
+
+Today 7 nodes are app-only: `komut-kapat`, `komut-ac`, `form_olustur`, `form_sil`, `form_mesaji_gonder`, the `yetki` group (+3 subcommands), the `panel-yetki` group (+3 subcommands).
+
+- **Decision:** These are also converted to hybrid, so that `f.komut-kapat`, `f.form_olustur`, and `f.yetki ekle` work.
+- The `app_commands.Group` class variable is removed; instead the `@commands.hybrid_group` + `@yetki.command` pattern is used.
+- To avoid two registrations during migration, an app command and a hybrid command with the same name must **not** exist at the same time; a tree-collision test is run before sync.
+
+### 5.5 Language and naming
+
+- Command names stay English/ASCII (`balance`, `giveaway start`); descriptions are Turkish.
+- Optional F6: Turkish-looking names via `name_localizations={"tr": "..."}`; this does not change the command name, it only shows it according to the client language.
+- Parameter names are ASCII and meaningful: `kullanici`, `sebep`, `miktar`, `kanal`.
+
+### 5.6 Help system
+
+- The existing `MyHelp` keeps prefix help; since every command's docstring is updated, the help texts are fixed too.
+- In F6, `/yardim` (or the hybrid form of the existing `help`) is added; for slash users the category menu is generated from the same `category`/`category_emoji` fields.
+- In help embeds the command path is shown with `/`; the prefix path is given parenthetically as secondary information.
+
+### 5.7 Web panel and registry
+
+- `bot.walk_commands()` also covers hybrid commands; `bot_commands_registry` grows to 248 rows. Category-based grouping in the panel is preserved.
+- The `command_permissions.command_name` key is normalized to the root command; otherwise the permission given to “db” in the panel is not read on the `db text delete` subcommand.
+- Instead of a flat 248-row list in the panel, a root + subcommand dropdown is suggested (F6, panel work).
+
+### 5.8 Rollback
+
+1. The phase commit is reverted with `git revert` (single file/single phase).
+2. The tree is re-published with `f.sync`; if there were old app-only commands, they come back.
+3. Since prefix is never cut at any stage, the user impact is zero.
+4. Rollback evidence is added to the supervisor report.
+
+---
+
+## 6. Test and audit steps
+
+### 6.1 Test pyramid
+
+| Layer | Tool | Scope | Gate |
+|---|---|---|---|
+| Static contract | `ast` + pytest | Hybrid, name, description, parameters, forbidden patterns on 248 nodes | Every commit |
+| Tree contract | pytest + fake bot | Name collisions, depth, option count, description length | Every commit |
+| Unit | pytest + mock Context/Interaction | Defer order, ephemeral, error message, permission denial | Every phase |
+| Integration | staging guild | Sync + command execution | Every phase |
+| Regression | existing 166 tests | Economy, moderation, panel, API | Every phase |
+| Live smoke | manual/script | Success + error path on real Discord | Phase close |
+
+### 6.2 `tests/test_slash_contract.py` — rules to accept
+
+1. No `@commands.command(` or `@commands.group(` remains under `Commands/`.
+2. Every hybrid command's `description` value is 1–100 characters and contains Turkish characters.
+3. Every hybrid command's name matches `^[a-z0-9_-]{1,32}$`.
+4. No function contains `*args`, `**kwargs`, or `commands.Greedy`.
+5. No command body uses `ctx.prefix` directly (exception: the single helper that produces help text).
+6. No `discord.Embed(` or `discord.Color.` in new/changed commands.
+7. `ephemeral=True` only in the `interaction.response`/`followup`/`respond()` chain.
+8. Every command has at least one `usage` docstring line and shows the `/` path.
+
+### 6.3 `tests/test_slash_tree.py` — tree rules
+
+1. `bot.tree.get_commands()` count = 129 (roots) and total nodes = 248.
+2. Root names are unique; subcommand paths are unique.
+3. Maximum depth is 3; there is no 4-level path.
+4. Every command has at most 25 options; every option's name matches `^[a-z0-9_-]{1,32}$`.
+5. Required options come before optional ones.
+6. `form_olustur` has 11 options; `dblog` 3 options; `create_channel` 1 required option.
+
+### 6.4 Live smoke matrix
+
+At least, for every command:
+
+| Scenario | Expected |
 |---|---|
-| Yetkili kullanıcı, geçerli girdi | Başarı embed’i, doğru footer/timestamp |
-| Yetkisiz kullanıcı | Ephemeral hata, “yetki yok” mesajı |
-| Eksik/geçersiz seçenek | Ephemeral doğrulama hatası, çökme yok |
-| Prefix ile aynı komut | Aynı iş sonucu |
-| Cooldown ikinci çağrı | Kalan süre mesajı |
-| DM (guild_only ise) | Türkçe hata |
+| Authorized user, valid input | Success embed, correct footer/timestamp |
+| Unauthorized user | Ephemeral error, “yetki yok” message |
+| Missing/invalid option | Ephemeral validation error, no crash |
+| Same command via prefix | Same work result |
+| Second call on cooldown | Remaining-time message |
+| DM (if `guild_only`) | Turkish error |
 
-### 6.5 Yetki matrisi
+### 6.5 Permission matrix
 
-| Rol | public komut | owner komut | app-only/admin |
+| Role | public command | owner command | app-only/admin |
 |---|---|---|---|
-| Bot sahibi | ✓ | ✓ | ✓ |
-| Sunucu sahibi | ✓ | ✓ | ✓ |
-| Yönetici | ✓ | ✓ (admin bypass) | ✓ |
-| Özel role sahip | ✓ | ✓ (DB izni) | ✓ |
-| Normal üye | ✓ | ✗ | ✗ |
+| Bot owner | ✓ | ✓ | ✓ |
+| Server owner | ✓ | ✓ | ✓ |
+| Administrator | ✓ | ✓ (admin bypass) | ✓ |
+| Has a custom role | ✓ | ✓ (DB permission) | ✓ |
+| Normal member | ✓ | ✗ | ✗ |
 | DM | public ✓ | ✗ | ✗ |
 
-> Not: `kumiho_check("owner")` yöneticiye de izin verir (`is_admin`); bu davranış korunur. Değişiklik istenirse ayrı karar kaydı gerekir.
+> Note: `kumiho_check("owner")` also allows administrators (`is_admin`); this behavior is preserved. Changing it requires a separate decision record.
 
-### 6.6 Performans ve güvenlik denetimi
+### 6.6 Performance and security audit
 
-- Slash yanıt süresi: defer olmayan komutlar < 1,5 sn; defer edenlerde ilk yanıt < 3 sn.
-- Sync süresi ve komut sayısı loglanır; 248 düğüm için tek sync < 10 sn hedefi.
-- Rate limit: 65 cooldown korunur; slash’te cooldown anahtarı kullanıcı bazlı kalır.
-- Güvenlik: `say` owner; `nuke`/`purge` onay; NSFW kanal kontrolü; mention temizliği; hata mesajlarında iç detay yok.
-- Log: her yıkıcı işlem `modlogs`/`log` tablolarına yazılır; slash ve prefix aynı kaydı üretir.
+- Slash response time: commands without defer < 1.5 s; for those with defer, first response < 3 s.
+- Sync duration and command count are logged; target is a single sync < 10 s for 248 nodes.
+- Rate limit: the 65 cooldowns are preserved; on slash the cooldown key stays user-based.
+- Security: `say` is owner-only; `nuke`/`purge` require confirmation; NSFW channel check; mention sanitization; no internal detail in error messages.
+- Log: every destructive operation is written to the `modlogs`/`log` tables; slash and prefix produce the same record.
 
-### 6.7 Kabul tanımı (F6)
+### 6.7 Definition of acceptance (F6)
 
-1. 248/248 düğüm hybrid ve envanterle birebir eşleşiyor.
-2. Sync hatası 0; ağaç testi yeşil.
-3. Prefix smoke 248/248; slash smoke 248/248 (en az bir başarı yolu).
-4. Mevcut 166 regresyon testi yeşil.
-5. Dokümantasyon: bu plan + `docs/developer-guide/komutlar.md` slash sütunu + supervisor raporu.
-6. Kullanıcı kararı: prefix desteği devam mı, emekli mi? (Varsayılan: devam.)
+1. 248/248 nodes are hybrid and match the inventory exactly.
+2. Sync errors 0; tree test green.
+3. Prefix smoke 248/248; slash smoke 248/248 (at least one success path).
+4. The existing 166 regression tests are green.
+5. Documentation: this plan + the slash column in `docs/developer-guide/komutlar.md` + the supervisor report.
+6. User decision: does prefix support continue or retire? (Default: continue.)
 
 ---
-## 7. Supervisor rapor düzeni
+## 7. Supervisor report layout
 
-### 7.1 Ritim ve sahiplik
+### 7.1 Rhythm and ownership
 
-- Her fazın sonunda **tek** supervisor raporu üretilir; ara raporlar aynı dosyanın altına eklenir.
-- Raporu fazı uygulayan ajan yazmaz; bağımsız denetçi (supervisor) yazar ve kanıtı doğrular.
-- Rapor görev kartına yorum olarak bağlanır; büyük ekran görüntüleri dosya olarak eklenir.
+- At the end of each phase, a **single** supervisor report is produced; interim reports are appended to the same file.
+- The report is not written by the agent implementing the phase; an independent auditor (supervisor) writes it and verifies the evidence.
+- The report is attached as a comment to the task card; large screenshots are attached as files.
 
-### 7.2 Rapor şablonu
+### 7.2 Report template
 
 ```markdown
-# SLASH RAPORU — <FAZ> — <tarih saat>
+# SLASH REPORT — <PHASE> — <date time>
 
-## 1. Özet
-- Faz: F<n> — <ad>
-- Durum: TAMAM | KISMİ | BLOKE | GERİ ALINDI
-- Commit: <kısa sha> (<dal>)
-- Süre: <başlangıç> → <bitiş>
+## 1. Summary
+- Phase: F<n> — <name>
+- Status: TAMAM | KISMİ | BLOKE | GERİ ALINDI
+- Commit: <short sha> (<branch>)
+- Duration: <start> → <end>
 
-## 2. Sayılar
-- Kapsamdaki düğüm: <n>
-- Tamamlanan: <n> / <n>
-- Hybrid: <n>; app-only kalan: <n>
-- Yeni test: <n>; geçen: <n>
-- Regresyon: <n> test, <n> geçti, <n> kaldı
+## 2. Numbers
+- Nodes in scope: <n>
+- Completed: <n> / <n>
+- Hybrid: <n>; remaining app-only: <n>
+- New tests: <n>; passed: <n>
+- Regression: <n> tests, <n> passed, <n> remaining
 
-## 3. Değişen dosyalar
-| Dosya | Düğüm | Değişiklik |
+## 3. Changed files
+| File | Node | Change |
 |---|---:|---|
 
-## 4. Doğrulama kanıtı
-- [ ] `pytest -q` çıktısı (özet satırı)
-- [ ] `tests/test_slash_contract.py` yeşil
-- [ ] `tests/test_slash_tree.py` yeşil
-- [ ] Sync logu: `<n> komut senkronize edildi, 0 hata`
-- [ ] Slash smoke: <n>/<n> komut
-- [ ] Prefix smoke: <n>/<n> komut
-- [ ] Ekran görüntüsü / log dosyası: <yol>
+## 4. Verification evidence
+- [ ] `pytest -q` output (summary line)
+- [ ] `tests/test_slash_contract.py` green
+- [ ] `tests/test_slash_tree.py` green
+- [ ] Sync log: `<n> komut senkronize edildi, 0 hata`
+- [ ] Slash smoke: <n>/<n> commands
+- [ ] Prefix smoke: <n>/<n> commands
+- [ ] Screenshot / log file: <path>
 
-## 5. Riskler ve sapmalar
-- <risk> — etki — azaltma — durum
+## 5. Risks and deviations
+- <risk> — impact — mitigation — status
 
-## 6. Karar gerekenler
-- <soru> — öneri — son tarih
+## 6. Decisions needed
+- <question> — suggestion — deadline
 
-## 7. Sonraki faz
-- <faz> — hazırlık durumu — tahmini tur
+## 7. Next phase
+- <phase> — preparation status — estimated round
 ```
 
-### 7.3 Durum kodları
+### 7.3 Status codes
 
-| Kod | Anlam | Sonraki adım |
+| Code | Meaning | Next step |
 |---|---|---|
-| `TAMAM` | Faz kabul kapısı geçildi | Sonraki faz |
-| `KISMİ` | Bazı düğümler eksik; kalanlar listeli | Aynı fazda düzeltme turu |
-| `BLOKE` | Dış bağımlılık (token, izin, karar) | İnsan girdisi; kart bloke |
-| `GERİ ALINDI` | Rollback uygulandı | Kök neden + yeni plan |
+| `TAMAM` | The phase acceptance gate was passed | Next phase |
+| `KISMİ` | Some nodes are missing; the rest are listed | Fix-up round in the same phase |
+| `BLOKE` | External dependency (token, permission, decision) | Human input; card is blocked |
+| `GERİ ALINDI` | Rollback was applied | Root cause + new plan |
 
-### 7.4 Kanıt kuralları
+### 7.4 Evidence rules
 
-- “Tamam” iddiası yalnızca **gerçek çıktı** ile geçerlidir: pytest özeti, sync log satırı, komut yanıtı ekran görüntüsü.
-- Kod okuma veya “değiştirdim” beyanı kanıt değildir.
-- Her kanıt dosyası rapora eklenir; yalnızca bağlantı verilmez.
-- Sayılar envanterdeki düğüm sayısıyla karşılaştırılır; tutarsızlık varsa rapor `KISMİ` olur.
+- A “done” claim is only valid with **real output**: pytest summary, sync log line, command-response screenshot.
+- Reading code or declaring “I changed it” is not evidence.
+- Every evidence file is attached to the report; a link alone is not given.
+- Numbers are compared with the node counts in the inventory; if there is an inconsistency, the report becomes `KISMİ`.
 
-### 7.5 Örnek rapor (F1)
+### 7.5 Example report (F1)
 
 ```markdown
-# SLASH RAPORU — F1 — 2026-12-12 04:20
+# SLASH REPORT — F1 — 2026-12-12 04:20
 
-## 1. Özet
-- Faz: F1 — Pilot (utils, fun, nsfw)
-- Durum: TAMAM
+## 1. Summary
+- Phase: F1 — Pilot (utils, fun, nsfw)
+- Status: TAMAM
 - Commit: 1a2b3c4 (night/slash-f1)
-- Süre: 02:10 → 04:10
+- Duration: 02:10 → 04:10
 
-## 2. Sayılar
-- Kapsamdaki düğüm: 50
-- Tamamlanan: 50 / 50
-- Hybrid: 50; app-only kalan: 0
-- Yeni test: 6; geçen: 6
-- Regresyon: 166 test, 166 geçti, 0 kaldı
+## 2. Numbers
+- Nodes in scope: 50
+- Completed: 50 / 50
+- Hybrid: 50; remaining app-only: 0
+- New tests: 6; passed: 6
+- Regression: 166 tests, 166 passed, 0 remaining
 
-## 4. Doğrulama kanıtı
+## 4. Verification evidence
 - [x] pytest: `166 passed, 6 new passed`
 - [x] Sync: `129 kök, 248 düğüm, 0 hata`
 - [x] Slash smoke: 50/50
 - [x] Prefix smoke: 50/50
-- [x] Ekran: `docs/slash-migration/evidence/f1-smoke.png`
+- [x] Screenshot: `docs/slash-migration/evidence/f1-smoke.png`
 ```
 
 ---
 
-## Ek A — Dosya bazında iş listesi
+## Appendix A — Work list by file
 
-| Dosya | Düğüm | Faz | Sorumlu iş |
+| File | Nodes | Phase | Responsible work |
 |---|---:|---|---|
-| `Commands/fun.py` | 39 | F1 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/nsfw.py` | 5 | F1 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/utils.py` | 6 | F1 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/economy.py` | 36 | F2 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/leveling.py` | 22 | F2 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/administration/moderation.py` | 22 | F3 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/administration/permissions.py` | 10 | F3 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/automod.py` | 8 | F3 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/administration/setup.py` | 1 | F4a | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/forums.py` | 4 | F4a | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/owner.py` | 7 | F4a | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/role_sync.py` | 1 | F4a | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/administration/db_settings.py` | 34 | F4b | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/administration/settings.py` | 34 | F4b | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/forms.py` | 4 | F5 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/giveaways.py` | 5 | F5 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/private_voice.py` | 1 | F5 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/suggestions.py` | 5 | F5 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| `Commands/tickets.py` | 4 | F5 | Hybrid dönüşüm + açıklama + yanıt/defer + test |
-| **Toplam** | **248** | — | — |
+| `Commands/fun.py` | 39 | F1 | Hybrid conversion + description + response/defer + test |
+| `Commands/nsfw.py` | 5 | F1 | Hybrid conversion + description + response/defer + test |
+| `Commands/utils.py` | 6 | F1 | Hybrid conversion + description + response/defer + test |
+| `Commands/economy.py` | 36 | F2 | Hybrid conversion + description + response/defer + test |
+| `Commands/leveling.py` | 22 | F2 | Hybrid conversion + description + response/defer + test |
+| `Commands/administration/moderation.py` | 22 | F3 | Hybrid conversion + description + response/defer + test |
+| `Commands/administration/permissions.py` | 10 | F3 | Hybrid conversion + description + response/defer + test |
+| `Commands/automod.py` | 8 | F3 | Hybrid conversion + description + response/defer + test |
+| `Commands/administration/setup.py` | 1 | F4a | Hybrid conversion + description + response/defer + test |
+| `Commands/forums.py` | 4 | F4a | Hybrid conversion + description + response/defer + test |
+| `Commands/owner.py` | 7 | F4a | Hybrid conversion + description + response/defer + test |
+| `Commands/role_sync.py` | 1 | F4a | Hybrid conversion + description + response/defer + test |
+| `Commands/administration/db_settings.py` | 34 | F4b | Hybrid conversion + description + response/defer + test |
+| `Commands/administration/settings.py` | 34 | F4b | Hybrid conversion + description + response/defer + test |
+| `Commands/forms.py` | 4 | F5 | Hybrid conversion + description + response/defer + test |
+| `Commands/giveaways.py` | 5 | F5 | Hybrid conversion + description + response/defer + test |
+| `Commands/private_voice.py` | 1 | F5 | Hybrid conversion + description + response/defer + test |
+| `Commands/suggestions.py` | 5 | F5 | Hybrid conversion + description + response/defer + test |
+| `Commands/tickets.py` | 4 | F5 | Hybrid conversion + description + response/defer + test |
+| **Total** | **248** | — | — |
 
-### Ek A.1 Faz toplamları
+### Appendix A.1 Phase totals
 
-| Faz | Dosya | Düğüm |
+| Phase | File | Nodes |
 |---|---|---:|
 | F1 | `fun.py`, `nsfw.py`, `utils.py` | 50 |
 | F2 | `economy.py`, `leveling.py` | 58 |
@@ -1342,60 +1342,60 @@ Her komut için en az:
 | F4b | `db_settings.py`, `settings.py` | 68 |
 | F5 | `forms.py`, `giveaways.py`, `private_voice.py`, `suggestions.py`, `tickets.py` | 19 |
 
-## Ek B — Risk kaydı
+## Appendix B — Risk register
 
-| # | Risk | Olasılık | Etki | Azaltma | Sahip |
+| # | Risk | Likelihood | Impact | Mitigation | Owner |
 |---|---|---|---|---|---|
-| R1 | Slash yayılım gecikmesi testi geciktirir | Orta | Düşük | Guild-scoped sync + test guild’i | F0 |
-| R2 | 248 komutta ad çakışması | Düşük | Yüksek | `test_slash_tree.py` her commit | F0 |
-| R3 | `ctx.prefix`/`ctx.send` kalıntısı slash’te boş yanıt | Yüksek | Orta | S6 + AST yasağı | F1 |
-| R4 | Yetki anahtarı uyumsuzluğu (`db` vs `db text delete`) | Orta | Yüksek | Kök ada normalizasyon + panel testi | F3/F4b |
-| R5 | Kalıcı View’ların yeniden başlatmada kaybı | Düşük | Yüksek | `setup_hook` kayıt testi | F5 |
-| R6 | Yıkıcı komutta yanlış onay | Düşük | Yüksek | Ephemeral onay + audit log | F3 |
-| R7 | Form 11 seçenekte sıra/limit hatası | Orta | Orta | Ağaç testi + canlı smoke | F5 |
-| R8 | Prefix davranışının bozulması | Orta | Yüksek | Her fazda prefix smoke 248/248 | Tüm fazlar |
+| R1 | Slash propagation delay delays testing | Medium | Low | Guild-scoped sync + test guild | F0 |
+| R2 | Name collisions across 248 commands | Low | High | `test_slash_tree.py` on every commit | F0 |
+| R3 | `ctx.prefix`/`ctx.send` remnants produce empty responses on slash | High | Medium | S6 + AST ban | F1 |
+| R4 | Permission-key mismatch (`db` vs `db text delete`) | Medium | High | Normalization to the root name + panel test | F3/F4b |
+| R5 | Loss of persistent Views on restart | Low | High | `setup_hook` registration test | F5 |
+| R6 | Wrong confirmation on a destructive command | Low | High | Ephemeral confirmation + audit log | F3 |
+| R7 | Order/limit errors with the 11 form options | Medium | Medium | Tree test + live smoke | F5 |
+| R8 | Breaking prefix behavior | Medium | High | Prefix smoke 248/248 in every phase | All phases |
 
-## Ek C — Karar kaydı
+## Appendix C — Decision log
 
-| No | Karar | Gerekçe | Tarih |
+| No | Decision | Rationale | Date |
 |---|---|---|---|
-| ADR-001 | Hybrid komut stratejisi | Tek gövde, iki arayüz; prefix kaybı yok | 2026-12-11 |
-| ADR-002 | Prefix F6’ya kadar korunur | Kullanıcı talimatı + risk azaltma | 2026-12-11 |
-| ADR-003 | Adlar ASCII/mevcut kalır | 248/248 ad zaten uyumlu; gereksiz değişiklik yok | 2026-12-11 |
-| ADR-004 | Açıklamalar Türkçe | Kullanıcı beklentisi + Discord zorunluluğu | 2026-12-11 |
-| ADR-005 | Yetki anahtarı kök ada normalize | Panel/DB uyumu | 2026-12-11 |
-| ADR-006 | Görsel dil tek palet | 213 renk + 148 çıplak embed dağınıklığı | 2026-12-11 |
+| ADR-001 | Hybrid command strategy | One body, two interfaces; no prefix loss | 2026-12-11 |
+| ADR-002 | Prefix is kept until F6 | User instruction + risk reduction | 2026-12-11 |
+| ADR-003 | Names stay ASCII/existing | 248/248 names are already compatible; no unnecessary changes | 2026-12-11 |
+| ADR-004 | Descriptions are Turkish | User expectation + Discord requirement | 2026-12-11 |
+| ADR-005 | Permission key normalized to the root name | Panel/DB compatibility | 2026-12-11 |
+| ADR-006 | Single-palette visual language | 213 colors + 148 bare embeds scattered | 2026-12-11 |
 
-## Ek D — Sözlük
+## Appendix D — Glossary
 
-| Terim | Anlam |
+| Term | Meaning |
 |---|---|
-| Hybrid | Hem prefix hem slash olarak çalışan tek komut nesnesi |
-| Kök komut | Ağaçta en üstte duran `/komut` |
-| Alt komut grubu | `/db text` gibi ara düğüm |
-| Düğüm | Envanterdeki her komut/grup kaydı (248) |
-| Ephemeral | Yalnızca çağıranın gördüğü yanıt |
-| Defer | “Düşünüyor…” ile yanıtı geciktirme |
-| Sync | Komut ağacının Discord’a yayınlanması |
+| Hybrid | A single command object that works as both prefix and slash |
+| Root command | The topmost `/komut` in the tree |
+| Subcommand group | An intermediate node such as `/db text` |
+| Node | Every command/group record in the inventory (248) |
+| Ephemeral | A response visible only to the caller |
+| Defer | Delaying the response with “düşünüyor…” |
+| Sync | Publishing the command tree to Discord |
 
-## Ek E — Bu planın kabul eşlemesi
+## Appendix E — This plan's acceptance mapping
 
-| Görev kabul koşulu | Bu belgedeki karşılığı |
+| Task acceptance condition | Its counterpart in this document |
 |---|---|
-| `docs/slash-migration/PLAN.md` mevcut | Bu dosya |
-| 134 komutun tamamı listelendi | §1.3 — 248 düğüm (129 üst düzey + 119 alt); “134” mutabakatı §0.2 |
-| Fazlar net | §2 — F0–F6, bağımlılık grafiği, çıkış kriterleri |
-| Görsel/embed sistemi | §3 — palet, fabrikalar, ephemeral/defer |
-| Komut başına checklist | §4.2 — 248 satır × S1–S10 |
-| Geriye dönük uyumluluk | §5 — hybrid + prefix garantisi |
-| Test ve denetim | §6 — statik, ağaç, birim, smoke, yetki |
-| Supervisor rapor düzeni | §7 — şablon, kodlar, kanıt, örnek |
+| `docs/slash-migration/PLAN.md` exists | This file |
+| All 134 commands are listed | §1.3 — 248 nodes (129 top-level + 119 subcommands); the “134” consensus in §0.2 |
+| Phases are clear | §2 — F0–F6, dependency graph, exit criteria |
+| Visual/embed system | §3 — palette, factories, ephemeral/defer |
+| Per-command checklist | §4.2 — 248 rows × S1–S10 |
+| Backward compatibility | §5 — hybrid + prefix guarantee |
+| Testing and audit | §6 — static, tree, unit, smoke, permission |
+| Supervisor report layout | §7 — template, codes, evidence, example |
 
-> **Not:** Bu belge plan aşamasıdır; uygulama ayrı görevlerde faz faz yürütülür. Hiçbir kod dosyası bu görevde değiştirilmemiştir.
+> **Note:** This document is at the planning stage; implementation is carried out phase by phase in separate tasks. No code file was changed in this task.
 
-> **FINAL-3 uzlaştırması (2026-12-11):** Bu dosya `night/slash-plan` envanteri esas alınarak;
-> moderasyon/leveling/ekonomi/eğlence/özel-ses dilimlerinin işaretlediği ☑ hücreleri satır numarasıyla üstüne işlenerek birleştirildi.
-> Ticket/form diliminin kendi iskelet PLAN metni (ortak sözleşme özeti) merge sırasında
-> `docs/slash-migration/` altındaki dilim raporlarıyla birlikte korundu; dilim kanıtları:
+> **FINAL-3 reconciliation (2026-12-11):** This file was merged based on the `night/slash-plan` inventory;
+> the checked cells marked by the moderation/leveling/economy/fun/private-voice slices were written over it row by row.
+> The ticket/form slice's own skeleton PLAN text (common contract summary) was preserved during the merge
+> together with the slice reports under `docs/slash-migration/`; slice evidence:
 > `moderasyon-raporu.md`, `ekonomi-raporu.md`, `F1-eglence-raporu.md`, `ozel-ses-raporu.md`,
 > `docs/night-shift/slash-ticket-form-2026-12-11.md`.

@@ -1,5 +1,6 @@
-"""Discord UX düzeltmeleri için statik/import smoke testleri (DB/Discord bağlantısı yok)."""
+"""Static/import smoke tests for Discord UX fixes (no DB/Discord connection)."""
 import ast
+import importlib
 import os
 import sys
 import unittest
@@ -20,7 +21,7 @@ def _find_func(tree, class_name, func_name):
             for item in node.body:
                 if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name == func_name:
                     return item
-    raise AssertionError(f"{class_name}.{func_name} bulunamadı")
+    raise AssertionError(f"{class_name}.{func_name} not found")
 
 
 def _first_stmt_is_defer(func):
@@ -48,6 +49,22 @@ class TestDiscordUx(unittest.TestCase):
         self.assertTrue(_first_stmt_is_defer(_find_func(tree, "AdminActionView", "force_delete")))
         self.assertTrue(_first_stmt_is_defer(_find_func(tree, "PrivateVoiceView", "bitrate_room")))
 
+    def test_whitelist_banlist_defer_before_edit(self):
+        tree = _tree("Commands/private_voice.py")
+        for cls in ("WhitelistSelect", "BanlistSelect"):
+            fn = _find_func(tree, cls, "callback")
+            self.assertTrue(_first_stmt_is_defer(fn), cls)
+            seg = _segment("Commands/private_voice.py", fn)
+            # defer must come before channel.edit
+            self.assertLess(seg.index("defer"), seg.index("channel.edit"), cls)
+            self.assertIn("response.defer(ephemeral=True)", seg)
+            self.assertIn("log.exception", seg)
+            self.assertIn("followup.send", seg)
+            self.assertNotIn("response.send_message", seg)
+            # No raw error leak to the user
+            self.assertNotIn("{e}", seg)
+            self.assertNotIn("str(e)", seg)
+
     def test_highlow_timeout_refunds_bet(self):
         tree = _tree("Commands/economy.py")
         fn = _find_func(tree, "Economy", "highlow")
@@ -55,7 +72,7 @@ class TestDiscordUx(unittest.TestCase):
         self.assertIn("except asyncio.TimeoutError", seg)
         timeout_idx = seg.index("except asyncio.TimeoutError")
         self.assertIn("add_wallet", seg[timeout_idx:])
-        # Mesajlar Türkçeleştirildi (PLAN F2); davranış aynı: bahis iade edilir.
+        # Messages were localized to Turkish (PLAN F2); behaviour unchanged: the bet is refunded.
         self.assertTrue(
             "iade" in seg[timeout_idx:] or "refunded" in seg[timeout_idx:]
         )
@@ -72,9 +89,9 @@ class TestDiscordUx(unittest.TestCase):
             self.assertNotIn(bad, src)
 
     def test_import_smoke(self):
-        import discord.ext.tasks  # noqa: F401  (bazı cog'lar tasks.loop kullanıyor)
-        import Commands.tickets, Commands.economy, Commands.private_voice  # noqa: F401
-        import Commands.fun, Commands.leveling, Commands.nsfw  # noqa: F401
+        # discord.ext.tasks: tickets.py:499 uses @discord.ext.tasks.loop; registering the submodule is required (a pure deletion smoke would break)
+        for mod in ("discord.ext.tasks", "Commands.tickets", "Commands.economy", "Commands.private_voice", "Commands.fun", "Commands.leveling"):
+            importlib.import_module(mod)
 
 
 if __name__ == "__main__":

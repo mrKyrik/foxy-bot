@@ -1,24 +1,24 @@
-# SLASH DÜZELTME-1 Raporu (K-01..K-04)
+# SLASH FIX-1 Report (K-01..K-04)
 
-Kaynak: `docs/slash-migration/test-raporu.md` (t_0563a0cd, kod tabanı f036a0e).
-Bu tur: kod tabanı güncel dal HEAD'i (`b97a827` sonrası); bulgular tek tek yeniden doğrulandı.
-Push/deploy/SSH yapılmadı.
+Source: `docs/slash-migration/test-raporu.md` (t_0563a0cd, codebase f036a0e).
+This round: current branch HEAD of the codebase (after `b97a827`); findings re-verified one by one.
+No push/deploy/SSH was done.
 
-## Değişen dosyalar
+## Changed files
 
-| Dosya | Değişiklik |
+| File | Change |
 |---|---|
-| `main.py` | K-01: `AUTO_SYNC_SLASH_COMMANDS` ortam anahtarı + `on_ready` içinde global `bot.tree.sync()` (hata `log.exception` ile loglanır). K-04: tree error handler'ın "diğer hatalar" dalına log + genel ephemeral Türkçe mesaj eklendi; bozuk `exc_info=error` kullanımı `(type(error), error, error.__traceback__)` ile düzeltildi. |
-| `Commands/owner.py` | K-02: `f.sync` komutuna `@commands.is_owner()` eklendi. |
-| `Commands/administration/permissions.py` | K-03: 8 app komutunda `@kumiho_check("owner")` → `@kumiho_app_check("owner")`; kullanılmayan `kumiho_check` importu kaldırıldı. |
-| `tests/test_slash_permissions.py` | Yeni: 6 test (5 statik + 1 runtime check listesi doğrulaması). |
-| `docs/slash-migration/duzeltme-raporu.md` | Bu rapor. |
+| `main.py` | K-01: `AUTO_SYNC_SLASH_COMMANDS` env key + global `bot.tree.sync()` in `on_ready` (errors logged via `log.exception`). K-04: log + a generic ephemeral Turkish message added to the "other errors" branch of the tree error handler; the broken `exc_info=error` usage fixed to `(type(error), error, error.__traceback__)`. |
+| `Commands/owner.py` | K-02: `@commands.is_owner()` added to the `f.sync` command. |
+| `Commands/administration/permissions.py` | K-03: in 8 app commands `@kumiho_check("owner")` → `@kumiho_app_check("owner")`; unused `kumiho_check` import removed. |
+| `tests/test_slash_permissions.py` | New: 6 tests (5 static + 1 runtime check-list verification). |
+| `docs/slash-migration/duzeltme-raporu.md` | This report. |
 
-## K-01 — Otomatik tree sync yok → DÜZELDİ
+## K-01 — No automatic tree sync → FIXED
 
-- `main.py` ortam değişkenleri bölümüne `AUTO_SYNC_SLASH_COMMANDS` eklendi
-  (varsayılan açık; `0`/`false`/`no`/`off`/boş ile kapatılabilir).
-- İlk `on_ready`'de (`_ready_done` guard'ı sayesinde reconnect'lerde tekrarlanmaz):
+- `AUTO_SYNC_SLASH_COMMANDS` added to the env-variables section of `main.py`
+  (on by default; can be turned off with `0`/`false`/`no`/`off`/empty).
+- On the first `on_ready` (not repeated on reconnects thanks to the `_ready_done` guard):
   ```python
   if AUTO_SYNC_SLASH_COMMANDS:
       try:
@@ -27,35 +27,35 @@ Push/deploy/SSH yapılmadı.
       except Exception:
           log.exception("Global slash sync başarısız oldu (K-01)")
   ```
-- `f.sync` (guild-scoped, anında) manuel yol olarak aynen korundu.
+- `f.sync` (guild-scoped, immediate) was kept as-is as the manual path.
 
-## K-02 — f.sync yetkisiz → DÜZELDİ
+## K-02 — f.sync unauthorized → FIXED
 
-- `Commands/owner.py:195` `sync_tree` üzerine `@commands.is_owner()` eklendi.
-- Not: Owner cog'unda zaten `cog_check` (OWNER_ID env + `bot.is_owner`) tüm cog'u
-  kapsıyordu; explicit dekoratör savunmada derinlik + statik doğrulanabilirlik için eklendi.
-  Bot `owner_ids` ile kurulduğu için env sahipleri de `is_owner()`'dan geçmeye devam eder.
+- `@commands.is_owner()` added on top of `sync_tree` at `Commands/owner.py:195`.
+- Note: the Owner cog's `cog_check` (OWNER_ID env + `bot.is_owner`) already covered the whole cog;
+  the explicit decorator was added for defense in depth + static verifiability.
+  Since the bot is constructed with `owner_ids`, env owners continue to pass `is_owner()`.
 
-## K-03 — Slash yetki no-op → DÜZELDİ
+## K-03 — Slash permission no-op → FIXED
 
-- `permissions.py` içindeki 8 komut (`yetki ekle/kaldir/listele`, `komut-kapat`,
-  `komut-ac`, `panel-yetki ekle/sil/listele`) artık `@kumiho_app_check("owner")`
-  kullanıyor (`forms.py` deseniyle aynı). Böylece `app_commands.check` predicate'i
-  `__discord_app_commands_checks__` altına yazılıyor ve `evaluate_kumiho_permissions`
-  içindeki DB `command_permissions` (is_enabled / allowed_roles) kontrolü slash'ta fiilen çalışıyor.
-- Runtime doğrulama: cog instance'ında 8/8 app komutunun `Command.checks` listesi dolu (1'er check).
+- The 8 commands in `permissions.py` (`yetki ekle/kaldir/listele`, `komut-kapat`,
+  `komut-ac`, `panel-yetki ekle/sil/listele`) now use `@kumiho_app_check("owner")`
+  (same pattern as `forms.py`). This writes the `app_commands.check` predicate under
+  `__discord_app_commands_checks__`, so the DB `command_permissions` (is_enabled / allowed_roles) check
+  in `evaluate_kumiho_permissions` actually runs for slash.
+- Runtime verification: in the cog instance, all 8/8 app commands have a non-empty `Command.checks` list (1 check each).
 
-## K-04 — on_app_command_error ölü kod → DÜZELDİ (kısmen önceden bağlıydı)
+## K-04 — on_app_command_error dead code → FIXED (was partly wired before)
 
-- Bu dalın HEAD'inde handler zaten `@bot.tree.error` ile bağlıydı (`@bot.event` hâli yoktu);
-  eksik dal tamamlandı:
-  - `CommandDisabled` / `CommandNotAllowed`: `❌ {hata}` ephemeral mesaj.
-  - `app_commands.CheckFailure`: "Bu komutu kullanmak için yetkiniz yok." ephemeral mesaj.
-  - Diğer hatalar: `log.error` (düzeltilmiş `exc_info` tuple'ı ile) + kullanıcıya genel
-    ephemeral Türkçe mesaj; mesaj gönderilemezse `log.exception`.
-  - `interaction.response.is_done()` kontrolü tüm dallarda korundu.
+- At this branch's HEAD the handler was already wired via `@bot.tree.error` (there was no `@bot.event` form);
+  the missing branch was completed:
+  - `CommandDisabled` / `CommandNotAllowed`: `❌ {hata}` ephemeral message.
+  - `app_commands.CheckFailure`: "Bu komutu kullanmak için yetkiniz yok." ephemeral message.
+  - Other errors: `log.error` (with the fixed `exc_info` tuple) + a generic ephemeral Turkish message to the user;
+    if the message cannot be sent, `log.exception`.
+  - The `interaction.response.is_done()` check was kept in all branches.
 
-## Test sonuçları
+## Test results
 
 ```
 $ python -m py_compile main.py Commands/owner.py Commands/administration/permissions.py tests/test_slash_permissions.py
@@ -68,15 +68,15 @@ $ python -m pytest tests/ -q
 165 passed, 7 skipped, 0 failed
 ```
 
-Önceki baz (159 passed / 7 skipped) korundu; +6 yeni test eklendi.
+The previous baseline (159 passed / 7 skipped) was preserved; +6 new tests added.
 
-## Kapanış durumu
+## Closure status
 
-| Bulgu | Durum |
+| Finding | Status |
 |---|---|
-| K-01 Otomatik tree sync | ✅ Düzeltildi |
-| K-02 f.sync yetkisiz | ✅ Düzeltildi |
-| K-03 Slash yetki no-op | ✅ Düzeltildi |
-| K-04 on_app_command_error ölü kod | ✅ Düzeltildi (handler bağlıydı, genel-hata dalı + exc_info tamamlandı) |
+| K-01 Automatic tree sync | ✅ Fixed |
+| K-02 f.sync unauthorized | ✅ Fixed |
+| K-03 Slash permission no-op | ✅ Fixed |
+| K-04 on_app_command_error dead code | ✅ Fixed (handler was wired; generic-error branch + exc_info completed) |
 
-Push/deploy/SSH yapılmadı; değişiklikler bu worktree dalında incelemeye hazır.
+No push/deploy/SSH was done; the changes are ready for review on this worktree branch.

@@ -3,17 +3,17 @@ from __future__ import annotations
 """
 core/embeds.py
 --------------
-Durum embed'leri için tek giriş noktası (docs/slash-migration/PLAN.md §3.2–3.4).
+Single entry point for status embeds (docs/slash-migration/PLAN.md §3.2–3.4).
 
-Renk, footer, timestamp ve emoji kararları burada verilir; komut gövdelerinde
-``discord.Embed(...)`` veya ``discord.Color.*`` kullanılmaz.
+Color, footer, timestamp, and emoji decisions live here; command bodies
+never use ``discord.Embed(...)`` or ``discord.Color.*`` directly.
 """
 
 import discord
 
 from core.embed import EmbedBuilder
 
-# ── Palet (§3.3) ─────────────────────────────────────────────────────────────
+# -- Palette (§3.3) ----------------------------------------------------------
 SUCCESS_COLOR = 0x2ECC71
 ERROR_COLOR = 0xE74C3C
 WARNING_COLOR = 0xE67E22

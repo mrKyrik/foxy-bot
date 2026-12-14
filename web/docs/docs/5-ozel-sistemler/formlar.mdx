@@ -1,27 +1,27 @@
 ---
-title: Gelişmiş Form ve Başvuru Sistemi
+title: Advanced Form and Application System
 sidebar_position: 3
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 📝 Gelişmiş Form ve Başvuru Sistemi (`f.form`, `/form_olustur`, `/form_sil`, `/form_mesaji_gonder`)
+# 📝 Advanced Form and Application System (`f.form`, `/form_olustur`, `/form_sil`, `/form_mesaji_gonder`)
 
-Kumiho Bot, sunucuda yetkili alımı, whitelist, şikayet, geri bildirim ve itiraf gibi dinamik anket ve başvuru süreçlerini Discord Modalleri ve Web Dashboard üzerinden yöneten çok yönlü bir form motoruna sahiptir.
+Kumiho Bot has a versatile form engine that manages dynamic survey and application processes on the server, such as staff recruitment, whitelisting, complaints, feedback, and confessions, via Discord Modals and the Web Dashboard.
 
 ---
 
-## 📌 Form Komutları & Kurulum
+## 📌 Form Commands & Setup
 
-Form oluşturma, silme ve tetikleme işlemleri hem slash komutları hem de interaktif prefix paneli üzerinden yürütülür:
+Form creation, deletion, and triggering operations are carried out both via slash commands and via the interactive prefix panel:
 
-- `f.form`: Form sistemi kurulum sihirbazını açar (`FormSetupView`).
-- `/form_olustur`: Discord modal tabanlı yeni bir form oluşturur.
-  - Parametreler: `form_id`, `baslik`, `form_turu` (Normal, Rol Seçimli, Otomatik Yayın), `soru_1`, `hedef_kanal`, opsiyonel `soru_2-5`, `hedef_roller`, `yayin_kanali`.
-- `/form_sil <form_id>`: Mevcut bir formu ve sorularını veritabanından tamamen siler.
-- `/form_mesaji_gonder <form_id>`: Kullanıcıların tıklayıp formu açması için gerekli buton veya seçim menüsü mesajını mevcut kanala gönderir.
+- `f.form`: Opens the form system setup wizard (`FormSetupView`).
+- `/form_olustur`: Creates a new form based on a Discord modal.
+  - Parameters: `form_id`, `baslik`, `form_turu` (Normal, Role-Selected, Auto-Publish), `soru_1`, `hedef_kanal`, optional `soru_2-5`, `hedef_roller`, `yayin_kanali`.
+- `/form_sil <form_id>`: Completely deletes an existing form and its questions from the database.
+- `/form_mesaji_gonder <form_id>`: Sends the button or select menu message needed for users to click and open the form to the current channel.
 
-Kaynak Kodu İncele: [Commands/forms.py#L569-L815](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py#L569-L815)
+View source code: [Commands/forms.py#L569-L815](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py#L569-L815)
 
 ```python
 # Commands/forms.py form oluşturma slash komutu
@@ -54,7 +54,7 @@ async def form_olustur(
     )
 ```
 
-### 👁️ Discord Embed Önizlemesi (Form Başlatıcı Mesaj):
+### 👁️ Discord Embed Preview (Form Starter Message):
 <DiscordEmbed 
   color="#5865F2" 
   title="📋 Yetkili Alım Başvuru Formu" 
@@ -64,17 +64,17 @@ async def form_olustur(
 
 ---
 
-## 📋 Form Türleri ve Otomasyon Algoritmaları
+## 📋 Form Types and Automation Algorithms
 
-Bir form onaylandığında botun nasıl tepki vereceğini belirleyen form tipleri mevcuttur:
+There are form types that determine how the bot reacts when a form is approved:
 
-| Tip ID | Form Türü | Onaylandığında Tetiklenen Otomatik Eylem |
+| Type ID | Form Type | Automatic Action Triggered When Approved |
 |:---:|:---|:---|
-| **1** | **Standart Form** | Yalnızca kararı ve moderatörün girdiği gerekçeyi başvuru sahibine DM ile iletir. |
-| **2** | **Oto-Rol Formu** | Onaylandığı an form ayarlarında tanımlanmış rolü doğrudan başvuran üyeye verir (`await user.add_roles(role)`). |
-| **4** | **Yayınlama Formu (İtiraf)** | Başvuruyu onaylandığı an anonimleştirerek genel bir kanala (örn. `#itiraflar`) otomatik mesaj olarak postalar. |
+| **1** | **Standard Form** | Only sends the decision and the reason entered by the moderator to the applicant via DM. |
+| **2** | **Auto-Role Form** | As soon as it is approved, it directly gives the role defined in the form settings to the applying member (`await user.add_roles(role)`). |
+| **4** | **Publishing Form (Confession)** | As soon as the application is approved, it anonymizes it and posts it as an automatic message to a public channel (e.g. `#itiraflar`). |
 
-Kaynak Kodu İncele: [Commands/forms.py#L46-L80](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py#L46-L80)
+View source code: [Commands/forms.py#L46-L80](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py#L46-L80)
 
 ```python
 # Commands/forms.py dosyasından onaylama sonrası rol verme ve itiraf yayınlama
@@ -101,18 +101,18 @@ if form_type == 4:
 
 ---
 
-## ⚖️ Yetkili Değerlendirme ve Gerekçeli Karar (`ReasonModal`)
+## ⚖️ Staff Review and Reasoned Decision (`ReasonModal`)
 
-Yetkili kanalına düşen form embed'inin altında **[Onayla]** ve **[Reddet]** butonları bulunur:
+Under the form embed that lands in the staff channel are the **[Onayla]** and **[Reddet]** buttons:
 
-1. Yetkili butona tıkladığında karşısına bir `ReasonModal` açılır.
-2. Yetkili opsiyonel olarak bir ret veya onay gerekçesi yazar.
-3. Form mesajının butonları devre dışı bırakılır, karar ve gerekçe embed'e eklenir (`✅ Onaylandı • @moderatör`).
-4. Kullanıcıya özel mesaj ile sonuç anında bildirilir.
+1. When a staff member clicks the button, a `ReasonModal` opens in front of them.
+2. The staff member optionally writes a rejection or approval reason.
+3. The buttons of the form message are disabled, and the decision and reason are added to the embed (`✅ Onaylandı • @moderatör`).
+4. The result is immediately notified to the user via a direct message.
 
-Kaynak Kodu İncele: [Commands/forms.py#L17-L45](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py#L17-L45)
+View source code: [Commands/forms.py#L17-L45](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py#L17-L45)
 
-### 👁️ Discord Embed Önizlemesi (Yetkili İnceleme Kartı):
+### 👁️ Discord Embed Preview (Staff Review Card):
 <DiscordEmbed 
   color="#2ECC71" 
   title="📋 Yeni Başvuru Formu #88" 

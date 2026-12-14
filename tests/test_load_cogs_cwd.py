@@ -1,8 +1,8 @@
-"""CWD bağımsızlığı testi: load_cogs, CWD repo kökü dışında olsa da
-Commands/, Commands/administration/ ve Events/ altındaki cog'ları bulmalı.
+"""CWD independence test: load_cogs must find the cogs under Commands/,
+Commands/administration/ and Events/ even when the CWD is outside the repo root.
 
-main.py importu TOKEN ister; test sahte bir değerle yüklenir (ağ/DB yok).
-Bot nesnesinin load_extension'ı kaydedici bir sahteyle değiştirilir.
+main.py import requires TOKEN; the test loads it with a fake value (no network/DB).
+The bot object's load_extension is replaced with a recording fake.
 """
 import asyncio
 import importlib.util
@@ -32,7 +32,7 @@ def _load_main_module():
 
 def _expected_extensions():
     expected = set()
-    skip = {"moderation"}  # legacy düz Commands/moderation.py
+    skip = {"moderation"}  # legacy flat Commands/moderation.py
     for d, prefix in (
         (REPO_ROOT / "Commands", "Commands"),
         (REPO_ROOT / "Commands" / "administration", "Commands.administration"),
@@ -66,12 +66,12 @@ class TestLoadCogsCwd(unittest.TestCase):
 
         called = {c.args[0] for c in self.main.bot.load_extension.await_args_list}
         expected = _expected_extensions()
-        self.assertTrue(expected, "beklenen uzantı kümesi boş olamaz (test kurulumu)")
+        self.assertTrue(expected, "expected extension set cannot be empty (test setup)")
         self.assertEqual(called, expected)
 
     def test_load_cogs_does_not_use_cwd_relative_paths(self):
-        # Kaynak, CWD'ye bağımlı "./Commands" vb. listelemeleri içermemeli;
-        # Path(__file__).parent tabanlı BASE_DIR kullanılmalı.
+        # The source must not contain CWD-dependent "./Commands" etc. listings;
+        # it must use a Path(__file__).parent-based BASE_DIR.
         src = (REPO_ROOT / "main.py").read_text(encoding="utf-8")
         self.assertFalse('os.listdir("./Commands")' in src)
         self.assertFalse('os.listdir("./Events")' in src)

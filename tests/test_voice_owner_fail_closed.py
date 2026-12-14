@@ -1,7 +1,7 @@
-"""Bozuk DB durumunda voice sahiplik kontrollerinin fail-closed kaldigini dogrular.
+"""Verifies that the voice ownership checks stay fail-closed when the DB is broken.
 
-DB katmani hata firlattiginda delete/kick endpoint fonksiyonlari yetkisiz
-donmeli (hata artik loglanir). Discord cagrisi hic yapilmamalidir.
+When the DB layer raises, the delete/kick endpoint functions must return
+unauthorized (the error is now logged). No Discord call must be made at all.
 """
 import asyncio
 import os
@@ -22,11 +22,11 @@ class _BrokenCursor:
     async def execute(self, *args, **kwargs):
         raise RuntimeError("simulated broken DB")
 
-    async def fetchone(self):  # pragma: no cover - execute once firlatir
-        raise AssertionError("fetchone cagrilmamali")
+    async def fetchone(self):  # pragma: no cover - execute raises once
+        raise AssertionError("fetchone must not be called")
 
     async def commit(self):  # pragma: no cover
-        raise AssertionError("commit cagrilmamali")
+        raise AssertionError("commit must not be called")
 
 
 class _BrokenConn:
@@ -47,13 +47,13 @@ class TestVoiceOwnerFailClosed(unittest.TestCase):
         result = self._run_broken_db(
             lambda: delete_voice_room_force("chan-1", payload={"user_id": "user-1"})
         )
-        self.assertEqual(result, {"error": "Bu odayı silme yetkiniz yok."})
+        self.assertEqual(result, {"error": "You do not have permission to delete this room."})
 
     def test_kick_broken_db_unauthorized(self):
         result = self._run_broken_db(
             lambda: kick_voice_room_user("chan-1", "user-2", payload={"user_id": "user-1"})
         )
-        self.assertEqual(result, {"error": "Bu odadan kullanıcı atma yetkiniz yok."})
+        self.assertEqual(result, {"error": "You do not have permission to kick users from this room."})
 
 
 if __name__ == "__main__":

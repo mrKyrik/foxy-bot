@@ -1,29 +1,29 @@
 ---
-title: Şans Oyunları ve Kumar Algoritmaları (Gambling)
+title: Games of Chance and Gambling Algorithms (Gambling)
 sidebar_position: 4
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🎰 Şans Oyunları ve Kumar Matematik Motoru
+# 🎰 Games of Chance and Gambling Mathematics Engine
 
-Kumiho Bot, kullanıcıların kazandıkları coin'leri riske ederek katlayabilecekleri çeşitli şans ve kumar oyunlarına sahiptir. Tüm oyunlar adil sözde-rastgele sayı üreteçleri (Pseudo-RNG) ve envanter eşya çarpanları ile desteklenmiştir.
+Kumiho Bot has a variety of games of chance and gambling games where users can risk the coins they have won and multiply them. All games are supported by fair pseudo-random number generators (Pseudo-RNG) and inventory item multipliers.
 
 ---
 
-## 1. Fransız Ruleti (`f.roulette`)
+## 1. French Roulette (`f.roulette`)
 
-Avrupa/Fransız ruleti kurallarına dayalı 0-36 arası tekerlek çevirme motorudur.
+A spinning-wheel engine based on European/French roulette rules, numbered 0-36.
 
-### 📌 Kullanım & Bahis Türleri
+### 📌 Usage & Bet Types
 `f.roulette <red|black|green|0-36> <bahis | all>`
 
-### 💰 Çarpanlar ve Olasılıklar:
-- **Kırmızı (`red`) / Siyah (`black`):** %48.6 kazanma şansı, **2x** kazanç öder.
-- **Yeşil (`green` / `0`):** Tekerlekteki tek yeşil sıfır hanesi, **3x** kazanç öder.
-- **Tek Sayı Bahsi (0 ile 36 arası bir sayı):** Doğrudan sayıyı bilene devasa **35x** ödeme yapılır!
+### 💰 Multipliers and Odds:
+- **Red (`red`) / Black (`black`):** 48.6% chance to win, pays **2x**.
+- **Green (`green` / `0`):** The single green zero slot on the wheel, pays **3x**.
+- **Straight Number Bet (a number between 0 and 36):** A huge **35x** payout is made to anyone who hits the exact number!
 
-Kaynak Kodu İncele: [Commands/economy.py#L824-L875](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L824-L875)
+View Source Code: [Commands/economy.py#L824-L875](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L824-L875)
 
 ```python
 # Commands/economy.py rulet motoru
@@ -40,7 +40,7 @@ if win:
     await self.db.execute("UPDATE economy SET wallet=wallet+? WHERE user_id=? AND guild_id=?", winnings, str(ctx.author.id), str(ctx.guild.id))
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#2ECC71" 
   title="🎰 Fransız Ruleti" 
@@ -52,22 +52,22 @@ Bahis: `1,000 coins` • Kazanılan: **2,000 coins**">
 
 ---
 
-## 2. Yüksek-Alçak Tahmin Oyunu (`f.highlow`)
+## 2. High-Low Guessing Game (`f.highlow`)
 
-Matematiksel sezgi ve tahmin oyunudur.
+A mathematical intuition and guessing game.
 
-### 📌 Kullanım
-`f.highlow <bahis | all>` (Kısayol: `f.hl`)
+### 📌 Usage
+`f.highlow <bahis | all>` (Shortcut: `f.hl`)
 
-### 🎲 Oyun Akışı:
-1. Bot 10 ile 90 arasında rastgele bir başlangıç sayısı belirler (örn: `64`).
-2. Kullanıcıya sorar: Bir sonraki sayı bundan **büyük (higher / h)** mü, yoksa **küçük (lower / l)** mü olacak?
-3. Kullanıcı 20 saniye içinde mesajla yanıt verir.
-4. Tahmin doğruysa bahsin **2 katı (2x)** ödenir!
+### 🎲 Game Flow:
+1. The bot picks a random starting number between 10 and 90 (e.g.: `64`).
+2. It asks the user: Will the next number be **greater (higher / h)** than this, or **smaller (lower / l)**?
+3. The user replies with a message within 20 seconds.
+4. If the guess is correct, **2 times (2x)** the bet is paid out!
 
-Kaynak Kodu İncele: [Commands/economy.py#L994-L1045](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L994-L1045)
+View Source Code: [Commands/economy.py#L994-L1045](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L994-L1045)
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#3498DB" 
   title="🎲 High-Low Tahmin" 
@@ -80,70 +80,70 @@ Yazın: `higher` / `h` veya `lower` / `l`">
 
 ---
 
-## 3. Kazı-Kazan Kartı (`f.scratch`)
+## 3. Scratch Card (`f.scratch`)
 
-Hızlı ve anlık şans kartıdır.
+A fast, instant game of chance card.
 
-### 📌 Kullanım
+### 📌 Usage
 `f.scratch`
 
-### 🎟️ Kurallar:
-- Envanterinizde marketten alınmış bir **Scratch Card** varsa onu kullanır.
-- Yoksa doğrudan cüzdanınızdan **200 coin** keserek yeni bir kart açar.
-- **İkramiye Dağılımı:**
-  - %30 ihtimalle boş çıkar.
-  - %70 ihtimalle 100 ile 500 coin arasında anlık ödül kazandırır.
+### 🎟️ Rules:
+- If you have a **Scratch Card** bought from the market in your inventory, it uses that.
+- Otherwise, it deducts **200 coins** directly from your wallet and opens a new card.
+- **Prize Distribution:**
+  - With a 30% chance, it comes up empty.
+  - With a 70% chance, it awards an instant prize of between 100 and 500 coins.
 
-Kaynak Kodu İncele: [Commands/economy.py#L1086-L1104](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1086-L1104)
-
----
-
-## 4. Yazı-Tura Kumarı (`f.gamble`)
-
-Klasik çift ya da hiç (double or nothing) yazı-tura bahis oyunudur.
-
-### 📌 Kullanım
-`f.gamble <heads|tails> <bahis | all>` (Kısayol: `f.cfg`)
-
-### 🪙 Kurallar:
-- Cüzdandaki nakit para riske edilir.
-- %50 şansla madeni para seçilen yüze düşerse bahis **2'ye katlanır (2x)**.
-- Yanlış taraf gelirse yatırılan coin kaybedilir.
-
-Kaynak Kodu İncele: [Commands/economy.py#L778-L823](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L778-L823)
+View Source Code: [Commands/economy.py#L1086-L1104](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1086-L1104)
 
 ---
 
-## 5. Slot Makinesi Algoritması (`f.slots`)
+## 4. Coin Toss Gambling (`f.gamble`)
 
-Kullanıcının bahsini 1.5x ile 5x arasında katlayabilen 3 makaralı dinamik slot oyunudur.
+The classic double or nothing coin-toss betting game.
 
-### 💎 Lucky Gem ve Clover Çarpan Algoritması:
-- **Temel Sembol Havuzu:** `["🍋", "🍒", "🍊", "🍇", "💎", "👑"]`
-- **Lucky Gem Etkisi:** Kullanıcıda `lucky_gem` varsa, havuza fazladan yüksek değerli semboller eklenir: `["🍋", "🍒", "🍊", "🍇", "💎", "💎", "👑", "👑"]`. Bu durum jackpot çıkma olasılığını ikiye katlar!
-- **Kazanç Çarpanları:**
-  - 3 adet 👑: **5x**
-  - 3 adet 💎: **4x**
-  - 3 adet diğer meyveler: **3x**
-  - Herhangi 2 sembol eşleşmesi: **1.5x**
-- **Four-Leaf Clover Etkisi:** Envanterde `clover` varsa, elde edilen tüm kazanç ekstra **+%10** artırılır.
+### 📌 Usage
+`f.gamble <heads|tails> <bahis | all>` (Shortcut: `f.cfg`)
 
-Kaynak Kodu İncele: [Commands/economy.py#L735-L765](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L735-L765)
+### 🪙 Rules:
+- Cash in the wallet is put at risk.
+- With a 50% chance, if the coin lands on the chosen side, the bet is **doubled (2x)**.
+- If the wrong side comes up, the coins bet are lost.
+
+View Source Code: [Commands/economy.py#L778-L823](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L778-L823)
 
 ---
 
-## 6. 21 / Blackjack Algoritması (`f.blackjack`)
+## 5. Slot Machine Algorithm (`f.slots`)
 
-Klasik casino kurallarıyla oynanan, interaktif butonlu (Hit / Stand) kart oyunudur. El puanı 21'i aştığında As (Ace) kartları otomatik olarak 1'e indirgenir. Krupiye el puanı 17 olana kadar desteden kart çeker.
+A dynamic 3-reel slot game that can multiply the user's bet by between 1.5x and 5x.
 
-Kaynak Kodu İncele: [Commands/economy.py#L876-L993](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L876-L993)
+### 💎 Lucky Gem and Clover Multiplier Algorithm:
+- **Base Symbol Pool:** `["🍋", "🍒", "🍊", "🍇", "💎", "👑"]`
+- **Lucky Gem Effect:** If the user has `lucky_gem`, extra high-value symbols are added to the pool: `["🍋", "🍒", "🍊", "🍇", "💎", "💎", "👑", "👑"]`. This doubles the chance of hitting the jackpot!
+- **Payout Multipliers:**
+  - 3x 👑: **5x**
+  - 3x 💎: **4x**
+  - 3x other fruits: **3x**
+  - Any 2 matching symbols: **1.5x**
+- **Four-Leaf Clover Effect:** If `clover` is in the inventory, all winnings obtained are additionally increased by **+10%**.
+
+View Source Code: [Commands/economy.py#L735-L765](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L735-L765)
 
 ---
 
-## 7. Soygun ve Kalkan Mekaniği (`f.rob`)
+## 6. 21 / Blackjack Algorithm (`f.blackjack`)
 
-Başka bir üyenin cüzdanındaki nakit parayı çalma girişimidir:
-- Kurbanda **Shield Padlock 🔒** kalkanı varsa soygun başarısız olur ve kalkan kırılarak soyguncudan tazminat alınır.
-- Kalkan yoksa %50 şansla kurbanın parasının %10-%40'ı çalınır.
+An interactive, button-based (Hit / Stand) card game played with classic casino rules. When a hand's score exceeds 21, Ace cards are automatically reduced to 1. The dealer draws cards from the deck until the dealer's hand score reaches 17.
 
-Kaynak Kodu İncele: [Commands/economy.py#L1106-L1172](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1106-L1172)
+View Source Code: [Commands/economy.py#L876-L993](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L876-L993)
+
+---
+
+## 7. Robbery and Shield Mechanic (`f.rob`)
+
+An attempt to steal the cash in another member's wallet:
+- If the victim has a **Shield Padlock 🔒** shield, the robbery fails and the shield breaks, and compensation is taken from the robber.
+- If there is no shield, there is a 50% chance that 10%-40% of the victim's money is stolen.
+
+View Source Code: [Commands/economy.py#L1106-L1172](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1106-L1172)

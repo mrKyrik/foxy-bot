@@ -1,7 +1,7 @@
-"""Silinmis kanal adi: API snapshot COALESCE + channel_deleted bayragi + bulk snapshot.
+"""Deleted channel name: API snapshot COALESCE + channel_deleted flag + bulk snapshot.
 
-test_channel_soft_delete.py bot tarafini kapsar; bu dosya API/panel sozlesmesini
-ve log_db_events_bulk snapshot'ini (Events/voice.py yolu) kapsar.
+test_channel_soft_delete.py covers the bot side; this file covers the API/panel
+contract and the log_db_events_bulk snapshot (Events/voice.py path).
 """
 import os
 import unittest
@@ -24,10 +24,10 @@ class TestDeletedChannelApiAndPanel(unittest.TestCase):
         src = _read("web/api/main.py")
         self.assertIn('r_dict["channel_name"] = details_obj["channel_name"]', src)
         self.assertIn('r_dict["channel_deleted"] = 1', src)
-        # Silinmis cikarimi satir yokluguna dayanmali, sadece ad yokluguna degil
+        # The deleted-channel inference must rely on the missing row, not just on a missing name
         self.assertIn("channel_cache_missing", src)
         self.assertIn('r_dict.pop("channel_cache_missing", None)', src)
-        # Admin kolunda da legacy fallback olmali
+        # The admin branch must have the legacy fallback too
         self.assertIn("query_admin_legacy", src)
 
     def test_api_active_channel_listing_still_filters_deleted(self):
