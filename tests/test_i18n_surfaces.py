@@ -244,10 +244,13 @@ class TestTranslator(unittest.TestCase):
         )
         self.assertIsNone(out)
 
-    def test_long_descriptions_capped_at_100(self):
-        # Discord slash descriptions/localizations must be 1-100 chars;
-        # longer catalog strings (e.g. cmd.suggest.help) must be capped or
-        # the whole sync payload is rejected (50035).
+    def test_long_descriptions_use_short_desc_not_truncation(self):
+        # CONF-2: Discord slash descriptions/localizations must be 1-100
+        # chars. cmd.suggest.help exceeds that in every locale, so the
+        # translator must serve its short cmd.suggest.desc sibling (a
+        # complete sentence) instead of truncating the help text. The
+        # 100-char cap in _fit_slash_description remains only as a
+        # safety net for hypothetical future keys.
         for loc_enum, code in (
             (discord.Locale.american_english, "en"),
             (discord.Locale.turkish, "tr"),
@@ -260,8 +263,150 @@ class TestTranslator(unittest.TestCase):
                 locale_str("cmd.suggest.help"), loc_enum,
                 TranslationContextLocation.command_description,
             )
-            self.assertLessEqual(len(out), 100, code)
-            self.assertTrue(out.endswith("…"), code)
+            self.assertEqual(out, t("cmd.suggest.desc", code), code)
+            self.assertLessEqual(len(out), 90, code)
+            self.assertFalse(out.endswith("…"), code)
+        capped = main._fit_slash_description("x" * 150)
+        self.assertLessEqual(len(capped), 100)
+        self.assertTrue(capped.endswith("…"))
+
+    def _catalogs(self):
+        import json as _json
+
+        def _flat(node, prefix=""):
+            out = {}
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    out.update(_flat(v, f"{prefix}.{k}" if prefix else k))
+            elif isinstance(node, str):
+                out[prefix] = node
+            return out
+
+        return {
+            loc: _flat(_json.load(open(
+                os.path.join(PROJECT_ROOT, "locales", f"{loc}.json"),
+                encoding="utf-8")))
+            for loc in ("en", "tr", "de", "fr")
+        }
+
+    def test_every_cmd_help_key_translates_within_100_all_locales(self):
+        # CONF-2 acceptance: every cmd.*.help key served through the
+        # translator (direct-key path) stays within 100 chars in all 4
+        # locales with no truncation ellipsis, and every help key that
+        # exceeds 100 chars in any locale has a <=90-char desc sibling
+        # in all 4 locales.
+        catalogs = self._catalogs()
+        help_keys = sorted(
+            k for k in catalogs["en"]
+            if k.startswith("cmd.") and k.endswith(".help")
+        )
+        self.assertTrue(help_keys)
+        for key in help_keys:
+            desc_key = key[:-len(".help")] + ".desc"
+            if any(len(catalogs[loc].get(key, "")) > 100 for loc in catalogs):
+                for loc in catalogs:
+                    self.assertIn(desc_key, catalogs[loc], f"{desc_key} missing in {loc}")
+                    self.assertLessEqual(
+                        len(catalogs[loc][desc_key]), 90, f"{desc_key} {loc}")
+            for loc_enum, code in (
+                (discord.Locale.american_english, "en"),
+                (discord.Locale.turkish, "tr"),
+                (discord.Locale.german, "de"),
+                (discord.Locale.french, "fr"),
+            ):
+                out = self._translate(
+                    locale_str(key), loc_enum,
+                    TranslationContextLocation.command_description,
+                )
+                self.assertIsNotNone(out, f"{key} {code}")
+                self.assertLessEqual(len(out), 100, f"{key} {code}")
+                self.assertFalse(out.endswith("…"), f"{key} {code}")
+
+    def test_every_locale_str_slash_key_within_100_all_locales(self):
+        # CONF-2 acceptance for the parameter surface: every key actually
+        # registered via locale_str(...) in Commands/** or main.py (the
+        # slash command/group/parameter description surface) translates
+        # within 100 chars in all 4 locales, without truncation.
+        import glob as _glob
+        import re as _re
+
+        keys = set()
+        paths = _glob.glob(
+            os.path.join(PROJECT_ROOT, "Commands", "**", "*.py"), recursive=True
+        ) + [os.path.join(PROJECT_ROOT, "main.py")]
+        for path in paths:
+            with open(path, encoding="utf-8") as fh:
+                keys.update(_re.findall(r'locale_str\(\s*["\']([^"\']+)["\']', fh.read()))
+        self.assertTrue(keys)
+        for key in sorted(keys):
+            for loc_enum, code in (
+                (discord.Locale.american_english, "en"),
+                (discord.Locale.turkish, "tr"),
+                (discord.Locale.german, "de"),
+                (discord.Locale.french, "fr"),
+            ):
+                out = self._translate(
+                    locale_str(key), loc_enum,
+                    TranslationContextLocation.parameter_description,
+                )
+                self.assertIsNotNone(out, f"{key} {code}")
+                self.assertLessEqual(len(out), 100, f"{key} {code}")
+                self.assertFalse(out.endswith("…"), f"{key} {code}")
+
+    def test_param_desc_sibling_preferred_over_long_param_key(self):
+        # CONF-2 parameter pattern: giveaway.param_message_id_end (fr 133)
+        # and forms.create.param_hedef_roller (fr 111) serve their
+        # <key>_desc sibling through the translator in every locale.
+        for key in ("giveaway.param_message_id_end",
+                    "forms.create.param_hedef_roller"):
+            for loc_enum, code in (
+                (discord.Locale.american_english, "en"),
+                (discord.Locale.turkish, "tr"),
+                (discord.Locale.german, "de"),
+                (discord.Locale.french, "fr"),
+            ):
+                out = self._translate(
+                    locale_str(key), loc_enum,
+                    TranslationContextLocation.parameter_description,
+                )
+                self.assertEqual(out, t(key + "_desc", code), f"{key} {code}")
+                self.assertLessEqual(len(out), 90, f"{key} {code}")
+
+    def test_cmd_name_branch_prefers_desc_with_parented_candidates(self):
+        # CONF-2: the command-context branch applies the same per-stem
+        # desc priority in parented candidate order (db/mod/msg ->
+        # cmd.db-mod-msg.desc, the grandparented dashed stem).
+        fake = SimpleNamespace(
+            name="msg",
+            parent=SimpleNamespace(
+                name="mod", parent=SimpleNamespace(name="db")),
+        )
+        for loc_enum, code in (
+            (discord.Locale.american_english, "en"),
+            (discord.Locale.turkish, "tr"),
+            (discord.Locale.german, "de"),
+            (discord.Locale.french, "fr"),
+        ):
+            out = self._translate(
+                "literal description", loc_enum,
+                TranslationContextLocation.command_description, fake,
+            )
+            self.assertEqual(out, t("cmd.db-mod-msg.desc", code), code)
+            bare = self._translate(
+                "literal description", loc_enum,
+                TranslationContextLocation.command_description,
+                SimpleNamespace(name="suggest"),
+            )
+            self.assertEqual(bare, t("cmd.suggest.desc", code), code)
+
+    def test_help_summary_keeps_full_help_text_not_desc(self):
+        # CONF-2 boundary: prefix help panels keep the full cmd.*.help
+        # text; only the slash translator uses the short desc sibling.
+        cmd = SimpleNamespace(name="suggest", short_doc="bare ozet")
+        for code in ("en", "tr", "de", "fr"):
+            self.assertEqual(
+                main._cmd_help_summary(cmd, code),
+                t("cmd.suggest.help", code), code)
 
 
 class TestHelpSurfaces(unittest.TestCase):
