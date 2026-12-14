@@ -48,3 +48,15 @@ Likely cause (surface-level, not source-verified): poll expiry timestamps render
 ~7h in the past vs the real clock, so the vote handler sees "closed" while the
 stored active flag (used by list) still says active. Duration format is nowhere
 exampled in `f.help poll`.
+
+## Scenario 3 — Starboard entry
+
+| Step | Expected | Actual | Result |
+|---|---|---|---|
+| 3.1 Find a starboard entry | Starred message in a #starboard-like channel | No starboard channel; no starred entry in state | N/A (conditional leg, absent) |
+| 3.2 Create one (reaction) | ⭐ reaction moves message to starboard | Reaction act is a no-op in emu | FAIL/blocked |
+| 3.3 Understand mechanism | Member-readable explanation | `f.help starboard` = "Starboard settings (Manage Server)." only; `f.starboard` -> clear TR permission denial naming "Yildiz panosu" | FAIL (discoverability), PASS (denial text) |
+
+Answer to "nasil oldugunu anladin mi?": No — from member surfaces the only facts are
+that it exists, is admin-configured, and (from the denial) is called "Yildiz panosu".
+Emoji, threshold and target channel are not discoverable without Manage Server.
