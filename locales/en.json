@@ -2046,12 +2046,12 @@
   "flows": {
     "action_not_allowlisted": "That action is not in the Phase-1 allowlist (send_message, grant_role, revoke_role, timeout).",
     "added_ok": "Flow **{name}** created as a draft (tier {tier}). Run `f.akıs test {name}` for a dry-run, then `f.akıs enable {name}`.",
-    "bad_channel": "Invalid channel. Use a channel mention or id.",
+    "bad_channel": "Invalid channel. Use a channel mention, id, or exact channel name.",
     "bad_cooldown": "Cooldown must be a whole number between 0 and 86400 seconds.",
     "bad_level": "min_level must be a whole number.",
     "bad_minutes": "timeout needs minutes=<1-60>.",
     "bad_name": "Rule name is missing or too long (max 64 characters).",
-    "bad_role": "Invalid role. Use a role mention or id (not @everyone).",
+    "bad_role": "Invalid role. Use a role mention, id, or exact role name (not @everyone).",
     "bad_template": "A template text is required after text=.",
     "cycle_rejected": "Rejected: this rule would create a loop: {cycle}",
     "db_unavailable": "Flow storage is unavailable right now; nothing was changed.",
@@ -2068,12 +2068,14 @@
     "missing_action": "Add at least one action segment, e.g. `| action=send_message text=hello {user}`.",
     "missing_event": "Add the trigger segment, e.g. `| on=level_up`.",
     "missing_name": "Usage: `f.akıs ekle <name> | on=... | action=...`",
+    "missing_rule_name": "A rule name is required, e.g. `f.akıs test <name>`.",
     "no_permission": "You need the Manage Server permission to manage logic flows.",
     "not_found": "No flow rule named **{name}** in this server.",
     "rule_cap": "This server already has the maximum number of flow rules (50).",
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Dry-run matched nothing (conditions not met for the synthetic event).",
-    "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=."
+    "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=.",
+    "unknown_subcommand": "Unknown flow subcommand **{name}**. Use ekle, liste, sil, test, enable or disable."
   },
   "forms": {
     "admin_settings": {

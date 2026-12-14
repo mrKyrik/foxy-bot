@@ -51,8 +51,16 @@ async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> st
         return _LEGACY_DEFAULT_LOCALE
 
 
-def _extract_id(token) -> str:
-    """Snowflake from a mention (``<@&id>``/``<#id>``) or a bare id."""
+def _extract_id(token, guild=None) -> str:
+    """Snowflake from a mention (``<@&id>``/``<#id>``), a bare id, or a guild name.
+
+    Name resolution (exact or case-insensitive, optional leading ``@``/``#``)
+    runs against the guild's roles/channels when one is supplied, so admins
+    can write ``role=Üye`` / ``channel=duyurular`` instead of only mentions.
+    Bare digit ids that resolve to a guild role/channel are also accepted
+    (the emulator's 4-digit fake ids); otherwise bare ids must look like
+    snowflakes (5-32 digits), matching the previous guard.
+    """
     if token is None:
         return ""
     text = str(token).strip()
@@ -61,10 +69,35 @@ def _extract_id(token) -> str:
         return match.group(1)
     if _ID_RE.fullmatch(text):
         return text
+    if guild is None or not text:
+        return ""
+    name = text.lstrip("@#").strip()
+    if not name:
+        return ""
+    lowered = name.lower()
+    for role in getattr(guild, "roles", None) or ():
+        role_name = str(getattr(role, "name", "") or "")
+        if role_name == name or role_name.lower() == lowered:
+            return str(role.id)
+    for channel in getattr(guild, "channels", None) or ():
+        channel_name = str(getattr(channel, "name", "") or "")
+        if channel_name == name or channel_name.lower() == lowered:
+            return str(channel.id)
+    if text.isdigit():
+        for role in getattr(guild, "roles", None) or ():
+            if str(getattr(role, "id", "")) == text:
+                return text
+        get_channel = getattr(guild, "get_channel", None)
+        if get_channel is not None:
+            try:
+                if get_channel(int(text)) is not None:
+                    return text
+            except Exception:
+                pass
     return ""
 
 
-def parse_add_rest(rest, *, guild_id=None):
+def parse_add_rest(rest, *, guild_id=None, guild=None):
     """Parse ``f.akıs ekle`` arguments into a rule dict for validation.
 
     Grammar (``|`` separates segments, options are ``key=value``)::
@@ -100,17 +133,17 @@ def parse_add_rest(rest, *, guild_id=None):
                 return None, "bad_level"
             conditions.append({"kind": "level_at_least", "level": level})
         elif lowered.startswith("has_role="):
-            role_id = _extract_id(segment.split("=", 1)[1])
+            role_id = _extract_id(segment.split("=", 1)[1], guild)
             if not role_id or str(role_id) == str(guild_id or ""):
                 return None, "bad_role"
             conditions.append({"kind": "actor_has_role", "role_id": role_id})
         elif lowered.startswith("lacks_role="):
-            role_id = _extract_id(segment.split("=", 1)[1])
+            role_id = _extract_id(segment.split("=", 1)[1], guild)
             if not role_id or str(role_id) == str(guild_id or ""):
                 return None, "bad_role"
             conditions.append({"kind": "actor_lacks_role", "role_id": role_id})
         elif lowered.startswith("channel_is=") or lowered.startswith("kanal="):
-            channel_id = _extract_id(segment.split("=", 1)[1])
+            channel_id = _extract_id(segment.split("=", 1)[1], guild)
             if not channel_id:
                 return None, "bad_channel"
             conditions.append({"kind": "channel_is", "channel_id": channel_id})
@@ -120,7 +153,7 @@ def parse_add_rest(rest, *, guild_id=None):
                 return None, "bad_cooldown"
             cooldown = value
         elif lowered.startswith("action="):
-            action, reason = _parse_action_segment(segment, guild_id=guild_id)
+            action, reason = _parse_action_segment(segment, guild_id=guild_id, guild=guild)
             if action is None:
                 return None, reason
             actions.append(action)
@@ -146,7 +179,7 @@ def _safe_int(text):
         return None
 
 
-def _parse_action_segment(segment, *, guild_id=None):
+def _parse_action_segment(segment, *, guild_id=None, guild=None):
     tokens = segment.split()
     body = tokens[1:] if tokens and tokens[0].lower().startswith("action=") else []
     kind = tokens[0].split("=", 1)[1].strip().lower() if tokens else ""
@@ -165,17 +198,17 @@ def _parse_action_segment(segment, *, guild_id=None):
         template = text_value if text_value is not None else options.get("text", "")
         if not template.strip():
             return None, "bad_template"
-        channel_id = _extract_id(options.get("channel")) if options.get("channel") else None
+        channel_id = _extract_id(options.get("channel"), guild) if options.get("channel") else None
         action = {"kind": kind, "template": template.strip()}
         if channel_id:
             action["channel_id"] = channel_id
         return action, ""
     if kind in ("grant_role", "revoke_role"):
-        role_id = _extract_id(options.get("role"))
+        role_id = _extract_id(options.get("role"), guild)
         if not role_id or str(role_id) == str(guild_id or ""):
             return None, "bad_role"
         return {"kind": kind, "role_id": role_id}, ""
-    if kind == "timeout":
+    if kind in ("timeout", "timeout_member"):
         minutes = _safe_int(options.get("minutes", ""))
         if minutes is None:
             return None, "bad_minutes"
@@ -474,6 +507,15 @@ class Flows(commands.Cog):
     async def akis(self, ctx, *, rest=""):
         """Logic flows: event -> condition -> action automations."""
         loc = await self._loc(ctx)
+        words = str(rest or "").split()
+        if words:
+            # Unknown subcommand typed at the group: name it instead of
+            # silently reprinting the bare usage (blind-audit friction F5).
+            await ctx.send(
+                t("flows.unknown_subcommand", loc, name=words[0])
+                + "\n" + t("flows.help", loc)
+            )
+            return
         await ctx.send(t("flows.help", loc))
 
     async def _db_or_none(self, ctx):
@@ -492,9 +534,12 @@ class Flows(commands.Cog):
         if db is None:
             return
         loc = await self._loc(ctx)
-        data, reason_key = parse_add_rest(rest, guild_id=ctx.guild.id)
+        data, reason_key = parse_add_rest(rest, guild_id=ctx.guild.id, guild=ctx.guild)
         if data is None:
-            await ctx.send(t(f"flows.invalid_{reason_key}", loc))
+            # Locale keys are flows.<reason> (no invalid_ infix); the
+            # previous flows.invalid_<reason> lookup missed every locale
+            # key and printed the raw key to the admin (blind audit F2).
+            await ctx.send(t(f"flows.{reason_key}", loc))
             return
         ok, reason, normalised = flow_core.validate_rule(data)
         if not ok:
@@ -504,6 +549,11 @@ class Flows(commands.Cog):
             existing_count = await db.count_flow_rules(str(ctx.guild.id))
         except Exception:
             existing_count = flow_core.MAX_RULES_PER_GUILD
+        if existing_count is None:
+            # Some DB backends (e.g. the emulator FakeDB) return None for
+            # an empty count instead of 0; never crash the create path on
+            # it (blind audit F1). Exceptions above stay fail-closed.
+            existing_count = 0
         if existing_count >= flow_core.MAX_RULES_PER_GUILD:
             await ctx.send(t("flows.rule_cap", loc))
             return
@@ -577,6 +627,9 @@ class Flows(commands.Cog):
         if db is None:
             return
         loc = await self._loc(ctx)
+        if not str(name or "").strip():
+            await ctx.send(t("flows.missing_rule_name", loc))
+            return
         record = await self._find_rule(db, ctx.guild.id, name)
         if record is None:
             await ctx.send(t("flows.not_found", loc, name=name))
@@ -596,6 +649,9 @@ class Flows(commands.Cog):
         if db is None:
             return
         loc = await self._loc(ctx)
+        if not str(name or "").strip():
+            await ctx.send(t("flows.missing_rule_name", loc))
+            return
         record = await self._find_rule(db, ctx.guild.id, name)
         if record is None:
             await ctx.send(t("flows.not_found", loc, name=name))
@@ -642,6 +698,9 @@ class Flows(commands.Cog):
         parts = str(rest or "").split()
         name = parts[0] if parts else ""
         bypass = len(parts) > 1 and parts[1].lower() == "bypass"
+        if not name:
+            await ctx.send(t("flows.missing_rule_name", loc))
+            return
         record = await self._find_rule(db, ctx.guild.id, name)
         if record is None:
             await ctx.send(t("flows.not_found", loc, name=name))
@@ -702,6 +761,9 @@ class Flows(commands.Cog):
         if db is None:
             return
         loc = await self._loc(ctx)
+        if not str(name or "").strip():
+            await ctx.send(t("flows.missing_rule_name", loc))
+            return
         record = await self._find_rule(db, ctx.guild.id, name)
         if record is None:
             await ctx.send(t("flows.not_found", loc, name=name))
