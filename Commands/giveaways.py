@@ -83,6 +83,195 @@ def _load() -> dict:
     return data
 
 
+# ── Prize types (G6) ───────────────────────────────────────────────────────
+# A giveaway prize is a text label; optionally it also pays each winner a
+# coin or XP amount through the existing Economy/Leveling cog helpers.
+# Legacy records have neither field and read back as ("text", 0).
+
+PRIZE_TYPES = ("text", "coins", "xp")
+PRIZE_AMOUNT_MAX = 10_000_000
+
+_PRIZE_BONUS_RE = re.compile(
+    r"^\s*(?:(coins?|xp)\s*[:=#]?\s*(\d+)|(\d+)\s*(coins?|xp))\s*$", re.IGNORECASE
+)
+
+
+def normalize_prize_type(value) -> str | None:
+    """Return the canonical prize type, or None when the value is invalid."""
+    if value is None:
+        return "text"
+    text = str(value).strip().lower()
+    if text in ("", "text"):
+        return "text"
+    if text in ("coin", "coins"):
+        return "coins"
+    if text == "xp":
+        return "xp"
+    return None
+
+
+def prize_spec(gw: dict) -> tuple[str, int]:
+    """(prize_type, prize_amount) of a record; legacy records are text/0."""
+    prize_type = normalize_prize_type(gw.get("prize_type")) or "text"
+    try:
+        amount = int(gw.get("prize_amount") or 0)
+    except (TypeError, ValueError):
+        amount = 0
+    if prize_type == "text":
+        amount = 0
+    return prize_type, max(0, amount)
+
+
+def past_winner_ids(gw: dict) -> set[int]:
+    """Every user id that has already won this giveaway (draws + rerolls)."""
+    ids = set()
+    for key in ("winners", "paid_winners"):
+        for uid in gw.get(key) or []:
+            try:
+                ids.add(int(uid))
+            except (TypeError, ValueError):
+                continue
+    return ids
+
+
+def reroll_pool(users, gw: dict) -> list:
+    """Entrants eligible for a reroll: everyone except past winners.
+
+    Order is the reaction order; a user who appears twice counts once.
+    """
+    excluded = past_winner_ids(gw)
+    seen = set()
+    pool = []
+    for user in users:
+        uid = getattr(user, "id", None)
+        if uid is None or uid in excluded or uid in seen:
+            continue
+        seen.add(uid)
+        pool.append(user)
+    return pool
+
+
+def parse_prize_bonus(text: str | None) -> tuple[str, int] | None:
+    """Parse the panel bonus field: '', 'coins:500', 'xp:250', '500 coins'.
+
+    Returns ("text", 0) for an empty field and None for invalid input
+    (the caller re-opens the form with a polite error, like the
+    duration field).
+    """
+    if not text or not text.strip():
+        return ("text", 0)
+    match = _PRIZE_BONUS_RE.match(text)
+    if not match:
+        return None
+    kind = (match.group(1) or match.group(4) or "").lower()
+    amount = int(match.group(2) or match.group(3))
+    if amount <= 0 or amount > PRIZE_AMOUNT_MAX:
+        return None
+    return ("coins" if kind.startswith("coin") else "xp"), amount
+
+
+def _prize_display(prize, prize_type: str, amount: int, loc: str) -> str:
+    """User-facing prize label; legacy/text records render exactly as before."""
+    if prize_type == "coins" and amount > 0:
+        return f"{prize} ({t('giveaway.prize_bonus_coins', loc, amount=amount)})"
+    if prize_type == "xp" and amount > 0:
+        return f"{prize} ({t('giveaway.prize_bonus_xp', loc, amount=amount)})"
+    return str(prize)
+
+
+def _record_prize_display(gw: dict, loc: str) -> str:
+    prize_type, amount = prize_spec(gw)
+    return _prize_display(gw.get("prize", ""), prize_type, amount, loc)
+
+
+async def _pay_one(bot, guild_id, prize_type: str, user_id: int, amount: int) -> bool:
+    """Pay one winner through the owning cog, with a direct-SQL fallback.
+
+    The cog path is the established one (Fun.trivia pays coins the same
+    way); the fallback mirrors the cog SQL so a missing cog never
+    silently drops a prize. Returns True only when the write landed.
+    """
+    try:
+        get_cog = getattr(bot, "get_cog", None)
+        if prize_type == "coins":
+            cog = get_cog("Economy") if get_cog else None
+            if cog is not None and hasattr(cog, "add_wallet"):
+                await cog.add_wallet(guild_id, user_id, amount)
+                return True
+            db = getattr(bot, "db", None)
+            if db is not None and hasattr(db, "execute"):
+                await db.execute(
+                    "INSERT OR IGNORE INTO economy (user_id, guild_id) VALUES (?, ?)",
+                    str(user_id), str(guild_id),
+                )
+                await db.execute(
+                    "UPDATE economy SET wallet = wallet + ? WHERE user_id=? AND guild_id=?",
+                    amount, str(user_id), str(guild_id),
+                )
+                return True
+        elif prize_type == "xp":
+            cog = get_cog("Leveling") if get_cog else None
+            if cog is not None and hasattr(cog, "_apply_xp_delta"):
+                await cog._apply_xp_delta(str(guild_id), str(user_id), amount)
+                return True
+            db = getattr(bot, "db", None)
+            if db is not None and hasattr(db, "execute") and hasattr(db, "fetchone"):
+                from Commands.leveling import compute_xp_after
+
+                await db.execute(
+                    "INSERT OR IGNORE INTO levels (user_id, guild_id, xp, level, message_count) VALUES (?, ?, 0, 0, 0)",
+                    str(user_id), str(guild_id),
+                )
+                profile = await db.fetchone(
+                    "SELECT xp, level FROM levels WHERE user_id = ? AND guild_id = ?",
+                    str(user_id), str(guild_id),
+                )
+                if profile:
+                    new_xp, new_level = compute_xp_after(
+                        profile["xp"], profile["level"], amount
+                    )
+                    await db.execute(
+                        "UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?",
+                        new_xp, new_level, str(user_id), str(guild_id),
+                    )
+                    return True
+    except Exception:
+        log.exception(
+            "giveaway prize payment failed (prize_type=%s, user_id=%s, amount=%s)",
+            prize_type, user_id, amount,
+        )
+    return False
+
+
+async def _pay_prize_once(bot, gw: dict, winner_ids) -> list[int]:
+    """Pay the coin/XP prize to each winner at most once.
+
+    Winners already present in the record's `paid_winners` list are
+    skipped, so a repeated end/reroll attempt can never double-pay; a
+    winner whose payment failed stays unpaid (and thus retryable by a
+    later `_pay_prize_once` call naming them). The caller persists the
+    record (`json_save`) after this returns. Returns the ids paid now.
+    """
+    prize_type, amount = prize_spec(gw)
+    if prize_type == "text" or amount <= 0:
+        return []
+    paid = gw.setdefault("paid_winners", [])
+    newly_paid = []
+    for uid in winner_ids:
+        uid = int(uid)
+        if uid in paid:
+            continue
+        if await _pay_one(bot, gw.get("guild_id"), prize_type, uid, amount):
+            paid.append(uid)
+            newly_paid.append(uid)
+        else:
+            log.warning(
+                "giveaway prize not paid (prize_type=%s, user_id=%s, amount=%s, message_id=%s)",
+                prize_type, uid, amount, gw.get("message_id"),
+            )
+    return newly_paid
+
+
 def _format_relative_ts(ts) -> str:
     """Turn an epoch into `discord.utils.format_dt(..., style="R")` output.
 
@@ -199,27 +388,30 @@ def _created_at_of(gw: dict, now: float | None = None) -> float:
     return float(now)
 
 
-def _build_active_embed(bot, *, prize, winners_count, end_time, duration_secs, loc, host_mention=None, footer_text=None):
+def _build_active_embed(bot, *, prize, winners_count, end_time, duration_secs, loc, host_mention=None, footer_text=None, prize_type="text", prize_amount=0):
     """Build the live giveaway announcement embed (create and edit paths).
 
     `duration_secs` is the giveaway's total duration; it is shown with the
     same whole-minutes rendering the create path has always used.
+    For a coin/XP prize the amount rides on the prize label; text prizes
+    render exactly as before.
     """
+    prize_label = _prize_display(prize, prize_type, int(prize_amount or 0), loc)
     return standard_embed(
         title=t("giveaway.create_title", loc),
-        description=t("giveaway.create_body", loc, prize=prize, ends=_format_relative_ts(end_time), count=int(winners_count)),
+        description=t("giveaway.create_body", loc, prize=prize_label, ends=_format_relative_ts(end_time), count=int(winners_count)),
         color=discord.Color.green(),
         thumbnail_url=bot_thumbnail(bot),
         footer=footer_text if footer_text is not None else t("giveaway.footer", loc),
         fields=[
             (t("giveaway.field_duration", loc), t("giveaway.duration_mins", loc, mins=int(duration_secs) // 60), True),
             (t("giveaway.field_host", loc), host_mention if host_mention is not None else "—", True),
-            (t("giveaway.field_prize", loc), prize, True),
+            (t("giveaway.field_prize", loc), prize_label, True),
         ],
     )
 
 
-async def _create_giveaway(bot, channel, guild_id, author, secs, prize, winners_count=1, loc=None):
+async def _create_giveaway(bot, channel, guild_id, author, secs, prize, winners_count=1, loc=None, prize_type="text", prize_amount=0):
     """Send the giveaway announcement, add the 🎉 reaction and write the record.
 
     Shared by the typed and panel paths; the record schema
@@ -240,6 +432,8 @@ async def _create_giveaway(bot, channel, guild_id, author, secs, prize, winners_
         loc=loc,
         host_mention=author.mention,
         footer_text=t("giveaway.create_footer_host", loc, footer=t("giveaway.footer", loc), author=author),
+        prize_type=normalize_prize_type(prize_type) or "text",
+        prize_amount=int(prize_amount or 0),
     )
     msg = await channel.send(embed=embed)
     await msg.add_reaction("🎉")
@@ -252,6 +446,8 @@ async def _create_giveaway(bot, channel, guild_id, author, secs, prize, winners_
             "message_id": msg.id,
             "end_time": end_time,
             "prize": prize,
+            "prize_type": normalize_prize_type(prize_type) or "text",
+            "prize_amount": int(prize_amount or 0) if normalize_prize_type(prize_type) not in (None, "text") else 0,
             "winners_count": int(winners_count),
             "created_at": created_at,
             "duration_secs": int(secs),
@@ -336,9 +532,10 @@ class Giveaways(commands.Cog):
             return "announcement_missing"
 
         reaction = discord.utils.get(msg.reactions, emoji="🎉")
+        prize_display = _record_prize_display(gw, loc)
         no_entry_embed = standard_embed(
             title=t("giveaway.ended_title", loc),
-            description=t("giveaway.ended_no_entry_body", loc, prize=gw['prize']),
+            description=t("giveaway.ended_no_entry_body", loc, prize=prize_display),
             color=discord.Color.red(),
             thumbnail_url=bot_thumbnail(self.bot),
             footer=footer,
@@ -346,14 +543,14 @@ class Giveaways(commands.Cog):
 
         if not reaction:
             await msg.edit(embed=no_entry_embed)
-            await channel.send(t("giveaway.ended_no_entry_msg", loc, prize=gw['prize']))
+            await channel.send(t("giveaway.ended_no_entry_msg", loc, prize=prize_display))
             data["history"].append(gw)
             return
 
         users = [u async for u in reaction.users() if not u.bot]
         if not users:
             await msg.edit(embed=no_entry_embed)
-            await channel.send(t("giveaway.ended_no_entry_msg", loc, prize=gw['prize']))
+            await channel.send(t("giveaway.ended_no_entry_msg", loc, prize=prize_display))
             data["history"].append(gw)
             return
 
@@ -363,7 +560,7 @@ class Giveaways(commands.Cog):
 
         embed_ended = standard_embed(
             title=t("giveaway.ended_title", loc),
-            description=t("giveaway.ended_body", loc, prize=gw['prize'], winners=mentions),
+            description=t("giveaway.ended_body", loc, prize=prize_display, winners=mentions),
             color=discord.Color.green(),
             thumbnail_url=bot_thumbnail(self.bot),
             footer=footer,
@@ -371,9 +568,12 @@ class Giveaways(commands.Cog):
         )
         await msg.edit(embed=embed_ended)
         await channel.send(
-            t("giveaway.ended_win_msg", loc, winners=mentions, prize=gw['prize'])
+            t("giveaway.ended_win_msg", loc, winners=mentions, prize=prize_display)
         )
         gw["winners"] = [w.id for w in winners]
+        # Coin/XP prizes are paid once per winner (idempotent via
+        # paid_winners); the caller persists the record afterwards.
+        await _pay_prize_once(self.bot, gw, gw["winners"])
         data["history"].append(gw)
 
     # ── Commands ─────────────────────────────────────────────────────────
@@ -442,6 +642,15 @@ controls dashboard access.
         duration=locale_str("giveaway.param_duration"),
         prize=locale_str("giveaway.param_prize"),
         winners_count=locale_str("giveaway.param_winners"),
+        prize_type=locale_str("giveaway.param_prize_type"),
+        prize_amount=locale_str("giveaway.param_prize_amount"),
+    )
+    @app_commands.choices(
+        prize_type=[
+            app_commands.Choice(name=locale_str("giveaway.prize_type_text"), value="text"),
+            app_commands.Choice(name=locale_str("giveaway.prize_type_coins"), value="coins"),
+            app_commands.Choice(name=locale_str("giveaway.prize_type_xp"), value="xp"),
+        ]
     )
     async def giveaway_start(
         self,
@@ -450,13 +659,21 @@ controls dashboard access.
         *,
         prize: str = None,
         winners_count: app_commands.Range[int, 1, 20] = 1,
+        prize_type: str = "text",
+        prize_amount: app_commands.Range[int, 0, 10000000] = 0,
     ) -> None:
         """Starts a giveaway in the current channel.
 
 Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
 
 
-**Usage:** `{prefix}giveaway start <duration> <prize>` • `/giveaway start duration:<10m> prize:<Prize>`
+**Usage:** `{prefix}giveaway start <duration> <prize>` • `/giveaway start duration:<10m> prize:<Prize>` • `/giveaway start duration:<1h> prize:<Prize> prize_type:<coins> prize_amount:<500>`
+
+With `prize_type` set to `coins` or `xp` (and a positive
+`prize_amount`), every winner is also paid that amount once when the
+draw ends (and a reroll winner is paid once too); the default is a
+text-only prize. The panel form accepts the same bonus as optional
+`coins:500` / `xp:250` text.
 """
         thumb = bot_thumbnail(ctx.bot)
         if not duration or not prize:
@@ -490,10 +707,31 @@ Requires administrator permission or a role granted with `{prefix}permission add
 
         await ctx.defer(ephemeral=True)
         loc = await _ctx_loc(ctx)
+        norm_prize_type = normalize_prize_type(prize_type)
+        if norm_prize_type is None:
+            return await ctx.send(
+                embed=error_embed(
+                    t("giveaway.prize_type_invalid_title", loc),
+                    t("giveaway.prize_type_invalid_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+        if norm_prize_type != "text" and not (0 < int(prize_amount or 0) <= PRIZE_AMOUNT_MAX):
+            return await ctx.send(
+                embed=error_embed(
+                    t("giveaway.prize_amount_invalid_title", loc),
+                    t("giveaway.prize_amount_invalid_body", loc),
+                    thumbnail_url=thumb,
+                )
+            )
+        if norm_prize_type == "text":
+            prize_amount = 0
         msg, end_time = await _create_giveaway(
-            ctx.bot, ctx.channel, ctx.guild.id, ctx.author, secs, prize, winners_count, loc=loc
+            ctx.bot, ctx.channel, ctx.guild.id, ctx.author, secs, prize, winners_count, loc=loc,
+            prize_type=norm_prize_type, prize_amount=prize_amount,
         )
         end_time_dt = _format_relative_ts(end_time)
+        prize_display = _prize_display(prize, norm_prize_type, int(prize_amount or 0), loc)
 
         # Clean up the command message on the prefix path (no-op on slash).
         if ctx.interaction is None:
@@ -505,7 +743,7 @@ Requires administrator permission or a role granted with `{prefix}permission add
         await ctx.send(
             embed=success_embed(
                 t("giveaway.started_title", loc),
-                t("giveaway.started_body", loc, prize=prize, ends=end_time_dt),
+                t("giveaway.started_body", loc, prize=prize_display, ends=end_time_dt),
                 thumbnail_url=thumb,
                 footer=t("giveaway.footer", loc),
                 fields=[
@@ -596,6 +834,15 @@ The message ID is required — copy it from the start confirmation's
         duration=locale_str("giveaway.param_duration"),
         winners_count=locale_str("giveaway.param_winners"),
         prize=locale_str("giveaway.param_prize"),
+        prize_type=locale_str("giveaway.param_prize_type"),
+        prize_amount=locale_str("giveaway.param_prize_amount"),
+    )
+    @app_commands.choices(
+        prize_type=[
+            app_commands.Choice(name=locale_str("giveaway.prize_type_text"), value="text"),
+            app_commands.Choice(name=locale_str("giveaway.prize_type_coins"), value="coins"),
+            app_commands.Choice(name=locale_str("giveaway.prize_type_xp"), value="xp"),
+        ]
     )
     async def giveaway_edit(
         self,
@@ -603,6 +850,8 @@ The message ID is required — copy it from the start confirmation's
         message_id: int,
         duration: str | None = None,
         winners_count: int | None = None,
+        prize_type: str | None = None,
+        prize_amount: int | None = None,
         *,
         prize: str | None = None,
     ) -> None:
@@ -639,7 +888,7 @@ changes. A finished giveaway cannot be edited.
                     t("giveaway.edit_usage_line", loc, prefix=ctx.prefix), thumbnail_url=thumb, locale=loc
                 )
             )
-        if duration is None and winners_count is None and prize is None:
+        if duration is None and winners_count is None and prize is None and prize_type is None and prize_amount is None:
             return await ctx.send(
                 embed=usage_embed(
                     t("giveaway.edit_usage_line", loc, prefix=ctx.prefix), thumbnail_url=thumb, locale=loc
@@ -653,6 +902,16 @@ changes. A finished giveaway cannot be edited.
             new_prize = prize.strip()
             if not new_prize:
                 return await _error("giveaway.edit_empty_prize_title", "giveaway.edit_empty_prize_body")
+        new_prize_type = None
+        if prize_type is not None:
+            new_prize_type = normalize_prize_type(prize_type)
+            if new_prize_type is None:
+                return await _error("giveaway.prize_type_invalid_title", "giveaway.prize_type_invalid_body")
+        new_prize_amount = None
+        if prize_amount is not None:
+            new_prize_amount = int(prize_amount)
+            if not (0 <= new_prize_amount <= PRIZE_AMOUNT_MAX):
+                return await _error("giveaway.prize_amount_invalid_title", "giveaway.prize_amount_invalid_body")
         if winners_count is not None and not (1 <= int(winners_count) <= 20):
             return await _error("giveaway.edit_invalid_winners_title", "giveaway.edit_invalid_winners_body")
         new_total_secs = None
@@ -711,6 +970,14 @@ changes. A finished giveaway cannot be edited.
         final_winners = (
             int(winners_count) if winners_count is not None else int(target.get("winners_count", 1))
         )
+        current_type, current_amount = prize_spec(target)
+        final_prize_type = new_prize_type if new_prize_type is not None else current_type
+        final_prize_amount = new_prize_amount if new_prize_amount is not None else current_amount
+        if final_prize_type == "text":
+            final_prize_amount = 0
+        elif final_prize_amount <= 0:
+            return await _error("giveaway.prize_amount_invalid_title", "giveaway.prize_amount_invalid_body")
+        final_prize_display = _prize_display(final_prize, final_prize_type, final_prize_amount, loc)
 
         channel = ctx.guild.get_channel(target["channel_id"]) if ctx.guild is not None else None
         if not channel:
@@ -755,6 +1022,8 @@ changes. A finished giveaway cannot be edited.
             loc=loc,
             host_mention=host_mention,
             footer_text=footer_text,
+            prize_type=final_prize_type,
+            prize_amount=final_prize_amount,
         )
         # There is no per-giveaway timer task to rebuild: the 10-second loop
         # re-reads `end_time` from the record, so persisting the new end
@@ -769,6 +1038,8 @@ changes. A finished giveaway cannot be edited.
             return await _error("giveaway.edit_failed_title", "giveaway.edit_failed_body")
 
         target["prize"] = final_prize
+        target["prize_type"] = final_prize_type
+        target["prize_amount"] = final_prize_amount
         target["winners_count"] = final_winners
         target["end_time"] = new_end_time
         target["created_at"] = created_at
@@ -783,14 +1054,14 @@ changes. A finished giveaway cannot be edited.
                     "giveaway.edit_done_body",
                     loc,
                     message_id=message_id,
-                    prize=final_prize,
+                    prize=final_prize_display,
                     ends=_format_relative_ts(new_end_time),
                     count=final_winners,
                 ),
                 thumbnail_url=thumb,
                 footer=t("giveaway.footer", loc),
                 fields=[
-                    (t("giveaway.field_prize", loc), final_prize, True),
+                    (t("giveaway.field_prize", loc), final_prize_display, True),
                     (t("giveaway.field_winner_singular", loc), str(final_winners), True),
                     (t("giveaway.field_channel", loc), channel.mention, True),
                 ],
@@ -886,18 +1157,36 @@ Requires administrator permission or a role granted with `{prefix}permission add
                 )
             )
 
-        new_winner = random.choice(users)
+        # Reroll never re-picks a past winner: the pool is every entrant
+        # except the ids already recorded as winners (draw + earlier
+        # rerolls). When nobody is left, say so instead of repeating one.
+        pool = reroll_pool(users, target)
+        if not pool:
+            return await ctx.send(
+                embed=error_embed(
+                    t("giveaway.reroll_pool_empty_title", loc),
+                    t("giveaway.reroll_pool_empty_body", loc, message_id=message_id),
+                    thumbnail_url=thumb,
+                )
+            )
+
+        new_winner = random.choice(pool)
+        prize_display = _record_prize_display(target, loc)
+        target.setdefault("winners", []).append(new_winner.id)
+        # A coin/XP prize pays the reroll winner once, like the draw.
+        await _pay_prize_once(self.bot, target, [new_winner.id])
+        json_save(DB_FILE, data)
         await channel.send(
-            t("giveaway.reroll_msg", loc, prize=target['prize'], winner=new_winner.mention)
+            t("giveaway.reroll_msg", loc, prize=prize_display, winner=new_winner.mention)
         )
         await ctx.send(
             embed=success_embed(
                 t("giveaway.reroll_done_title", loc),
-                t("giveaway.reroll_done_body", loc, prize=target['prize'], winner=new_winner.mention),
+                t("giveaway.reroll_done_body", loc, prize=prize_display, winner=new_winner.mention),
                 thumbnail_url=thumb,
                 footer=t("giveaway.footer", loc),
                 fields=[
-                    (t("giveaway.field_prize", loc), target["prize"], True),
+                    (t("giveaway.field_prize", loc), prize_display, True),
                     (t("giveaway.field_winner_singular", loc), new_winner.mention, True),
                     (t("giveaway.field_channel", loc), channel.mention, True),
                 ],
@@ -1031,6 +1320,12 @@ class GiveawayStartModal(discord.ui.Modal, title="🎉 Start Giveaway"):
         required=True,
         max_length=100,
     )
+    prize_bonus_input = discord.ui.TextInput(
+        label="Coin/XP prize (optional)",
+        placeholder="Optional: coins:500 or xp:250",
+        required=False,
+        max_length=20,
+    )
 
     def __init__(self, bot, owner_id: int, channel=None, locale="tr"):
         self.locale = normalize_locale(locale)
@@ -1042,6 +1337,8 @@ class GiveawayStartModal(discord.ui.Modal, title="🎉 Start Giveaway"):
         self.duration_input.placeholder = t("giveaway.modal_duration_placeholder", self.locale)
         self.prize_input.label = t("giveaway.modal_prize_label", self.locale)
         self.prize_input.placeholder = t("giveaway.modal_prize_placeholder", self.locale)
+        self.prize_bonus_input.label = t("giveaway.modal_prize_bonus_label", self.locale)
+        self.prize_bonus_input.placeholder = t("giveaway.modal_prize_bonus_placeholder", self.locale)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(ephemeral=True)
@@ -1057,7 +1354,8 @@ class GiveawayStartModal(discord.ui.Modal, title="🎉 Start Giveaway"):
             )
         prize = self.prize_input.value.strip()
         secs = parse_panel_duration(self.duration_input.value)
-        if secs is None or not prize:
+        bonus = parse_prize_bonus(self.prize_bonus_input.value)
+        if secs is None or not prize or bonus is None:
             # Polite error + reopen the modal (the same form opens again).
             return await interaction.followup.send(
                 embed=error_embed(
@@ -1070,9 +1368,11 @@ class GiveawayStartModal(discord.ui.Modal, title="🎉 Start Giveaway"):
             )
         end_time_dt = _format_relative_ts(time.time() + secs)
         channel = self.channel or interaction.channel
+        prize_type, prize_amount = bonus
+        confirm_desc = t("giveaway.confirm_body", self.locale, prize=_prize_display(prize, prize_type, prize_amount, self.locale), duration=format_panel_duration(secs, self.locale), ends=end_time_dt, channel=channel.mention)
         embed = standard_embed(
             title=t("giveaway.confirm_title", self.locale),
-            description=t("giveaway.confirm_body", self.locale, prize=prize, duration=format_panel_duration(secs, self.locale), ends=end_time_dt, channel=channel.mention),
+            description=confirm_desc,
             color=discord.Color.blurple(),
             thumbnail_url=thumb,
             footer=t("giveaway.footer", self.locale),
@@ -1088,6 +1388,8 @@ class GiveawayStartModal(discord.ui.Modal, title="🎉 Start Giveaway"):
                 prize=prize,
                 winners_count=1,
                 locale=self.locale,
+                prize_type=prize_type,
+                prize_amount=prize_amount,
             ),
         )
 
@@ -1133,7 +1435,7 @@ class GiveawayRetryView(discord.ui.View):
 class GiveawayConfirmView(discord.ui.View):
     """Post-modal confirm: Confirm -> real giveaway, Cancel -> nothing is written."""
 
-    def __init__(self, bot, owner_id: int, channel, secs: int, prize: str, winners_count: int = 1, locale="tr"):
+    def __init__(self, bot, owner_id: int, channel, secs: int, prize: str, winners_count: int = 1, locale="tr", prize_type="text", prize_amount=0):
         super().__init__(timeout=180)
         self.bot = bot
         self.owner_id = owner_id
@@ -1141,6 +1443,8 @@ class GiveawayConfirmView(discord.ui.View):
         self.secs = secs
         self.prize = prize
         self.winners_count = winners_count
+        self.prize_type = normalize_prize_type(prize_type) or "text"
+        self.prize_amount = int(prize_amount or 0) if self.prize_type != "text" else 0
         self._finished = False
         self.locale = normalize_locale(locale)
         self.btn_confirm.label = t("giveaway.btn_confirm", self.locale)
@@ -1186,12 +1490,14 @@ class GiveawayConfirmView(discord.ui.View):
             self.prize,
             self.winners_count,
             loc=self.locale,
+            prize_type=self.prize_type,
+            prize_amount=self.prize_amount,
         )
         end_time_dt = _format_relative_ts(end_time)
         await interaction.edit_original_response(
             embed=success_embed(
                 t("giveaway.started_title", self.locale),
-                t("giveaway.started_body", self.locale, prize=self.prize, ends=end_time_dt),
+                t("giveaway.started_body", self.locale, prize=_prize_display(self.prize, self.prize_type, self.prize_amount, self.locale), ends=end_time_dt),
                 thumbnail_url=thumb,
                 footer=t("giveaway.footer", self.locale),
                 fields=[
