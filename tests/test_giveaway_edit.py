@@ -342,9 +342,11 @@ class TestEditRegistryAndSchema(Base):
         subs = asyncio.run(build())
         self.assertIn("edit", subs)
         by_name = {p.name: p for p in subs["edit"].parameters}
-        self.assertEqual(set(by_name), {"message_id", "duration", "winners_count", "prize"})
+        self.assertEqual(set(by_name), {"message_id", "duration", "winners_count", "prize", "prize_type", "prize_amount"})
         self.assertTrue(by_name["message_id"].required)
         self.assertFalse(by_name["prize"].required)
+        self.assertFalse(by_name["prize_type"].required)
+        self.assertFalse(by_name["prize_amount"].required)
 
     def test_create_stores_creation_anchor_fields(self):
         kw = {}
