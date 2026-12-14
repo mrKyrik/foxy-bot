@@ -589,6 +589,7 @@ f.farm ```
 f.[form|basvuru|app] ```
 - Verfügbare Unterbefehle: `form mesaj` - Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können
 `form olustur` - Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular).
+`form sablon` - Installs the ready-made appeal form (case number, reason, evidence questions).
 `form sil` - Löscht ein Formular und seine Fragen aus der Datenbank
 
 - Kurzform-Aliase: `basvuru` `app`
@@ -1991,6 +1992,7 @@ f.farm water ```
 f.[form|basvuru|app] ```
 - Verfügbare Unterbefehle: `form mesaj` - Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können
 `form olustur` - Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular).
+`form sablon` - Installs the ready-made appeal form (case number, reason, evidence questions).
 `form sil` - Löscht ein Formular und seine Fragen aus der Datenbank
 
 - Kurzform-Aliase: `basvuru` `app`
@@ -2047,6 +2049,25 @@ f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [s
   - - Anzahl der Fragen: 3
   - - Ziel-Kanal: <#2003>
   - - Veröffentlichungs-Kanal: <#2002>
+
+#### `f.form sablon`
+**📝 form sablon 📝**
+Installs the ready-made appeal form (case number, reason, evidence questions).
+
+        Creates the appeals category, the staff review log channel and
+        the ``appeal-1`` form, then posts the form button in the log
+        channel. Appeals always go through staff review (approve /
+        reject buttons, decision DM to the author).
+
+**Usage:** `/form sablon` • `{prefix}form sablon`
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.form [sablon|template] ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `template`
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/form sablon`
 
 #### `f.form sil`
 **📝 form sil 📝**
