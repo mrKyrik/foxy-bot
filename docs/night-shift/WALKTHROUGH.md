@@ -5644,3 +5644,11 @@ this log.
 - Measured coverage on this tree (scan output, not an estimate): 37 `CREATE TABLE` statements across 37 distinct tables (34 in `core/database.py`, 2 `bot_bans`/`eco_bans` in `Commands/owner.py`, 1 `bot_commands_registry` in `main.py`) and 18 `ALTER ... ADD` statements (12 literal + 6 resolved variants of the 1 dynamic member-update template: 2 tables x 3 toggle columns), i.e. 237 column definitions checked. 0 bare blocklisted offenders; incident tables verified to carry `lock_mode`/`menu_mode` and no bare `mode`.
 - RED check: the extractor pins prove the parser actually extracts the column position (`mode` extracts as a bare column, `"order"` extracts as quoted, constraints/types do not leak in), so a green guard cannot be a vacuous parse. No production code changed: the audit found nothing left to rename after upstream's live `mode` fix.
 
+
+## DDL-GUARD (t_f4269777) — step 3: verification
+
+- Related suites (`test_ddl_guard`, `test_anti_nuke`, `test_role_menus`, `test_flows_impl1`, `test_i18n_store`): 144 passed.
+- `python3 -m compileall -q core Commands Events main.py tests/test_ddl_guard.py` -> COMPILE_OK.
+- Full `python3 -m pytest -q`: 2689 passed, 7 skipped, 668 subtests passed, 0 failed in 154s. Baseline on `main` was 2679 passed; the delta is exactly the 10 new guard tests, so no new failures.
+- No locale keys were needed (test-only change, no user-facing strings). No production rename was required: after upstream's live `mode` fix, the audited tree contains no bare blocklisted column, and the two broad-list candidates (`text`, `name`) were pruned with documented rationale in step 1/2. No push.
+
