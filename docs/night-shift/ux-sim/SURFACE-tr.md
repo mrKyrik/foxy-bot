@@ -924,7 +924,9 @@ Destek bileti kurulum panelini açar.
 - Grup Temel İmzası: ```json
 f.[ticket|bilet] ```
 - Kullanılabilir Alt Komutlar: `ticket add` - Bilete üye ekler.
+`ticket autoclose` - Sets inactivity auto-close for open tickets (0 hours disables).
 `ticket history` - Lists the most recently closed tickets from the archive.
+`ticket preform` - Binds a forms-engine form as the ticket opening questions.
 `ticket rating` - Enables or disables the closing satisfaction rating DM.
 `ticket reminder` - Sets the stale-ticket reminder threshold in hours (0 disables).
 `ticket remove` - Biletten üyeyi çıkarır.
@@ -4721,7 +4723,9 @@ Destek bileti kurulum panelini açar.
 - Grup Temel İmzası: ```json
 f.[ticket|bilet] ```
 - Kullanılabilir Alt Komutlar: `ticket add` - Bilete üye ekler.
+`ticket autoclose` - Sets inactivity auto-close for open tickets (0 hours disables).
 `ticket history` - Lists the most recently closed tickets from the archive.
+`ticket preform` - Binds a forms-engine form as the ticket opening questions.
 `ticket rating` - Enables or disables the closing satisfaction rating DM.
 `ticket reminder` - Sets the stale-ticket reminder threshold in hours (0 disables).
 `ticket remove` - Biletten üyeyi çıkarır.
@@ -4746,6 +4750,25 @@ f.ticket add [member]```
 - Eğik çizgili kullanım: `/ticket add [member]` (boş → panel/kullanım açılır)
   - `member`: Bilete eklenecek sunucu üyesi
 
+#### `f.ticket autoclose`
+**🎫 ticket autoclose 🎫**
+Sets inactivity auto-close for open tickets (0 hours disables).
+
+A ticket idle for ``hours`` gets one warning; if it stays
+idle for ``hours + grace_hours`` it is auto-closed and
+archived.
+
+**Usage:** `{prefix}ticket autoclose <hours> [grace_hours]` • `/ticket autoclose hours:72 grace_hours:24`
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.ticket autoclose <hours> [grace_hours=24]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/ticket autoclose <hours> [grace_hours]` (boş → panel/kullanım açılır)
+  - `hours`: Tek seferlik uyarıdan önceki hareketsizlik süresi, saat (0 otomatik kapatmayı kapatır)
+  - `grace_hours`: Uyarıdan sonra bilet kapatılmadan önceki ek süre (saat)
+
 #### `f.ticket history`
 **🎫 ticket history 🎫**
 Lists the most recently closed tickets from the archive.
@@ -4759,6 +4782,23 @@ f.ticket history [limit=10]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket history [limit]` (boş → panel/kullanım açılır)
   - `limit`: Listelenecek son bilet sayısı
+
+#### `f.ticket preform`
+**🎫 ticket preform 🎫**
+Binds a forms-engine form as the ticket opening questions.
+
+The form runs before the reason modal for new tickets in
+the guild's ticket category. `off` clears the binding.
+
+**Usage:** `{prefix}ticket preform <form_id|off>` • `/ticket preform form_id:onboarding`
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.ticket preform <form_id>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/ticket preform <form_id>`
+  - `form_id`: Bilet açılmadan önce gösterilecek form ID (off kaldırır)
 
 #### `f.ticket rating`
 **🎫 ticket rating 🎫**
