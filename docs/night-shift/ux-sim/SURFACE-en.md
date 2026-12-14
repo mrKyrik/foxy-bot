@@ -20,7 +20,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
   - 💰 Growth & Economy — 16 commands in Growth & Economy.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
   - 🎮 Fun & Tools — 38 commands in Fun & Tools.
-  - 🎉 General Tools — 11 commands in General Tools.
+  - 🎉 General Tools — 12 commands in General Tools.
   - 🎙️ Private Voice Rooms — 1 commands in Private Voice Rooms.
   - 🎫 Support & Contact — 1 commands in Support & Contact.
   - 📜 General — 1 commands in General.
@@ -284,6 +284,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **Command List:**
 - `f.owners `: Lists the bot owners.
 - `f.ping `: Measures the bot's response latency.
+- `f.starboard `: Starboard settings (Manage Server).
 - `f.[suggest|oneri] [text]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
 - `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
 - `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
@@ -485,6 +486,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
 - `f.setup `: Opens the server setup and management panel.
+
+**⭐ General Tools ⭐**
+*No category description specified.*
+- `f.starboard `: Starboard settings (Manage Server).
 
 **💡 General Tools 💡**
 *No category description specified.*
@@ -807,6 +812,11 @@ f.social ```
 `social rob` - Attempts to rob another member.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+
+#### `f.starboard`
+**⭐ General Tools ⭐**
+*No category description specified.*
+- `f.starboard `: Starboard settings (Manage Server).
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
@@ -4076,6 +4086,35 @@ f.softban [user] [days=7] [reason]```
 - **Example result (static fixture):**
   - **🧹 Member soft-banned**
   - - alex was banned and their recent messages were deleted.
+
+#### `f.starboard`
+**⭐ General Tools ⭐**
+*No category description specified.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Slash usage: `/starboard`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `starboard` ran; the result was shown.
+
+#### `f.starboard channel`
+**⭐ General Tools ⭐**
+*No category description specified.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Slash usage: `/starboard channel <channel>`
+  - `channel`: …
+
+#### `f.starboard disable`
+**⭐ General Tools ⭐**
+*No category description specified.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Slash usage: `/starboard disable`
+
+#### `f.starboard threshold`
+**⭐ General Tools ⭐**
+*No category description specified.*
+- `f.starboard `: Starboard settings (Manage Server).
+- Slash usage: `/starboard threshold <threshold>`
+  - `threshold`: …
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
