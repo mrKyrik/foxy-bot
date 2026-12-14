@@ -282,8 +282,8 @@ class Flows(commands.Cog):
             "owner_permissions": _perm_flags(owner.guild_permissions) if owner else set(),
             "bot_top_position": bot_member.top_role.position if bot_member else None,
             "bot_permissions": _perm_flags(bot_member.guild_permissions) if bot_member else set(),
-            "target_role_position": role.position if role else None,
-            "target_role_permissions": _perm_flags(role.permissions) if role else set(),
+            "target_role_position": getattr(role, "position", None) if role else None,
+            "target_role_permissions": _perm_flags(getattr(role, "permissions", None)) if role else set(),
             "target_is_guild_owner": bool(member is not None and str(member.id) == str(guild.owner_id)),
         }
 
@@ -581,6 +581,16 @@ class Flows(commands.Cog):
         cycle = flow_core.find_cycle(siblings + [record])
         if cycle:
             await ctx.send(t("flows.cycle_rejected", loc, cycle=" -> ".join(str(c) for c in cycle)))
+            return
+        # Duplicate names make test/enable/sil ambiguous (blind audit:
+        # a second LV1 was silently created); reject with guidance.
+        try:
+            existing_named = await db.get_flow_rule_by_name(
+                str(ctx.guild.id), normalised["name"])
+        except Exception:
+            existing_named = None
+        if existing_named is not None:
+            await ctx.send(t("flows.duplicate_name", loc, name=normalised["name"]))
             return
         try:
             await db.create_flow_rule(str(ctx.guild.id), record)

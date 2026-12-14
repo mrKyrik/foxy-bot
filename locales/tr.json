@@ -2052,6 +2052,7 @@
     "db_unavailable": "Akış deposu şu anda kullanılamıyor; hiçbir şey değiştirilmedi.",
     "deleted_ok": "**{name}** akışı silindi.",
     "disabled_ok": "**{name}** akışı devre dışı bırakıldı (saklanıyor, çalışmayacak).",
+    "duplicate_name": "**{name}** adlı bir akış zaten var. Başka bir ad seçin veya eskisini `f.akıs sil {name}` ile silin.",
     "enable_denied": "Henüz etkinleştirilemez ({reason}). Önce deneme çalıştırması yapın: `f.akıs test <name>`.",
     "enabled_ok": "**{name}** akışı etkinleştirildi.",
     "guild_only": "Mantık akışları yalnızca bir sunucu içinde yönetilebilir.",

@@ -2057,6 +2057,7 @@
     "db_unavailable": "Flow storage is unavailable right now; nothing was changed.",
     "deleted_ok": "Flow **{name}** deleted.",
     "disabled_ok": "Flow **{name}** disabled (preserved, will not fire).",
+    "duplicate_name": "A flow named **{name}** already exists. Pick another name or delete the old one with `f.akıs sil {name}`.",
     "enable_denied": "Cannot enable yet ({reason}). Run a dry-run first: `f.akıs test <name>`.",
     "enabled_ok": "Flow **{name}** enabled.",
     "guild_only": "Logic flows can only be managed inside a server.",
