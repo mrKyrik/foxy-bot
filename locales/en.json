@@ -6,14 +6,25 @@
     "btn_remove": "Remove",
     "cancelled_body": "`{domain}` remains on the whitelist.",
     "cancelled_title": "↩️ Cancelled",
+    "caps_log_body": "**User:** {user}\\n**Channel:** {channel}\\n**Content:** `{content}`",
+    "caps_log_title": "🔠 AutoMod: Caps Detected",
+    "caps_msg": "❌ {user}, please do not write in all caps!",
     "confirm_prompt_body": "`{domain}` will be removed from the whitelist; the anti-link filter will block this domain again. Do you confirm?",
     "confirm_prompt_title": "⚠️ Removal Confirmation",
+    "duplicate_log_body": "**User:** {user}\\n**Channel:** {channel}\\n**Content:** `{content}`",
+    "duplicate_log_title": "🔁 AutoMod: Duplicate Message Detected",
+    "duplicate_msg": "❌ {user}, please do not repeat the same message!",
     "field_domain": "Domain",
     "field_filter": "Filter",
     "field_server": "Server",
     "field_status": "Status",
+    "field_threshold": "Threshold",
+    "field_timeout": "Timeout (minutes)",
     "filter_antilink": "Anti-Link",
     "filter_antispam": "Anti-Spam",
+    "filter_caps": "Caps",
+    "filter_duplicate": "Duplicates",
+    "filter_mention": "Mention Limit",
     "filter_profanity": "Profanity",
     "filter_zalgo": "Zalgo",
     "group_body": "**AutoMod System Settings**\nYou can toggle antispam, antilink, profanity and zalgo protection from a single panel here.",
@@ -24,6 +35,9 @@
     "link_msg": "❌ {user}, links/invites are not allowed!",
     "list_empty_body": "There is no domain to remove from the whitelist. Add one with **Add** first.",
     "list_empty_title": "ℹ️ List Empty",
+    "mention_log_body": "**User:** {user}\\n**Channel:** {channel}\\n**Mentions in message:** {count}",
+    "mention_log_title": "📣 AutoMod: Mention Limit Exceeded",
+    "mention_msg": "❌ {user}, please do not mention so many people at once!",
     "modal_invalid_body": "Enter a valid domain; example: `google.com`. Spaces, asterisks or missing extensions are not accepted.",
     "modal_invalid_title": "❌ Invalid Domain",
     "modal_label_domain": "Domain",
@@ -37,6 +51,8 @@
     "param_action": "Filter state: Enable or Disable",
     "param_domain_add": "Domain to allow (e.g. google.com)",
     "param_domain_remove": "Domain to remove (e.g. google.com)",
+    "param_threshold": "Maximum allowed value for this filter",
+    "param_timeout_minutes": "Optional timeout in minutes after a violation (0 = no timeout)",
     "profanity_log_body": "**User:** {user}\n**Channel:** {channel}\n**Word:** `{word}`",
     "profanity_log_title": "🤬 AutoMod: Profanity Detected",
     "profanity_msg": "❌ {user}, please watch your language!",
@@ -89,8 +105,17 @@
     "about": {
       "help": "Shows the bot's version, latency and system usage info."
     },
+    "anticaps": {
+      "help": "Toggles the caps-ratio filter on or off."
+    },
+    "antiduplicate": {
+      "help": "Toggles the duplicate-message filter on or off."
+    },
     "antilink": {
       "help": "Toggles the anti-link filter on or off."
+    },
+    "antimention": {
+      "help": "Toggles the mention-rate filter on or off."
     },
     "antiprofanity": {
       "help": "Toggles the profanity filter on or off."

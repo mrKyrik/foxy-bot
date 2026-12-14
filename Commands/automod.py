@@ -446,7 +446,8 @@ class AutoMod(commands.Cog):
             fields=[
                 (t("automod.group_subcommands_field", loc),
                  "`/automod antilink` · `/automod antispam` · `/automod antiprofanity` · "
-                 "`/automod antizalgo` · `/automod whitelist`", False),
+                 "`/automod antizalgo` · `/automod antimention` · `/automod anticaps` · "
+                 "`/automod antiduplicate` · `/automod whitelist`", False),
             ],
         )
         await _send(ctx, embed=with_save_hint(embed, loc), view=AutoModSetupView(self.bot, loc=loc))
@@ -474,6 +475,48 @@ class AutoMod(commands.Cog):
                 (t("automod.field_status", loc), t("automod.status_active" if state else "automod.status_disabled", loc), True),
                 (t("automod.field_server", loc), f"`{ctx.guild.name}`", True),
             ],
+        ))
+
+    async def _toggle_threshold(self, ctx: commands.Context, key: str, action: str,
+                                label_key: str, threshold=None, timeout_minutes=None) -> None:
+        """Toggle a GAP-B2 rule and optionally update threshold/timeout.
+
+        Stored as a per-guild dict; values are clamped to the rule
+        bounds by `validate_rule_config`. Omitting threshold/timeout
+        keeps the currently stored values.
+        """
+        loc = await _ctx_loc(ctx)
+        label = t(label_key, loc)
+        if not action or action.lower() not in ("enable", "disable"):
+            return await _send(ctx, embed=usage_embed(
+                t("automod.toggle_usage_line", loc, filter_key=key),
+                description=t("automod.toggle_usage_body", loc, label=label),
+                locale=loc,
+            ))
+        data = _load()
+        state = action.lower() == "enable"
+        cfg = validate_rule_config(data[key].get(str(ctx.guild.id)), key)
+        cfg["enabled"] = state
+        if threshold is not None:
+            cfg["threshold"] = threshold
+        if timeout_minutes is not None:
+            cfg["timeout_minutes"] = timeout_minutes
+        cfg = validate_rule_config(cfg, key)
+        data[key][str(ctx.guild.id)] = cfg
+        json_save(DB_FILE, data)
+        fields = [
+            (t("automod.field_filter", loc), key, True),
+            (t("automod.field_status", loc), t("automod.status_active" if state else "automod.status_disabled", loc), True),
+            (t("automod.field_server", loc), f"`{ctx.guild.name}`", True),
+            (t("automod.field_threshold", loc), f"`{cfg['threshold']}`", True),
+            (t("automod.field_timeout", loc), f"`{cfg['timeout_minutes']}`", True),
+        ]
+        await _send(ctx, embed=standard_embed(
+            t("automod.toggle_updated_title", loc),
+            t("automod.toggle_enabled_body" if state else "automod.toggle_disabled_body", loc, label=label),
+            discord.Color.green() if state else discord.Color.red(),
+            footer=f"Kumiho • /automod {key}",
+            fields=fields,
         ))
 
     @automod_group.command(name="antilink", description=app_commands.locale_str("cmd.antilink.help"))
@@ -527,6 +570,45 @@ Blocks messages with excessive combining characters (corrupted-looking text).
 **Usage:** `{prefix}automod antizalgo <enable|disable>` • `/automod antizalgo action:<Enable|Disable>`"""
         await ctx.defer(ephemeral=True)
         await self._toggle(ctx, "antizalgo", action, "automod.filter_zalgo")
+
+    @automod_group.command(name="antimention", description=app_commands.locale_str("cmd.antimention.help"))
+    @kumiho_check("owner")
+    @app_commands.choices(action=_TOGGLE_CHOICES)
+    @app_commands.describe(action=locale_str("automod.param_action"), threshold=locale_str("automod.param_threshold"), timeout_minutes=locale_str("automod.param_timeout_minutes"))
+    async def automod_antimention(self, ctx: commands.Context, action: str = None, threshold: int = None, timeout_minutes: int = None) -> None:
+        """Toggles the mention-rate filter on or off.
+
+Deletes (and optionally times out) messages when a member mentions too many users/roles inside a short window.
+
+**Usage:** `{prefix}automod antimention <enable|disable> [threshold] [timeout_minutes]` • `/automod antimention action:<Enable|Disable> threshold:<max mentions>`"""
+        await ctx.defer(ephemeral=True)
+        await self._toggle_threshold(ctx, "antimention", action, "automod.filter_mention", threshold=threshold, timeout_minutes=timeout_minutes)
+
+    @automod_group.command(name="anticaps", description=app_commands.locale_str("cmd.anticaps.help"))
+    @kumiho_check("owner")
+    @app_commands.choices(action=_TOGGLE_CHOICES)
+    @app_commands.describe(action=locale_str("automod.param_action"), threshold=locale_str("automod.param_threshold"), timeout_minutes=locale_str("automod.param_timeout_minutes"))
+    async def automod_anticaps(self, ctx: commands.Context, action: str = None, threshold: int = None, timeout_minutes: int = None) -> None:
+        """Toggles the caps-ratio filter on or off.
+
+Deletes (and optionally times out) long messages whose uppercase letter share exceeds the threshold percent.
+
+**Usage:** `{prefix}automod anticaps <enable|disable> [threshold] [timeout_minutes]` • `/automod anticaps action:<Enable|Disable> threshold:<max caps percent>`"""
+        await ctx.defer(ephemeral=True)
+        await self._toggle_threshold(ctx, "anticaps", action, "automod.filter_caps", threshold=threshold, timeout_minutes=timeout_minutes)
+
+    @automod_group.command(name="antiduplicate", description=app_commands.locale_str("cmd.antiduplicate.help"))
+    @kumiho_check("owner")
+    @app_commands.choices(action=_TOGGLE_CHOICES)
+    @app_commands.describe(action=locale_str("automod.param_action"), threshold=locale_str("automod.param_threshold"), timeout_minutes=locale_str("automod.param_timeout_minutes"))
+    async def automod_antiduplicate(self, ctx: commands.Context, action: str = None, threshold: int = None, timeout_minutes: int = None) -> None:
+        """Toggles the duplicate-message filter on or off.
+
+Deletes (and optionally times out) messages when a member repeats the same message too many times within a short window.
+
+**Usage:** `{prefix}automod antiduplicate <enable|disable> [threshold] [timeout_minutes]` • `/automod antiduplicate action:<Enable|Disable> threshold:<max repeats>`"""
+        await ctx.defer(ephemeral=True)
+        await self._toggle_threshold(ctx, "antiduplicate", action, "automod.filter_duplicate", threshold=threshold, timeout_minutes=timeout_minutes)
 
     @automod_group.group(name="whitelist", invoke_without_command=True, description=app_commands.locale_str("cmd.whitelist.help"))
     @kumiho_check("owner")

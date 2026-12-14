@@ -6,14 +6,25 @@
     "btn_remove": "Kaldır",
     "cancelled_body": "`{domain}` beyaz listede kalmaya devam ediyor.",
     "cancelled_title": "↩️ İptal Edildi",
+    "caps_log_body": "**Kullanıcı:** {user}\\n**Kanal:** {channel}\\n**İçerik:** `{content}`",
+    "caps_log_title": "🔠 AutoMod: Büyük Harf Algılandı",
+    "caps_msg": "❌ {user}, lütfen tamamen büyük harfle yazmayın!",
     "confirm_prompt_body": "`{domain}` adresi beyaz listeden kaldırılacak; anti-link filtresi bu alan adını yeniden engelleyecek. Onaylıyor musunuz?",
     "confirm_prompt_title": "⚠️ Kaldırma Onayı",
+    "duplicate_log_body": "**Kullanıcı:** {user}\\n**Kanal:** {channel}\\n**İçerik:** `{content}`",
+    "duplicate_log_title": "🔁 AutoMod: Tekrarlanan Mesaj Algılandı",
+    "duplicate_msg": "❌ {user}, lütfen aynı mesajı tekrarlamayın!",
     "field_domain": "Alan Adı",
     "field_filter": "Filtre",
     "field_server": "Sunucu",
     "field_status": "Durum",
+    "field_threshold": "Eşik",
+    "field_timeout": "Zaman aşımı (dakika)",
     "filter_antilink": "Anti-Link",
     "filter_antispam": "Anti-Spam",
+    "filter_caps": "Büyük Harf",
+    "filter_duplicate": "Tekrar Mesaj",
+    "filter_mention": "Bahsetme Sınırı",
     "filter_profanity": "Küfür",
     "filter_zalgo": "Zalgo",
     "group_body": "**Oto-Moderasyon Sistemleri Ayarları**\nAntispam, antilink, küfür ve zalgo korumasını buradan tek panelden açıp kapatabilirsiniz.",
@@ -24,6 +35,9 @@
     "link_msg": "❌ {user}, bağlantı/davet paylaşmak yasak!",
     "list_empty_body": "Beyaz listede kaldırılacak alan adı bulunmuyor. Önce **Ekle** ile alan adı ekleyin.",
     "list_empty_title": "ℹ️ Liste Boş",
+    "mention_log_body": "**Kullanıcı:** {user}\\n**Kanal:** {channel}\\n**Mesajdaki Bahsetme Sayısı:** {count}",
+    "mention_log_title": "📣 AutoMod: Bahsetme Sınırı Aşıldı",
+    "mention_msg": "❌ {user}, lütfen tek seferde bu kadar kişiyi etiketlemeyin!",
     "modal_invalid_body": "Geçerli bir alan adı girin; örnek: `google.com`. Boşluk, yıldız veya eksik uzantı kabul edilmez.",
     "modal_invalid_title": "❌ Geçersiz Alan Adı",
     "modal_label_domain": "Alan adı",
@@ -37,6 +51,8 @@
     "param_action": "Filtre durumu: Aç veya Kapat",
     "param_domain_add": "İzin verilecek alan adı (örn. google.com)",
     "param_domain_remove": "Kaldırılacak alan adı (örn. google.com)",
+    "param_threshold": "Bu filtre için izin verilen en yüksek değer",
+    "param_timeout_minutes": "İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)",
     "profanity_log_body": "**Kullanıcı:** {user}\n**Kanal:** {channel}\n**Kelime:** `{word}`",
     "profanity_log_title": "🤬 AutoMod: Küfür/Kötü Söz Algılandı",
     "profanity_msg": "❌ {user}, lütfen diline dikkat et!",
@@ -89,8 +105,17 @@
     "about": {
       "help": "Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir"
     },
+    "anticaps": {
+      "help": "Büyük harf filtresini açar veya kapatır."
+    },
+    "antiduplicate": {
+      "help": "Tekrar mesaj filtresini açar veya kapatır."
+    },
     "antilink": {
       "help": "Anti-link filtresini açar veya kapatır."
+    },
+    "antimention": {
+      "help": "Bahsetme sınırı filtresini açar veya kapatır."
     },
     "antiprofanity": {
       "help": "Küfür filtresini açar veya kapatır."

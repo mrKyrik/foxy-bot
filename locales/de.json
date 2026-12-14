@@ -6,14 +6,25 @@
     "btn_remove": "Entfernen",
     "cancelled_body": "`{domain}` bleibt auf der Whitelist.",
     "cancelled_title": "↩️ Abgebrochen",
+    "caps_log_body": "**Benutzer:** {user}\\n**Kanal:** {channel}\\n**Inhalt:** `{content}`",
+    "caps_log_title": "🔠 AutoMod: Großschreibung erkannt",
+    "caps_msg": "❌ {user}, bitte schreiben Sie nicht komplett in Großbuchstaben!",
     "confirm_prompt_body": "`{domain}` wird von der Whitelist entfernt; der Anti-Link-Filter wird diese Domain wieder blockieren. Bestätigst du das?",
     "confirm_prompt_title": "⚠️ Bestätigung der Entfernung",
+    "duplicate_log_body": "**Benutzer:** {user}\\n**Kanal:** {channel}\\n**Inhalt:** `{content}`",
+    "duplicate_log_title": "🔁 AutoMod: Doppelte Nachricht erkannt",
+    "duplicate_msg": "❌ {user}, bitte wiederholen Sie nicht dieselbe Nachricht!",
     "field_domain": "Domain",
     "field_filter": "Filter",
     "field_server": "Server",
     "field_status": "Status",
+    "field_threshold": "Schwelle",
+    "field_timeout": "Timeout (Minuten)",
     "filter_antilink": "Anti-Link",
     "filter_antispam": "Anti-Spam",
+    "filter_caps": "Großschreibung",
+    "filter_duplicate": "Wiederholungen",
+    "filter_mention": "Erwähnungslimit",
     "filter_profanity": "Schimpfwörter",
     "filter_zalgo": "Zalgo",
     "group_body": "**AutoMod-Systemeinstellungen**\nDu kannst den Schutz vor Antispam, Antilink, Schimpfwörtern und Zalgo hier in einem einzigen Panel ein- oder ausschalten.",
@@ -24,6 +35,9 @@
     "link_msg": "❌ {user}, Links/Einladungen sind nicht erlaubt!",
     "list_empty_body": "Es gibt keine Domain, die von der Whitelist entfernt werden kann. Füge zuerst mit **Hinzufügen** eine hinzu.",
     "list_empty_title": "ℹ️ Liste leer",
+    "mention_log_body": "**Benutzer:** {user}\\n**Kanal:** {channel}\\n**Erwähnungen in der Nachricht:** {count}",
+    "mention_log_title": "📣 AutoMod: Erwähnungslimit überschritten",
+    "mention_msg": "❌ {user}, bitte erwähnen Sie nicht so viele Personen auf einmal!",
     "modal_invalid_body": "Gib eine gültige Domain ein; Beispiel: `google.com`. Leerzeichen, Sternchen oder fehlende Endungen werden nicht akzeptiert.",
     "modal_invalid_title": "❌ Ungültige Domain",
     "modal_label_domain": "Domain",
@@ -37,6 +51,8 @@
     "param_action": "Filterstatus: Aktivieren oder Deaktivieren",
     "param_domain_add": "Domain, die erlaubt werden soll (z. B. google.com)",
     "param_domain_remove": "Domain, die entfernt werden soll (z. B. google.com)",
+    "param_threshold": "Maximal erlaubter Wert für diesen Filter",
+    "param_timeout_minutes": "Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)",
     "profanity_log_body": "**Benutzer:** {user}\n**Kanal:** {channel}\n**Wort:** `{word}`",
     "profanity_log_title": "🤬 AutoMod: Schimpfwort erkannt",
     "profanity_msg": "❌ {user}, bitte achte auf deine Sprache!",
@@ -89,8 +105,17 @@
     "about": {
       "help": "Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots."
     },
+    "anticaps": {
+      "help": "Schaltet den Großschreibungs-Filter ein oder aus."
+    },
+    "antiduplicate": {
+      "help": "Schaltet den Duplikat-Filter ein oder aus."
+    },
     "antilink": {
       "help": "Schaltet den Anti-Link-Filter ein oder aus."
+    },
+    "antimention": {
+      "help": "Schaltet den Filter für das Erwähnungslimit ein oder aus."
     },
     "antiprofanity": {
       "help": "Schaltet den Schimpfwort-Filter ein oder aus."
