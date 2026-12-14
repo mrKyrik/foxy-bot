@@ -312,6 +312,7 @@ class Database:
                 await self._ensure_suggestion_log_column()
                 await self._ensure_ticket_depth_tables()
                 await self._ensure_voice_role_tables()
+                await self._ensure_server_snapshot_table()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -1902,6 +1903,75 @@ class Database:
                     pass
                 else:
                     log.error("%s table could not be created: %s", table, e)
+
+    async def _ensure_server_snapshot_table(self) -> None:
+        """Create the guild structure snapshot table when missing (GAP-G7R).
+
+        Idempotent, copies ``_ensure_voice_role_tables``: CREATE TABLE
+        is attempted and ORA-00955 ("name already used") swallowed;
+        any other error is logged and never raised -- a missing table
+        must not block startup (snapshot/restore stay inert until the
+        table exists). One row per guild: the newest snapshot always
+        overwrites the previous one (single recovery image, deliberate).
+        """
+        ddl = (
+            "CREATE TABLE server_snapshots "
+            "(guild_id VARCHAR2(20) PRIMARY KEY, "
+            "snapshot_json CLOB NOT NULL, "
+            "taken_by VARCHAR2(20) NULL, "
+            "taken_at_epoch NUMBER(19) DEFAULT 0 NOT NULL, "
+            "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)"
+        )
+        try:
+            await self.execute(ddl)
+            log.info("server_snapshots table created by _ensure_server_snapshot_table.")
+        except Exception as e:
+            msg = str(e)
+            if "00955" in msg or "already exists" in msg.lower():
+                pass
+            else:
+                log.error("server_snapshots table could not be created: %s", e)
+
+    async def set_server_snapshot(self, guild_id, snapshot) -> None:
+        """Store the guild's single active snapshot, overwriting any old one.
+
+        ``snapshot`` is a ``core.server_snapshot`` dict (or ready JSON
+        string); dicts are serialized with the core helper so the
+        stored payload always matches ``snapshot_from_json``.
+        """
+        from core.server_snapshot import snapshot_to_json
+
+        payload = snapshot if isinstance(snapshot, str) else snapshot_to_json(snapshot or {})
+        taken_at = 0
+        taken_by = None
+        if isinstance(snapshot, dict):
+            try:
+                taken_at = int(float(snapshot.get("taken_at", 0) or 0))
+            except (TypeError, ValueError):
+                taken_at = 0
+            taken_by = str(snapshot.get("taken_by") or "") or None
+        await self.execute(
+            "INSERT OR REPLACE INTO server_snapshots "
+            "(guild_id, snapshot_json, taken_by, taken_at_epoch, updated_at) "
+            "VALUES (?, ?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), payload, taken_by, taken_at,
+        )
+
+    async def get_server_snapshot(self, guild_id) -> dict | None:
+        """Return the guild's stored snapshot dict, or None when absent/corrupt."""
+        from core.server_snapshot import snapshot_from_json
+
+        row = await self.fetchone(
+            "SELECT snapshot_json FROM server_snapshots WHERE guild_id = ?",
+            str(guild_id),
+        )
+        if row is None:
+            return None
+        try:
+            raw = row["snapshot_json"]
+        except (KeyError, IndexError, TypeError):
+            raw = row[0]
+        return snapshot_from_json(raw)
 
     async def get_voice_role_settings(self, guild_id) -> dict | None:
         """Return ``{"enabled": bool}`` or None when no row exists."""
