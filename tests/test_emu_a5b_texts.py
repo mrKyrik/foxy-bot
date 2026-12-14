@@ -110,12 +110,12 @@ def _button(view, custom_id):
 def test_language_panel_offers_all_four_languages():
     from Commands.administration.language import SUPPORTED
 
-    assert SUPPORTED == ("tr", "en", "de", "fr")
+    assert SUPPORTED == ("tr", "en", "de", "fr", "es")
     view = _panel(_FakeDB())
-    for code in ("de", "fr"):
+    for code in ("de", "fr", "es"):
         assert _button(view, f"lang_{code}").disabled is False
         assert _button(view, f"guild_{code}")  # manager row too
-    # row 0 must fit Discord's 5-per-row limit (4 languages + reset)
+    # row 0 must fit Discord's 5-per-row limit (5 languages; reset sits on row 1)
     assert sum(1 for c in view.children if c.row == 0) <= 5
 
 
