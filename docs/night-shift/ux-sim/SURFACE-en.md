@@ -588,8 +588,10 @@ f.[akıs|akis|flow|flows] [rest]```
 - Available Subcommands: `akıs disable` - Disable a flow rule (preserved, never fires).
 `akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
 `akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
+`akıs istatistik` - Per-rule counters derived from the audit table (no silent state).
 `akıs liste` - List this guild's flow rules.
 `akıs sil` - Delete a flow rule by name.
+`akıs son` - Show recent flow runs (rule, event, action, outcome, reason).
 `akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
 
 - Shortcut Aliases: `akis` `flow` `flows`
@@ -1264,8 +1266,10 @@ f.[akıs|akis|flow|flows] [rest]```
 - Available Subcommands: `akıs disable` - Disable a flow rule (preserved, never fires).
 `akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
 `akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
+`akıs istatistik` - Per-rule counters derived from the audit table (no silent state).
 `akıs liste` - List this guild's flow rules.
 `akıs sil` - Delete a flow rule by name.
+`akıs son` - Show recent flow runs (rule, event, action, outcome, reason).
 `akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
 
 - Shortcut Aliases: `akis` `flow` `flows`
@@ -1301,6 +1305,15 @@ f.akıs [enable|ac|etkinlestir] [rest]```
 - Shortcut Aliases: `ac` `etkinlestir`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.akıs istatistik`
+**🔀 akıs istatistik 🔀**
+Per-rule counters derived from the audit table (no silent state).
+- Syntax Format: ```
+f.akıs [istatistik|stats|counters|sayac] [name]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+- Shortcut Aliases: `stats` `counters` `sayac`
+*Parameters Notation: <required_argument> | [optional_argument]*
+
 #### `f.akıs liste`
 **🔀 akıs liste 🔀**
 List this guild's flow rules.
@@ -1317,6 +1330,15 @@ Delete a flow rule by name.
 f.akıs [sil|delete|remove] [name]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `delete` `remove`
+*Parameters Notation: <required_argument> | [optional_argument]*
+
+#### `f.akıs son`
+**🔀 akıs son 🔀**
+Show recent flow runs (rule, event, action, outcome, reason).
+- Syntax Format: ```
+f.akıs [son|recent|executions|gecmis] [rest]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+- Shortcut Aliases: `recent` `executions` `gecmis`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.akıs test`
