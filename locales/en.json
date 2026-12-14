@@ -4241,7 +4241,7 @@
     "closed_log_description": "The ticket `{ticket_id}` was closed.\nOpened by: {owner}\nClosed by: {closer}",
     "closed_log_title": "📋 Ticket Transcript",
     "cmd_add_description": "Adds a member to the current support ticket",
-    "cmd_autoclose_description": "Set inactivity auto-close for tickets: one warning, then closure after the grace period (0 disables)",
+    "cmd_autoclose_description": "Set ticket inactivity auto-close: one warning, then closure after grace (0 disables)",
     "cmd_group_description": "Sets up and manages the support ticket system",
     "cmd_history_description": "List the most recently closed tickets from the archive",
     "cmd_preform_description": "Bind a form as the pre-ticket question form for the ticket category (or off to clear it)",
