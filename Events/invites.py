@@ -5,6 +5,7 @@ from discord.ext import commands
 
 from core.i18n import t
 from core.i18n_store import resolve_locale
+from core.invites import grant_earned_rewards
 
 log = logging.getLogger(__name__)
 
@@ -54,6 +55,44 @@ class InviteEvents(commands.Cog):
             self.invites[guild.id] = {invite.code: invite.uses for invite in guild_invites}
         except discord.Forbidden as exc:
             log.warning("could not fetch invites (guild=%s): %s", guild.id, exc)
+
+    async def _record_invite_and_rewards(self, member, used_invite) -> None:
+        """Count the join toward the inviter and grant earned reward roles.
+
+        Anti-abuse: ``record_invite_join`` only counts a member's first
+        attributed join per guild (leave/rejoin cycles and self-invites
+        never count; bot accounts are excluded here). Rows are kept after
+        a member leaves, which is exactly what makes rejoin farming
+        impossible. Reward roles are permanent once earned. Any failure
+        is logged and swallowed: invite logging must never break joins.
+        """
+        db = getattr(self.bot, "db", None)
+        if db is None or not hasattr(db, "record_invite_join"):
+            return
+        inviter = getattr(used_invite, "inviter", None)
+        if inviter is None or getattr(member, "bot", False):
+            return
+        try:
+            counted = await db.record_invite_join(
+                member.guild.id, member.id, inviter.id, used_invite.code,
+            )
+        except Exception:
+            log.exception(
+                "invite count failed (guild=%s, member=%s, inviter=%s)",
+                member.guild.id, member.id, inviter.id,
+            )
+            return
+        if not counted:
+            return
+        inviter_member = None
+        get_member = getattr(member.guild, "get_member", None)
+        if callable(get_member):
+            inviter_member = get_member(inviter.id)
+        if inviter_member is None:
+            # The inviter object from the invite may already be a Member.
+            inviter_member = inviter if hasattr(inviter, "add_roles") else None
+        if inviter_member is not None:
+            await grant_earned_rewards(member.guild, inviter_member, db)
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -121,6 +160,7 @@ class InviteEvents(commands.Cog):
             embed.add_field(name=t("events.invites.inviter_field", loc), value=inviter_str, inline=False)
             embed.add_field(name=t("events.invites.invite_code_field", loc), value=f"`{used_invite.code}`", inline=True)
             embed.add_field(name=t("events.invites.uses_field", loc), value=str(used_invite.uses), inline=True)
+            await self._record_invite_and_rewards(member, used_invite)
             if hasattr(self.bot, "db"):
                 await self.bot.db.log_db_event(
                     guild_id=member.guild.id, 

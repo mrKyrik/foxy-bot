@@ -2132,6 +2132,49 @@
       "set_title": "XP-Bereich aktualisiert"
     }
   },
+  "invites": {
+    "usage": {
+      "title": "Einladungs-Bestenliste",
+      "body": "Nutze `/invite leaderboard`, um zu sehen, wer die meisten Mitglieder eingeladen hat, und `/invite count` für deine eigenen gezählten Einladungen. Nur der erste zugeordnete Beitritt eines Mitglieds zählt — Verlassen und erneutes Beitreten zählt nie doppelt."
+    },
+    "leaderboard": {
+      "title": "Einladungs-Bestenliste",
+      "empty_title": "Noch keine Einladungen",
+      "empty_body": "In diesem Server wurden noch keine gezählten Einladungen erfasst.",
+      "row": "**#{rank}** {name} — {count} Einladungen",
+      "footer_note": "Nur erste zugeordnete Beitritte zählen; Verlassen/erneutes Beitreten fügt keine zusätzlichen Einladungen hinzu.",
+      "unknown_member": "Unbekanntes Mitglied ({user_id})"
+    },
+    "count": {
+      "param_member": "Zu prüfendes Mitglied (Standard: du)",
+      "title": "Einladungszahl",
+      "body": "**{name}** hat **{count}** Mitglieder eingeladen. {next}",
+      "no_next": "Keine weiteren Erfolgsschwellen definiert.",
+      "next_reward": "Nächster Erfolg: **{remaining}** weitere Einladungen schalten {role} frei.",
+      "role_id_text": "Rollen-ID {role_id}"
+    },
+    "reward": {
+      "param_threshold": "Mindestzahl gezählter Einladungen",
+      "param_role": "Rolle bei dieser Schwelle",
+      "param_threshold_remove": "Zu entfernende Einladungsschwelle",
+      "missing_title": "Fehlende Angaben",
+      "missing_body": "Bitte gib sowohl eine Schwelle als auch eine Rolle an. Beispiel: `/invite reward_add threshold:10 role:@Recruiter`",
+      "missing_body_remove": "Bitte gib die zu entfernende Schwelle an. Beispiel: `/invite reward_remove threshold:10`",
+      "invalid_title": "Ungültige Schwelle",
+      "invalid_body": "Die Einladungsschwelle muss mindestens 1 sein.",
+      "above_bot_title": "Rolle über dem Bot",
+      "above_bot_body": "{role} liegt an oder über meiner obersten Rolle, daher kann ich sie nicht verleihen — die Belohnung wurde nicht gespeichert. Wähle eine niedrigere Rolle.",
+      "added_title": "Einladungsbelohnung gesetzt",
+      "added_body": "Mitglieder mit **{threshold}** oder mehr gezählten Einladungen erhalten jetzt {role}. Sofort an **{granted}** aktuelle(s) Mitglied(er) verliehen.",
+      "removed_title": "Einladungsbelohnung entfernt",
+      "removed_body": "Die Einladungsbelohnung bei **{threshold}** Einladungen wurde entfernt. Bereits verliehene Rollen bleiben bei ihren Mitgliedern.",
+      "none_title": "Keine Einladungsbelohnungen",
+      "none_body": "Noch keine Einladungs-Erfolgsbelohnungen definiert. Admins können eine mit `/invite reward_add` hinzufügen.",
+      "id_text": "ID: {role_id}",
+      "list_row": "• **{threshold} Einladungen** ➡️ {role}",
+      "list_title": "Einladungs-Erfolgsbelohnungen"
+    }
+  },
   "forms": {
     "audit_role_approved_reason": "Formular genehmigt",
     "audit_role_auto_approved_reason": "Formular automatisch genehmigt",
@@ -3753,6 +3796,24 @@
     },
     "level-reward_list": {
       "help": "Listet die definierten Level-Rollenbelohnungen."
+    },
+    "invite": {
+      "help": "Zeigt die Einladungs-Bestenliste und deine Einladungszahl."
+    },
+    "invite-leaderboard": {
+      "help": "Zeigt, wer die meisten Mitglieder eingeladen hat."
+    },
+    "invite-count": {
+      "help": "Zeigt, wie viele gezählte Einladungen ein Mitglied hat."
+    },
+    "invite-reward_add": {
+      "help": "Definiert eine Erfolgs-Rollenbelohnung bei einer Einladungsschwelle."
+    },
+    "invite-reward_remove": {
+      "help": "Entfernt eine Einladungs-Erfolgs-Rollenbelohnung."
+    },
+    "invite-reward_list": {
+      "help": "Listet die Einladungs-Erfolgs-Rollenbelohnungen auf."
     },
     "level-reward_remove": {
       "help": "Entfernt die Rollenbelohnung eines Levels."
