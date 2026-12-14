@@ -143,6 +143,8 @@ TABLE_PRIMARY_KEYS = {
     "ticket_pre_forms": ["guild_id", "category_id"],
     "ticket_autoclose_reminders": ["guild_id", "ticket_id"],
     "custom_commands": ["guild_id", "trigger_name"],
+    "flow_rules": ["rule_id"],
+    "flow_executions": ["execution_id"],
     "intent_metric_counters": ["metric_kind", "metric_key"],
     "guild_string_overrides": ["guild_id", "string_key"],
     "channel_message_stats": ["guild_id", "channel_id", "user_id"],
@@ -349,6 +351,7 @@ class Database:
                 await self._ensure_server_snapshot_table()
                 await self._ensure_ticket_g9r_tables()
                 await self._ensure_custom_command_tables()
+                await self._ensure_flow_tables()
                 await self._ensure_intent_metric_tables()
                 await self._ensure_guild_string_overrides()
                 await self._ensure_analytics_tables()
@@ -2484,6 +2487,246 @@ class Database:
         )
         return getattr(result, "rowcount", 0) == 1
 
+    async def _ensure_flow_tables(self) -> None:
+        """Create the flow_rules / flow_executions tables when missing.
+
+        Idempotent, copies ``_ensure_custom_command_tables``: each
+        CREATE TABLE is attempted and ORA-00955 ("name already used")
+        swallowed; any other error is logged and never raised -- a
+        missing table must not block startup (flows stay inert until
+        the tables exist). Conditions/actions are stored as validated
+        JSON text (``core/flows.py``); the audit table is append-only
+        by convention: no accessor updates or deletes its rows.
+        """
+        ddls = (
+            (
+                "flow_rules",
+                "CREATE TABLE flow_rules "
+                "(rule_id VARCHAR2(40) NOT NULL, "
+                "guild_id VARCHAR2(20) NOT NULL, "
+                "name VARCHAR2(128), "
+                "event_type VARCHAR2(32) NOT NULL, "
+                "conditions_json VARCHAR2(4000), "
+                "actions_json VARCHAR2(4000) NOT NULL, "
+                "state VARCHAR2(16) DEFAULT 'draft' NOT NULL, "
+                "created_by VARCHAR2(20), "
+                "owner_role_ids_json VARCHAR2(4000), "
+                "tier VARCHAR2(4), "
+                "version VARCHAR2(64), "
+                "cooldown_seconds NUMBER DEFAULT 0 NOT NULL, "
+                "created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (rule_id))",
+            ),
+            (
+                "flow_executions",
+                "CREATE TABLE flow_executions "
+                "(execution_id VARCHAR2(40) NOT NULL, "
+                "guild_id VARCHAR2(20) NOT NULL, "
+                "rule_id VARCHAR2(40), "
+                "rule_version VARCHAR2(64), "
+                "trace_id VARCHAR2(64), "
+                "depth NUMBER DEFAULT 0 NOT NULL, "
+                "trigger_type VARCHAR2(32), "
+                "trigger_actor_id VARCHAR2(20), "
+                "rule_owner_id VARCHAR2(20), "
+                "action_kind VARCHAR2(32), "
+                "action_tier VARCHAR2(4), "
+                "target_member_id VARCHAR2(20), "
+                "target_channel_id VARCHAR2(20), "
+                "target_role_id VARCHAR2(20), "
+                "outcome VARCHAR2(32) NOT NULL, "
+                "reason_code VARCHAR2(64), "
+                "rendered_preview_hash VARCHAR2(64), "
+                "rendered_preview_len NUMBER, "
+                "target_name VARCHAR2(256), "
+                "created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (execution_id))",
+            ),
+        )
+        for table, ddl in ddls:
+            try:
+                await self.execute(ddl)
+                log.info("%s table created by _ensure_flow_tables.", table)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("%s table could not be created: %s", table, e)
+
+    async def get_flow_rules(self, guild_id, states=None) -> list:
+        """Return flow rule records for one guild (optionally filtered)."""
+        if states:
+            marks = ", ".join("?" for _ in states)
+            rows = await self.fetchall(
+                "SELECT rule_id, guild_id, name, event_type, conditions_json, "
+                "actions_json, state, created_by, owner_role_ids_json, tier, "
+                "version, cooldown_seconds FROM flow_rules "
+                f"WHERE guild_id = ? AND state IN ({marks}) ORDER BY created_at",
+                str(guild_id), *[str(s) for s in states],
+            )
+        else:
+            rows = await self.fetchall(
+                "SELECT rule_id, guild_id, name, event_type, conditions_json, "
+                "actions_json, state, created_by, owner_role_ids_json, tier, "
+                "version, cooldown_seconds FROM flow_rules "
+                "WHERE guild_id = ? ORDER BY created_at",
+                str(guild_id),
+            )
+        records = []
+        for row in rows or ():
+            record = self._flow_rule_record(row)
+            if record is not None:
+                records.append(record)
+        return records
+
+    async def get_flow_rule(self, guild_id, rule_id) -> dict | None:
+        """Return one flow rule record, or None when undefined."""
+        row = await self.fetchone(
+            "SELECT rule_id, guild_id, name, event_type, conditions_json, "
+            "actions_json, state, created_by, owner_role_ids_json, tier, "
+            "version, cooldown_seconds FROM flow_rules "
+            "WHERE guild_id = ? AND rule_id = ?",
+            str(guild_id), str(rule_id),
+        )
+        return self._flow_rule_record(row)
+
+    async def get_flow_rule_by_name(self, guild_id, name) -> dict | None:
+        """Return one flow rule by display name, or None."""
+        row = await self.fetchone(
+            "SELECT rule_id, guild_id, name, event_type, conditions_json, "
+            "actions_json, state, created_by, owner_role_ids_json, tier, "
+            "version, cooldown_seconds FROM flow_rules "
+            "WHERE guild_id = ? AND name = ?",
+            str(guild_id), str(name),
+        )
+        return self._flow_rule_record(row)
+
+    async def create_flow_rule(self, guild_id, record) -> None:
+        """Insert one validated flow rule record (see core.flows)."""
+        import json as _json
+
+        await self.execute(
+            "INSERT INTO flow_rules (rule_id, guild_id, name, event_type, "
+            "conditions_json, actions_json, state, created_by, "
+            "owner_role_ids_json, tier, version, cooldown_seconds, "
+            "created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSTIMESTAMP, SYSTIMESTAMP)",
+            str(record["id"]), str(guild_id), str(record.get("name") or ""),
+            str(record["event_type"]),
+            _json.dumps(record.get("conditions") or [], ensure_ascii=False),
+            _json.dumps(record.get("actions") or [], ensure_ascii=False),
+            str(record.get("state") or "draft"),
+            str(record.get("created_by")) if record.get("created_by") else None,
+            _json.dumps([str(r) for r in (record.get("owner_role_ids_snapshot") or ())]),
+            str(record.get("tier") or "L0"),
+            str(record.get("version") or ""),
+            int(record.get("cooldown_seconds") or 0),
+        )
+
+    async def update_flow_rule(self, guild_id, rule_id, record) -> None:
+        """Replace a rule's content/state (edits are new revisions)."""
+        import json as _json
+
+        await self.execute(
+            "UPDATE flow_rules SET name = ?, event_type = ?, "
+            "conditions_json = ?, actions_json = ?, state = ?, "
+            "owner_role_ids_json = ?, tier = ?, version = ?, "
+            "cooldown_seconds = ?, updated_at = SYSTIMESTAMP "
+            "WHERE guild_id = ? AND rule_id = ?",
+            str(record.get("name") or ""), str(record["event_type"]),
+            _json.dumps(record.get("conditions") or [], ensure_ascii=False),
+            _json.dumps(record.get("actions") or [], ensure_ascii=False),
+            str(record.get("state") or "draft"),
+            _json.dumps([str(r) for r in (record.get("owner_role_ids_snapshot") or ())]),
+            str(record.get("tier") or "L0"),
+            str(record.get("version") or ""),
+            int(record.get("cooldown_seconds") or 0),
+            str(guild_id), str(rule_id),
+        )
+
+    async def delete_flow_rule(self, guild_id, rule_id) -> bool:
+        """Delete one flow rule; True when a row was deleted."""
+        result = await self.execute(
+            "DELETE FROM flow_rules WHERE guild_id = ? AND rule_id = ?",
+            str(guild_id), str(rule_id),
+        )
+        return getattr(result, "rowcount", 0) == 1
+
+    async def count_flow_rules(self, guild_id, states=None) -> int:
+        """Count flow rules for one guild (optionally by state)."""
+        if states:
+            marks = ", ".join("?" for _ in states)
+            row = await self.fetchone(
+                f"SELECT COUNT(*) AS n FROM flow_rules "
+                f"WHERE guild_id = ? AND state IN ({marks})",
+                str(guild_id), *[str(s) for s in states],
+            )
+        else:
+            row = await self.fetchone(
+                "SELECT COUNT(*) AS n FROM flow_rules WHERE guild_id = ?",
+                str(guild_id),
+            )
+        try:
+            return int(row["n"]) if row else 0
+        except Exception:
+            return 0
+
+    async def count_flow_dry_runs(self, guild_id, rule_id, version) -> int:
+        """Count dry-run audit rows for one rule content version."""
+        row = await self.fetchone(
+            "SELECT COUNT(*) AS n FROM flow_executions "
+            "WHERE guild_id = ? AND rule_id = ? AND rule_version = ? "
+            "AND outcome = 'dry_run'",
+            str(guild_id), str(rule_id), str(version),
+        )
+        try:
+            return int(row["n"]) if row else 0
+        except Exception:
+            return 0
+
+    async def count_flow_executions_today(self, guild_id) -> int:
+        """Count today's flow executions for the daily guild cap."""
+        row = await self.fetchone(
+            "SELECT COUNT(*) AS n FROM flow_executions "
+            "WHERE guild_id = ? AND created_at >= TRUNC(SYSTIMESTAMP)",
+            str(guild_id),
+        )
+        try:
+            return int(row["n"]) if row else 0
+        except Exception:
+            return 0
+
+    async def record_flow_execution(self, guild_id, row) -> None:
+        """Append one audit row (append-only; never updated/deleted)."""
+        await self.execute(
+            "INSERT INTO flow_executions (execution_id, guild_id, rule_id, "
+            "rule_version, trace_id, depth, trigger_type, trigger_actor_id, "
+            "rule_owner_id, action_kind, action_tier, target_member_id, "
+            "target_channel_id, target_role_id, outcome, reason_code, "
+            "rendered_preview_hash, rendered_preview_len, target_name, "
+            "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+            "?, ?, ?, ?, ?, SYSTIMESTAMP)",
+            str(row["execution_id"]), str(guild_id),
+            str(row["rule_id"]) if row.get("rule_id") else None,
+            str(row["rule_version"]) if row.get("rule_version") else None,
+            str(row["trace_id"]) if row.get("trace_id") else None,
+            int(row.get("depth") or 0),
+            str(row["trigger_type"]) if row.get("trigger_type") else None,
+            str(row["trigger_actor_id"]) if row.get("trigger_actor_id") else None,
+            str(row["rule_owner_id"]) if row.get("rule_owner_id") else None,
+            str(row["action_kind"]) if row.get("action_kind") else None,
+            str(row["action_tier"]) if row.get("action_tier") else None,
+            str(row["target_member_id"]) if row.get("target_member_id") else None,
+            str(row["target_channel_id"]) if row.get("target_channel_id") else None,
+            str(row["target_role_id"]) if row.get("target_role_id") else None,
+            str(row["outcome"]), str(row["reason_code"] or ""),
+            str(row["rendered_preview_hash"]) if row.get("rendered_preview_hash") else None,
+            int(row["rendered_preview_len"]) if row.get("rendered_preview_len") is not None else None,
+            str(row["target_name"])[:256] if row.get("target_name") else None,
+        )
+
     async def _ensure_intent_metric_tables(self) -> None:
         """Create the AI Phase 0 intent-metric counter table when missing.
 
@@ -3051,5 +3294,58 @@ class Database:
             record["cooldown_seconds"] = 0
         record["required_role_id"] = str(record["required_role_id"]) if record["required_role_id"] else None
         return record
+
+    @staticmethod
+    def _flow_rule_record(row):
+        """Map one flow_rules row (dict or tuple) to a record dict."""
+        import json as _json
+
+        if row is None or isinstance(row, (str, bytes)):
+            return None
+        columns = (
+            "rule_id", "guild_id", "name", "event_type", "conditions_json",
+            "actions_json", "state", "created_by", "owner_role_ids_json",
+            "tier", "version", "cooldown_seconds",
+        )
+        record = {}
+        for index, column in enumerate(columns):
+            try:
+                value = row[column]
+            except (KeyError, IndexError, TypeError):
+                try:
+                    value = row[index]
+                except (IndexError, TypeError, KeyError):
+                    return None
+            record[column] = value
+        try:
+            conditions = _json.loads(record.get("conditions_json") or "[]")
+        except Exception:
+            conditions = []
+        try:
+            actions = _json.loads(record.get("actions_json") or "[]")
+        except Exception:
+            actions = []
+        try:
+            snapshot = _json.loads(record.get("owner_role_ids_json") or "[]")
+        except Exception:
+            snapshot = []
+        try:
+            cooldown = int(record.get("cooldown_seconds") or 0)
+        except (TypeError, ValueError):
+            cooldown = 0
+        return {
+            "id": str(record["rule_id"]),
+            "guild_id": str(record["guild_id"]) if record.get("guild_id") else None,
+            "name": str(record.get("name") or ""),
+            "event_type": str(record.get("event_type") or ""),
+            "conditions": conditions if isinstance(conditions, list) else [],
+            "actions": actions if isinstance(actions, list) else [],
+            "state": str(record.get("state") or "draft"),
+            "created_by": str(record["created_by"]) if record.get("created_by") else None,
+            "owner_role_ids_snapshot": [str(r) for r in snapshot] if isinstance(snapshot, list) else [],
+            "tier": str(record.get("tier") or "L0"),
+            "version": str(record.get("version") or ""),
+            "cooldown_seconds": max(0, cooldown),
+        }
 
 
