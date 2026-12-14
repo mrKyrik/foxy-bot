@@ -2414,6 +2414,106 @@ async def delete_form(guild_id: str, form_id: str, _: dict = Depends(verify_writ
         await conn.commit()
         return {"status": "success"}
 
+# ---------------------------------------------------------------------------
+# Custom Commands (GAP G14): static prefix replies defined per guild.
+# Storage goes through the shared Database accessors (the bot creates
+# the table via _ensure_custom_command_tables at startup, and the API
+# lifespan init runs the same _ensure). Validation lives in
+# core/custom_commands so the panel, the f.ozelkomut cog and the tests
+# pin one behaviour. Triggers are prefix-only by design (never slash
+# commands); the built-in collision check reads the commands_list
+# snapshot, and the bot additionally refuses to shadow a live command
+# at invocation time.
+# ---------------------------------------------------------------------------
+
+class CustomCommandCreate(BaseModel):
+    trigger_name: str
+    response_text: str
+    use_embed: bool = False
+    cooldown_seconds: int = 0
+    cooldown_scope: str = "user"
+    required_role_id: Optional[str] = None
+
+
+def _builtin_command_names() -> set:
+    """First-word command names from the commands_list snapshot."""
+    names = set()
+    try:
+        path = Path(__file__).resolve().parent / "commands_list.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for entries in data.values():
+            if not isinstance(entries, list):
+                continue
+            for entry in entries:
+                name = str(entry.get("name", "")).strip().lower()
+                if name:
+                    names.add(name)
+                    names.add(name.split()[0])
+    except Exception:
+        pass
+    return names
+
+
+async def _ensure_shared_db_pool():
+    """Open the shared pool once (lazy path mirrors get_db_connection)."""
+    if not shared_db.is_pool_open():
+        await shared_db.init(ensure_schema=False)
+
+
+@app.get("/api/custom-commands/{guild_id}")
+async def get_custom_commands(guild_id: str, _: dict = Depends(verify_guild_access)):
+    from core.custom_commands import sanitise_response
+
+    await _ensure_shared_db_pool()
+    records = await shared_db.get_custom_commands(guild_id)
+    for record in records:
+        record["response_text"] = sanitise_response(record.get("response_text", ""))
+    return {"commands": records}
+
+
+@app.post("/api/custom-commands/{guild_id}")
+async def create_custom_command(guild_id: str, req: CustomCommandCreate, _: dict = Depends(verify_write_access)):
+    from core.custom_commands import (
+        normalise_scope,
+        validate_cooldown,
+        validate_response,
+        validate_trigger,
+    )
+
+    ok, word, reason = validate_trigger(req.trigger_name)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid trigger ({reason}).")
+    if word in _builtin_command_names():
+        raise HTTPException(status_code=400, detail="That trigger collides with a built-in bot command.")
+    ok, reason = validate_response(req.response_text, use_embed=bool(req.use_embed))
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid response ({reason}).")
+    cooldown, ok = validate_cooldown(req.cooldown_seconds)
+    if not ok:
+        raise HTTPException(status_code=400, detail="Invalid cooldown seconds (0..86400).")
+    role_id = (req.required_role_id or "").strip() or None
+    if role_id is not None and (not role_id.isdigit() or role_id == str(guild_id)):
+        raise HTTPException(status_code=400, detail="Invalid required role (a role id, or empty for everyone).")
+    await _ensure_shared_db_pool()
+    created = await shared_db.set_custom_command(
+        guild_id, word, req.response_text, bool(req.use_embed), cooldown,
+        normalise_scope(req.cooldown_scope), role_id, None,
+    )
+    record = await shared_db.get_custom_command(guild_id, word)
+    return {"status": "success", "created": created, "command": record}
+
+
+@app.delete("/api/custom-commands/{guild_id}/{trigger_name}")
+async def delete_custom_command(guild_id: str, trigger_name: str, _: dict = Depends(verify_write_access)):
+    from core.custom_commands import normalise_trigger
+
+    word = normalise_trigger(trigger_name)
+    await _ensure_shared_db_pool()
+    removed = await shared_db.delete_custom_command(guild_id, word)
+    if not removed:
+        raise HTTPException(status_code=404, detail="Custom command not found.")
+    return {"status": "success"}
+
 @app.post("/api/forms/{guild_id}/{form_id}/summon")
 async def summon_form(guild_id: str, form_id: str, req: SummonFormReq, _: dict = Depends(verify_write_access)):
     async with await get_db_connection() as conn:
