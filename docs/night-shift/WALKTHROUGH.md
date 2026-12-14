@@ -5287,3 +5287,4 @@ this log.
 
 - `compileall` clean over Commands/core/main/web.
 - Full suite first run: 2364 passed, 7 skipped, 1 failed — `test_every_locale_str_slash_key_within_100_all_locales` on the new `ticket.cmd_autoclose_description` (de 117 / fr 126 chars; Discord slash descriptions cap at 100). Shortened the en/tr/de/fr `cmd_autoclose_description` and fr `cmd_preform_description` values in place (targeted line replacement); the i18n length pin and the G9R locale parity test pass again. No other failures — no new regressions vs the pre-change baseline beyond the one intentionally updated depth-settings pin.
+- Final rerun after the description shortening + surface regeneration: `pytest -q` -> 2365 passed, 7 skipped, 0 failed.
