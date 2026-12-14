@@ -6026,6 +6026,7 @@ Bir dil seç veya kendi tercihini sıfırla.
 - English
 - Deutsch
 - Français
+- Español
 - Sıfırla
 
 ### Kişisel dil paneli (yönetici gözünden)
@@ -6038,10 +6039,12 @@ Bir dil seç veya kendi tercihini sıfırla.
 - English
 - Deutsch
 - Français
+- Español
 - Sıfırla
 - Sunucu: Türkçe
 - Sunucu: English ✅ [disabled]
 - Sunucu: Deutsch
 - Sunucu: Français
+- Sunucu: Español
 
 Seçimden sonra tur, seçilen dilde açılır (bkz. bölüm 2).
