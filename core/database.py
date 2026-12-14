@@ -106,6 +106,8 @@ TABLE_PRIMARY_KEYS = {
     "user_current_roles": ["guild_id", "user_id", "role_id"],
     "user_preferences": ["user_id"],
     "guild_preferences": ["guild_id"],
+    "invite_joins": ["guild_id", "user_id"],
+    "invite_rewards": ["guild_id", "min_invites"],
 }
 
 def _split_sql_segments(query: str):
@@ -293,6 +295,7 @@ class Database:
                 await self._ensure_channel_cache_columns()
                 await self._ensure_i18n_tables()
                 await self._ensure_welcome_settings()
+                await self._ensure_invite_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -413,6 +416,144 @@ class Database:
             "VALUES (?, ?, ?, SYSTIMESTAMP)",
             str(guild_id), channel_value, message_value,
         )
+
+    # ------------------------------------------------------------------
+    # Invite tracking: counted joins, leaderboard, achievement rewards
+    # ------------------------------------------------------------------
+    # Anti-abuse pattern: ``invite_joins`` is keyed by (guild_id, invited
+    # user_id), so one account can only ever count once per guild. Leaving
+    # does NOT delete the row (otherwise a leave/rejoin cycle would recount
+    # the same account and farm thresholds); rejoining inserts nothing.
+    # A "valid invite" is therefore: a real (non-bot) member whose first
+    # join in this guild was attributed to an inviter other than themselves.
+
+    async def _ensure_invite_tables(self) -> None:
+        """Create the invite tracking tables when missing. Idempotent.
+
+        Copies the ``_ensure_welcome_settings`` pattern (CREATE + swallow
+        ORA-00955, log other errors, never raise) so a missing table cannot
+        block startup. ``invite_rewards`` is deliberately separate from
+        ``level_rewards``: leveling role rewards and invite achievement
+        roles use different keys and never overwrite each other.
+        """
+        ddl_statements = (
+            (
+                "invite_joins",
+                "CREATE TABLE invite_joins "
+                "(guild_id VARCHAR2(20) NOT NULL, user_id VARCHAR2(20) NOT NULL, "
+                "inviter_id VARCHAR2(20) NOT NULL, invite_code VARCHAR2(64) NULL, "
+                "joined_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (guild_id, user_id))",
+            ),
+            (
+                "invite_rewards",
+                "CREATE TABLE invite_rewards "
+                "(guild_id VARCHAR2(20) NOT NULL, min_invites NUMBER(10) NOT NULL, "
+                "role_id VARCHAR2(20) NOT NULL, "
+                "PRIMARY KEY (guild_id, min_invites))",
+            ),
+        )
+        for table, ddl in ddl_statements:
+            try:
+                await self.execute(ddl)
+                log.info("%s table created by _ensure_invite_tables.", table)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("%s table could not be created: %s", table, e)
+
+    async def record_invite_join(self, guild_id, user_id, inviter_id, invite_code=None) -> bool:
+        """Record one attributed join; True only when it counted.
+
+        Returns False (no write) for a self-invite, a missing inviter, or
+        an invited user who already has a counted join in this guild
+        (leave/rejoin abuse). The existence check runs first because the
+        INSERT OR IGNORE translation cannot report "ignored" reliably.
+        """
+        if not inviter_id or str(inviter_id) == str(user_id):
+            return False
+        existing = await self.fetchone(
+            "SELECT user_id FROM invite_joins WHERE guild_id = ? AND user_id = ?",
+            str(guild_id), str(user_id),
+        )
+        if existing is not None:
+            return False
+        await self.execute(
+            "INSERT INTO invite_joins (guild_id, user_id, inviter_id, invite_code) "
+            "VALUES (?, ?, ?, ?)",
+            str(guild_id), str(user_id), str(inviter_id),
+            str(invite_code) if invite_code else None,
+        )
+        return True
+
+    async def get_invite_count(self, guild_id, inviter_id) -> int:
+        """Return how many counted invites ``inviter_id`` has in a guild."""
+        row = await self.fetchone(
+            "SELECT COUNT(*) AS invite_count FROM invite_joins "
+            "WHERE guild_id = ? AND inviter_id = ?",
+            str(guild_id), str(inviter_id),
+        )
+        if row is None:
+            return 0
+        try:
+            value = row["invite_count"]
+        except (KeyError, IndexError, TypeError):
+            value = row[0]
+        return int(value or 0)
+
+    async def get_invite_leaderboard(self, guild_id, limit: int = 10) -> list:
+        """Return ``[(inviter_id, invite_count), ...]`` best first."""
+        try:
+            limit = max(1, min(int(limit), 100))
+        except (TypeError, ValueError):
+            limit = 10
+        rows = await self.fetchall(
+            "SELECT inviter_id, COUNT(*) AS invite_count FROM invite_joins "
+            "WHERE guild_id = ? GROUP BY inviter_id ORDER BY invite_count DESC "
+            f"LIMIT {limit}",
+            str(guild_id),
+        )
+        entries = []
+        for row in rows or []:
+            try:
+                inviter_id, count = row["inviter_id"], row["invite_count"]
+            except (KeyError, IndexError, TypeError):
+                inviter_id, count = row[0], row[1]
+            entries.append((str(inviter_id), int(count or 0)))
+        return entries
+
+    async def set_invite_reward(self, guild_id, min_invites: int, role_id) -> None:
+        """Upsert one invite achievement threshold -> role mapping."""
+        await self.execute(
+            "INSERT OR REPLACE INTO invite_rewards (guild_id, min_invites, role_id) "
+            "VALUES (?, ?, ?)",
+            str(guild_id), int(min_invites), str(role_id),
+        )
+
+    async def remove_invite_reward(self, guild_id, min_invites: int) -> None:
+        """Delete one invite achievement threshold mapping."""
+        await self.execute(
+            "DELETE FROM invite_rewards WHERE guild_id = ? AND min_invites = ?",
+            str(guild_id), int(min_invites),
+        )
+
+    async def get_invite_rewards(self, guild_id) -> list:
+        """Return ``[(min_invites, role_id), ...]`` ascending by threshold."""
+        rows = await self.fetchall(
+            "SELECT min_invites, role_id FROM invite_rewards WHERE guild_id = ? "
+            "ORDER BY min_invites ASC",
+            str(guild_id),
+        )
+        entries = []
+        for row in rows or []:
+            try:
+                threshold, role_id = row["min_invites"], row["role_id"]
+            except (KeyError, IndexError, TypeError):
+                threshold, role_id = row[0], row[1]
+            entries.append((int(threshold), str(role_id)))
+        return entries
 
     # ------------------------------------------------------------------
     # Locale preference accessors (i18n_store is the caching layer above)
