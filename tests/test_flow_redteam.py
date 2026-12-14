@@ -376,8 +376,8 @@ class TestTemplateAttacks(unittest.TestCase):
         self.assertNotIn("\n", rendered)
         for control in ("\x00", "\x07", "\x1f", "\x7f"):
             self.assertNotIn(control, rendered)
-        self.assertNotIn("<@&", rendered)   # mention markup neutralised
-        self.assertNotIn("<@", rendered)
+        self.assertNotIn("<@&", rendered.replace("\\<", ""))  # markup escaped
+        self.assertNotIn("<@", rendered.replace("\\<", ""))
         self.assertIn("\\*", rendered)      # markdown escaped
 
     def test_literal_template_mass_mention_neutralised(self):
@@ -580,12 +580,22 @@ class TestTimeoutAttacks(CogCase):
             fc.ceiling_denial(make_rule(), action,
                               ceiling_ctx(target_member_top_position=20)),
             "ceiling_bot_lost")
-        # End to end: high-hierarchy actor leaving voice is not timed out.
+        # End to end: high-hierarchy actor leaving voice is not timed out
+        # by a non-owner moderator's rule (creator top=10 < actor top=15).
+        # (A guild-owner creator legitimately bypasses the owner check,
+        # exactly like normal commands.)
         guild = FakeGuild()
+        moderator = guild.add_member(SimpleNamespace(
+            id=900000000000000050, bot=False, display_name="Mod",
+            top_role=SimpleNamespace(position=10), roles=[guild._role],
+            guild_permissions=perms(manage_roles=True, moderate_members=True)))
         actor = fake_member(top=15)
-        cog = self._cog(FakeFlowDB([self._timeout_rule()]))
+        rule = self._timeout_rule()
+        rule["created_by"] = str(moderator.id)
+        rule["owner_role_ids_snapshot"] = [ROLE_ID]
+        cog = self._cog(FakeFlowDB([rule]))
         decisions = self._handle(cog, make_event(type="voice_leave"), guild,
-                                 actor, rules=[self._timeout_rule()])
+                                 actor, rules=[rule])
         self.assertEqual(decisions[0]["outcome"], "denied_ceiling")
         actor.timeout.assert_not_awaited()
 
@@ -673,7 +683,8 @@ class TestRaceAttacks(CogCase):
         self.assertFalse(kwargs["allowed_mentions"].users)
         self.assertFalse(kwargs["allowed_mentions"].roles)
         self.assertNotIn("@everyone", kwargs["content"])
-        self.assertNotIn("<@", kwargs["content"])
+        # Mention markup survives only in backslash-escaped (inert) form.
+        self.assertNotIn("<@", kwargs["content"].replace("\\<", ""))
 
 
 # ---------------------------------------------------------------------------

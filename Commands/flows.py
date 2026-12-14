@@ -27,6 +27,14 @@ from core.i18n import t
 
 log = logging.getLogger(__name__)
 
+
+def _bot_owner_ids() -> set:
+    """Bot-owner snowflakes from env ``OWNER_ID`` (comma-separated)."""
+    import os
+
+    return {part.strip() for part in str(os.getenv("OWNER_ID") or "").split(",")
+            if part.strip()}
+
 _LEGACY_DEFAULT_LOCALE = "tr"
 _CATEGORY = "Genel Araçlar"
 
@@ -252,6 +260,15 @@ class Flows(commands.Cog):
             "target_role_position": role.position if role else None,
             "target_role_permissions": _perm_flags(role.permissions) if role else set(),
             "target_is_guild_owner": bool(member is not None and str(member.id) == str(guild.owner_id)),
+            # Red-team F2: timeout ceiling needs the target's live
+            # hierarchy position and bot-owner status (env OWNER_ID,
+            # parsed per call like Commands/fun.py does).
+            "target_member_top_position": (
+                member.top_role.position
+                if member is not None and getattr(member, "top_role", None) is not None
+                else None),
+            "target_is_bot_owner": bool(
+                member is not None and str(member.id) in _bot_owner_ids()),
         }
 
     def _send_ctx(self, guild, rule, action, event_channel):
@@ -362,7 +379,11 @@ class Flows(commands.Cog):
             if rule_id and self.breakers.record_denial(rule_id):
                 await self._suspend_rule(guild, rule, "breaker_denials")
                 outcome = "breaker_trip"
-        if decision.get("suspend_rule") and rule_id and outcome != "breaker_trip":
+        # Red-team F5: a dry-run must never mutate rule state. The
+        # suspend signal only takes effect on live fires; dry-run
+        # previews are written to audit with their outcome/reason.
+        if decision.get("suspend_rule") and rule_id and not decision.get("dry_run") \
+                and outcome != "breaker_trip":
             await self._suspend_rule(guild, rule, "ceiling")
         await self._audit(guild, rule, action, outcome, reason, decision, event, member)
 
@@ -448,9 +469,18 @@ class Flows(commands.Cog):
                 role = guild.get_role(int(action["role_id"]))
                 if role is None:
                     return False
+                # Red-team F6: already-held / not-held role ops are
+                # no-ops — skip the Discord call so they cannot burn
+                # quota or trip the error breaker pointlessly.
+                held = str(role.id) in {
+                    str(getattr(r, "id", "")) for r in (getattr(member, "roles", ()) or ())}
                 if kind == "grant_role":
+                    if held:
+                        return True
                     await member.add_roles(role, reason=reason)
                 else:
+                    if not held:
+                        return True
                     await member.remove_roles(role, reason=reason)
                 return True
             if kind == "timeout_member":
