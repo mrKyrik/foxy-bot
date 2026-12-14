@@ -353,11 +353,17 @@ def test_dm_help_works_session_alive_and_spam_free(emu):
     # filter_commands (can_run per command) sends nothing; DM f.help
     # renders only the real help center landing.
     # FIX-R6-HB (H5): the join welcome DM precedes the act replies.
+    # EMU-HB2: the seeded guild poll/starboard posts (channel-tagged
+    # 2001/2002) also precede the act — the DM assertions below scope
+    # to dm-tagged messages only.
     assert titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
     assert titles.count("❓ Etkileşimli Yardım Merkezi ❓") == 1
     # DM messages carry the dm tag (including the welcome DM)
-    assert state["messages"] and all(m.get("channel_id") == "dm"
-                                     for m in state["messages"])
+    dm_titles = [m["embeds"][0]["title"] for m in state["messages"]
+                 if m.get("channel_id") == "dm" and m["author"]["bot"]
+                 and m["embeds"]]
+    assert dm_titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
+    assert dm_titles.count("❓ Etkileşimli Yardım Merkezi ❓") == 1
     # The session did not drop: work can continue in the guild context
     state = _act(s, {"type": "message", "content": "f.ping"})
     assert "Pong" in _bot_titles(state)[-1]
@@ -379,7 +385,11 @@ def test_dm_guild_only_rank_pinned(emu):
     state = _act_dm(s, "f.rank")
     titles = _bot_titles(state)
     # FIX-R6-HB (H5): post-join titles only (welcome DM is titles[0]).
-    assert titles[1:] == ["❌ İşlem yapılamadı"]
+    # EMU-HB2: scope to dm-tagged titles (seeded guild posts excluded).
+    dm_titles = [m["embeds"][0]["title"] for m in state["messages"]
+                 if m.get("channel_id") == "dm" and m["author"]["bot"]
+                 and m["embeds"]]
+    assert dm_titles[1:] == ["❌ İşlem yapılamadı"]
     assert "rank" not in titles
 
 
@@ -390,7 +400,11 @@ def test_dm_daily_pinned(emu):
     s = emu.create_session("uye", "tr")
     state = _act_dm(s, "f.daily")
     # FIX-R6-HB (H5): post-join titles only (welcome DM is titles[0]).
-    assert _bot_titles(state)[1:] == ["Sunucu Gerekli"]
+    # EMU-HB2: scope to dm-tagged titles (seeded guild posts excluded).
+    dm_titles = [m["embeds"][0]["title"] for m in state["messages"]
+                 if m.get("channel_id") == "dm" and m["author"]["bot"]
+                 and m["embeds"]]
+    assert dm_titles[1:] == ["Sunucu Gerekli"]
 
 
 
@@ -403,9 +417,14 @@ def test_no_channel_id_guild_behavior_regression(emu):
     assert titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
     # FIX-R6-HB (H5): the join welcome DM (messages[0]) is the only
     # channel-tagged message; act replies stay tag-free as before.
+    # EMU-HB2: the seeded poll (2001) / starboard (2002) posts are the
+    # only other channel-tagged messages; the channel-less act reply
+    # itself (last message) stays tag-free.
     assert "channel_id" not in state["messages"][0] or \
         state["messages"][0].get("channel_id") == "dm"
-    assert all("channel_id" not in m for m in state["messages"][1:])
+    assert all(m.get("channel_id") in (None, "2001", "2002")
+               for m in state["messages"][1:])
+    assert "channel_id" not in state["messages"][-1]
 
 
 def test_unknown_channel_keeps_session(emu):
@@ -808,6 +827,52 @@ def test_http_contract(emu):
                                      timeout=30) as resp:
             md = resp.read().decode()
         assert "f.ping" in md
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_hb2_http_unknown_act_refused_and_actor_role_validated(emu):
+    # EMU-HB2 (d)/(c) at the HTTP envelope: unknown act types answer
+    # ok:false + reason (never ok:true), and an unknown actor_role is
+    # refused at session creation with 400 invalid_actor_role.
+    from server import make_server
+
+    srv = make_server("127.0.0.1", 0)
+    port = srv.server_address[1]
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{port}"
+
+    def _post(path, body):
+        req = urllib.request.Request(
+            base + path,
+            data=json.dumps(body, ensure_ascii=False).encode(),
+            headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return resp.status, json.loads(resp.read().decode())
+        except urllib.error.HTTPError as exc:
+            return exc.code, json.loads(exc.read().decode())
+
+    try:
+        status, payload = _post("/api/session", {
+            "persona_id": "uye", "locale": "tr", "actor_role": "moderator"})
+        assert status == 200
+        assert payload["state"]["actor_role"] == "moderator"
+        sid = payload["session_id"]
+
+        status, payload = _post(f"/api/session/{sid}/act",
+                                {"type": "voice_enter", "channel_id": "2001"})
+        assert payload["ok"] is False
+        assert "voice_enter" in str(payload.get("reason") or "")
+
+        status, payload = _post("/api/session", {
+            "persona_id": "uye", "locale": "tr", "actor_role": "superuser"})
+        assert status == 400
+        assert payload["ok"] is False
+        assert payload["error"] == "invalid_actor_role"
+        assert "superuser" in str(payload.get("reason") or "")
     finally:
         srv.shutdown()
         srv.server_close()
@@ -1762,3 +1827,181 @@ def test_he_default_channel_reply_stays_tag_free(emu):
     outputs = _he_capture(s, lambda s: s.server.kanal_genel.send)
     _outputs_to_messages(s, outputs)
     assert "channel_id" not in s.messages[-1]
+
+
+# -- EMU-HB2 pins (P1/P2/P3 harness findings) --------------------------------
+
+def _hb2_all_buttons(state):
+    found = []
+    for msg in state["messages"]:
+        for emb in msg.get("embeds") or []:
+            for btn in emb.get("buttons") or []:
+                found.append((msg, btn))
+    return found
+
+
+def test_hb2_setup_send_panel_button_materializes_panel_message(emu):
+    # P2 S4: the ticket setup panel confirms "panel sent" but the panel
+    # message (open_ticket_btn) never appeared in STATE, because sends
+    # issued during a button act were never captured into outputs.
+    s = emu.create_session("kurucu", "tr")
+    _act(s, {"type": "message", "content": "f.setup"})
+    _act(s, {"type": "select", "select_id": "setup:menu", "values": ["ticket"]})
+    send_panel = [b for _m, b in _hb2_all_buttons(s.state())
+                  if "Gönder" in (b.get("label") or "")]
+    assert send_panel, "send-panel button must be visible in STATE"
+    _act(s, {"type": "button", "button_id": send_panel[0]["id"]})
+    panel_buttons = [b for _m, b in _hb2_all_buttons(s.state())
+                     if b.get("id") == "open_ticket_btn"]
+    assert panel_buttons, "ticket panel message must materialize in STATE"
+
+
+def test_hb2_form_sablon_appeal_button_materializes_in_created_channel(emu):
+    # P2 S3: `f.form sablon` creates new channels mid-act and posts the
+    # appeal button there; that send bypassed capture entirely.
+    s = emu.create_session("kurucu", "tr")
+    known_channel_ids = {str(c.id) for c in s.server.guild.channels}
+    _act(s, {"type": "message", "content": "f.form sablon"})
+    created = [c for c in s.server.guild.channels
+               if str(c.id) not in known_channel_ids]
+    assert created, "appeal template must create its log channel"
+    buttons_in_created = [
+        b for m, b in _hb2_all_buttons(s.state())
+        if str(m.get("channel_id")) in {str(c.id) for c in created}
+    ]
+    assert buttons_in_created, "appeal button must be visible in STATE"
+
+
+def test_hb2_voice_join_grants_mapped_role_and_leave_removes_it(emu):
+    # P3 S3: voice-role grant on join could not be exercised — the fake
+    # member had no add_roles/remove_roles and FakeDB had no voice-role
+    # accessors, so the real listener silently no-opped.
+    s = emu.create_session("uye", "tr")
+    db = _session_db(s)
+
+    async def _seed_mapping():
+        await db.add_voice_role(str(s.server.guild.id), "2001", "4004")
+
+    emu_engine._HANDLE.run(_seed_mapping())
+    assert getattr(s.server.guild, "bitrate_limit", None), \
+        "FakeGuild must expose bitrate_limit (private_voice crash)"
+    emu.act(s, {"type": "voice_join", "channel_id": "2001"})
+    role_ids = {str(r.id) for r in s.member.roles}
+    assert "4004" in role_ids, "voice join must grant the mapped role"
+    emu.act(s, {"type": "voice_leave", "channel_id": "2001"})
+    role_ids = {str(r.id) for r in s.member.roles}
+    assert "4004" not in role_ids, "voice leave must remove the granted role"
+
+
+def test_hb2_private_voice_hub_join_creates_room(emu):
+    # P3/private_voice crash logs: hub join died on missing
+    # guild.bitrate_limit / member.move_to / channel.delete surfaces.
+    s = emu.create_session("uye", "tr")
+    db = _session_db(s)
+
+    async def _seed_hub():
+        await db.execute(
+            "INSERT INTO private_voice_hubs (guild_id, category_id, hub_id) "
+            "VALUES (?, ?, ?)", str(s.server.guild.id), "2101", "2001")
+
+    emu_engine._HANDLE.run(_seed_hub())
+    before_channels = {c.id for c in s.server.guild.channels}
+    emu.act(s, {"type": "voice_join", "channel_id": "2001"})
+    new_channels = [c for c in s.server.guild.channels
+                    if c.id not in before_channels]
+    assert new_channels, "hub join must create the member's voice room"
+
+    async def _room_row():
+        return await db.fetchone(
+            "SELECT channel_id FROM private_voice_rooms WHERE owner_id=?",
+            str(s.member.id))
+
+    assert emu_engine._HANDLE.run(_room_row()) is not None
+
+
+def test_hb2_unknown_act_is_refused_and_delete_act_works(emu):
+    # P3 friction 5: unknown act types and delete shapes returned
+    # ok:true with zero effect; the contract must refuse loudly and a
+    # real delete act must fire on_message_delete.
+    s = emu.create_session("uye", "tr")
+    emu.act(s, {"type": "voice_enter", "channel_id": "2001"})
+    last = getattr(s, "_last_act", {})
+    assert last.get("ok") is False, "unknown act must be refused, not ok:true"
+    assert "voice_enter" in str(last.get("reason") or "")
+
+    _act(s, {"type": "message", "content": "silinecek mesaj hb2"})
+    uid = [m["id"] for m in s.state()["messages"]
+           if not m["author"]["bot"]][-1]
+    emu.act(s, {"type": "delete", "message_id": uid})
+    last = getattr(s, "_last_act", {})
+    assert last.get("ok") is True
+    remaining = [m["id"] for m in s.state()["messages"]]
+    assert uid not in remaining, "deleted message must leave STATE"
+    assert "message_delete" in emu.transcript(s)
+
+    emu.act(s, {"type": "delete", "message_id": "m999"})
+    assert getattr(s, "_last_act", {}).get("ok") is False
+
+
+def test_hb2_actor_role_applied_and_unknown_rejected(emu):
+    # P3: actor_role=moderator|admin was silently ignored (fell back to
+    # the default member alex). It must select the member or refuse.
+    s = emu.create_session("uye", "tr", actor_role="moderator")
+    assert s.member.name == "deniz", "actor_role=moderator must apply"
+    assert s.state().get("actor_role") == "moderator"
+    try:
+        emu.create_session("uye", "tr", actor_role="superuser")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unknown actor_role must raise, not fall back")
+
+
+def test_hb2_seeded_open_poll_is_votable_and_starboard_record_exists(emu):
+    # P1: no pre-opened poll (vote leg impossible) and no starboard
+    # entry existed in the fixture guild.
+    s = emu.create_session("uye", "tr")
+    state = s.state()
+    poll_msgs = [m for m in state["messages"]
+                 if any(b.get("id") == "poll:vote:0"
+                        for e in m.get("embeds") or []
+                        for b in e.get("buttons") or [])]
+    assert poll_msgs, "seeded open poll must be visible with vote buttons"
+    poll_msg = poll_msgs[0]
+    assert str(poll_msg.get("channel_id")) == "2001"
+
+    _act(s, {"type": "message", "content": "f.poll list"})
+    assert "film gecesi" in _all_text(s), "poll list must show the seeded poll"
+
+    _act(s, {"type": "button", "button_id": "poll:vote:0",
+             "message_id": poll_msg["id"]})
+    updated = next(m for m in s.state()["messages"] if m["id"] == poll_msg["id"])
+    desc = "\n".join(e.get("description") or "" for e in updated["embeds"])
+    assert "%100" in desc, "seeded poll vote must count and re-render"
+
+    star_msgs = [m for m in s.state()["messages"]
+                 if str(m.get("channel_id")) == "2002" and m["author"]["bot"]
+                 and m.get("embeds")]
+    assert star_msgs, "seeded starboard post must be visible in #duyurular"
+    db = _session_db(s)
+
+    async def _entry():
+        return await db.fetchone(
+            "SELECT star_count FROM starboard_entries WHERE guild_id=?",
+            str(s.server.guild.id))
+
+    row = emu_engine._HANDLE.run(_entry())
+    assert row is not None and int(row["star_count"]) == 5
+
+    # Cleanup (giveaway-pin pattern): the counted vote persisted to
+    # the shared polls.json fixture store — reset the seeded record's
+    # votes so the committed fixture stays byte-stable across runs.
+    _poll_path = os.path.join(REPO_ROOT, "docs", "night-shift", "ux-sim",
+                              "emu", "Data", "polls.json")
+    with open(_poll_path, encoding="utf-8") as fh:
+        _data = json.load(fh)
+    for _rec in _data.get("active", []):
+        if _rec.get("message_id") == 99100:
+            _rec["votes"] = {}
+    with open(_poll_path, "w", encoding="utf-8") as fh:
+        json.dump(_data, fh, indent=4, ensure_ascii=False)
