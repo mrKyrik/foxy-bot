@@ -31,8 +31,8 @@ from core.responses import respond
 
 log = logging.getLogger(__name__)
 
-ENDONYMS = {"tr": "Türkçe", "en": "English", "de": "Deutsch", "fr": "Français"}
-SUPPORTED = ("tr", "en", "de", "fr")  # button order (the catalog's 4 languages, EMU-16)
+ENDONYMS = {"tr": "Türkçe", "en": "English", "de": "Deutsch", "fr": "Français", "es": "Español"}
+SUPPORTED = ("tr", "en", "de", "fr", "es")  # button order (the catalog's 5 languages, EMU-16)
 
 PANEL_TIMEOUT = 120
 
@@ -306,7 +306,7 @@ class LanguagePanelView(discord.ui.View):
             style=discord.ButtonStyle.danger,
             custom_id="lang_reset",
             disabled=self.user_locale is None,
-            row=0,
+            row=1,
         )
         reset_btn.callback = self._reset_callback
         self.add_item(reset_btn)
@@ -319,7 +319,7 @@ class LanguagePanelView(discord.ui.View):
                     style=discord.ButtonStyle.primary if is_guild_default else discord.ButtonStyle.secondary,
                     custom_id=f"guild_{code}",
                     disabled=is_guild_default,
-                    row=1,
+                    row=2,
                 )
                 btn.callback = self._make_guild_callback(code)
                 self.add_item(btn)
@@ -329,7 +329,7 @@ class LanguagePanelView(discord.ui.View):
                 label=t("lang.undo_button", self.loc),
                 style=discord.ButtonStyle.secondary,
                 custom_id="lang_undo",
-                row=2,
+                row=3,
             )
             undo_btn.callback = self._undo_callback
             self.add_item(undo_btn)

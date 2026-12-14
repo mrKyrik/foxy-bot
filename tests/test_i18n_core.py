@@ -57,7 +57,7 @@ def _base_key(key):
 
 
 def test_supported_locales_and_defaults():
-    assert SUPPORTED_LOCALES == ("en", "tr", "de", "fr")
+    assert SUPPORTED_LOCALES == ("en", "tr", "de", "fr", "es")
     assert DEFAULT_LOCALE == "en"
     assert PLACEHOLDER.pattern == r"\{(\w+)\}"
 
@@ -80,7 +80,10 @@ def test_supported_locales_and_defaults():
         ("fr-FR", "fr"),
         ("fr_FR", "fr"),
         ("FR-FR", "fr"),
-        ("es-ES", "en"),
+        ("es-ES", "es"),
+        ("es_ES", "es"),
+        ("ES-ES", "es"),
+        ("es", "es"),
         (None, "en"),
         ("", "en"),
     ],
@@ -95,6 +98,7 @@ def test_normalize_locale_from_discord_locale():
     assert normalize_locale(discord.Locale.german) == "de"
     assert normalize_locale(discord.Locale.british_english) == "en"
     assert normalize_locale(discord.Locale.french) == "fr"
+    assert normalize_locale(discord.Locale.spain_spanish) == "es"
 
 
 # ---------------------------------------------------------------------------
@@ -187,6 +191,8 @@ def test_t_never_raises_on_bad_input():
     # fr translations landed: French catalog serves its own keys directly.
     assert t("common.yes", "fr") == "Oui"
     assert t("common.yes", "fr-FR") == "Oui"
+    assert t("common.yes", "es") == "Sí"
+    assert t("common.yes", "es-ES") == "Sí"
 
 
 # ---------------------------------------------------------------------------
@@ -446,6 +452,17 @@ def test_fr_is_subset_of_en():
     fr_catalog = _raw_catalog("fr")
     for key, fr_text in fr_catalog.items():
         assert set(PLACEHOLDER.findall(fr_text)) == set(PLACEHOLDER.findall(en_catalog[key])), key
+
+
+def test_es_is_exact_en_parity():
+    # G19: the Spanish catalog was shipped as a full EN-parity translation,
+    # so its key set (plural suffixes included) and per-key placeholder
+    # sets must match EN exactly — no subset/transition allowance.
+    en_catalog = _raw_catalog("en")
+    es_catalog = _raw_catalog("es")
+    assert set(es_catalog) == set(en_catalog)
+    for key, es_text in es_catalog.items():
+        assert set(PLACEHOLDER.findall(es_text)) == set(PLACEHOLDER.findall(en_catalog[key])), key
 
 
 def test_turkish_file_has_no_english_plural_suffixes():
