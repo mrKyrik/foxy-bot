@@ -5214,3 +5214,9 @@ this log.
 ## EMU-GAP-P3 (t_f4984738) — blind GAP measurement, moderator persona
 
 - Step 0 (setup): `git merge main` fast-forwarded to local main (batch-3 integrated). Report skeleton created at `docs/night-shift/emu-runs/persona-gap-p3-report.md` (path: docs/night-shift/ux-sim/emu-runs/persona-gap-p3-report.md). Emu server already up on 127.0.0.1:8799. Knowledge restricted to SURFACE-tr.md + f.help/f.tur + prior emu-runs patterns; bot source not read. API probe: unknown act types are silently accepted (ok:true, no visible effect) — first friction candidate, noted for the report.
+
+## EMU-GAP-P3 — step 1: AutoMod scenario (emu-17 admin seat, emu-18/19 controls)
+
+- Discovery friction: p3 moderator gets a good permission-denied embed from `f.automod` but it routes to `f.help automod`, which is itself gated ("Moderasyon kategorisini görüntülemek için yetkiniz yok"); `f.help automod anticaps` also returns only the category page — subcommand syntax is undiscoverable via help. `actor_role` session field is silently ignored (falls back to default member alex).
+- Working seat found by persona scan: p4 admin. `f.automod anticaps Aç` → usage embed contradicts itself (desc: enable/disable; Komut field: aç|kapat). `enable` forms accepted: anticaps threshold 70 (later 50), antimention 5 (later 3), antispam, antiduplicate (3) — confirmation embeds clear and complete.
+- Catch leg: from the admin seat, all-caps long message, 10x bot-mention message (bot replied "Komut bulunamadı!" via mention-prefix dispatch), 5 rapid floods, 6 identical duplicates and 6x @everyone all remained undeleted with no warning; `f.kayit liste` empty despite `f.log set mod mod-log` success. No exemption notice anywhere. Fresh p1/p3 sessions (defaults off): same spam uncaptured (expected-off). Score 3/6. Details: persona-gap-p3-report.md Scenario 1.
