@@ -302,6 +302,12 @@ class VoiceEvents(commands.Cog):
             }
             await self.bot.db.log_db_event(member.guild.id, "ses_join", "ses_join_on", str(member.id), db_details, channel_id=str(after.channel.id))
             await self._apply_voice_role_grants(member, after.channel)
+            try:
+                from Commands.flows import emit_flow_event
+
+                await emit_flow_event(self.bot, "voice_join", member.guild, member, after.channel)
+            except Exception:
+                log.exception("flows: voice_join emission failed (voice listener unaffected)")
             
             if send_embed and settings["ses_join_on"]:
                 embed.title = t("events.voice.joined_title", loc)
@@ -334,6 +340,14 @@ class VoiceEvents(commands.Cog):
             }
             await self.bot.db.log_db_event(member.guild.id, "ses_leave", "ses_join_on", str(member.id), db_details, channel_id=str(before.channel.id))
             await self._apply_voice_role_removals(member, before.channel)
+            try:
+                from Commands.flows import emit_flow_event
+
+                # bot_initiated stays False: audit-actor resolution for
+                # bot disconnects is catalogued as E6 (Phase 2).
+                await emit_flow_event(self.bot, "voice_leave", member.guild, member, before.channel)
+            except Exception:
+                log.exception("flows: voice_leave emission failed (voice listener unaffected)")
                 
             if send_embed and settings["ses_join_on"]:
                 embed.title = t("events.voice.left_title", loc)
@@ -363,7 +377,21 @@ class VoiceEvents(commands.Cog):
             await self.bot.db.log_db_event(member.guild.id, "ses_switch_leave", "ses_join_on", str(member.id), db_details_leave, channel_id=str(before.channel.id))
             await self.bot.db.log_db_event(member.guild.id, "ses_switch_join", "ses_join_on", str(member.id), db_details_join, channel_id=str(after.channel.id))
             await self._apply_voice_role_removals(member, before.channel)
+            try:
+                from Commands.flows import emit_flow_event
+
+                # bot_initiated stays False: audit-actor resolution for
+                # bot disconnects is catalogued as E6 (Phase 2).
+                await emit_flow_event(self.bot, "voice_leave", member.guild, member, before.channel)
+            except Exception:
+                log.exception("flows: voice_leave emission failed (voice listener unaffected)")
             await self._apply_voice_role_grants(member, after.channel)
+            try:
+                from Commands.flows import emit_flow_event
+
+                await emit_flow_event(self.bot, "voice_join", member.guild, member, after.channel)
+            except Exception:
+                log.exception("flows: voice_join emission failed (voice listener unaffected)")
             
             if send_embed and settings["ses_switch_on"]:
                 embed.title = t("events.voice.switch_title", loc)

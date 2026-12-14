@@ -844,6 +844,18 @@ class Leveling(commands.Cog):
                 leftover_xp, new_level, user_id_str, guild_id_str
             )
 
+            # Logic flows: emit level_up next to the level write (never
+            # breaks leveling; the flow cog swallows its own errors).
+            try:
+                from Commands.flows import emit_flow_event
+
+                await emit_flow_event(
+                    self.bot, "level_up", member.guild, member,
+                    fallback_channel, level=new_level, old_level=level,
+                )
+            except Exception:
+                log.exception("flows: level_up emission failed (leveling unaffected)")
+
             channel_id = self._get_setting(guild_id_str, "channel_id", None)
             target_channel = None
             if channel_id:
