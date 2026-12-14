@@ -3630,6 +3630,47 @@
     "vote_recorded_title": "🗳️ Oy Kaydedildi",
     "winner_line": "🏆 Kazanan: {options}"
   },
+  "rep": {
+    "bot_rejected": "Botlar rep alamaz. {member} kişisine rep verilmedi.",
+    "count": {
+      "body": "{name} bu sunucuda toplam {total} rep aldı.\nSonraki ödül: {next}",
+      "next_reward": "{remaining} rep daha {role} rolünü kazandırır.",
+      "no_next": "Ulaşılacak daha yüksek bir rep ödülü yok.",
+      "role_id_text": "rol (ID {role_id})",
+      "title": "🏅 Rep"
+    },
+    "daily_limit_reached": "🏅 Günlük {limit} rep sınırına ulaştın. {member} kişisine bu sefer rep verilmedi.",
+    "given_ok": "🏅 {giver}, {target} kişisine +1 rep verdi. {target} şu anda {total} repe sahip.",
+    "guild_only": "Rep yalnızca bir sunucu içinde kullanılabilir.",
+    "leaderboard": {
+      "empty_body": "Bu sunucuda henüz hiç rep verilmedi.",
+      "empty_title": "🏅 Rep Liderliği",
+      "row": "{rank}. {name} — {total} rep",
+      "title": "🏅 Rep Liderliği",
+      "unknown_member": "Bilinmeyen üye ({user_id})"
+    },
+    "member_not_found": "Bu sunucuda {user_id} üyesini bulamadım, bu yüzden rep verilmedi.",
+    "no_permission": "Rep ödüllerini ayarlamak için Sunucuyu Yönet iznine ihtiyacın var.",
+    "reward": {
+      "added_ok": "🏅 Rep ödülü ayarlandı: {threshold} repe sahip üyeler {role} rolünü alır. Zaten hak etmiş {granted} üye şimdi rolü aldı.",
+      "invalid": "Eşik en az 1 rep olmalıdır.",
+      "list_row": "{threshold} rep → {role}",
+      "list_title": "🏅 Rep Rol Ödülleri",
+      "missing": "Lütfen hem bir eşik hem de bir rol belirt. Kullanım: rep reward_add <threshold> <@role>.",
+      "none": "Henüz tanımlı rep rol ödülü yok.",
+      "not_defined": "{threshold} rep için tanımlı bir rep ödülü yok.",
+      "removed_ok": "🏅 Rep ödülü kaldırıldı: {threshold} rep için rol artık verilmiyor. Zaten verilmiş roller üyelerde kalır.",
+      "role_everyone": "@everyone rolü bir rep ödülü olamaz.",
+      "role_hierarchy": "Bu rol benim en yüksek rolümde ya da üzerinde; onu asla veremem, bu yüzden reddedildi.",
+      "role_id_text": "rol (ID {role_id})",
+      "role_managed": "Yönetilen roller (örneğin bot ya da entegrasyon rolleri) rep ödülü olamaz.",
+      "role_wrong_guild": "Bu rol başka bir sunucuya ait, bu yüzden reddedildi."
+    },
+    "reward_earned": "🏅 Bu rep toplamında {roles} kazanıldı.",
+    "same_target_cooldown": "Zaten kısa süre önce {member} kişisine rep verdin. Ona yaklaşık {hours} saat sonra tekrar rep verebilirsin.",
+    "self_rejected": "Kendine rep veremezsin. {member} kişisine rep verilmedi.",
+    "usage": "Rep için {prefix} <@üye> kullan, örneğin: {prefix} <@123456789>."
+  },
   "role_menu": {
     "applied": "✅ Rolleriniz güncellendi. Eklenenler: {added}. Kaldırılanlar: {removed}.",
     "apply_reason": "Rol menüsü seçimi",
