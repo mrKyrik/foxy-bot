@@ -845,6 +845,7 @@ f.[suggest|oneri] [text]```
 `suggest channel` - Önerilerin gönderileceği kanalı ayarlar.
 `suggest consider` - Bir öneriyi değerlendirmeye alır.
 `suggest deny` - Bir öneriyi reddeder.
+`suggest logchannel` - Öneri karar kayıt kanalını ayarlar
 `suggest send` - Sunucuya yeni bir öneri gönderir.
 
 - Kısayol Takma Adları: `oneri`
@@ -4266,6 +4267,7 @@ f.[suggest|oneri] [text]```
 `suggest channel` - Önerilerin gönderileceği kanalı ayarlar.
 `suggest consider` - Bir öneriyi değerlendirmeye alır.
 `suggest deny` - Bir öneriyi reddeder.
+`suggest logchannel` - Öneri karar kayıt kanalını ayarlar
 `suggest send` - Sunucuya yeni bir öneri gönderir.
 
 - Kısayol Takma Adları: `oneri`
@@ -4338,6 +4340,18 @@ f.suggest deny [suggestion_id] [reason]```
 - **Örnek sonuç (statik fixture):**
   - ✅ **Öneri Durumu Güncellendi**
   - - Öneri #1 artık **❌ Reddedildi** olarak işaretli.
+
+#### `f.suggest logchannel`
+**💡 suggest logchannel 💡**
+Öneri karar kayıt kanalını ayarlar
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.suggest logchannel [channel]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/suggest logchannel [channel]` (boş → panel/kullanım açılır)
+  - `channel`: Karar kayıtlarının gönderileceği metin kanalı
 
 #### `f.suggest send`
 **💡 suggest send 💡**
