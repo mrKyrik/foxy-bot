@@ -5642,4 +5642,8 @@ this log.
 
 ## ES-FILL (t_ef2d5d59) — step 3: events
 
-- Translated 43 `events.*` keys (member avatar/nickname/role logs, thread lifecycle, manual-reason) to Spanish. `events.members.role_actor_field` ("Actor" is also Spanish) and the voice duration formats (`{mins}m {secs}s` etc., same units in Spanish) remain identical. Remaining `es==en` after this section: 303. No push.
+- Translated 43 `events.*` keys (member avatar/nickname/role logs, thread lifecycle, manual-reason) to Spanish. `events.members.role_actor_field` ("Actor" is also Spanish) and the voice duration formats (`{mins}m {secs}s` etc., same units in Spanish) remain identical. Remaining `es==en` after this section: 304. No push.
+
+## ES-FILL (t_ef2d5d59) — step 4: ticket + customcommands + flows
+
+- Translated 83 keys to Spanish: all remaining `ticket.*` prose (auto-close, pre-form), `customcommands.*`, and `flows.*` (the 30 Phase-1 flow keys). Pure usage/command lines (`ticket.add_usage`, `ticket.remove_usage`), duration formats (`{days}d {hours}h` etc.) and grammar literals (`on=`, `min_level=`, the `f.akıs ...` examples) stay identical by design. Remaining `es==en` is reported by the apply script at each step. No push.
