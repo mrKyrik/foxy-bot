@@ -10,6 +10,8 @@ Hoş geldin! Kullanılabilir araç setlerini ve modülleri aşağıdaki seçim m
 
 **Hızlı Gezinme:**
 Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
+
+Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **Kontroller:**
 - Komutları görmek için bir kategori seç...
   - ⚙️ Yönetim ve Ayarlar — Yönetim ve Ayarlar kategorisinde 19 komut.
@@ -887,6 +889,7 @@ Ben **Kumiho** 🤖 Topluluğu yönetmek, eğlenmek ve seviye atlamak için bura
 İpucu: `/` yazıp komut adını seçmen yeterli; uzun yazı yazmana gerek yok.
 
 **İlk adımlar:** Bu turu istediğin an `/tur` ile tekrar açabilir, tüm komutları `f.help` ile görebilir ve botun dilini `/language` ile değiştirebilirsin. Davet butonuyla Kumiho'yu başka bir sunucuya da ekleyebilirsin.
+İpucu: her komut üç yolla çalışır — `f.tur`, `/tur` veya `@Kumiho tur`; hangisi kolaysa onu seç.
 *Yanıtlar yalnızca sana görünür • Kumiho Turu*
 ### Tur açılış paneli
 **🧭 Kumiho'ya Hoş Geldin — Hızlı Tur**

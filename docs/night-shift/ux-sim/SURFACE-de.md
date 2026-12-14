@@ -10,6 +10,8 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 
 **Schnellnavigation:**
 Überspringe dieses Menü jederzeit vollständig mit: `f.help [command]`
+
+Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Steuerung:**
 - Wähle eine Kategorie, um Befehle anzusehen...
   - ⚙️ Verwaltung & Einstellungen — 19 Befehle in Verwaltung & Einstellungen.
@@ -887,6 +889,7 @@ Ich bin **Kumiho** 🤖 Ich bin da, um dir zu helfen, die Community zu verwalten
 Tipp: Tippe einfach `/` und wähle den Befehlsnamen; langes Tippen ist nicht nötig.
 
 **Erste Schritte:** Öffne diese Tour jederzeit erneut mit `/tur`, sieh dir alle Befehle mit `f.help` an und wechsle die Sprache des Bots mit `/language`. Mit der Einladungs-Schaltfläche kannst du Kumiho auch zu einem anderen Server hinzufügen.
+Tipp: Jeder Befehl funktioniert auf drei Arten — `f.tur`, `/tur` oder `@Kumiho tur`; wähle, was dir passt.
 *Antworten sind nur für dich sichtbar • Kumiho Tour*
 ### Startpanel der Tour
 **🧭 Willkommen bei Kumiho — Kurze Tour**
