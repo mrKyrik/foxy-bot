@@ -16,6 +16,7 @@ import AntiNukePage from './pages/AntiNukePage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import RepRewardsPage from './pages/RepRewardsPage';
 import TicketDepthPage from './pages/TicketDepthPage';
+import FlowsPage from './pages/FlowsPage';
 import PanelAuthPage from './pages/PanelAuthPage';
 
 import CallbackPage from './pages/CallbackPage';
@@ -52,6 +53,7 @@ function App() {
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="rep" element={<RepRewardsPage />} />
           <Route path="ticket-depth" element={<TicketDepthPage />} />
+          <Route path="flows" element={<FlowsPage />} />
           <Route path="auth" element={<PanelAuthPage />} />
         </Route>
 
