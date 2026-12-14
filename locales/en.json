@@ -575,6 +575,9 @@
     "ignore_remove": {
       "help": "Removes a channel's XP exemption."
     },
+    "intent-summary": {
+      "help": "Shows the top missed intents counted by Phase 0 (owners only)."
+    },
     "inventory": {
       "help": "Shows your inventory."
     },
@@ -3508,6 +3511,15 @@
     "field_subject_user": "User",
     "field_synced": "Synced",
     "field_system": "System",
+    "intent_summary": {
+      "body_empty": "No data has been recorded yet.",
+      "label_help_hit": "Help pages opened",
+      "label_help_miss": "Help searches with no match",
+      "label_invalid_argument": "Invalid argument repeats",
+      "label_unknown_command": "Unknown commands people tried",
+      "line_value": "`{intent}` ×{count}",
+      "title": "📊 Missed intents (Phase 0)"
+    },
     "only_owner_body": "These commands can only be used by the bot owners.",
     "only_owner_footer": "Kumiho • Owner",
     "only_owner_title": "No Permission",

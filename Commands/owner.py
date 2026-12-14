@@ -489,6 +489,57 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
 **Usage:** `{prefix}botunban <@user/ID/username>` • `/owner ban target:<user> system:bot action:unban`"""
         await self.owner_ban.callback(self, ctx, target, "bot", "unban")
 
+    # ── AI Phase 0 intent-gap summary ─────────────────────────────────────────
+
+    @owner_group.command(
+        name="intent-summary",
+        description=app_commands.locale_str("cmd.intent-summary.help"),
+    )
+    @commands.guild_only()
+    async def intent_summary(self, ctx: commands.Context) -> None:
+        """Show the top missed intents counted by Phase 0 (owner only).
+
+        The Owner cog_check above is the gate: non-owners never reach
+        this body. Only normalized tokens/catalog names are shown.
+
+**Usage:** `{prefix}owner intent-summary` • `/owner intent-summary`"""
+        await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(ctx)
+        summary = {}
+        getter = getattr(self.db, "get_intent_metric_summary", None)
+        if getter is not None and inspect.iscoroutinefunction(getter):
+            try:
+                summary = await getter(20) or {}
+            except Exception:
+                log.exception("Intent metric summary failed; showing empty summary")
+                summary = {}
+        fields = []
+        for kind, label_key in (
+            ("unknown_command", "owner.intent_summary.label_unknown_command"),
+            ("help_miss", "owner.intent_summary.label_help_miss"),
+            ("invalid_argument", "owner.intent_summary.label_invalid_argument"),
+            ("help_hit", "owner.intent_summary.label_help_hit"),
+        ):
+            rows = summary.get(kind) or []
+            if rows:
+                value = "\n".join(
+                    t(
+                        "owner.intent_summary.line_value",
+                        loc,
+                        intent=key,
+                        count=count,
+                    )
+                    for key, count in rows
+                )
+            else:
+                value = t("owner.intent_summary.body_empty", loc)
+            fields.append((t(label_key, loc), value, False))
+        await _send(ctx, embed=standard_embed(
+            t("owner.intent_summary.title", loc),
+            fields=fields,
+            footer="Kumiho • /owner intent-summary",
+        ))
+
     # ── Slash sync ────────────────────────────────────────────────────────────
 
     @commands.hybrid_command(name="sync", description=app_commands.locale_str("cmd.sync.help"))

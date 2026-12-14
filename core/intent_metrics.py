@@ -8,6 +8,7 @@ this module: they are masked to fixed buckets before storage.
 
 from __future__ import annotations
 
+import inspect
 import logging
 import re
 
@@ -133,7 +134,7 @@ async def record_intent_metric(bot, kind, key) -> bool:
         return False
     db = getattr(bot, "db", None)
     recorder = getattr(db, "record_intent_metric", None)
-    if recorder is None:
+    if recorder is None or not inspect.iscoroutinefunction(recorder):
         return False
     try:
         await recorder(kind, key)
