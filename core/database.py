@@ -97,6 +97,8 @@ TABLE_PRIMARY_KEYS = {
     "ticket_settings": ["guild_id"],
     "log_settings": ["guild_id"],
     "db_log_settings": ["guild_id"],
+    "join_gate_settings": ["guild_id"],
+    "join_gate_holds": ["guild_id", "user_id"],
     "level_settings": ["guild_id"],
     "levels": ["user_id", "guild_id"],
     "saved_roles": ["user_id", "guild_id", "role_id"],
@@ -293,6 +295,7 @@ class Database:
                 await self._ensure_channel_cache_columns()
                 await self._ensure_i18n_tables()
                 await self._ensure_welcome_settings()
+                await self._ensure_join_gate_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -413,6 +416,134 @@ class Database:
             "VALUES (?, ?, ?, SYSTIMESTAMP)",
             str(guild_id), channel_value, message_value,
         )
+
+    async def _ensure_join_gate_tables(self) -> None:
+        """Create the join gate tables when missing (GAP-2 first slice).
+
+        Idempotent, copies ``_ensure_welcome_settings``: CREATE TABLE is
+        attempted and ORA-00955 ("name already used") swallowed; any other
+        error is logged and never raised -- a missing table must not block
+        startup (the gate then fails open and every join proceeds exactly
+        as before the feature existed).
+        """
+        ddl_statements = (
+            "CREATE TABLE join_gate_settings "
+            "(guild_id VARCHAR2(20) PRIMARY KEY, "
+            "enabled NUMBER(1) DEFAULT 0 NOT NULL, "
+            "min_account_age_days NUMBER(10) DEFAULT 0 NOT NULL, "
+            "block_default_avatar NUMBER(1) DEFAULT 0 NOT NULL, "
+            "name_patterns VARCHAR2(2000) NULL, "
+            "action VARCHAR2(10) DEFAULT 'hold' NOT NULL, "
+            "spike_enabled NUMBER(1) DEFAULT 0 NOT NULL, "
+            "spike_threshold NUMBER(10) DEFAULT 5 NOT NULL, "
+            "spike_window_seconds NUMBER(10) DEFAULT 60 NOT NULL, "
+            "spike_pause_seconds NUMBER(10) DEFAULT 300 NOT NULL, "
+            "hold_role_id VARCHAR2(20) NULL, "
+            "paused_until_epoch NUMBER(19) DEFAULT 0 NOT NULL, "
+            "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)",
+            "CREATE TABLE join_gate_holds "
+            "(guild_id VARCHAR2(20) NOT NULL, "
+            "user_id VARCHAR2(20) NOT NULL, "
+            "username VARCHAR2(100) NULL, "
+            "reasons VARCHAR2(500) NULL, "
+            "created_at_epoch NUMBER(19) DEFAULT 0 NOT NULL, "
+            "PRIMARY KEY (guild_id, user_id))",
+        )
+        for ddl in ddl_statements:
+            try:
+                await self.execute(ddl)
+                log.info("join gate table created by _ensure_join_gate_tables.")
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("join gate table could not be created: %s", e)
+
+    async def get_join_gate_settings(self, guild_id):
+        """Return the guild's JoinGateSettings, or None when no row exists."""
+        from core.join_gate import JoinGateSettings
+
+        row = await self.fetchone(
+            "SELECT * FROM join_gate_settings WHERE guild_id = ?",
+            str(guild_id),
+        )
+        if row is None:
+            return None
+        settings = JoinGateSettings.from_row(row)
+        settings.guild_id = str(guild_id)
+        return settings
+
+    async def set_join_gate_settings(self, guild_id, settings) -> None:
+        """Upsert the full join gate settings row for a guild."""
+        import json as _json
+
+        await self.execute(
+            "INSERT OR REPLACE INTO join_gate_settings "
+            "(guild_id, enabled, min_account_age_days, block_default_avatar, "
+            "name_patterns, action, spike_enabled, spike_threshold, "
+            "spike_window_seconds, spike_pause_seconds, hold_role_id, "
+            "paused_until_epoch, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id),
+            1 if settings.enabled else 0,
+            int(settings.min_account_age_days),
+            1 if settings.block_default_avatar else 0,
+            _json.dumps(list(settings.name_patterns), ensure_ascii=False),
+            str(settings.action),
+            1 if settings.spike_enabled else 0,
+            int(settings.spike_threshold),
+            int(settings.spike_window_seconds),
+            int(settings.spike_pause_seconds),
+            str(settings.hold_role_id) if settings.hold_role_id else None,
+            int(settings.paused_until_epoch or 0),
+        )
+
+    async def set_join_gate_paused_until(self, guild_id, epoch: float) -> None:
+        """Persist the spike-pause deadline without touching other settings."""
+        await self.execute(
+            "INSERT OR IGNORE INTO join_gate_settings (guild_id) VALUES (?)",
+            str(guild_id),
+        )
+        await self.execute(
+            "UPDATE join_gate_settings SET paused_until_epoch=?, updated_at=SYSTIMESTAMP "
+            "WHERE guild_id=?",
+            int(epoch or 0), str(guild_id),
+        )
+
+    async def record_join_gate_hold(self, guild_id, user_id, username, reasons, created_at_epoch) -> None:
+        """Record one held (not kicked) member for moderator review/release."""
+        await self.execute(
+            "INSERT OR REPLACE INTO join_gate_holds "
+            "(guild_id, user_id, username, reasons, created_at_epoch) "
+            "VALUES (?, ?, ?, ?, ?)",
+            str(guild_id), str(user_id),
+            str(username)[:100] if username else None,
+            str(reasons)[:500] if reasons else None,
+            int(created_at_epoch or 0),
+        )
+
+    async def delete_join_gate_hold(self, guild_id, user_id) -> None:
+        await self.execute(
+            "DELETE FROM join_gate_holds WHERE guild_id=? AND user_id=?",
+            str(guild_id), str(user_id),
+        )
+
+    async def fetch_join_gate_hold(self, guild_id, user_id):
+        """Return one hold row as a dict, or None when the member is not held."""
+        row = await self.fetchone(
+            "SELECT * FROM join_gate_holds WHERE guild_id=? AND user_id=?",
+            str(guild_id), str(user_id),
+        )
+        return dict(row) if row is not None else None
+
+    async def fetch_join_gate_holds(self, guild_id) -> list:
+        """Return all current holds for a guild as dicts, oldest first."""
+        rows = await self.fetchall(
+            "SELECT * FROM join_gate_holds WHERE guild_id=? ORDER BY created_at_epoch ASC",
+            str(guild_id),
+        )
+        return [dict(row) for row in (rows or [])]
 
     # ------------------------------------------------------------------
     # Locale preference accessors (i18n_store is the caching layer above)

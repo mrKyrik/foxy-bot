@@ -146,6 +146,21 @@ class OnboardingEvents(commands.Cog):
             return
         if member.guild is None:
             return
+        # Join gate (GAP-2): a held/kicked member never receives the
+        # welcome. The members listener normally acts first and flags
+        # the member object; this read-only peek also covers the case
+        # where this listener runs before the gate listener, and it
+        # fails open (welcome proceeds) on any lookup error.
+        if getattr(member, "_kumiho_join_gate_blocked", False):
+            return
+        try:
+            from core.join_gate import fetch_join_gate_settings, peek_member_blocked
+
+            gate_settings = await fetch_join_gate_settings(getattr(self.bot, "db", None), member.guild.id)
+            if peek_member_blocked(gate_settings, member):
+                return
+        except Exception:
+            log.warning("Onboarding: join-gate peek failed (guild=%s member=%s); welcome proceeds", member.guild.id, member.id, exc_info=True)
         await self._send_welcome(member)
 
 
