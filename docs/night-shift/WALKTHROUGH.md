@@ -5660,3 +5660,11 @@ this log.
 ## FLOW-NIGHT-5 step 5: audit document (docs/night-shift/flows/FLOW-TEMPLATE-AUDIT.md)
 
 - Final variable table (8 variables x 4 events, value sources), the two-layer impact scan (4 emission sites + single builder/dispatcher/executor consumer chain, grep-verified), the escaping policy in substitution order (control/bidi strip -> mass-mention break -> markdown+`<` escape -> 100-char caps -> ASCII snowflakes -> single-pass), the role-mention allowlist policy (configured role actions only; payload roles stripped; AllowedMentions all-off at send), NEEDS-EMISSION dispositions (E3 done; E1/E2/E4/E5/E7/E8 not applicable to the Phase-1 event set; E6 unchanged with its documented mitigations), structured-parameter proof summary, and the F1-F9 findings/fixes list.
+
+## FLOW-NIGHT-5 closing verification
+
+- `tests/test_flows_template_safety.py` + `tests/test_flows_impl1.py`: 85 passed.
+- Full `pytest -q`: 2716 passed, 7 skipped, 668 subtests passed, 0 failed (2679 baseline + 37 new tests; no new failures).
+- `python3 -m compileall -q core Commands Events main.py` -> COMPILE_OK.
+- Commits: 1c2c568 (core hardening), 5de06fc (emission completeness + help/docstrings + locales), 0fcdc6c (E3 voice duration), step-4 test commit, step-5 audit doc, this closing entry. No push.
+- Deliberately unchanged: catalog E1/E2/E4/E5/E7/E8 (events not in Phase 1; dispositions in FLOW-TEMPLATE-AUDIT.md section 4) and E6 bot-initiated-leave detection (separate audit-actor card; voice_leave keeps bot_initiated=False with >=1h timeout floor + owner ceiling + panic fail-closed).
