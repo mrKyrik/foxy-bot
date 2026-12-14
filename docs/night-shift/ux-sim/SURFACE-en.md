@@ -17,7 +17,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
   - ⚙️ Management & Settings — 19 commands in Management & Settings.
   - 🔨 Moderation — 27 commands in Moderation.
   - 🛡️ Permissions — 5 commands in Permissions.
-  - 💰 Growth & Economy — 16 commands in Growth & Economy.
+  - 💰 Growth & Economy — 17 commands in Growth & Economy.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
   - 🎮 Fun & Tools — 38 commands in Fun & Tools.
   - 🎉 General Tools — 11 commands in General Tools.
@@ -158,17 +158,18 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 
 **Command List:**
 - `f.[inventory|inv] [kullanici]`: Shows your inventory.
+- `f.invite `: Shows the invite leaderboard and your invite count.
 - `f.leaderboard `: Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice
 - `f.level `: Open the setup panel for admins; the member rank panel for regular members.
 - `f.[market|shop|store] `: Lists the items in the economy shop.
 - `f.[pay|give] [kullanici] [miktar]`: Sends money to another member.
-- `f.perk `: Manages your purchased economy perks.
 *Use f.help [command] for precise argument rules.*
 #### Growth & Economy — Page 3
 **💰 Growth & Economy 💰**
 **Growth & Economy commands.**
 
 **Command List:**
+- `f.perk `: Manages your purchased economy perks.
 - `f.rank [member]`: Shows a member's level card.
 - `f.social `: Social economy commands: robbery and marriage.
 - `f.[wallet|balance|bal] [kullanici]`: Shows your wallet and bank balance.
@@ -397,6 +398,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.[giveaway|gway|cekilis] `: Starts and manages giveaways.
 - `f.[giveawaypanel|cekilispanel] `: Opens the giveaway start panel.
 
+
+**⭐ Growth & Economy ⭐**
+**Invite leaderboard and invite achievement role rewards.**
+- `f.invite `: Shows the invite leaderboard and your invite count.
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
@@ -635,6 +640,19 @@ f.[inventory|inv] [kullanici]```
 - Available Subcommands: `inventory use` - Uses a usable item from inventory.
 
 - Shortcut Aliases: `inv`
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+
+#### `f.invite`
+**⭐ INVITE ⭐**
+Shows the invite leaderboard and your invite count.
+- Base Group Signature: ```json
+f.invite ```
+- Available Subcommands: `invite count` - Shows how many counted invites a member has.
+`invite leaderboard` - Shows who invited the most members.
+`invite reward_add` - Defines an achievement role reward at an invite threshold.
+`invite reward_list` - Lists the invite achievement role rewards.
+`invite reward_remove` - Removes an invite achievement role reward.
+
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.kanal`
@@ -2545,6 +2563,79 @@ f.inventory use [esya]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/inventory use [esya]` (empty → panel/usage opens)
   - `esya`: Item to use: padlock or scratch_card
+
+#### `f.invite`
+**⭐ INVITE ⭐**
+Shows the invite leaderboard and your invite count.
+- Base Group Signature: ```json
+f.invite ```
+- Available Subcommands: `invite count` - Shows how many counted invites a member has.
+`invite leaderboard` - Shows who invited the most members.
+`invite reward_add` - Defines an achievement role reward at an invite threshold.
+`invite reward_list` - Lists the invite achievement role rewards.
+`invite reward_remove` - Removes an invite achievement role reward.
+
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Slash usage: `/invite`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `invite` ran; the result was shown.
+
+#### `f.invite count`
+**⭐ invite count ⭐**
+Shows how many counted invites a member has.
+- Syntax Format: ```
+f.invite count [member]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/invite count [member]` (empty → panel/usage opens)
+  - `member`: Member to check (defaults to you)
+
+#### `f.invite leaderboard`
+**⭐ invite leaderboard ⭐**
+Shows who invited the most members.
+- Syntax Format: ```
+f.invite leaderboard ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/invite leaderboard`
+
+#### `f.invite reward_add`
+**⭐ invite reward_add ⭐**
+Defines an achievement role reward at an invite threshold.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.invite reward_add [threshold] [role]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/invite reward_add [threshold] [role]` (empty → panel/usage opens)
+  - `threshold`: Minimum counted invites required
+  - `role`: Role granted at this threshold
+
+#### `f.invite reward_list`
+**⭐ invite reward_list ⭐**
+Lists the invite achievement role rewards.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.invite [reward_list|rewards] ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+- Shortcut Aliases: `rewards`
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/invite reward_list`
+
+#### `f.invite reward_remove`
+**⭐ invite reward_remove ⭐**
+Removes an invite achievement role reward.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.invite reward_remove [threshold]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/invite reward_remove [threshold]` (empty → panel/usage opens)
+  - `threshold`: Invite threshold to remove
 
 #### `f.iq`
 **🎮 iq 🎮**
