@@ -2811,6 +2811,17 @@ f.iq [member]```
 - `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
 - Slash-Verwendung: `/joingate status`
 
+#### `f.joingate verify`
+**🛡️ Moderation 🛡️**
+*Keine Kategorie-Beschreibung angegeben.*
+- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Slash-Verwendung: `/joingate verify [action: Aktivieren|Deaktivieren] [channel] [role] [hold_seconds] [remind_seconds]` (leer → Panel/Verwendung öffnet sich)
+  - `action`: Aktiviere oder deaktiviere den Filter
+  - `channel`: Tor-Kanal, in dem der Button gepostet wird
+  - `role`: Nach der Verifizierung verliehene Rolle
+  - `hold_seconds`: Sekunden, die ein neues Mitglied vor dem Ablauf warten darf (0 = nie)
+  - `remind_seconds`: Sekunden nach dem Beitritt für die einzige Erinnerungs-DM (0 = keine)
+
 #### `f.joke`
 **🎮 joke 🎮**
 Erzählt einen zufälligen Witz.
@@ -5322,6 +5333,7 @@ Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
   - 👋 Begrüßung — Willkommenstext und -kanal für neue Mitglieder
   - 🔑 Permissions — Special command permissions for roles
   - 🎭 Rollenmenüs — Selbstbedienungs-Rollenpanels und die Beitritts-Auto-Rolle
+  - ✅ Beitritts-Verifizierung — Verifizierungs-Button, Tor-Kanal und Wartezeit
 
 #### Unteransichten der Einrichtung
 **📝 Log-System**
@@ -5568,6 +5580,26 @@ Veröffentliche ein Panel, in dem Mitglieder ihre Rollen aus einem Dropdown oder
 - Beitritts-Auto-Rolle (leer für keine)...
 - 🚀 Panel veröffentlichen
 - 👋 Auto-Rolle speichern
+- ↩️ 🔙 Zurück zum Hauptmenü
+**✅ Beitritts-Verifizierung**
+**Beitritts-Verifizierung**
+Wähle Tor-Kanal, verifizierte Rolle und Wartezeit und drücke Speichern. Mitglieder, die die Beitrittsfilter passieren, müssen vor Ablauf den Button in diesem Kanal drücken.
+
+Tor-Kanal: Noch kein Kanal gewählt
+
+Verifizierte Rolle: Keine Rolle (der Button löscht nur den Wartestatus)
+
+Verifizierung läuft ab nach: 86400 Sekunden
+**Steuerung:**
+- Tor-Kanal wählen
+- Verifizierte Rolle wählen
+- Wie lange dürfen Mitglieder warten?
+  - 1 Stunde
+  - 6 Stunden
+  - 24 Stunden
+  - 3 Tage
+  - Läuft nie ab
+- 💾 Speichern
 - ↩️ 🔙 Zurück zum Hauptmenü
 **Statusübersicht — nach dem Speichern**
 **⚙️ Kumiho System-Einrichtungsmenü**
