@@ -123,6 +123,10 @@ DAILY_GUILD_CAP = 10000
 DENIAL_BREAKER_COUNT = 50
 DENIAL_BREAKER_WINDOW = 60
 ERROR_BREAKER_COUNT = 10
+# Consecutive dangling-target denials (role/channel deleted after rule
+# creation, member left, guild gone) before the rule is auto-suspended
+# as flagged-broken (FLOW-NIGHT-6 item 1, RES-1 R14).
+TARGET_MISSING_SUSPEND_COUNT = 3
 
 # Discord permission flags that make a role never grantable by flows,
 # regardless of snapshot (RES-1 §4.1.1 / §4.4 forbidden tier).
@@ -668,6 +672,39 @@ def ceiling_denial(rule, action, ctx):
     return "action_not_allowlisted"
 
 
+def target_denial(action, ctx):
+    """Dangling-reference denial reason, or ``None`` when targets resolve.
+
+    Checked independently of (and before) the permission ceiling: a
+    role/channel deleted after rule creation, a member who left the
+    guild between trigger and action, or a guild the bot is no longer
+    in must fail soft as ``denied_target`` — never as a ceiling loss
+    and never as a Discord API error (RES-1 R14, FLOW-NIGHT-6 items
+    1/5). The caller builds these flags from live objects:
+
+    - ``guild_unavailable``: bot no longer has the guild (deleted /
+      bot removed mid-flight).
+    - ``member_not_in_guild``: the action's member target is not a
+      current guild member (left/kicked between trigger and action).
+    - ``target_role_missing``: grant/revoke role id resolves to no
+      role in this guild.
+    - ``target_channel_missing``: send target channel resolves to no
+      channel in this guild.
+    """
+    ctx = ctx or {}
+    if ctx.get("guild_unavailable"):
+        return "guild_unavailable"
+    kind = (action or {}).get("kind")
+    if kind in ("grant_role", "revoke_role", "timeout_member") \
+            and ctx.get("member_not_in_guild"):
+        return "member_not_in_guild"
+    if kind in ("grant_role", "revoke_role") and ctx.get("target_role_missing"):
+        return "target_role_missing"
+    if kind == "send_message" and ctx.get("target_channel_missing"):
+        return "target_channel_missing"
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Static cycle check (RES-1 §4.2 Layer 2)
 # ---------------------------------------------------------------------------
@@ -807,6 +844,27 @@ class FlowLimiter:
         if actor_id is not None:
             self._actor_stamps[(str(guild_id), str(rule_id), str(actor_id))] = now
         return True, "ok"
+
+    def actor_stamp(self, guild_id, rule_id, actor_id):
+        """Current in-memory stamp for one (rule,actor), or None."""
+        stamp = self._actor_stamps.get(
+            (str(guild_id), str(rule_id), str(actor_id)))
+        return float(stamp) if stamp is not None else None
+
+    def seed_actor_stamp(self, guild_id, rule_id, actor_id, stamp_ts):
+        """Restore a persisted stamp after restart (FLOW-NIGHT-6 item 4).
+
+        Only fills an absent key: a stamp already recorded by this
+        process is fresher and always wins. Returns True when seeded.
+        """
+        key = (str(guild_id), str(rule_id), str(actor_id))
+        if key in self._actor_stamps:
+            return False
+        try:
+            self._actor_stamps[key] = float(stamp_ts)
+        except (TypeError, ValueError):
+            return False
+        return True
 
     def reset(self):
         self._actor_stamps.clear()
@@ -969,6 +1027,13 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
         return _decision(rule, action, "denied_rate", "daily_guild_cap", dry_run, None)
     # Target-side guard: never act on the guild owner via flows (§4.1.3).
     ctx = ctx_for(rule, action, event) or {}
+    # Dangling references fail soft before the ceiling (R14): deleted
+    # role/channel, departed member, unavailable guild. The denial is
+    # audited and counted by the caller; suspension after repeated
+    # dangling denials is the caller's breaker job, not this decision.
+    dangling = target_denial(action, ctx)
+    if dangling:
+        return _decision(rule, action, "denied_target", dangling, dry_run, None)
     if ctx.get("target_is_guild_owner"):
         return _decision(rule, action, "denied_target", "target_guild_owner", dry_run, None)
     # Self-target guard (Phase 2): a punitive/naming flow may never aim
@@ -1099,6 +1164,7 @@ class BreakerTracker:
         self._clock = clock or time.time
         self._denials = {}
         self._error_streaks = {}
+        self._target_streaks = {}
 
     def record_denial(self, rule_id, now=None) -> bool:
         now = float(self._clock() if now is None else now)
@@ -1117,9 +1183,61 @@ class BreakerTracker:
         self._error_streaks[key] = streak
         return streak >= ERROR_BREAKER_COUNT
 
+    def record_target_missing(self, rule_id) -> bool:
+        """Count one dangling-target denial; True at the suspend streak.
+
+        Consecutive only: a successful execution resets the streak, so
+        a transient cache miss costs one denial, not the rule.
+        """
+        key = str(rule_id)
+        streak = self._target_streaks.get(key, 0) + 1
+        self._target_streaks[key] = streak
+        return streak >= TARGET_MISSING_SUSPEND_COUNT
+
+    def record_target_ok(self, rule_id) -> None:
+        """Reset the dangling-target streak after a successful fire."""
+        self._target_streaks[str(rule_id)] = 0
+
+    def snapshot(self, rule_id, now=None) -> dict:
+        """Persistable breaker state for one rule (restart item 4).
+
+        Denial stamps are pruned to the live window so a restored
+        tracker never resurrects expired evidence.
+        """
+        now = float(self._clock() if now is None else now)
+        cutoff = now - DENIAL_BREAKER_WINDOW
+        key = str(rule_id)
+        stamps = [s for s in self._denials.get(key, ()) if s >= cutoff]
+        self._denials[key] = stamps
+        return {
+            "denial_stamps": list(stamps),
+            "error_streak": int(self._error_streaks.get(key, 0)),
+            "target_streak": int(self._target_streaks.get(key, 0)),
+        }
+
+    def restore(self, rule_id, snapshot, now=None) -> None:
+        """Reload breaker state persisted before a restart."""
+        if not isinstance(snapshot, dict):
+            return
+        now = float(self._clock() if now is None else now)
+        cutoff = now - DENIAL_BREAKER_WINDOW
+        key = str(rule_id)
+        stamps = []
+        for stamp in snapshot.get("denial_stamps") or ():
+            try:
+                value = float(stamp)
+            except (TypeError, ValueError):
+                continue
+            if value >= cutoff:
+                stamps.append(value)
+        self._denials[key] = stamps
+        self._error_streaks[key] = _coerce_int(snapshot.get("error_streak"), 0)
+        self._target_streaks[key] = _coerce_int(snapshot.get("target_streak"), 0)
+
     def reset(self):
         self._denials.clear()
         self._error_streaks.clear()
+        self._target_streaks.clear()
 
 
 # ---------------------------------------------------------------------------
