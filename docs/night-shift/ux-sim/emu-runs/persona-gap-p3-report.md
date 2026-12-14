@@ -26,7 +26,23 @@ Sessions: emu-11 (p3 moderator/deniz), emu-12/13 (`actor_role` probes), emu-14..
 
 ## Scenario 2 — Panic lock (anti-nuke)
 
-TBD
+Sessions: emu-20 (p4 admin), emu-21 (p2 server owner mayasem).
+
+**Expected (from SURFACE only):** `f.anti-nuke status` shows defaults; a burst of dangerous actions (kicks/bans/role changes) trips the automatic lock with an announcement; while locked, moderation commands are refused; `f.panic-unlock` by a non-owner is refused.
+
+**Walkthrough:**
+1. Admin seat: `f.help anti-nuke` shows the group page (no permission note). `f.anti-nuke status` and bare `f.anti-nuke` → owner-only denial embed ("yalnızca sunucu sahibi"). So the whole group — even read-only status — is owner-only; a moderator/admin cannot even *see* whether the guild is locked. The denial itself is clear and consistent.
+2. Owner seat: `f.anti-nuke status` → excellent embed: automatic lock Açık, panic Kapalı, mode "Moderasyon aksiyonlarını durdur", window 60s, thresholds 5/5/10/3. `f.help kick` also exemplary (syntax + permission note).
+3. `f.anti-nuke thresholds 60 2 2 2 1` → success embed ("Pencere 60s — ban 2, atma 2, rol 2, kanal silme 1…") — but immediate `f.anti-nuke status` still reads 5/5/10/3. The update is not reflected (emu persistence gap or status reads defaults).
+4. Rapid-action trigger attempt: `f.kick alex …` → proper ⚠️ İşlem Onayı embed with Onayla/Vazgeç. Confirming (button act) → "❌ İşlem uygulanamadı. Durumu kontrol edip gerekirse manuel düzeltin." Same for `f.kick deniz`. So no successful audited action could be produced in emu; `f.warn` works (with undo button + kayit row) but warn is not one of the counted action types. Auto-trigger leg: **not reachable in emu** — noted, moved on.
+5. Manual lock (owner): `f.panic-lock` → "Panik kilidi şimdi AÇIK. Sahip /panic-unlock çalıştırana kadar moderasyon komutları reddedilir." and an `ANTI_NUKE_LOCK` kayit row (mode=stop_actions). But `f.anti-nuke status` right after still says "Panik kilidi Kapalı", and `f.warn alex …` **executes normally while locked** (total warnings incremented). The lock neither shows in status nor blocks moderation in emu.
+6. Unlock legs: owner `f.panic-unlock` → title "Panik kilidi kaldırıldı" with contradictory description "Bu sunucu şu an panik kilitli değil." Admin `f.panic-unlock` / `f.panic-lock` (emu-20) → correct owner-only denial embeds. Denial-by-permission verified; denial-in-locked-guild not testable cross-session (emu guilds are per-session isolated).
+
+**Actual vs expected:** status/config surface is strong; every stateful leg (threshold persistence, auto-trigger, lock enforcement, lock visibility in status, unlock wording) is inconsistent under emu observation. The kayit ANTI_NUKE_LOCK row proves the lock *event* is recorded — the *state* does not stick anywhere a user can read.
+
+**Error/message quality:** status embed and help pages are the best in this run; denials are consistent; "İşlem uygulanamadı" is honest but detail-free; unlock title/description contradict each other.
+
+**Score: 3/7** (status read ✓, lock message+kayit ✓, non-owner unlock denial ✓; thresholds persist ✗, auto-trigger ✗, lock enforcement ✗, status reflects lock ✗).
 
 ## Scenario 3 — Voice-linked roles
 

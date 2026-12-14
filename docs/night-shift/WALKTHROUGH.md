@@ -5220,3 +5220,10 @@ this log.
 - Discovery friction: p3 moderator gets a good permission-denied embed from `f.automod` but it routes to `f.help automod`, which is itself gated ("Moderasyon kategorisini görüntülemek için yetkiniz yok"); `f.help automod anticaps` also returns only the category page — subcommand syntax is undiscoverable via help. `actor_role` session field is silently ignored (falls back to default member alex).
 - Working seat found by persona scan: p4 admin. `f.automod anticaps Aç` → usage embed contradicts itself (desc: enable/disable; Komut field: aç|kapat). `enable` forms accepted: anticaps threshold 70 (later 50), antimention 5 (later 3), antispam, antiduplicate (3) — confirmation embeds clear and complete.
 - Catch leg: from the admin seat, all-caps long message, 10x bot-mention message (bot replied "Komut bulunamadı!" via mention-prefix dispatch), 5 rapid floods, 6 identical duplicates and 6x @everyone all remained undeleted with no warning; `f.kayit liste` empty despite `f.log set mod mod-log` success. No exemption notice anywhere. Fresh p1/p3 sessions (defaults off): same spam uncaptured (expected-off). Score 3/6. Details: persona-gap-p3-report.md Scenario 1.
+
+## EMU-GAP-P3 — step 2: Panic lock scenario (emu-20 admin, emu-21 owner)
+
+- Whole anti-nuke group is owner-only (even `status`): admin gets consistent owner-only denials; help page does not disclose this. Owner status embed is excellent (auto-lock on, panic off, mode, 60s window, thresholds 5/5/10/3).
+- `f.anti-nuke thresholds 60 2 2 2 1` reports success but status still shows 5/5/10/3 — update not reflected.
+- Auto-trigger unreachable in emu: kick confirm flow renders correctly but execution fails with generic "İşlem uygulanamadı" (alex and deniz); warn works (undo+kayit) but is not a counted action type.
+- Manual `f.panic-lock` (owner): clear lock message + ANTI_NUKE_LOCK kayit row (mode=stop_actions), BUT status still reads "Panik kilidi Kapalı" and `f.warn` executes normally while locked. Owner unlock replies title "kaldırıldı" with desc "şu an panik kilitli değil" (contradiction). Non-owner panic-unlock/lock denials correct. Score 3/7. Details: report Scenario 2.
