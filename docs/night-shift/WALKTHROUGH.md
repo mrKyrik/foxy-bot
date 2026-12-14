@@ -5249,3 +5249,30 @@ this log.
 - Blind cap probe: edit to 1500 chars → Yeni Mesaj field exactly 1000 chars ending "..."; diff field truncated likewise.
 - Direct delete: no emu delete act (3 shapes silent no-ops, message intact) — untestable. Purge path: kayit PURGE rows now include "Silinen mesaj örnekleri" with author+content (improved vs R7 count-only), but NO delete-log embed lands in #mod-log.
 - Final scoreboard: S1 AutoMod 3/6, S2 Panic lock 3/7, S3 Voice roles 2/5, S4 Edit/delete logs 5/7 → total 13/25. Top frictions: help dead-ends/stubs, stale readouts (thresholds/status), silent protective-feature failures from moderator seat, arg-blind generic errors + contradictory usage/unlock embeds, silent API no-ops for unsupported acts. Full report: persona-gap-p3-report.md. No push.
+
+## GAPFIX-1 (t_b5d2532e) — impact analysis + RED pins
+
+- Evidence: persona-gap-p1/p2/p3 reports. `git merge main` done first (clean).
+- Root cause (a) joingate/antinuke/voiceroles stale status: NOT cache, NOT key mismatch, NOT table mismatch — on the production `Database` class the typed accessors and the same tables are consistent. The failure is on SQL-only DB surfaces (the emulator FakeDB): product probes use `getattr(db, name)` + `inspect.iscoroutinefunction`, but FakeDB `__getattr__` returns a silent no-op coroutine for ANY attribute, so the no-op is mistaken for a real accessor: setters "succeed" without storing, getters return `None` and callers fall back to defaults (joingate Kapali/0, anti-nuke 5/5/10/3, voiceroles still enabled, panic lock never visible). Voiceroles cog already had a plain-SQL fallback, but it is unreachable behind the same probe.
+- Root cause (b) ticket rating: `Commands/tickets.py` maps only `(on, 1, true, açık, acik)` to enabled; every other string (incl. `enable`, `aç`) silently becomes OFF and still sends the green "saved" embed.
+- Root cause (c) poll vote: `cast_vote` expiry logic is already correct (pinned). Two real defects: `_find_active` compares message ids strictly, so a string id never matches an int record; and `poll list` lists expired records as active until the 10s finalize loop runs (list vs vote contradiction). On the emu surface the button interaction also carries a constant fake message id (99001), so no record matches — the engine must bind the interaction message to the captured sent message (see fix step).
+- Root cause (d) invite count: target-less form already defaults to the author in product code, but `get_invite_rewards` returning `None` (emu no-op surface) crashes the loop `for threshold, role_id in rewards` → generic error.
+- Impact: additive only — a real-accessor probe (`inspect.getattr_static`) plus plain-SQL fallbacks reusing the exact `core/database.py` SQL; poll id comparison normalized to string; poll list filters expired; ticket rating gains a parser + rejection embed (2 new locale keys x4); invite count guards `None`. No schema changes, no command signature changes. RED: `tests/test_gapfix1_readout.py` 12 tests, 10 fail (6 failures + 4 errors), 2 poll `cast_vote` pins pass (behavior lock).
+
+## GAPFIX-1 (t_b5d2532e) — step (a): readout roundtrip fixed
+
+- Fix: `_real_coroutine_accessor` (getattr_static probe) + plain-SQL fallback in `core/join_gate.py` (`fetch_join_gate_settings`/`save_join_gate_settings`), `core/anti_nuke.py` (`fetch`/`save`/`_persist_lock_state` read-modify-write), `Commands/voiceroles.py` storage helpers, `core/voice_roles.py` fetchers; `Commands/joingate.py`, `Commands/antinuke.py` and the setup verify panel now use the shared helpers. Same tables/keys as production accessors — no schema change.
+- Second layer found while pinning: the emu FakeDB lazy schema created `join_gate_settings`/`anti_nuke_settings` with only the SELECTed columns on a status-first flow, and the 18-column INSERT OR REPLACE exhausted its one-column-per-retry budget (write vanished silently). Registered the full column/default sets for the four GAPFIX-1 tables in `fixtures._FAKE_COLUMN_DEFAULTS`, mirroring `core/database.py` DDL.
+- Verified: joingate enable+age, anti-nuke thresholds+lock, voiceroles disable+mapping roundtrip pins green on the SQL-only FakeDB; existing join_gate/join_verify/anti_nuke suites green.
+
+## GAPFIX-1 (t_b5d2532e) — steps (b) ticket rating, (c) poll vote, (d) invite count
+
+- (b) `parse_ticket_rating_toggle` in `Commands/tickets.py`: ON = `{on, ac, aç, acik, açık, true, enable, enabled, 1}`, OFF = `{off, kapat, kapali, kapalı, false, disable, disabled, 0}` (case-insensitive); anything else returns None and the command rejects it with a new error embed (keys `ticket.depth_rating_invalid_title/body`, added to all 4 locales via targeted patches) without writing. `_coroutine_accessor` in tickets.py got the same getattr_static probe.
+- (c) `Commands/polls.py`: `_find_active` compares message/guild ids string-normalized (JSON stores may stringify ids); new `is_poll_live` mirrors the `cast_vote` expiry rule and `poll list` filters expired records with it, so list and vote can no longer disagree. Emulator engine `_interaction_for` now binds `interaction.message.id` to the captured sent message via the existing `_capture_by_state` map (`_bound_sent_message_id`), which was the emu-surface root cause of "live poll votes as closed" (constant fake id 99001 never matched the stored record).
+- (d) `Commands/invites.py` `invite_count`: `count or 0` / `rewards or ()` guards so a None-returning partial DB surface renders the own count (target-less form already defaults to the author) instead of crashing into the generic error.
+- Verified: all 12 GAPFIX-1 pins green; `test_polls`, `test_ticket_depth_g9`, `test_invite_leaderboard`, `test_ux_emulator` green (174 passed).
+- Final verification: full `pytest -q` — 2360 passed, 7 skipped, 0 failed (no new failures); `compileall` clean over Commands/core/Events/main.py + touched test/harness files. No push (per task rules).
+
+
+
+

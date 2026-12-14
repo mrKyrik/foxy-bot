@@ -4229,6 +4229,8 @@
     "confirm_close_button": "Evet, Kapat",
     "confirm_no_permission": "❌ Bu onayı kullanma yetkiniz yok.",
     "depth_rating_set_body": "Memnuniyet oyu DM'i artık **{state}**.",
+    "depth_rating_invalid_body": "Geçerli değerler: `on`/`aç` (aç) veya `off`/`kapat` (kapat).",
+    "depth_rating_invalid_title": "Geçersiz Oy Ayarı",
     "depth_rating_set_title": "Oy ayarı güncellendi",
     "depth_reminder_disabled": "Süresi dolan bilet hatırlatmaları artık kapalı.",
     "depth_reminder_set": "{hours} saattir dokunulmayan açık biletler artık tek seferlik bir staff hatırlatması alacak.",

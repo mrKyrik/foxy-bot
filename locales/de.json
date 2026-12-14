@@ -4230,6 +4230,8 @@
     "confirm_close_button": "Ja, schließen",
     "confirm_no_permission": "❌ Du hast keine Berechtigung, diese Bestätigung zu verwenden.",
     "depth_rating_set_body": "Die Bewertungs-DM ist jetzt **{state}**.",
+    "depth_rating_invalid_body": "Gültige Werte: `on`/`enable` (an) oder `off`/`disable` (aus).",
+    "depth_rating_invalid_title": "Ungültige Bewertungseinstellung",
     "depth_rating_set_title": "Bewertungseinstellung aktualisiert",
     "depth_reminder_disabled": "Erinnerungen an überfällige Tickets sind jetzt deaktiviert.",
     "depth_reminder_set": "Offene Tickets, die länger als {hours} Stunde(n) unberührt bleiben, erhalten jetzt eine einmalige Team-Erinnerung.",

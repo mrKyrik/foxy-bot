@@ -4230,6 +4230,8 @@
     "confirm_close_button": "Oui, fermer",
     "confirm_no_permission": "❌ Vous n’avez pas la permission d’utiliser cette confirmation.",
     "depth_rating_set_body": "Le DM de notation est maintenant **{state}**.",
+    "depth_rating_invalid_body": "Valeurs valides : `on`/`enable` (activé) ou `off`/`disable` (désactivé).",
+    "depth_rating_invalid_title": "Paramètre de notation invalide",
     "depth_rating_set_title": "Paramètre de notation mis à jour",
     "depth_reminder_disabled": "Les rappels de tickets en attente sont maintenant désactivés.",
     "depth_reminder_set": "Les tickets ouverts et intacts depuis plus de {hours} heure(s) recevront maintenant un rappel unique pour l’équipe.",
