@@ -845,6 +845,7 @@ f.[suggest|oneri] [text]```
 `suggest channel` - Sets the server's suggestion channel.
 `suggest consider` - Takes a suggestion under consideration.
 `suggest deny` - Rejects a suggestion.
+`suggest logchannel` - Sets the suggestion decision log channel
 `suggest send` - Submits a new suggestion to the server.
 
 - Shortcut Aliases: `oneri`
@@ -4266,6 +4267,7 @@ f.[suggest|oneri] [text]```
 `suggest channel` - Sets the server's suggestion channel.
 `suggest consider` - Takes a suggestion under consideration.
 `suggest deny` - Rejects a suggestion.
+`suggest logchannel` - Sets the suggestion decision log channel
 `suggest send` - Submits a new suggestion to the server.
 
 - Shortcut Aliases: `oneri`
@@ -4338,6 +4340,18 @@ f.suggest deny [suggestion_id] [reason]```
 - **Example result (static fixture):**
   - ✅ **Suggestion Status Updated**
   - - Suggestion #1 is now marked as **❌ Rejected**.
+
+#### `f.suggest logchannel`
+**💡 suggest logchannel 💡**
+Sets the suggestion decision log channel
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.suggest logchannel [channel]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/suggest logchannel [channel]` (empty → panel/usage opens)
+  - `channel`: Text channel that receives decision records
 
 #### `f.suggest send`
 **💡 suggest send 💡**

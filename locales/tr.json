@@ -1450,6 +1450,9 @@
     "suggest-channel": {
       "help": "Önerilerin gönderileceği kanalı ayarlar."
     },
+    "suggest-logchannel": {
+      "help": "Öneri karar kayıt kanalını ayarlar"
+    },
     "log-set": {
       "help": "Bir log türü için kanal ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).",
       "desc": "Bir log türü için kanal ayarlar."
@@ -3695,8 +3698,12 @@
     "channel_not_set_title": "❌ Öneri Kanalı Ayarlanmamış",
     "channel_set_body": "Öneri panosu artık {mention} kanalı.",
     "channel_set_title": "✅ Öneri Kanalı Ayarlandı",
+    "decision_log_title": "📋 Öneri Kararı #{id}",
+    "field_author": "Öneri Sahibi",
     "field_channel": "Kanal",
+    "field_new_status": "Yeni Durum",
     "field_note": "Not",
+    "field_old_status": "Önceki Durum",
     "field_server": "Sunucu",
     "field_staff": "Yetkili",
     "field_staff_note": "Yetkili Notu",
@@ -3704,6 +3711,8 @@
     "field_suggestion_no": "Öneri No",
     "field_vote": "Oylama",
     "footer": "Kumiho • Öneri Sistemi",
+    "log_channel_set_body": "Karar kayıtları artık {mention} kanalına gönderilecek.",
+    "log_channel_set_title": "✅ Öneri Kayıt Kanalı Ayarlandı",
     "message_unreachable_body": "Önerinin mesajına ulaşılamadı. Lütfen daha sonra tekrar deneyin.",
     "message_unreachable_title": "❌ Öneri Mesajına Ulaşılamadı",
     "modal_missing_panel": "❌ Panel mesajı bulunamadı; lütfen paneli yeniden açın.",
@@ -3727,6 +3736,7 @@
     "panel_select_placeholder": "İncelenecek öneriyi seçin",
     "panel_title": "💡 Öneri İnceleme Paneli",
     "param_channel": "Öneri panosu olarak kullanılacak metin kanalı",
+    "param_log_channel": "Karar kayıtlarının gönderileceği metin kanalı",
     "param_metin": "Öneri metni",
     "param_reason_approve": "Öneri sahibine gösterilecek yetkili notu (opsiyonel)",
     "param_reason_consider": "Öneri sahibine gösterilecek not (opsiyonel)",
@@ -3750,6 +3760,7 @@
     "usage_channel": "{prefix}suggest channel <#kanal>",
     "usage_consider": "{prefix}suggest consider <id> [sebep]",
     "usage_deny": "{prefix}suggest deny <id> [sebep]",
+    "usage_logchannel": "{prefix}suggest logchannel <#channel>",
     "usage_send": "{prefix}suggest <öneriniz>",
     "usage_send_description": "Öneri göndermek için metni komutla birlikte yazın."
   },
