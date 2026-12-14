@@ -1768,12 +1768,14 @@
       "welcome_title": "📥 Yeni Üye Katıldı"
     },
     "messages": {
+      "attachments_field": "Ekler",
       "bulk_deleted": "{channel} kanalında **{count}** mesaj silindi.",
       "bulk_deleted_title": "🗑️ Mesajlar Silindi",
       "bulk_samples_field": "Silinen mesaj örnekleri",
       "content_field": "Mesaj İçeriği",
       "deleted_desc": "{author} kullanıcısının {channel} kanalındaki mesajı silindi.",
       "deleted_title": "🗑️ Mesaj Silindi",
+      "diff_field": "Değişiklikler",
       "edited_desc": "{author}, {channel} kanalındaki bir mesajı düzenledi. [Mesaja git]({url})",
       "edited_title": "✏️ Mesaj Düzenlendi",
       "footer_ids": "Kullanıcı ID: {user_id} • Mesaj ID: {message_id}",
@@ -1781,7 +1783,8 @@
       "mod_deleted_title": "🗑️ Yetkili Tarafından Mesaj Silindi",
       "new_message_field": "Yeni Mesaj",
       "no_content": "(içerik yok)",
-      "old_message_field": "Eski Mesaj"
+      "old_message_field": "Eski Mesaj",
+      "suppressed_note": "+{count} benzer olay hız sınırı nedeniyle bastırıldı"
     },
     "moderation": {
       "action_ban": "Sağ Tık Ban",

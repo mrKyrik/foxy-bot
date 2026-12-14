@@ -1772,6 +1772,7 @@
       "welcome_title": "📥 New Member Joined"
     },
     "messages": {
+      "attachments_field": "Attachments",
       "bulk_deleted_one": "**{count}** message was deleted in {channel}.",
       "bulk_deleted_other": "**{count}** messages were deleted in {channel}.",
       "bulk_deleted_title": "🗑️ Messages Deleted",
@@ -1779,6 +1780,7 @@
       "content_field": "Message Content",
       "deleted_desc": "A message by {author} in {channel} was deleted.",
       "deleted_title": "🗑️ Message Deleted",
+      "diff_field": "Changes",
       "edited_desc": "{author} edited a message in {channel}. [Jump to message]({url})",
       "edited_title": "✏️ Message Edited",
       "footer_ids": "User ID: {user_id} • Message ID: {message_id}",
@@ -1786,7 +1788,8 @@
       "mod_deleted_title": "🗑️ Message Deleted by Staff",
       "new_message_field": "New Message",
       "no_content": "(no content)",
-      "old_message_field": "Old Message"
+      "old_message_field": "Old Message",
+      "suppressed_note": "+{count} similar events suppressed by rate limit"
     },
     "moderation": {
       "action_ban": "Manual Ban",
