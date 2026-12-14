@@ -5649,3 +5649,10 @@ this log.
 - Kill switches read live env per request (`flow_core.global_kill_switch_active()` + `FLOW_SUSPENDED_GUILDS` list mirror), never cached at import.
 - Tests (`tests/test_flows_api.py`, notes-API harness pattern): 401/403 gates (read-only member cannot mutate; foreign guild rejected), kill-switch enable refusal, dry-run produces no executed outcome and no state beyond testing-promotion, audit list returns newest-first bounded rows, CRUD validation/cap/cycle/edit-state pins. Existing API suites must stay green; full `pytest -q` + dashboard `npm run build` at the end. No push.
 
+## WEB-FLOW-API (t_76c7b86b) — step 2: audit reader in core/database.py
+
+- Added `Database.get_flow_executions(guild_id, limit=50, rule_id=None)`: newest-first (`ORDER BY created_at DESC`), limit clamped 1..200, optional rule filter, `LIMIT ?` (translated to FETCH FIRST on Oracle by `_translate_query`, native on SQLite). Read-only — the append-only audit invariant is untouched; no update/delete accessor exists.
+- Added `_flow_execution_record` mapper beside `_flow_rule_record` (same dict/tuple row handling, numeric coercion for `depth`/`rendered_preview_len`, ISO-string `created_at`, None for absent text fields).
+- Verified inline: tuple row and dict row map correctly (depth/preview_len coerced, outcome preserved), None row -> None. No push.
+
+
