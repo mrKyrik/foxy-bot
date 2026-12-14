@@ -13,9 +13,11 @@ raises into the host and never changes host behavior.
 """
 from __future__ import annotations
 
+import asyncio
 import inspect
 import logging
 import re
+import time
 import uuid
 from datetime import timedelta
 
@@ -208,6 +210,16 @@ class Flows(commands.Cog):
         self.bot_ref = bot
         self.limiter = flow_core.FlowLimiter()
         self.breakers = flow_core.BreakerTracker()
+        # FLOW-NIGHT-6: per-guild execution serialization (item 3) —
+        # one event's dispatch+execution completes before the next
+        # event in the same guild reads counters or fires, so the
+        # daily cap and actor stamps can never be raced stale.
+        self._guild_locks = {}
+        # (guild, actor) pairs whose persisted stamps were already
+        # seeded into the limiter, and (guild, rule) pairs whose
+        # breaker state was already restored, this process.
+        self._actor_seeded = set()
+        self._breaker_loaded = set()
 
     # -- locale / gate ------------------------------------------------------
 
@@ -240,7 +252,26 @@ class Flows(commands.Cog):
         role = None
         if action.get("role_id"):
             role = guild.get_role(int(action["role_id"]))
+        # Dangling-reference flags (FLOW-NIGHT-6 items 1/5): resolved
+        # fresh on every context build, so both the dispatch decision
+        # and the execution-time re-check see current reality.
+        get_guild = getattr(self.bot, "get_guild", None)
+        guild_unavailable = False
+        if callable(get_guild):
+            try:
+                guild_unavailable = get_guild(guild.id) is None
+            except Exception:
+                guild_unavailable = False
+        member_not_in_guild = False
+        if member is not None:
+            try:
+                member_not_in_guild = guild.get_member(member.id) is None
+            except Exception:
+                member_not_in_guild = True
         return {
+            "guild_unavailable": guild_unavailable,
+            "member_not_in_guild": member_not_in_guild,
+            "target_role_missing": bool(action.get("role_id")) and role is None,
             "owner_is_member": owner is not None,
             "owner_is_guild_owner": bool(owner_id and str(owner_id) == str(guild.owner_id)),
             "owner_top_position": owner.top_role.position if owner else None,
@@ -267,16 +298,38 @@ class Flows(commands.Cog):
                 perms = None
         flags = _perm_flags(perms)
         ctx["bot_permissions"] = flags if channel is not None else set()
+        ctx["target_channel_missing"] = channel is None
         return ctx, channel
 
     # -- dispatch + audit -------------------------------------------------------
+
+    def _guild_lock(self, guild_id):
+        """Per-guild execution lock (created synchronously, no await)."""
+        key = str(guild_id)
+        lock = self._guild_locks.get(key)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._guild_locks[key] = lock
+        return lock
 
     async def handle_event(self, event, guild, member, channel=None, *, dry_run=False, rules=None):
         """Evaluate rules for one event, execute allowed actions, audit all.
 
         Returns the decision list (dry-run previews included). Never
-        raises into the host listener.
+        raises into the host listener. Events for the same guild are
+        serialized (FLOW-NIGHT-6 item 3): dispatch reads the daily
+        counter and stamps the limiter, execution follows — holding
+        one lock across both means a concurrent event can neither
+        race a stale daily count nor double-fire past the caps.
+        Different guilds never block each other.
         """
+        if guild is None:
+            return []
+        async with self._guild_lock(guild.id):
+            return await self._handle_event_locked(
+                event, guild, member, channel, dry_run=dry_run, rules=rules)
+
+    async def _handle_event_locked(self, event, guild, member, channel=None, *, dry_run=False, rules=None):
         db = getattr(self.bot, "db", None)
         if db is None or guild is None:
             return []
@@ -301,6 +354,9 @@ class Flows(commands.Cog):
                 daily_count = await counter(str(guild.id))
             except Exception:
                 daily_count = flow_core.DAILY_GUILD_CAP  # fail closed
+
+        if not dry_run:
+            await self._seed_guard_state(guild, event, rules)
 
         ctx_cache = {}
 
@@ -327,6 +383,11 @@ class Flows(commands.Cog):
             panic_locked=panic_locked,
             daily_count=daily_count,
         )
+        if not dry_run:
+            # The limiter spent budget synchronously during dispatch;
+            # persist those stamps now (before execution) so a crash
+            # mid-action cannot refund a cooldown (item 4).
+            await self._persist_fired_stamps(guild, event, decisions)
         for decision in decisions:
             await self._apply_decision(decision, guild, member, channel, event)
         return decisions
@@ -340,6 +401,87 @@ class Flows(commands.Cog):
             # Fail closed for punitive actions: unknown lock = locked.
             return True
 
+    async def _seed_guard_state(self, guild, event, rules):
+        """Restore persisted cooldowns/breakers once per process (item 4).
+
+        Must-persist set: per-(rule,actor) stamps (incl. the >=1h
+        timeout floor) and breaker denial/error/target state.
+        Token buckets deliberately stay memory-only: a restart grants
+        at most one bounded burst refill, while stamps and the daily
+        DB cap still bind. Any DB failure degrades to memory-only
+        (pre-hardening behavior) and never blocks the host.
+        """
+        db = getattr(self.bot, "db", None)
+        if db is None:
+            return
+        actor_id = event.get("actor_id") if event else None
+        if actor_id:
+            key = (str(guild.id), str(actor_id))
+            if key not in self._actor_seeded:
+                self._actor_seeded.add(key)
+                getter = getattr(db, "get_flow_actor_stamps", None)
+                if getter is not None:
+                    try:
+                        stamps = await getter(str(guild.id), str(actor_id))
+                    except Exception:
+                        log.exception("flows: actor stamp seed failed")
+                        stamps = {}
+                    for rule_id, stamp_ts in (stamps or {}).items():
+                        self.limiter.seed_actor_stamp(
+                            guild.id, rule_id, actor_id, stamp_ts)
+        pending = [r for r in (rules or ())
+                   if r.get("id") and (str(guild.id), str(r["id"]))
+                   not in self._breaker_loaded]
+        if pending:
+            for record in pending:
+                self._breaker_loaded.add((str(guild.id), str(record["id"])))
+            getter = getattr(db, "get_flow_breaker_states", None)
+            if getter is not None:
+                try:
+                    states = await getter(str(guild.id))
+                except Exception:
+                    log.exception("flows: breaker state seed failed")
+                    states = {}
+                for rule_id, snapshot in (states or {}).items():
+                    self.breakers.restore(rule_id, snapshot)
+
+    async def _persist_fired_stamps(self, guild, event, decisions):
+        """Write limiter stamps for rules that passed dispatch."""
+        db = getattr(self.bot, "db", None)
+        upsert = getattr(db, "upsert_flow_actor_stamp", None) if db else None
+        actor_id = event.get("actor_id") if event else None
+        if upsert is None or not actor_id:
+            return
+        fired = []
+        for decision in decisions or ():
+            rule_id = decision.get("rule_id")
+            if decision.get("outcome") == "executed" and rule_id \
+                    and rule_id not in fired:
+                fired.append(rule_id)
+        for rule_id in fired:
+            stamp = self.limiter.actor_stamp(guild.id, rule_id, actor_id)
+            if stamp is None:
+                continue
+            try:
+                await upsert(str(guild.id), str(rule_id), str(actor_id), stamp)
+            except Exception:
+                log.exception("flows: actor stamp persist failed (rule=%s)",
+                              rule_id)
+
+    async def _persist_breaker(self, guild_id, rule_id):
+        """Snapshot one rule's breaker state to the DB (best effort)."""
+        db = getattr(self.bot, "db", None)
+        upsert = getattr(db, "upsert_flow_breaker_state", None) if db else None
+        if upsert is None or not rule_id:
+            return
+        snap = self.breakers.snapshot(rule_id)
+        try:
+            await upsert(str(guild_id), str(rule_id),
+                         snap["denial_stamps"], snap["error_streak"],
+                         snap["target_streak"])
+        except Exception:
+            log.exception("flows: breaker persist failed (rule=%s)", rule_id)
+
     async def _apply_decision(self, decision, guild, member, channel, event):
         rule_id = decision.get("rule_id")
         rule = None
@@ -348,23 +490,87 @@ class Flows(commands.Cog):
         reason = decision.get("reason") or ""
         if rule_id:
             rule = await self._load_rule(guild.id, rule_id)
+        suspend_after = False
         if outcome == "executed" and not decision.get("dry_run"):
-            ok = await self._execute(action, guild, member, channel, decision, rule_id)
-            if not ok:
-                outcome = "discord_error"
-                reason = "discord_error"
-                if rule_id and self.breakers.record_error(rule_id):
-                    await self._suspend_rule(guild, rule, "breaker_discord_errors")
-            elif rule_id:
-                self.breakers.record_error(rule_id, success=True)
-        if outcome in ("denied_rate", "denied_ceiling", "denied_depth", "denied_loop") \
+            # Execution-time re-check (FLOW-NIGHT-6 item 2): the
+            # dispatch-time ceiling/kill-switch/target verdicts are
+            # minutes stale by the time a queued action runs, so every
+            # action path — timeout included — re-validates against
+            # fresh Discord objects right before executing.
+            recheck = await self._execution_recheck(
+                guild, rule, action, member, channel, rule_id)
+            if recheck is not None:
+                outcome, reason, suspend_after = recheck
+            else:
+                ok = await self._execute(action, guild, member, channel, decision, rule_id)
+                if not ok:
+                    outcome = "discord_error"
+                    reason = "discord_error"
+                    if rule_id and self.breakers.record_error(rule_id):
+                        await self._suspend_rule(guild, rule, "breaker_discord_errors")
+                    if rule_id:
+                        await self._persist_breaker(guild.id, rule_id)
+                elif rule_id:
+                    self.breakers.record_error(rule_id, success=True)
+                    self.breakers.record_target_ok(rule_id)
+                    await self._persist_breaker(guild.id, rule_id)
+        if outcome in ("denied_rate", "denied_ceiling", "denied_depth", "denied_loop",
+                       "denied_target") \
                 and not decision.get("dry_run"):
-            if rule_id and self.breakers.record_denial(rule_id):
-                await self._suspend_rule(guild, rule, "breaker_denials")
-                outcome = "breaker_trip"
+            if rule_id:
+                denial_tripped = self.breakers.record_denial(rule_id)
+                # Dangling targets are owner-visible audit denials and
+                # auto-flag the rule after consecutive repeats (item 1).
+                target_tripped = outcome == "denied_target" \
+                    and self.breakers.record_target_missing(rule_id)
+                await self._persist_breaker(guild.id, rule_id)
+                if target_tripped:
+                    await self._suspend_rule(guild, rule, "target_missing")
+                    outcome = "breaker_trip"
+                    reason = "target_missing"
+                elif denial_tripped:
+                    await self._suspend_rule(guild, rule, "breaker_denials")
+                    outcome = "breaker_trip"
+        if suspend_after and rule_id and outcome != "breaker_trip":
+            await self._suspend_rule(guild, rule, "ceiling")
         if decision.get("suspend_rule") and rule_id and outcome != "breaker_trip":
             await self._suspend_rule(guild, rule, "ceiling")
         await self._audit(guild, rule, action, outcome, reason, decision, event, member)
+
+    async def _execution_recheck(self, guild, rule, action, member, channel, rule_id):
+        """Re-validate one action immediately before executing it.
+
+        Returns ``None`` when execution may proceed, else
+        ``(outcome, reason, suspend_rule)``. Fresh objects are
+        resolved here — never the dispatch-time cache — so permission
+        loss, kill-switch flips, panic locks, departed members and
+        deleted targets that happened after dispatch are all caught
+        (FLOW-NIGHT-6 items 1/2/5). Every action kind passes through
+        this gate, timeout included.
+        """
+        if flow_core.global_kill_switch_active():
+            return "denied_ceiling", "kill_switch_global", False
+        if _guild_suspended(guild.id):
+            return "denied_ceiling", "kill_switch_guild", False
+        if rule is None:
+            # Cannot rebuild the ceiling without the rule (owner,
+            # snapshot): fail closed instead of executing blind.
+            return "denied_ceiling", "rule_unavailable", False
+        if action.get("kind") == "send_message":
+            ctx, _ch = self._send_ctx(guild, rule, action, channel)
+        else:
+            ctx = self._ceiling_ctx(guild, rule, action, member)
+        ctx["panic_locked"] = await self._panic_locked(guild)
+        dangling = flow_core.target_denial(action, ctx)
+        if dangling:
+            return "denied_target", dangling, False
+        if ctx.get("target_is_guild_owner"):
+            return "denied_target", "target_guild_owner", False
+        denial = flow_core.ceiling_denial(rule, action, ctx)
+        if denial:
+            suspend = denial in ("ceiling_owner_lost", "ceiling_role_elevated")
+            return "denied_ceiling", denial, suspend
+        return None
 
     async def _load_rule(self, guild_id, rule_id):
         getter = getattr(self.bot.db, "get_flow_rule", None)
