@@ -5655,4 +5655,12 @@ this log.
 - Added `_flow_execution_record` mapper beside `_flow_rule_record` (same dict/tuple row handling, numeric coercion for `depth`/`rendered_preview_len`, ISO-string `created_at`, None for absent text fields).
 - Verified inline: tuple row and dict row map correctly (depth/preview_len coerced, outcome preserved), None row -> None. No push.
 
+## WEB-FLOW-API (t_76c7b86b) — step 3: flows REST endpoints in web/api/main.py
+
+- New block after the custom-commands endpoints (shared_db + `_ensure_shared_db_pool` pattern, `verify_guild_access` reads / `verify_write_access` writes): `GET /api/flows/{guild_id}` (rules with `dry_run_count` + live kill-switch flags), `GET .../catalog` (closed vocabularies + caps for the UI card), `GET .../status` (counts by state), `GET .../executions` (bounded newest-first audit, previously registered before `/{rule_id}` so `executions` can never be captured as a rule id), `GET /{rule_id}`, `POST /` (validate_rule -> 400 with stable reason, 50-rule cap, cycle check, draft, `created_by`=JWT user, empty snapshot), `PUT /{rule_id}` (validate, cycle vs siblings excluding itself, version recompute, `edited_rule_state` sends edited enabled rules back to testing), `DELETE /{rule_id}` (404 when absent), `POST /{rule_id}/dry-run`, `POST /{rule_id}/enable`, `POST /{rule_id}/disable`.
+- Dry-run: dict-only mirror of the bot `_synthetic_event` (condition-satisfying defaults + optional fixture overrides from the request), evaluated through `dispatch_decisions(dry_run=True)` with a fresh limiter (peek-only). One audit row per decision via `record_flow_execution` (bot `_audit` field mirror); successful dry-run promotes draft->testing like the bot. Response carries `ceiling_verified: false` (preview context documented in code; bot fire-time ceiling stays authoritative). Nothing executes: there is no Discord object in this process path at all.
+- Enable: global kill switch checked first — `FLOW_ENABLED` off refuses with 403 `kill_switch_global` before any DB read. Then cycle re-check, `can_enable` against `count_flow_dry_runs` for the current version (L0 bypass only via `{l0_bypass: true}`, audited `enabled_l0_bypass` row like the bot), owner snapshot from `user_current_roles`, state->enabled. Switches are read from env per request (`global_kill_switch_active()` + `FLOW_SUSPENDED_GUILDS` mirror of `Commands/flows._guild_suspended`).
+- Verified: py_compile clean; `tests/test_flows_impl1.py` 48 passed (bot engine untouched). API pin tests follow in step 4. No push.
+
+
 
