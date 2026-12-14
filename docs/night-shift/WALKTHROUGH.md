@@ -5671,6 +5671,13 @@ this log.
 - Audit list pins: newest-first order, `limit` bound, `rule_id` filter, and `/executions` registered before `/{rule_id}` (never captured as a rule id).
 - Result: 25 passed + 22 subtests. One harness fix along the way: the 401 sweep clears `ip_request_counts` per request (middleware limiter is 10/min/IP). No push.
 
+## WEB-FLOW-API (t_76c7b86b) — step 5: full verification
+
+- Related suites together (`test_flows_api`, `test_flows_impl1`, `test_notes_api`, `test_panel_auth_api`, `test_custom_commands_g14`, `test_api_endpoints`): 155 passed, 36 subtests.
+- Full `pytest -q`: 2704 passed, 7 skipped, 690 subtests passed, 0 failed (FLOW-IMPL-1 baseline was 2679 passed — exactly the 25 new API tests on top, no new failures).
+- Dashboard `npm run build`: `npm install` (208 packages, no tracked-file changes) + vite production build green (2328 modules; only the pre-existing chunk-size warning).
+- Contract for the UI child (t_de8a9a27): all endpoints under `/api/flows/{guild_id}`; list/catalog/status/executions are read-gated, create/update/delete/dry-run/enable/disable are write-gated (403 body `detail` is the settings-API wording). Rule object fields: `id, guild_id, name, event_type, conditions[], actions[], state, created_by, owner_role_ids_snapshot, tier, version, cooldown_seconds, dry_run_count`. Switch flags ride on list/status/catalog responses (`flow_enabled`, `kill_switch_global`, `guild_suspended`); enable refusal is 403 `kill_switch_global`; dry-run response carries `ceiling_verified: false` (show it honestly) plus per-action `decisions[]` with rendered preview. No push.
+
 
 
 
