@@ -304,6 +304,7 @@ class Database:
                 await self._ensure_role_menu_tables()
                 await self._ensure_join_gate_tables()
                 await self._ensure_starboard_tables()
+                await self._ensure_anti_nuke_table()
                 await self._ensure_invite_tables()
                 await self._ensure_suggestion_log_column()
                 await self._ensure_ticket_depth_tables()
@@ -747,6 +748,97 @@ class Database:
             "DELETE FROM starboard_entries WHERE guild_id = ? AND message_id = ?",
             str(guild_id), str(message_id),
         )
+
+    async def _ensure_anti_nuke_table(self) -> None:
+        """Create the anti-nuke settings table when missing (GAP-B2).
+
+        Idempotent, copies ``_ensure_starboard_tables``: CREATE TABLE is
+        attempted and ORA-00955 ("name already used") swallowed; any
+        other error is logged and never raised -- a missing table must
+        not block startup (the panic lock then stays inert until the
+        table exists).
+        """
+        ddl = (
+            "CREATE TABLE anti_nuke_settings "
+            "(guild_id VARCHAR2(20) PRIMARY KEY, "
+            "enabled NUMBER(1) DEFAULT 1 NOT NULL, "
+            "mode VARCHAR2(20) DEFAULT 'stop_actions' NOT NULL, "
+            "window_seconds NUMBER(10) DEFAULT 60 NOT NULL, "
+            "ban_threshold NUMBER(10) DEFAULT 5 NOT NULL, "
+            "kick_threshold NUMBER(10) DEFAULT 5 NOT NULL, "
+            "role_threshold NUMBER(10) DEFAULT 10 NOT NULL, "
+            "channel_delete_threshold NUMBER(10) DEFAULT 3 NOT NULL, "
+            "locked NUMBER(1) DEFAULT 0 NOT NULL, "
+            "locked_at_epoch NUMBER(19) DEFAULT 0 NOT NULL, "
+            "locked_by VARCHAR2(20) NULL, "
+            "strip_role_id VARCHAR2(20) NULL, "
+            "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)"
+        )
+        try:
+            await self.execute(ddl)
+            log.info("anti-nuke table created by _ensure_anti_nuke_table.")
+        except Exception as e:
+            msg = str(e)
+            if "00955" in msg or "already exists" in msg.lower():
+                pass
+            else:
+                log.error("anti-nuke table could not be created: %s", e)
+
+    async def get_anti_nuke_settings(self, guild_id):
+        """Return the guild's AntiNukeSettings, or None when no row exists."""
+        from core.anti_nuke import AntiNukeSettings
+
+        row = await self.fetchone(
+            "SELECT * FROM anti_nuke_settings WHERE guild_id = ?",
+            str(guild_id),
+        )
+        if row is None:
+            return None
+        settings = AntiNukeSettings.from_row(row)
+        settings.guild_id = str(guild_id)
+        return settings
+
+    async def set_anti_nuke_settings(self, guild_id, settings) -> None:
+        """Upsert the full anti-nuke settings row for a guild."""
+        await self.execute(
+            "INSERT OR REPLACE INTO anti_nuke_settings "
+            "(guild_id, enabled, mode, window_seconds, ban_threshold, "
+            "kick_threshold, role_threshold, channel_delete_threshold, "
+            "locked, locked_at_epoch, locked_by, strip_role_id, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id),
+            1 if settings.enabled else 0,
+            str(settings.mode),
+            int(settings.window_seconds),
+            int(settings.ban_threshold),
+            int(settings.kick_threshold),
+            int(settings.role_threshold),
+            int(settings.channel_delete_threshold),
+            1 if settings.locked else 0,
+            int(settings.locked_at_epoch or 0),
+            str(settings.locked_by) if settings.locked_by else None,
+            str(settings.strip_role_id) if settings.strip_role_id else None,
+        )
+
+    async def set_anti_nuke_lock_state(self, guild_id, locked, locked_by=None,
+                                       locked_at_epoch=0, strip_role_id=_UNSET) -> None:
+        """Persist only the lock state, creating a defaults row if needed.
+
+        ``strip_role_id`` left as ``_UNSET`` keeps the stored value, so
+        an unlock that does not pass a restore target still records
+        which role to restore; pass None to clear it explicitly.
+        """
+        existing = await self.get_anti_nuke_settings(guild_id)
+        if existing is None:
+            from core.anti_nuke import AntiNukeSettings
+
+            existing = AntiNukeSettings(guild_id=str(guild_id))
+        if strip_role_id is not _UNSET:
+            existing.strip_role_id = str(strip_role_id) if strip_role_id else None
+        existing.locked = bool(locked)
+        existing.locked_by = str(locked_by) if locked_by else ""
+        existing.locked_at_epoch = float(locked_at_epoch or 0)
+        await self.set_anti_nuke_settings(guild_id, existing)
 
     async def set_join_gate_paused_until(self, guild_id, epoch: float) -> None:
         """Persist the spike-pause deadline without touching other settings."""

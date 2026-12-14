@@ -1,4 +1,51 @@
 {
+  "antinuke": {
+    "action_ban": "Bans",
+    "action_channel_delete": "Channel deletions",
+    "action_kick": "Kicks",
+    "action_manual": "Manual panic lock",
+    "action_role": "Role changes",
+    "already_locked_body": "This server is already panic-locked. Moderation commands stay refused until the owner unlocks it.",
+    "disable_body": "Automatic anti-nuke locking is now off. Manual /panic-lock still works.",
+    "enable_body": "Automatic anti-nuke locking is now on.",
+    "field_action": "Dangerous action",
+    "field_actor": "Actor",
+    "field_enabled": "Auto-lock",
+    "field_locked": "Panic lock",
+    "field_mode": "Lock mode",
+    "field_mode_setting": "Lock mode",
+    "field_server": "Server",
+    "field_thresholds": "Thresholds",
+    "field_window": "Window",
+    "group_body": "Shows the anti-nuke panic-lock status for this server.",
+    "group_title": "Anti-nuke panic lock",
+    "lock_body": "The anti-nuke guard panic-locked this server ({guild}). Moderation commands are refused until the owner runs /panic-unlock.",
+    "lock_dm_body": "Anti-nuke panic lock triggered on your server: {count}x {action} within {window} seconds. Moderation commands are refused until you run /panic-unlock there.",
+    "lock_title": "Anti-nuke panic lock",
+    "locked_body": "This server is panic-locked by the anti-nuke guard. Moderation commands are refused until the server owner runs /panic-unlock.",
+    "locked_now_body": "Panic lock is now ON. Moderation commands are refused until the owner runs /panic-unlock.",
+    "locked_value": "Locked by {by}",
+    "mode_body": "The panic-lock mode is now {mode}.",
+    "mode_stop_actions_label": "Stop moderation actions",
+    "mode_strip_admin_label": "Strip Administrator permission",
+    "not_locked_body": "This server is not panic-locked right now.",
+    "owner_only_body": "Only the server owner can use this command.",
+    "param_ban": "Ban threshold in the window (0 turns bans off)",
+    "param_channel_delete": "Channel-deletion threshold in the window (0 turns it off)",
+    "param_kick": "Kick threshold in the window (0 turns kicks off)",
+    "param_mode": "What a panic lock does",
+    "param_role": "Role-change threshold in the window (0 turns it off)",
+    "param_window": "Detection window in seconds",
+    "saved_title": "Anti-nuke settings updated",
+    "seconds_value": "{seconds} seconds",
+    "thresholds_body": "Window {window}s - bans {ban}, kicks {kick}, role changes {role}, channel deletions {channel_delete}. A value of 0 turns that action type off.",
+    "thresholds_value": "Bans/kicks/roles/channel deletions: {ban}/{kick}/{role}/{channel_delete}",
+    "unlock_title": "Panic lock released",
+    "unlocked_now_body": "Panic lock is now OFF. Moderation commands work again.",
+    "usage_body": "Check the values: window 10-3600 seconds, thresholds 0-100 (0 turns one action type off). Usage: /anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete].",
+    "value_off": "Off",
+    "value_on": "On"
+  },
   "automod": {
     "btn_add": "Add",
     "btn_cancel": "Cancel",
@@ -104,6 +151,25 @@
     },
     "about": {
       "help": "Shows the bot's version, latency and system usage info."
+    },
+    "anti-nuke": {
+      "desc": "Anti-nuke panic lock settings and status.",
+      "help": "Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds."
+    },
+    "anti-nuke-disable": {
+      "help": "Turns automatic anti-nuke locking off."
+    },
+    "anti-nuke-enable": {
+      "help": "Turns automatic anti-nuke locking on."
+    },
+    "anti-nuke-mode": {
+      "help": "Chooses what a panic lock does (stop actions or strip Administrator)."
+    },
+    "anti-nuke-status": {
+      "help": "Shows the anti-nuke panic-lock settings for this server."
+    },
+    "anti-nuke-thresholds": {
+      "help": "Tunes the detection window and per-action thresholds."
     },
     "anticaps": {
       "help": "Toggles the caps-ratio filter on or off."
@@ -850,6 +916,12 @@
     },
     "panel-sil": {
       "help": "Removes a role or member's web panel access."
+    },
+    "panic-lock": {
+      "help": "Immediately panic-locks this server (owner only)."
+    },
+    "panic-unlock": {
+      "help": "Releases the panic lock (owner only)."
     },
     "pat": {
       "help": "Pat someone."
