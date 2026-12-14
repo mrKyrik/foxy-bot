@@ -555,6 +555,17 @@ def _command_permission_line(command, locale=None):
     return None
 
 
+async def _record_help_metric(help_obj, kind, key) -> None:
+    """Best-effort help hit/miss counter (GAP-G15-P0); never raises."""
+    ctx = getattr(help_obj, "context", None)
+    bot = getattr(ctx, "bot", None)
+    if bot is None or not key:
+        return
+    from core.intent_metrics import record_intent_metric
+
+    await record_intent_metric(bot, kind, key)
+
+
 class MyHelp(commands.DefaultHelpCommand):
     """Interactive dropdown help menu."""
 
@@ -612,6 +623,10 @@ class MyHelp(commands.DefaultHelpCommand):
         return await _resolve_ctx_locale(self.context)
 
     async def command_not_found(self, string, /) -> str:
+        # GAP-G15-P0: count the miss (normalized first token only).
+        from core.intent_metrics import normalize_help_query
+
+        await _record_help_metric(self, "help_miss", normalize_help_query(string))
         # FIX-EMU-A3: discord.py's default is a fixed English string and
         # leaked into TR/DE/FR help sessions; render the catalog instead.
         return _t(
@@ -624,6 +639,12 @@ class MyHelp(commands.DefaultHelpCommand):
             or getattr(command, "name", None)
             or str(command)
         )
+        # GAP-G15-P0: count parent path + normalized subcommand token.
+        from core.intent_metrics import help_hit_key, normalize_intent_token
+
+        _sub = normalize_intent_token(string)
+        _key = f"{help_hit_key(qualified)} {_sub}".strip() if _sub else None
+        await _record_help_metric(self, "help_miss", _key)
         return _t(
             "help.subcommand_not_found", await self._locale(),
             command=qualified, subcommand=string,
@@ -631,6 +652,7 @@ class MyHelp(commands.DefaultHelpCommand):
 
     async def send_bot_help(self, mapping):
         _loc = await self._locale()
+        await _record_help_metric(self, "help_hit", "bot_help")
         valid_mapping = {}
 
         is_admin_or_owner = False
@@ -691,6 +713,12 @@ class MyHelp(commands.DefaultHelpCommand):
                     _t("help.owner_only_category", await self._locale())
                 )
 
+        # GAP-G15-P0: the cog page resolved (past the owner gate above).
+        from core.intent_metrics import help_hit_key
+
+        await _record_help_metric(
+            self, "help_hit", help_hit_key(getattr(cog, "qualified_name", None))
+        )
         filtered = await self.filter_commands(cog.get_commands(), sort=True)
 
         # RC-4: no visible command left in this category (e.g. every
@@ -723,6 +751,11 @@ class MyHelp(commands.DefaultHelpCommand):
 
     async def send_group_help(self, group):
         _loc = await self._locale()
+        from core.intent_metrics import help_hit_key
+
+        await _record_help_metric(
+            self, "help_hit", help_hit_key(getattr(group, "qualified_name", None))
+        )
         filtered = await self.filter_commands(group.commands, sort=True)
         # UX-FIX1/F2: once yerellestirilmis ozet; docstring yalniz anahtarsiz fallback.
         description = (
@@ -766,6 +799,11 @@ class MyHelp(commands.DefaultHelpCommand):
 
     async def send_command_help(self, command):
         _loc = await self._locale()
+        from core.intent_metrics import help_hit_key
+
+        await _record_help_metric(
+            self, "help_hit", help_hit_key(getattr(command, "qualified_name", None))
+        )
         # UX-FIX1/F2: once yerellestirilmis ozet (parent'li de denenir);
         # docstring yalniz anahtarsiz komutta fallback.
         description = (
@@ -1655,6 +1693,12 @@ async def _handle_command_error(ctx, error):
     # first; without a suggestion the legacy plain text is kept. All
     # other kinds go to the UX-B central formatter (core.command_errors).
     if isinstance(error, commands.CommandNotFound):
+        # GAP-G15-P0: count the normalized token before any rendering.
+        from core.intent_metrics import extract_unknown_token, record_intent_metric
+
+        await record_intent_metric(
+            getattr(ctx, "bot", None), "unknown_command", extract_unknown_token(ctx)
+        )
         try:
             if await _send_command_suggestion(ctx, locale=_loc):
                 return
@@ -1673,6 +1717,21 @@ async def _handle_command_error(ctx, error):
     from core.command_errors import EXPECTED_KINDS, build_error_message
 
     embed, view, kind = build_error_message(ctx, error, locale=_loc)
+    # GAP-G15-P0: invalid-argument repeats keyed by catalog command + kind.
+    if kind in ("missing_argument", "bad_argument"):
+        from core.intent_metrics import (
+            invalid_argument_key,
+            qualified_command_name,
+            record_intent_metric,
+        )
+
+        await record_intent_metric(
+            getattr(ctx, "bot", None),
+            "invalid_argument",
+            invalid_argument_key(
+                qualified_command_name(getattr(ctx, "command", None)), kind
+            ),
+        )
     if kind in ("unexpected", "db_error"):
         log.error(
             "Command error [%s]: %s",
@@ -1713,6 +1772,29 @@ async def on_app_command_error(interaction: discord.Interaction, error: discord.
     cmd_name = interaction.command.name if interaction.command else "unknown"
     _loc = await _resolve_ctx_locale(interaction)
     embed, view, kind = build_error_message(interaction, error, locale=_loc)
+    # GAP-G15-P0: same privacy-safe counters on the slash path.
+    if kind in ("missing_argument", "bad_argument"):
+        from core.intent_metrics import (
+            invalid_argument_key,
+            qualified_command_name,
+            record_intent_metric,
+        )
+
+        await record_intent_metric(
+            getattr(interaction, "client", None),
+            "invalid_argument",
+            invalid_argument_key(
+                qualified_command_name(getattr(interaction, "command", None)), kind
+            ),
+        )
+    elif kind == "not_found" and cmd_name != "unknown":
+        from core.intent_metrics import normalize_intent_token, record_intent_metric
+
+        await record_intent_metric(
+            getattr(interaction, "client", None),
+            "unknown_command",
+            normalize_intent_token(cmd_name),
+        )
     if kind in ("unexpected", "db_error"):
         log.error(
             "Slash command error [%s]: %s",
