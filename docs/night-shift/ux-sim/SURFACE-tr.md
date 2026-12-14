@@ -2359,13 +2359,15 @@ changes. A finished giveaway cannot be edited.
 
 🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
-f.giveaway edit <message_id> [duration] [winners_count] [prize]```
+f.giveaway edit <message_id> [duration] [winners_count] [prize_type] [prize_amount] [prize]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/giveaway edit <message_id> [duration] [winners_count] [prize]` (boş → panel/kullanım açılır)
+- Eğik çizgili kullanım: `/giveaway edit <message_id> [duration] [winners_count] [prize_type: Yalnızca metin|Coin|XP] [prize_amount] [prize]` (boş → panel/kullanım açılır)
   - `message_id`: Zorunlu. Başlatma onayından ya da /giveaway list'ten mesaj ID'si (yazarken öneriler görünür)
   - `duration`: Çekiliş süresi (örn. 30s, 15m, 2h, 1d)
   - `winners_count`: Kaç kazanan seçilecek (varsayılan 1)
+  - `prize_type`: Ödül tipi: yalnızca metin veya her kazananı ödenecek coin/XP
+  - `prize_amount`: Her kazananı ödenecek coin veya XP miktarı (yalnız coins/xp tipinde)
   - `prize`: Verilecek ödül
 
 #### `f.giveaway end`
@@ -2422,13 +2424,15 @@ Aktif kanalda çekiliş başlatır.
 
 🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
-f.giveaway start [duration] [prize] [winners_count=1]```
+f.giveaway start [duration] [prize] [winners_count=1] [prize_type=text] [prize_amount=0]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/giveaway start [duration] [prize] [winners_count]` (boş → panel/kullanım açılır)
+- Eğik çizgili kullanım: `/giveaway start [duration] [prize] [winners_count] [prize_type: Yalnızca metin|Coin|XP] [prize_amount]` (boş → panel/kullanım açılır)
   - `duration`: Çekiliş süresi (örn. 30s, 15m, 2h, 1d)
   - `prize`: Verilecek ödül
   - `winners_count`: Kaç kazanan seçilecek (varsayılan 1)
+  - `prize_type`: Ödül tipi: yalnızca metin veya her kazananı ödenecek coin/XP
+  - `prize_amount`: Her kazananı ödenecek coin veya XP miktarı (yalnız coins/xp tipinde)
 - **Örnek sonuç (statik fixture):**
   - **🎉 Çekiliş**
   - - Katılmak için 🎉 tepkisine basın!
@@ -5282,6 +5286,7 @@ Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çek
 **🎉 Çekiliş Başlat**
 - Süre — Örn: 10m, 2h, 30s, 1d (birimsiz sayı dakika demektir)
 - Ödül — Örn: Nitro, 1000 puan...
+- Coin/XP ödülü (isteğe bağlı) — İsteğe bağlı: coins:500 veya xp:250
 - ✅ Onayla ve Başlat
 - ❌ Vazgeç
 

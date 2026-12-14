@@ -2359,13 +2359,15 @@ changes. A finished giveaway cannot be edited.
 
 🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
-f.giveaway edit <message_id> [duration] [winners_count] [prize]```
+f.giveaway edit <message_id> [duration] [winners_count] [prize_type] [prize_amount] [prize]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
-- Slash usage: `/giveaway edit <message_id> [duration] [winners_count] [prize]` (empty → panel/usage opens)
+- Slash usage: `/giveaway edit <message_id> [duration] [winners_count] [prize_type: Text only|Coins|XP] [prize_amount] [prize]` (empty → panel/usage opens)
   - `message_id`: Required. Message ID from the start confirmation or /giveaway list (suggestions appear while typing)
   - `duration`: Giveaway duration (e.g. 30s, 15m, 2h, 1d)
   - `winners_count`: How many winners to pick (default 1)
+  - `prize_type`: Prize type: text only, or coins/XP paid to each winner
+  - `prize_amount`: Coin or XP amount paid to each winner (only with type coins/xp)
   - `prize`: Prize to give away
 
 #### `f.giveaway end`
@@ -2422,13 +2424,15 @@ Starts a giveaway in the current channel.
 
 🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
-f.giveaway start [duration] [prize] [winners_count=1]```
+f.giveaway start [duration] [prize] [winners_count=1] [prize_type=text] [prize_amount=0]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
-- Slash usage: `/giveaway start [duration] [prize] [winners_count]` (empty → panel/usage opens)
+- Slash usage: `/giveaway start [duration] [prize] [winners_count] [prize_type: Text only|Coins|XP] [prize_amount]` (empty → panel/usage opens)
   - `duration`: Giveaway duration (e.g. 30s, 15m, 2h, 1d)
   - `prize`: Prize to give away
   - `winners_count`: How many winners to pick (default 1)
+  - `prize_type`: Prize type: text only, or coins/XP paid to each winner
+  - `prize_amount`: Coin or XP amount paid to each winner (only with type coins/xp)
 - **Example result (static fixture):**
   - **🎉 Giveaway**
   - - React with 🎉 to enter!
@@ -5282,6 +5286,7 @@ Click the button below, enter the duration and prize in the form, confirm, and t
 **🎉 Start Giveaway**
 - Duration — E.g.: 10m, 2h, 30s, 1d (a bare number means minutes)
 - Prize — E.g.: Nitro, 1000 points...
+- Coin/XP prize (optional) — Optional: coins:500 or xp:250
 - ✅ Confirm & Start
 - ❌ Cancel
 
