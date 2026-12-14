@@ -5760,6 +5760,7 @@ Tip: you can use member, guild and mention placeholders in braces in the text (e
 - 👋 Select Welcome Channel
 - ✏️ Edit Text
 - 🤖 Automatic Channel
+- ✏️ Custom texts
 - 💾 Save [disabled]
 - 🗑️
 **Welcome Text**

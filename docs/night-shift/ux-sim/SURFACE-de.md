@@ -5760,6 +5760,7 @@ Tipp: Du kannst member-, guild- und mention-Platzhalter in geschweiften Klammern
 - 👋 Begrüßungskanal wählen
 - ✏️ Text bearbeiten
 - 🤖 Automatischer Kanal
+- ✏️ Eigene Texte
 - 💾 Speichern [disabled]
 - 🗑️
 **Begrüßungstext**
