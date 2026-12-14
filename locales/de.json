@@ -4228,7 +4228,7 @@
     "closed_log_description": "Das Ticket `{ticket_id}` wurde geschlossen.\nGeöffnet von: {owner}\nGeschlossen von: {closer}",
     "closed_log_title": "📋 Ticket-Transkript",
     "cmd_add_description": "Fügt dem aktuellen Support-Ticket ein Mitglied hinzu",
-    "cmd_autoclose_description": "Automatische Schließung inaktiver Tickets festlegen: eine Warnung, dann Schließung nach der Nachfrist (0 deaktiviert)",
+    "cmd_autoclose_description": "Inaktive Tickets automatisch schließen: Warnung, dann Schließung (0 = aus)",
     "cmd_group_description": "Richtet das Support-Ticket-System ein und verwaltet es",
     "cmd_history_description": "Listet die zuletzt geschlossenen Tickets aus dem Archiv",
     "cmd_preform_description": "Ein Formular als Vorab-Fragenformular für die Ticket-Kategorie binden (off entfernt es)",

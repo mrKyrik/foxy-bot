@@ -4227,7 +4227,7 @@
     "closed_log_description": "Bilet `{ticket_id}` kapatıldı.\nAçan Kişi: {owner}\nKapatan: {closer}",
     "closed_log_title": "📋 Ticket Transkript",
     "cmd_add_description": "Bir üyeyi mevcut destek biletine ekler",
-    "cmd_autoclose_description": "Biletlerde hareketsizlikte otomatik kapatma: tek uyarı, ardından ek süre sonunda kapatma (0 kapatır)",
+    "cmd_autoclose_description": "Bilet hareketsizlikte otomatik kapatma: tek uyarı, ek süre sonunda kapatma (0 kapatır)",
     "cmd_group_description": "Destek bileti sistemini kurar ve yönetir",
     "cmd_history_description": "Arşivdeki son kapanan biletleri listeler",
     "cmd_preform_description": "Bir formu bilet kategorisinin açılış öncesi soru formu olarak bağla (kaldırmak için off)",
