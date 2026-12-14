@@ -898,6 +898,19 @@
     "owners": {
       "help": "Lists the bot owners."
     },
+    "ozelkomut": {
+      "desc": "Custom commands: static replies triggered by f.<word>.",
+      "help": "Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste."
+    },
+    "ozelkomut-ekle": {
+      "help": "Defines a static reply for a prefix trigger word."
+    },
+    "ozelkomut-liste": {
+      "help": "Lists the static reply triggers defined on this server."
+    },
+    "ozelkomut-sil": {
+      "help": "Deletes a static reply trigger from this server."
+    },
     "panel-ekle": {
       "desc": "Grants web panel access to a role or member (not bot commands).",
       "help": "Grants web panel access to a role or member (not bot command permission; use role-add for that)."
@@ -1224,6 +1237,38 @@
     "no": "No",
     "retry": "Retry",
     "yes": "Yes"
+  },
+  "customcommands": {
+    "added_ok": "⌨️ Custom command saved: type `{prefix}{trigger}` and I will reply with the saved text.",
+    "cooldown_invalid": "The cooldown must be a whole number of seconds between 0 and {max}.",
+    "embed_invalid": "The embed option expects a yes/no value, for example `embed=yes`.",
+    "embed_no": "plain text",
+    "embed_yes": "embed",
+    "guild_only": "Custom commands can only be configured inside a server.",
+    "list_empty": "No custom commands are defined on this server yet. Add one with the ozelkomut ekle command or from the dashboard panel.",
+    "list_line": "`{prefix}{trigger}` · {embed} · cooldown {cooldown}s ({scope}) · role {role}",
+    "list_title": "⌨️ Custom Commands",
+    "no_permission": "You need the Manage Server permission to manage custom commands.",
+    "not_found": "No custom command named `{trigger}` exists on this server.",
+    "option_invalid": "That option is not recognised. Use embed=, cooldown=, scope= or role= after the response text.",
+    "removed_ok": "⌨️ Custom command `{trigger}` deleted.",
+    "response_empty": "The response text is empty. Write the reply after the trigger word.",
+    "response_too_long": "The response is longer than {limit} characters. Shorten it and try again.",
+    "role_everyone": "The @everyone role cannot be used as the required role; leave the role empty to allow everyone.",
+    "role_managed": "Managed roles (for example bot or integration roles) cannot be used as the required role.",
+    "role_none": "everyone",
+    "role_not_found": "I could not find that role on this server. Mention it or use its exact name.",
+    "role_wrong_guild": "That role belongs to another server, so it was rejected.",
+    "scope_channel": "per channel",
+    "scope_invalid": "The scope must be user (per member) or channel (per channel).",
+    "scope_user": "per member",
+    "trigger_bad_chars": "That trigger is not a single word. Use letters, numbers, _ or - only, with no spaces.",
+    "trigger_collision": "`{trigger}` is already a built-in bot command or alias, so it cannot be used as a custom command.",
+    "trigger_empty": "Give the trigger word, for example `duyuru`.",
+    "trigger_invalid": "That trigger is not valid. Use a single word of at most {limit} characters.",
+    "trigger_reserved": "That word is reserved for managing custom commands itself, so it cannot be a trigger.",
+    "trigger_too_long": "That trigger is longer than {limit} characters. Shorten it and try again.",
+    "updated_ok": "⌨️ Custom command `{prefix}{trigger}` updated with the new definition."
   },
   "economy": {
     "beg_fail_1": "Rico growled at you. No coin! ❌",
