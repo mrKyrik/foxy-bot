@@ -5656,3 +5656,7 @@ this log.
 - Dispatcher allowlist tests: payload-supplied role id/name never renders without a configured role action; a configured grant/revoke role wins over a hostile payload role id regardless of action order; SQL/command-shaped template text renders as inert data.
 - Structured-parameter proof: source scan of core/flows.py + Commands/flows.py (no process_commands/get_context/os.system/subprocess/eval/exec, no SQL line interpolates template text) and a bound-parameter check on the database flow store (create/update/record use ? placeholders, no .format() SQL building).
 - Verified: `C:/Python314/python.exe -m pytest tests/test_flows_template_safety.py -q` -> 37 passed. No push, no live Discord (unit fakes only).
+
+## FLOW-NIGHT-5 step 5: audit document (docs/night-shift/flows/FLOW-TEMPLATE-AUDIT.md)
+
+- Final variable table (8 variables x 4 events, value sources), the two-layer impact scan (4 emission sites + single builder/dispatcher/executor consumer chain, grep-verified), the escaping policy in substitution order (control/bidi strip -> mass-mention break -> markdown+`<` escape -> 100-char caps -> ASCII snowflakes -> single-pass), the role-mention allowlist policy (configured role actions only; payload roles stripped; AllowedMentions all-off at send), NEEDS-EMISSION dispositions (E3 done; E1/E2/E4/E5/E7/E8 not applicable to the Phase-1 event set; E6 unchanged with its documented mitigations), structured-parameter proof summary, and the F1-F9 findings/fixes list.
