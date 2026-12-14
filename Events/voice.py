@@ -6,6 +6,12 @@ from discord.ext import commands
 
 from core.i18n import t
 from core.i18n_store import resolve_locale
+from core.voice_roles import (
+    fetch_channel_role_ids,
+    fetch_guild_enabled,
+    grant_decision,
+    removal_decision,
+)
 
 log = logging.getLogger(__name__)
 
@@ -40,6 +46,166 @@ class VoiceEvents(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
         self.sessions = {}  # {member_id: join_timestamp}
+        # Provenance ledger for voice roles (GAP G13):
+        # {(guild_id, member_id, channel_id): {role_id, ...}} holding
+        # exactly the roles this feature granted, so a leave only
+        # removes what we added -- a role the member already held
+        # (granted by another system) is never recorded or removed.
+        self.voice_role_grants = {}
+
+    # -- voice-linked roles (GAP G13) ------------------------------------
+
+    @staticmethod
+    def _member_role_ids(member) -> set:
+        """Return the member's current role ids as strings."""
+        roles = getattr(member, "roles", None) or ()
+        return {str(getattr(r, "id", "")) for r in roles}
+
+    @staticmethod
+    def _bot_top_position(guild):
+        """Return the bot's top role position in the guild, or None."""
+        top = getattr(getattr(guild, "me", None), "top_role", None)
+        return getattr(top, "position", None)
+
+    @staticmethod
+    def _resolve_role(guild, role_id):
+        """Resolve a role id on the guild, tolerating fake objects."""
+        getter = getattr(guild, "get_role", None)
+        if getter is None:
+            return None
+        try:
+            return getter(int(role_id))
+        except (TypeError, ValueError):
+            return None
+
+    async def _apply_voice_role_grants(self, member, channel, *, adopt_existing=False) -> None:
+        """Grant mapped roles for a voice join (best effort, never raises).
+
+        Inert when the DB has no real voice-role accessors (legacy
+        fakes) or when the guild toggle is off. Only roles the member
+        did not already have are added and recorded; with
+        ``adopt_existing`` (restart sync) a mapped role already
+        present is recorded too, so the eventual leave still cleans
+        it up. Hierarchy/managed/@everyone rejections are logged.
+        """
+        try:
+            db = getattr(self.bot, "db", None)
+            if db is None or channel is None:
+                return
+            guild = member.guild
+            role_ids = await fetch_channel_role_ids(db, guild.id, channel.id)
+            if role_ids is None:
+                return  # legacy/fake DB: stay inert
+            if not role_ids:
+                return
+            enabled = await fetch_guild_enabled(db, guild.id)
+            if enabled is not True:
+                return  # disabled (None handled above via role_ids)
+            key = (str(guild.id), str(member.id), str(channel.id))
+            bot_top = self._bot_top_position(guild)
+            held = self._member_role_ids(member)
+            granted = self.voice_role_grants.setdefault(key, set())
+            for role_id in role_ids:
+                role = self._resolve_role(guild, role_id)
+                decision = grant_decision(
+                    role,
+                    guild_id=guild.id,
+                    member_role_ids=held,
+                    bot_top_position=bot_top,
+                )
+                if decision == "already_has":
+                    if adopt_existing:
+                        granted.add(str(role_id))
+                    continue
+                if decision != "grant":
+                    log.warning(
+                        "voice roles: grant skipped (%s) guild=%s member=%s channel=%s role=%s",
+                        decision, guild.id, member.id, channel.id, role_id,
+                    )
+                    continue
+                try:
+                    await member.add_roles(role)
+                except discord.Forbidden as exc:
+                    log.warning(
+                        "voice roles: add_roles forbidden (hierarchy) guild=%s member=%s channel=%s role=%s: %s",
+                        guild.id, member.id, channel.id, role_id, exc,
+                    )
+                    continue
+                except discord.HTTPException as exc:
+                    log.warning(
+                        "voice roles: add_roles failed guild=%s member=%s channel=%s role=%s: %s",
+                        guild.id, member.id, channel.id, role_id, exc,
+                    )
+                    continue
+                granted.add(str(role_id))
+                held.add(str(role_id))
+            if not granted:
+                self.voice_role_grants.pop(key, None)
+        except Exception as exc:
+            log.warning(
+                "voice roles: grant pass failed guild=%s member=%s channel=%s: %s",
+                getattr(getattr(member, "guild", None), "id", None),
+                getattr(member, "id", None),
+                getattr(channel, "id", None),
+                exc,
+            )
+
+    async def _apply_voice_role_removals(self, member, channel) -> None:
+        """Remove exactly the roles this feature granted (best effort).
+
+        Runs regardless of the guild toggle: roles we granted must
+        come off on leave even if the feature was switched off while
+        the member was inside. Roles granted by other systems were
+        never recorded, so they survive untouched.
+        """
+        try:
+            if channel is None:
+                return
+            guild = member.guild
+            key = (str(guild.id), str(member.id), str(channel.id))
+            granted = self.voice_role_grants.pop(key, None)
+            if not granted:
+                return
+            bot_top = self._bot_top_position(guild)
+            held = self._member_role_ids(member)
+            for role_id in sorted(granted):
+                role = self._resolve_role(guild, role_id)
+                decision = removal_decision(
+                    role,
+                    member_role_ids=held,
+                    bot_top_position=bot_top,
+                )
+                if decision == "not_present":
+                    continue
+                if decision != "remove":
+                    log.warning(
+                        "voice roles: removal skipped (%s) guild=%s member=%s channel=%s role=%s",
+                        decision, guild.id, member.id, channel.id, role_id,
+                    )
+                    continue
+                try:
+                    await member.remove_roles(role)
+                except discord.Forbidden as exc:
+                    log.warning(
+                        "voice roles: remove_roles forbidden (hierarchy) guild=%s member=%s channel=%s role=%s: %s",
+                        guild.id, member.id, channel.id, role_id, exc,
+                    )
+                    continue
+                except discord.HTTPException as exc:
+                    log.warning(
+                        "voice roles: remove_roles failed guild=%s member=%s channel=%s role=%s: %s",
+                        guild.id, member.id, channel.id, role_id, exc,
+                    )
+                    continue
+                held.discard(str(role_id))
+        except Exception as exc:
+            log.warning(
+                "voice roles: removal pass failed guild=%s member=%s channel=%s: %s",
+                getattr(getattr(member, "guild", None), "id", None),
+                getattr(member, "id", None),
+                getattr(channel, "id", None),
+                exc,
+            )
 
     @commands.Cog.listener()
     async def on_ready(self) -> None:
@@ -83,6 +249,19 @@ class VoiceEvents(commands.Cog):
             await self.bot.db.log_db_events_bulk(events)
             log.info("%s members' voice state synchronized.", len(events))
 
+        # Voice roles (GAP G13): adopt already-present mapped roles
+        # for members found in voice after a restart, so their leave
+        # still removes them. Independent of the ses-log kill-switch
+        # above; inert on legacy/fake DBs.
+        for guild in self.bot.guilds:
+            for channel in guild.voice_channels:
+                for member in channel.members:
+                    if member.bot:
+                        continue
+                    await self._apply_voice_role_grants(
+                        member, channel, adopt_existing=True
+                    )
+
     async def get_log_settings(self, guild: discord.Guild) -> tuple[discord.TextChannel | None, dict | None]:
         row = await self.bot.db.fetchone("SELECT ses_channel, ses_join_on, ses_switch_on, ses_stream_on FROM log_settings WHERE guild_id=?", str(guild.id))
         settings = dict(row) if row else None
@@ -122,6 +301,7 @@ class VoiceEvents(commands.Cog):
                 "text": t("events.voice.joined_text", loc, channel=f"<#{after.channel.id}>")
             }
             await self.bot.db.log_db_event(member.guild.id, "ses_join", "ses_join_on", str(member.id), db_details, channel_id=str(after.channel.id))
+            await self._apply_voice_role_grants(member, after.channel)
             
             if send_embed and settings["ses_join_on"]:
                 embed.title = t("events.voice.joined_title", loc)
@@ -153,6 +333,7 @@ class VoiceEvents(commands.Cog):
                 "text": t("events.voice.left_text", loc, channel=f"<#{before.channel.id}>", duration=duration_str)
             }
             await self.bot.db.log_db_event(member.guild.id, "ses_leave", "ses_join_on", str(member.id), db_details, channel_id=str(before.channel.id))
+            await self._apply_voice_role_removals(member, before.channel)
                 
             if send_embed and settings["ses_join_on"]:
                 embed.title = t("events.voice.left_title", loc)
@@ -181,6 +362,8 @@ class VoiceEvents(commands.Cog):
             }
             await self.bot.db.log_db_event(member.guild.id, "ses_switch_leave", "ses_join_on", str(member.id), db_details_leave, channel_id=str(before.channel.id))
             await self.bot.db.log_db_event(member.guild.id, "ses_switch_join", "ses_join_on", str(member.id), db_details_join, channel_id=str(after.channel.id))
+            await self._apply_voice_role_removals(member, before.channel)
+            await self._apply_voice_role_grants(member, after.channel)
             
             if send_embed and settings["ses_switch_on"]:
                 embed.title = t("events.voice.switch_title", loc)
