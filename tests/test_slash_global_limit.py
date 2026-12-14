@@ -74,13 +74,13 @@ class TestGlobalSlashLimitOverflow(unittest.TestCase):
         # FINAL5 grouping landed at 55 top-level slots; CATPERM added
         # /category-permissions (+1) and I18N-S1 adds /language (+1), so
         # the integrated tree totals 57. GAP-2 adds /joingate (+1),
-        # GAP-B1 adds /poll (+1) and /starboard (+1) = 60. Nothing
-        # overflows to guild scope; /sync stays global (overflow empty
-        # below, total = 60).
+        # GAP-B1 adds /poll (+1), /starboard (+1) and /invite (+1) = 61.
+        # Nothing overflows to guild scope; /sync stays global (overflow
+        # empty below, total = 61).
         self.assertEqual(result["overflow"], [])
         self.assertEqual(result["guild_count"], 0)
         # Total top-level slash = global + overflow (no missing commands)
-        self.assertEqual(result["global_top"] + len(result["overflow"]), 60)
+        self.assertEqual(result["global_top"] + len(result["overflow"]), 61)
 
 
 if __name__ == "__main__":

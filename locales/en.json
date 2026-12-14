@@ -1372,6 +1372,24 @@
     "level-reward_list": {
       "help": "Lists the defined level role rewards."
     },
+    "invite": {
+      "help": "Shows the invite leaderboard and your invite count."
+    },
+    "invite-leaderboard": {
+      "help": "Shows who invited the most members."
+    },
+    "invite-count": {
+      "help": "Shows how many counted invites a member has."
+    },
+    "invite-reward_add": {
+      "help": "Defines an achievement role reward at an invite threshold."
+    },
+    "invite-reward_remove": {
+      "help": "Removes an invite achievement role reward."
+    },
+    "invite-reward_list": {
+      "help": "Lists the invite achievement role rewards."
+    },
     "level-reward_remove": {
       "help": "Removes a level's role reward."
     },
@@ -2363,6 +2381,49 @@
       "param_min_xp": "Minimum XP earned per message",
       "set_body": "Per-message XP limit for this server updated to **{min_xp} - {max_xp}**.",
       "set_title": "XP Range Updated"
+    }
+  },
+  "invites": {
+    "usage": {
+      "title": "Invite Leaderboard",
+      "body": "Use `/invite leaderboard` to see who invited the most members, and `/invite count` to see your own counted invites. Only a member's first attributed join counts — leaving and rejoining never counts twice."
+    },
+    "leaderboard": {
+      "title": "Invite Leaderboard",
+      "empty_title": "No Invites Yet",
+      "empty_body": "No counted invites have been recorded in this server yet.",
+      "row": "**#{rank}** {name} — {count} invites",
+      "footer_note": "Only first attributed joins count; leave/rejoin cycles never add extra invites.",
+      "unknown_member": "Unknown member ({user_id})"
+    },
+    "count": {
+      "param_member": "Member to check (defaults to you)",
+      "title": "Invite Count",
+      "body": "**{name}** has invited **{count}** members. {next}",
+      "no_next": "No further achievement thresholds are defined.",
+      "next_reward": "Next achievement: **{remaining}** more invites unlocks {role}.",
+      "role_id_text": "role ID {role_id}"
+    },
+    "reward": {
+      "param_threshold": "Minimum counted invites required",
+      "param_role": "Role granted at this threshold",
+      "param_threshold_remove": "Invite threshold to remove",
+      "missing_title": "Missing Information",
+      "missing_body": "Please provide both a threshold and a role. Example: `/invite reward_add threshold:10 role:@Recruiter`",
+      "missing_body_remove": "Please provide the threshold to remove. Example: `/invite reward_remove threshold:10`",
+      "invalid_title": "Invalid Threshold",
+      "invalid_body": "The invite threshold must be 1 or greater.",
+      "above_bot_title": "Role Above the Bot",
+      "above_bot_body": "{role} is at or above my top role, so I can't grant it — the reward was not saved. Pick a lower role.",
+      "added_title": "Invite Reward Set",
+      "added_body": "Members with **{threshold}** or more counted invites now earn {role}. Granted to **{granted}** current member(s) right away.",
+      "removed_title": "Invite Reward Removed",
+      "removed_body": "The invite reward at **{threshold}** invites was removed. Roles already granted stay with their members.",
+      "none_title": "No Invite Rewards",
+      "none_body": "No invite achievement rewards are defined yet. Admins can add one with `/invite reward_add`.",
+      "id_text": "ID: {role_id}",
+      "list_row": "• **{threshold} invites** ➡️ {role}",
+      "list_title": "Invite Achievement Rewards"
     }
   },
   "economy": {
