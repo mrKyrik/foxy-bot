@@ -817,6 +817,7 @@ f.[suggest|oneri] [text]```
 `suggest channel` - Legt den Kanal für Vorschläge des Servers fest.
 `suggest consider` - Nimmt einen Vorschlag zur Prüfung an.
 `suggest deny` - Lehnt einen Vorschlag ab.
+`suggest logchannel` - Legt den Protokollkanal für Vorschlagsentscheidungen fest
 `suggest send` - Reicht einen neuen Vorschlag auf dem Server ein.
 
 - Kurzform-Aliase: `oneri`
@@ -4086,6 +4087,7 @@ f.[suggest|oneri] [text]```
 `suggest channel` - Legt den Kanal für Vorschläge des Servers fest.
 `suggest consider` - Nimmt einen Vorschlag zur Prüfung an.
 `suggest deny` - Lehnt einen Vorschlag ab.
+`suggest logchannel` - Legt den Protokollkanal für Vorschlagsentscheidungen fest
 `suggest send` - Reicht einen neuen Vorschlag auf dem Server ein.
 
 - Kurzform-Aliase: `oneri`
@@ -4158,6 +4160,18 @@ f.suggest deny [suggestion_id] [reason]```
 - **Beispielergebnis (statische Fixture):**
   - ✅ **Vorschlagsstatus aktualisiert**
   - - Vorschlag #1 ist jetzt als **❌ Abgelehnt** markiert.
+
+#### `f.suggest logchannel`
+**💡 suggest logchannel 💡**
+Legt den Protokollkanal für Vorschlagsentscheidungen fest
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.suggest logchannel [channel]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/suggest logchannel [channel]` (leer → Panel/Verwendung öffnet sich)
+  - `channel`: Textkanal für Entscheidungsprotokolle
 
 #### `f.suggest send`
 **💡 suggest send 💡**
