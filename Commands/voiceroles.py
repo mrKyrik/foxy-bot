@@ -61,13 +61,32 @@ async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> st
 # ---------------------------------------------------------------------------
 # Storage access: prefer Database accessors, fall back to plain SQL so
 # partial test doubles (execute/fetchone/fetchall only) keep working.
+#
+# The probe must use ``inspect.getattr_static``: a DB double whose
+# ``__getattr__`` returns a generic no-op coroutine for every name
+# (the emulator FakeDB) otherwise looks like it has every accessor,
+# and writes silently vanish (GAPFIX-1 stale-status root cause).
 # ---------------------------------------------------------------------------
+
+
+def _real_accessor(db, name):
+    """Return the bound coroutine accessor only when it really exists."""
+    if db is None:
+        return None
+    try:
+        inspect.getattr_static(db, name)
+    except AttributeError:
+        return None
+    accessor = getattr(db, name, None)
+    if accessor is not None and inspect.iscoroutinefunction(accessor):
+        return accessor
+    return None
 
 
 async def _get_mappings(db, guild_id):
     """Return all channel->role mappings for the guild."""
-    getter = getattr(db, "get_voice_roles", None)
-    if getter is not None and inspect.iscoroutinefunction(getter):
+    getter = _real_accessor(db, "get_voice_roles")
+    if getter is not None:
         rows = await getter(guild_id)
         return [
             {"channel_id": str(r["channel_id"]), "role_id": str(r["role_id"])}
@@ -92,8 +111,8 @@ async def _get_mappings(db, guild_id):
 
 async def _add_mapping(db, guild_id, channel_id, role_id) -> bool:
     """Store a mapping; True only when it was not already present."""
-    adder = getattr(db, "add_voice_role", None)
-    if adder is not None and inspect.iscoroutinefunction(adder):
+    adder = _real_accessor(db, "add_voice_role")
+    if adder is not None:
         return bool(await adder(guild_id, channel_id, role_id))
     existing = await db.fetchone(
         "SELECT role_id FROM voice_roles "
@@ -112,8 +131,8 @@ async def _add_mapping(db, guild_id, channel_id, role_id) -> bool:
 
 async def _remove_mapping(db, guild_id, channel_id, role_id) -> bool:
     """Drop a mapping; True when a row was deleted."""
-    remover = getattr(db, "remove_voice_role", None)
-    if remover is not None and inspect.iscoroutinefunction(remover):
+    remover = _real_accessor(db, "remove_voice_role")
+    if remover is not None:
         return bool(await remover(guild_id, channel_id, role_id))
     result = await db.execute(
         "DELETE FROM voice_roles "
@@ -125,8 +144,8 @@ async def _remove_mapping(db, guild_id, channel_id, role_id) -> bool:
 
 async def _get_enabled(db, guild_id) -> bool:
     """Return the guild toggle; no settings row defaults to enabled."""
-    getter = getattr(db, "get_voice_role_settings", None)
-    if getter is not None and inspect.iscoroutinefunction(getter):
+    getter = _real_accessor(db, "get_voice_role_settings")
+    if getter is not None:
         settings = await getter(guild_id)
         if not settings:
             return True
@@ -146,8 +165,8 @@ async def _get_enabled(db, guild_id) -> bool:
 
 async def _set_enabled(db, guild_id, enabled) -> None:
     """Persist the guild toggle."""
-    setter = getattr(db, "set_voice_role_enabled", None)
-    if setter is not None and inspect.iscoroutinefunction(setter):
+    setter = _real_accessor(db, "set_voice_role_enabled")
+    if setter is not None:
         await setter(guild_id, enabled)
         return
     await db.execute(

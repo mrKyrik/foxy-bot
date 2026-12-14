@@ -3110,18 +3110,10 @@ class JoinVerifySetupView(_GuardedSetupView):
 
     async def load_current(self, guild_id) -> None:
         """Pre-fill the panel from the stored join gate settings."""
-        import inspect as _inspect
-
-        from core.join_gate import JoinGateSettings
+        from core.join_gate import fetch_join_gate_settings
 
         db = getattr(self.bot, "db", None)
-        getter = getattr(db, "get_join_gate_settings", None) if db is not None else None
-        settings = None
-        if getter is not None and _inspect.iscoroutinefunction(getter):
-            try:
-                settings = await getter(str(guild_id))
-            except Exception:
-                log.warning("setup join verify: settings load failed guild_id=%s", guild_id, exc_info=True)
+        settings = await fetch_join_gate_settings(db, guild_id)
         if settings is None:
             return
         self.hold_seconds = str(int(getattr(settings, "verify_hold_seconds", 86400) or 0))
@@ -3179,35 +3171,21 @@ class JoinVerifySetupView(_GuardedSetupView):
         await self._refresh_embed(interaction)
 
     async def save_callback(self, interaction: discord.Interaction):
-        import inspect as _inspect
-
-        from core.join_gate import JoinGateSettings
+        from core.join_gate import JoinGateSettings, fetch_join_gate_settings, save_join_gate_settings
 
         loc = await _resolve_loc(self.bot, interaction)
         guild_id = str(interaction.guild.id)
         await interaction.response.defer()
         db = getattr(self.bot, "db", None)
-        getter = getattr(db, "get_join_gate_settings", None) if db is not None else None
-        setter = getattr(db, "set_join_gate_settings", None) if db is not None else None
-        if setter is None or not _inspect.iscoroutinefunction(setter):
-            await interaction.followup.send(t("joingate.verify_unavailable", loc), ephemeral=True)
-            return
-        settings = None
-        if getter is not None and _inspect.iscoroutinefunction(getter):
-            try:
-                settings = await getter(guild_id)
-            except Exception:
-                settings = None
+        settings = await fetch_join_gate_settings(db, guild_id)
         if settings is None:
             settings = JoinGateSettings(guild_id=guild_id)
         settings.verify_channel_id = str(self.channel.id) if self.channel is not None else None
         settings.verified_role_id = str(self.role.id) if self.role is not None else None
         settings.verify_hold_seconds = int(self.hold_seconds)
         settings.verify_enabled = self.channel is not None
-        try:
-            await setter(guild_id, settings)
-        except Exception:
-            log.warning("setup join verify: save failed guild_id=%s", guild_id, exc_info=True)
+        if not await save_join_gate_settings(db, guild_id, settings):
+            log.warning("setup join verify: save failed guild_id=%s", guild_id)
             await interaction.followup.send(t("joingate.verify_unavailable", loc), ephemeral=True)
             return
         channel_text = self.channel.mention if self.channel is not None else t("setup.verify.channel_none", loc)
