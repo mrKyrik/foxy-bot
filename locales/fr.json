@@ -2526,6 +2526,27 @@
     "setup_field_post": "Publier dans le forum",
     "setup_title": "💬 Configuration du système de forums"
   },
+  "starboard": {
+    "title": "⭐ {count} étoiles",
+    "no_content": "*(pas de contenu texte)*",
+    "field_channel": "Salon",
+    "field_jump": "Message",
+    "jump_label": "Aller au message",
+    "footer": "{count} ⭐ sur le starboard",
+    "guild_only": "Le starboard ne peut être configuré que sur un serveur.",
+    "no_permission": "Vous avez besoin de la permission « Gérer le serveur » pour configurer le starboard.",
+    "not_set": "non défini",
+    "title_status": "⭐ Paramètres du starboard",
+    "status_body": "Salon : {channel}\nSeuil : {threshold} ⭐",
+    "field_behavior": "Comportement",
+    "below_behavior": "Atteindre le seuil publie une fois ; plus d'étoiles met à jour le compteur. Repasser sous le seuil supprime la publication.",
+    "channel_wrong_guild": "Ce salon appartient à un autre serveur, il a donc été refusé.",
+    "channel_no_permission": "Je ne peux ni envoyer de messages ni intégrer de liens dans ce salon, il a donc été refusé.",
+    "channel_ok": "⭐ Salon du starboard défini sur {channel}.",
+    "invalid_threshold": "Le seuil doit être entre {min} et {max}.",
+    "threshold_ok": "⭐ Seuil du starboard défini sur {threshold}.",
+    "disabled_ok": "⭐ Starboard désactivé. Les publications existantes restent en place."
+  },
   "suggestions": {
     "author_dm_body": "Ta suggestion #{id} est maintenant marquée comme **{status}**.",
     "author_dm_title": "💡 Le statut de ta suggestion a été mis à jour",

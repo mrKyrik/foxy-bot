@@ -3508,6 +3508,27 @@
     "setup_field_post": "Post to Forum",
     "setup_title": "💬 Forum System Setup"
   },
+  "starboard": {
+    "title": "⭐ {count} stars",
+    "no_content": "*(no text content)*",
+    "field_channel": "Channel",
+    "field_jump": "Message",
+    "jump_label": "Jump to message",
+    "footer": "{count} ⭐ on the starboard",
+    "guild_only": "The starboard can only be configured inside a server.",
+    "no_permission": "You need the Manage Server permission to configure the starboard.",
+    "not_set": "not set",
+    "title_status": "⭐ Starboard Settings",
+    "status_body": "Channel: {channel}\nThreshold: {threshold} ⭐",
+    "field_behavior": "Behavior",
+    "below_behavior": "Reaching the threshold posts once; more stars update the count. Dropping below the threshold removes the post.",
+    "channel_wrong_guild": "That channel belongs to another server, so it was rejected.",
+    "channel_no_permission": "I cannot send messages or embed links in that channel, so it was rejected.",
+    "channel_ok": "⭐ Starboard channel set to {channel}.",
+    "invalid_threshold": "The threshold must be between {min} and {max}.",
+    "threshold_ok": "⭐ Starboard threshold set to {threshold}.",
+    "disabled_ok": "⭐ Starboard disabled. Existing posts stay where they are."
+  },
   "suggestions": {
     "author_dm_body": "Your suggestion #{id} is now marked as **{status}**.",
     "author_dm_title": "💡 Your Suggestion Status Was Updated",
