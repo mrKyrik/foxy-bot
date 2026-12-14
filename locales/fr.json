@@ -4206,6 +4206,7 @@
     "field_status": "Statut",
     "field_suggestion_no": "Nº de suggestion",
     "field_vote": "Vote",
+    "field_votes": "Votes",
     "footer": "Kumiho • Système de suggestions",
     "log_channel_set_body": "Les décisions seront désormais publiées dans {mention}.",
     "log_channel_set_title": "✅ Salon de journal des suggestions défini",
@@ -4258,7 +4259,8 @@
     "usage_deny": "{prefix}suggest deny <id> [reason]",
     "usage_logchannel": "{prefix}suggest logchannel <#channel>",
     "usage_send": "{prefix}suggest <your suggestion>",
-    "usage_send_description": "Saisissez le texte de votre suggestion avec la commande pour la soumettre."
+    "usage_send_description": "Saisissez le texte de votre suggestion avec la commande pour la soumettre.",
+    "vote_count_line": "👍 {yes} voix pour • 👎 {no} voix contre"
   },
   "ticket": {
     "add_member_button": "Ajouter un membre",

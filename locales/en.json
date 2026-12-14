@@ -4219,6 +4219,7 @@
     "field_status": "Status",
     "field_suggestion_no": "Suggestion No",
     "field_vote": "Voting",
+    "field_votes": "Votes",
     "footer": "Kumiho • Suggestion System",
     "log_channel_set_body": "Decision records will now be posted to {mention}.",
     "log_channel_set_title": "✅ Suggestion Log Channel Set",
@@ -4271,7 +4272,8 @@
     "usage_deny": "{prefix}suggest deny <id> [reason]",
     "usage_logchannel": "{prefix}suggest logchannel <#channel>",
     "usage_send": "{prefix}suggest <your suggestion>",
-    "usage_send_description": "Type your suggestion text together with the command to submit it."
+    "usage_send_description": "Type your suggestion text together with the command to submit it.",
+    "vote_count_line": "👍 {yes} votes in favor • 👎 {no} votes against"
   },
   "ticket": {
     "add_member_button": "Add Member",
