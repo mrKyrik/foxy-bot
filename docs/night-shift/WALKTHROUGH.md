@@ -5643,3 +5643,8 @@ this log.
 - `_synthetic_event` mirrors the same contract for dry-runs: level only on level_up rules (previously every preview showed level 15), no duration, channel only when known — previews now match live rendering.
 - Documented the final variable table in the module docstring, the `f.akis` docstring, and the `flows.help` locale string in all 5 shipped locales (tr/en/de/fr/es, targeted patches only).
 - Verified: locale JSON parses in all 5 locales with `{duration}` present; `tests/test_flows_impl1.py` 48 passed. No push.
+
+## FLOW-NIGHT-5 step 3: E3 voice duration emission (Events/voice.py)
+
+- Catalog NEEDS-EMISSION E3 done: the voice-leave branch now passes `duration_minutes` (whole minutes, `diff // 60` from the session length it already computes for the log text) to `emit_flow_event`, populating `{duration}` on voice_leave. Switch-leave passes none (the member did not leave voice), so `{duration}` renders empty there; unknown session start also renders empty.
+- No change to log text/behavior: the value is read from the same `diff` already computed. Verified with `py_compile`.
