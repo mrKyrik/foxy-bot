@@ -672,7 +672,7 @@ class Flows(commands.Cog):
         if eval_record.get("state") == "draft":
             eval_record["state"] = "testing"
         decisions = await self.handle_event(
-            event, ctx.guild, ctx.author, _event_channel(ctx), dry_run=True, rules=[eval_record]
+            event, ctx.guild, _synthetic_member(ctx), _event_channel(ctx), dry_run=True, rules=[eval_record]
         )
         # A successful dry-run moves a draft into testing (RES-1 §4.5);
         # enablement still requires the recorded dry-run count.
@@ -860,24 +860,32 @@ def _event_channel(ctx):
     return getattr(ctx, "channel", None)
 
 
+def _synthetic_member(ctx):
+    """Actor shape for a dry-run: the author, or another ordinary member
+    when the author is the guild owner (grant/timeout rules deny the
+    guild-owner target, so an owner-authored rule could never record a
+    successful dry-run against themselves and could never enable).
+    The permission ceiling still evaluates the rule owner separately.
+    """
+    guild = getattr(ctx, "guild", None)
+    member = getattr(ctx, "author", None)
+    if member is None or guild is None:
+        return member
+    if str(getattr(member, "id", "")) != str(getattr(guild, "owner_id", "")):
+        return member
+    for candidate in getattr(guild, "members", None) or ():
+        if getattr(candidate, "bot", False):
+            continue
+        if str(getattr(candidate, "id", "")) == str(guild.owner_id):
+            continue
+        return candidate
+    return member
+
+
 def _synthetic_event(record, ctx):
     """Build a synthetic event that satisfies the rule's own conditions."""
     guild = ctx.guild
-    member = ctx.author
-    # Dry-run target shape: when the command author is the guild owner,
-    # grant/timeout rules always deny (target_guild_owner) against
-    # themselves, so the rule could never record a successful dry-run
-    # and could never be enabled (blind audit F6). Use another ordinary
-    # member as the synthetic actor in that case; the permission ceiling
-    # still evaluates the rule owner, not this actor.
-    if member is not None and str(getattr(member, "id", "")) == str(getattr(guild, "owner_id", "")):
-        for candidate in getattr(guild, "members", None) or ():
-            if getattr(candidate, "bot", False):
-                continue
-            if str(getattr(candidate, "id", "")) == str(guild.owner_id):
-                continue
-            member = candidate
-            break
+    member = _synthetic_member(ctx)
     level_value = 15
     old_level = 14
     channel = _event_channel(ctx)
