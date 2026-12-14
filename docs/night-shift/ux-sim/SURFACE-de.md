@@ -17,7 +17,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
   - ⚙️ Verwaltung & Einstellungen — 19 Befehle in Verwaltung & Einstellungen.
   - 🔨 Moderation — 33 Befehle in Moderation.
   - 🛡️ Berechtigungen — 5 Befehle in Berechtigungen.
-  - 📊 Allgemeine Tools — 16 Befehle in Allgemeine Tools.
+  - 📊 Allgemeine Tools — 17 Befehle in Allgemeine Tools.
   - 💰 Wachstum & Wirtschaft — 18 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
   - 🎮 Spaß & Tools — 38 Befehle in Spaß & Tools.
@@ -158,29 +158,30 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **Befehlsliste:**
 - `f.[about|botinfo|stats] `: Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
+- `f.[akıs|akis|flow|flows] [rest]`: Logic flows: event -> condition -> action automations.
 - `f.analytics `: Community analytics and activity roles.
 - `f.[avatar|pfp|profile picture] [member]`: Zeigt das Profilbild eines Benutzers.
 - `f.banner [member]`: Zeigt das Profilbanner-Bild eines Benutzers.
 - `f.[giveaway|gway|cekilis] `: Startet und verwaltet Gewinnspiele.
-- `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Allgemeine Tools — Seite 2
 **📊 Allgemeine Tools 📊**
 **Allgemeine Tools Befehle.**
 
 **Befehlsliste:**
+- `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
 - `f.[oneripanel|suggestpanel] `: Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
 - `f.owners `: Listet die Bot-Besitzer auf.
 - `f.ozelkomut `: Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
 - `f.ping `: Misst die Antwortlatenz des Bots.
 - `f.[poll|anket] [text]`: Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
-- `f.starboard `: Starboard settings (Manage Server).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Allgemeine Tools — Seite 3
 **📊 Allgemeine Tools 📊**
 **Allgemeine Tools Befehle.**
 
 **Befehlsliste:**
+- `f.starboard `: Starboard settings (Manage Server).
 - `f.[suggest|oneri] [text]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
 - `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 - `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
@@ -374,6 +375,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.social `: Soziale Wirtschafts-Befehle: Raub und Heirat.
 - `f.[wallet|balance|bal] [kullanici]`: Zeigt dein Brieftaschen- und Bankguthaben.
 - `f.work `: Verdient Geld durch Arbeit.
+
+**🔀 Allgemeine Tools 🔀**
+**Logic flows: rule management commands and the live executor.**
+- `f.[akıs|akis|flow|flows] [rest]`: Logic flows: event -> condition -> action automations.
 
 **📝 Bewerbungen & Formulare 📝**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -575,6 +580,21 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
 
 ### Gruppenseiten
+#### `f.akıs`
+**🔀 AKIS 🔀**
+Logic flows: event -> condition -> action automations.
+- Basissignatur der Gruppe: ```json
+f.[akıs|akis|flow|flows] [rest]```
+- Verfügbare Unterbefehle: `akıs disable` - Disable a flow rule (preserved, never fires).
+`akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
+`akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
+`akıs liste` - List this guild's flow rules.
+`akıs sil` - Delete a flow rule by name.
+`akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
+
+- Kurzform-Aliase: `akis` `flow` `flows`
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
 #### `f.analytics`
 **📊 Allgemeine Tools 📊**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -1235,6 +1255,78 @@ f.[about|botinfo|stats] ```
 - **Beispielergebnis (statische Fixture):**
   - **🤖 Kumiho**
   - - Versions- und Systeminfo angezeigt.
+
+#### `f.akıs`
+**🔀 AKIS 🔀**
+Logic flows: event -> condition -> action automations.
+- Basissignatur der Gruppe: ```json
+f.[akıs|akis|flow|flows] [rest]```
+- Verfügbare Unterbefehle: `akıs disable` - Disable a flow rule (preserved, never fires).
+`akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
+`akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
+`akıs liste` - List this guild's flow rules.
+`akıs sil` - Delete a flow rule by name.
+`akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
+
+- Kurzform-Aliase: `akis` `flow` `flows`
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `akıs` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.akıs disable`
+**🔀 akıs disable 🔀**
+Disable a flow rule (preserved, never fires).
+- Syntaxformat: ```
+f.akıs [disable|kapat|pasif] [name]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `kapat` `pasif`
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.akıs ekle`
+**🔀 akıs ekle 🔀**
+Create a draft rule: f.akıs ekle <name> | on=... | action=...
+- Syntaxformat: ```
+f.akıs [ekle|add|create|kur] [rest]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `add` `create` `kur`
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.akıs enable`
+**🔀 akıs enable 🔀**
+Enable a tested rule (snapshot ceiling + graph re-check).
+- Syntaxformat: ```
+f.akıs [enable|ac|etkinlestir] [rest]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `ac` `etkinlestir`
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.akıs liste`
+**🔀 akıs liste 🔀**
+List this guild's flow rules.
+- Syntaxformat: ```
+f.akıs [liste|list] ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `list`
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.akıs sil`
+**🔀 akıs sil 🔀**
+Delete a flow rule by name.
+- Syntaxformat: ```
+f.akıs [sil|delete|remove] [name]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `delete` `remove`
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.akıs test`
+**🔀 akıs test 🔀**
+Dry-run a rule with a synthetic event (no Discord mutation).
+- Syntaxformat: ```
+f.akıs [test|dryrun|deneme] [name]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `dryrun` `deneme`
+*Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.analytics`
 **📊 Allgemeine Tools 📊**
