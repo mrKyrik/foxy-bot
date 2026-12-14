@@ -50,7 +50,7 @@ Counts do not contradict each other once the unit is named:
   `log` 34, `level` 16, `yetki` 9).
 - `en.json` has **309** `cmd.<stem>` stems because stems keep legacy
   and alias spellings as separate keys (e.g. `cmd.form_create` next
-  to `cmd.form-olustur`), and **329** `cmd.*` keys because 20 stems
+  to `cmd.form-olustur.help`), and **329** `cmd.*` keys because 20 stems
   also carry a `.desc` sibling (the CONF-2 short slash descriptions;
   the three English `.help` strings still over Discord's 100-char
   slash limit are `cmd.set.help` 166, `cmd.suggest.help` 190,
@@ -315,8 +315,8 @@ task's source list):
 
 ## 19. Error and safety UX surfaces
 
-Sampled error embeds are themselves surfaced behavior (S §5,
-L5330-5375): command-not-found with a help hint and an "Example
+Sampled error embeds are themselves surfaced behavior (S L5330-5375,
+SURFACE §5): command-not-found with a help hint and an "Example
 usage" button (L5332-5337); permission-denied naming the missing
 Discord permission (L5339-5345); special-role-required denial
 pointing at the Web Panel grant (L5347-5352); missing-argument
