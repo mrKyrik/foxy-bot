@@ -2546,6 +2546,283 @@ async def delete_custom_command(guild_id: str, trigger_name: str, _: dict = Depe
         raise HTTPException(status_code=404, detail="Custom command not found.")
     return {"status": "success"}
 
+# ---------------------------------------------------------------------------
+# Mega-wave coverage (WEB-COVERAGE): string overrides (G16), anti-nuke
+# settings (G7R/GAP-B2), community analytics (G17), rep rewards (G20),
+# ticket depth (G9R), suggestion channels/log (GAP-B1).
+#
+# Permission model mirrors the bot side exactly (FLOW-SECURITY-RESEARCH
+# section 4.1: the dashboard must never widen a bot gate):
+# - anti-nuke + suggestion writes are guild-owner only, matching
+#   ``_guild_owner_only`` / ``kumiho_check("owner")`` on the bot.
+# - rep rewards / ticket depth / string overrides use panel write,
+#   matching the bot's manager/admin settings gates.
+# - reads use guild access. Panic lock/unlock stays bot-only: the page
+#   shows lock state read-only (applying strip_admin needs the live bot).
+# All validation reuses the bot's own validators/accessors so the API
+# cannot store a state the bot would reject.
+# ---------------------------------------------------------------------------
+
+class StringOverrideUpdate(BaseModel):
+    key: str
+    text: str = ""
+
+
+@app.get("/api/string-overrides/{guild_id}")
+async def get_string_overrides(guild_id: str, _: dict = Depends(verify_guild_access)):
+    from core.string_overrides import OVERRIDABLE_KEYS
+
+    await _ensure_shared_db_pool()
+    overrides = await shared_db.get_guild_string_overrides(guild_id)
+    keys = [
+        {"key": key, "label_key": label, "text": (overrides or {}).get(key, "")}
+        for key, label in OVERRIDABLE_KEYS.items()
+    ]
+    return {"keys": keys, "overrides": overrides or {}}
+
+
+@app.post("/api/string-overrides/{guild_id}")
+async def set_string_override(guild_id: str, req: StringOverrideUpdate, _: dict = Depends(verify_write_access)):
+    from core.i18n_store import set_guild_string_override
+
+    await _ensure_shared_db_pool()
+    try:
+        mapping = await set_guild_string_override(shared_db, guild_id, req.key, req.text)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"status": "success", "overrides": mapping}
+
+
+@app.delete("/api/string-overrides/{guild_id}/{key:path}")
+async def delete_string_override(guild_id: str, key: str, _: dict = Depends(verify_write_access)):
+    from core.i18n_store import delete_guild_string_override, get_guild_overrides
+
+    await _ensure_shared_db_pool()
+    try:
+        await delete_guild_string_override(shared_db, guild_id, key)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    mapping = await get_guild_overrides(shared_db, guild_id)
+    return {"status": "success", "overrides": mapping}
+
+
+class AntiNukeSettingsUpdate(BaseModel):
+    enabled: bool = True
+    mode: str = "stop_actions"
+    window_seconds: int = 60
+    ban_threshold: int = 5
+    kick_threshold: int = 5
+    role_threshold: int = 10
+    channel_delete_threshold: int = 3
+
+
+def _anti_nuke_payload(settings) -> dict:
+    return {
+        "enabled": bool(settings.enabled),
+        "mode": settings.mode,
+        "window_seconds": int(settings.window_seconds),
+        "ban_threshold": int(settings.ban_threshold),
+        "kick_threshold": int(settings.kick_threshold),
+        "role_threshold": int(settings.role_threshold),
+        "channel_delete_threshold": int(settings.channel_delete_threshold),
+        "locked": bool(settings.locked),
+        "locked_at_epoch": float(settings.locked_at_epoch or 0),
+        "locked_by": settings.locked_by or "",
+    }
+
+
+@app.get("/api/settings/anti-nuke/{guild_id}")
+async def get_anti_nuke(guild_id: str, _: dict = Depends(verify_guild_access)):
+    from core.anti_nuke import AntiNukeSettings
+
+    await _ensure_shared_db_pool()
+    settings = await shared_db.get_anti_nuke_settings(guild_id)
+    if settings is None:
+        settings = AntiNukeSettings(guild_id=str(guild_id))
+    return _anti_nuke_payload(settings)
+
+
+@app.post("/api/settings/anti-nuke/{guild_id}")
+async def update_anti_nuke(guild_id: str, req: AntiNukeSettingsUpdate, _: dict = Depends(verify_owner_access)):
+    from core.anti_nuke import MODES, AntiNukeSettings, validate_thresholds
+
+    if req.mode not in MODES:
+        raise HTTPException(status_code=400, detail=f"Invalid mode (expected one of {', '.join(MODES)}).")
+    error = validate_thresholds(
+        window_seconds=req.window_seconds, ban=req.ban_threshold,
+        kick=req.kick_threshold, role=req.role_threshold,
+        channel_delete=req.channel_delete_threshold,
+    )
+    if error is not None:
+        raise HTTPException(status_code=400, detail=f"Invalid anti-nuke numbers ({error}).")
+    await _ensure_shared_db_pool()
+    existing = await shared_db.get_anti_nuke_settings(guild_id)
+    if existing is None:
+        existing = AntiNukeSettings(guild_id=str(guild_id))
+    # Lock state is bot-owned (panic lock/unlock run on the live bot);
+    # a settings save must never smuggle a lock change through.
+    existing.enabled = bool(req.enabled)
+    existing.mode = req.mode
+    existing.window_seconds = int(req.window_seconds)
+    existing.ban_threshold = int(req.ban_threshold)
+    existing.kick_threshold = int(req.kick_threshold)
+    existing.role_threshold = int(req.role_threshold)
+    existing.channel_delete_threshold = int(req.channel_delete_threshold)
+    await shared_db.set_anti_nuke_settings(guild_id, existing)
+    return _anti_nuke_payload(existing)
+
+
+@app.get("/api/analytics/{guild_id}")
+async def get_analytics(guild_id: str, limit: int = 10, _: dict = Depends(verify_guild_access)):
+    from core.analytics import clamp_top_limit, parse_channel_totals
+
+    capped = clamp_top_limit(limit)
+    await _ensure_shared_db_pool()
+    top_channels = parse_channel_totals(await shared_db.get_top_channel_stats(guild_id))[:capped]
+    top_members = []
+    try:
+        summaries = await shared_db.get_guild_activity_summaries(guild_id)
+    except Exception:
+        summaries = []
+    rows = []
+    for row in summaries or []:
+        if isinstance(row, dict):
+            rows.append({
+                "user_id": str(row.get("user_id", "")),
+                "total": int(row.get("total") or 0),
+                "last_active": str(row["last_active"]) if row.get("last_active") is not None else None,
+            })
+    rows.sort(key=lambda r: (-r["total"], r["user_id"]))
+    top_members = rows[:capped]
+    return {"top_channels": top_channels, "top_members": top_members, "limit": capped}
+
+
+class RepRewardCreate(BaseModel):
+    min_rep: int
+    role_id: str
+
+
+@app.get("/api/rep-rewards/{guild_id}")
+async def get_rep_rewards(guild_id: str, _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    rewards = await shared_db.get_rep_rewards(guild_id)
+    return {"rewards": [{"min_rep": int(t), "role_id": str(r)} for t, r in rewards]}
+
+
+@app.post("/api/rep-rewards/{guild_id}")
+async def create_rep_reward(guild_id: str, req: RepRewardCreate, _: dict = Depends(verify_write_access)):
+    role_id = (req.role_id or "").strip()
+    if int(req.min_rep) < 1:
+        raise HTTPException(status_code=400, detail="Threshold must be at least 1.")
+    if not role_id.isdigit() or role_id == str(guild_id):
+        raise HTTPException(status_code=400, detail="Invalid role (a role id other than @everyone).")
+    await _ensure_shared_db_pool()
+    await shared_db.set_rep_reward(guild_id, int(req.min_rep), role_id)
+    rewards = await shared_db.get_rep_rewards(guild_id)
+    return {"status": "success", "rewards": [{"min_rep": int(t), "role_id": str(r)} for t, r in rewards]}
+
+
+@app.delete("/api/rep-rewards/{guild_id}/{min_rep}")
+async def delete_rep_reward(guild_id: str, min_rep: int, _: dict = Depends(verify_write_access)):
+    await _ensure_shared_db_pool()
+    removed = await shared_db.remove_rep_reward(guild_id, int(min_rep))
+    if not removed:
+        raise HTTPException(status_code=404, detail="Rep reward not found.")
+    rewards = await shared_db.get_rep_rewards(guild_id)
+    return {"status": "success", "rewards": [{"min_rep": int(t), "role_id": str(r)} for t, r in rewards]}
+
+
+class TicketDepthUpdate(BaseModel):
+    rating_enabled: Optional[bool] = None
+    reminder_hours: Optional[int] = None
+    autoclose_hours: Optional[int] = None
+    autoclose_grace_hours: Optional[int] = None
+
+
+def _validate_hours(name: str, value) -> None:
+    # Mirrors the cog bounds (Commands/tickets.py: 0 disables, 8760 max).
+    if value is not None and not (0 <= int(value) <= 8760):
+        raise HTTPException(status_code=400, detail=f"Invalid {name} (0..8760).")
+
+
+@app.get("/api/settings/ticket-depth/{guild_id}")
+async def get_ticket_depth(guild_id: str, _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    return await shared_db.get_ticket_depth_settings(guild_id)
+
+
+@app.post("/api/settings/ticket-depth/{guild_id}")
+async def update_ticket_depth(guild_id: str, req: TicketDepthUpdate, _: dict = Depends(verify_write_access)):
+    _validate_hours("reminder_hours", req.reminder_hours)
+    _validate_hours("autoclose_hours", req.autoclose_hours)
+    _validate_hours("autoclose_grace_hours", req.autoclose_grace_hours)
+    await _ensure_shared_db_pool()
+    kwargs = {}
+    if req.rating_enabled is not None:
+        kwargs["rating_enabled"] = bool(req.rating_enabled)
+    if req.reminder_hours is not None:
+        kwargs["reminder_hours"] = int(req.reminder_hours)
+    if req.autoclose_hours is not None:
+        kwargs["autoclose_hours"] = int(req.autoclose_hours)
+    if req.autoclose_grace_hours is not None:
+        kwargs["autoclose_grace_hours"] = int(req.autoclose_grace_hours)
+    await shared_db.set_ticket_depth_settings(guild_id, **kwargs)
+    return await shared_db.get_ticket_depth_settings(guild_id)
+
+
+class SuggestionSettingsUpdate(BaseModel):
+    channel_id: Optional[str] = None
+    log_channel_id: Optional[str] = None
+
+
+def _valid_channel_or_none(guild_id: str, value, field: str):
+    if value is None or str(value).strip() == "":
+        return None
+    text = str(value).strip()
+    if not text.isdigit():
+        raise HTTPException(status_code=400, detail=f"Invalid {field} (a channel id, or empty to clear).")
+    return text
+
+
+@app.get("/api/settings/suggestions/{guild_id}")
+async def get_suggestion_settings(guild_id: str, _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    row = await shared_db.fetchone(
+        "SELECT channel_id, log_channel_id FROM suggestion_config WHERE guild_id = ?", str(guild_id))
+    if row is None:
+        return {"channel_id": None, "log_channel_id": None}
+
+    def _get(r, key, idx):
+        try:
+            value = r[key]
+        except (KeyError, IndexError, TypeError):
+            try:
+                value = r[idx]
+            except (KeyError, IndexError, TypeError):
+                return None
+        return str(value) if value is not None else None
+
+    return {"channel_id": _get(row, "channel_id", 0), "log_channel_id": _get(row, "log_channel_id", 1)}
+
+
+@app.post("/api/settings/suggestions/{guild_id}")
+async def update_suggestion_settings(guild_id: str, req: SuggestionSettingsUpdate, _: dict = Depends(verify_owner_access)):
+    # Same statements the cog runs (Commands/suggestions.py); owner-only
+    # to mirror kumiho_check("owner") on suggest channel/logchannel.
+    await _ensure_shared_db_pool()
+    if req.channel_id is not None:
+        channel_id = _valid_channel_or_none(guild_id, req.channel_id, "channel_id")
+        await shared_db.execute(
+            "INSERT OR REPLACE INTO suggestion_config (guild_id, channel_id) VALUES (?, ?)",
+            str(guild_id), channel_id)
+    if req.log_channel_id is not None:
+        log_channel_id = _valid_channel_or_none(guild_id, req.log_channel_id, "log_channel_id")
+        await shared_db.execute(
+            "INSERT OR REPLACE INTO suggestion_config (guild_id, log_channel_id) VALUES (?, ?)",
+            str(guild_id), log_channel_id)
+    return await get_suggestion_settings(guild_id, {})
+
+
 @app.post("/api/forms/{guild_id}/{form_id}/summon")
 async def summon_form(guild_id: str, form_id: str, req: SummonFormReq, _: dict = Depends(verify_write_access)):
     async with await get_db_connection() as conn:
