@@ -117,7 +117,13 @@ TABLE_PRIMARY_KEYS = {
     "guild_preferences": ["guild_id"],
     "voice_role_settings": ["guild_id"],
     "voice_roles": ["guild_id", "channel_id", "role_id"],
+    "intent_metric_counters": ["metric_kind", "metric_key"],
 }
+
+# AI Phase 0 intent-gap counters: the only metric kinds ever stored.
+INTENT_METRIC_KINDS = frozenset(
+    {"unknown_command", "help_hit", "help_miss", "invalid_argument"}
+)
 
 def _split_sql_segments(query: str):
     """
@@ -312,6 +318,7 @@ class Database:
                 await self._ensure_suggestion_log_column()
                 await self._ensure_ticket_depth_tables()
                 await self._ensure_voice_role_tables()
+                await self._ensure_intent_metric_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -1983,4 +1990,89 @@ class Database:
                 {"channel_id": str(channel_val), "role_id": str(role_val)}
             )
         return mappings
+
+    async def _ensure_intent_metric_tables(self) -> None:
+        """Create the AI Phase 0 intent-metric counter table when missing.
+
+        Idempotent, copies ``_ensure_starboard_tables``: CREATE TABLE is
+        attempted and ORA-00955 ("name already used") swallowed; any
+        other error is logged and never raised -- a missing table must
+        not block startup (intent metrics stay inert until it exists).
+        Only normalized keys are stored here (see core.intent_metrics).
+        """
+        try:
+            await self.execute(
+                "CREATE TABLE intent_metric_counters "
+                "(metric_kind VARCHAR2(32) NOT NULL, "
+                "metric_key VARCHAR2(160) NOT NULL, "
+                "metric_count NUMBER DEFAULT 0 NOT NULL, "
+                "first_seen_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "last_seen_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (metric_kind, metric_key))"
+            )
+            log.info("intent_metric_counters table created by _ensure_intent_metric_tables.")
+        except Exception as e:
+            msg = str(e)
+            if "00955" in msg or "already exists" in msg.lower():
+                pass
+            else:
+                log.error("intent_metric_counters table could not be created: %s", e)
+
+    async def record_intent_metric(self, kind, key) -> bool:
+        """Increment one aggregate intent counter. True when written.
+
+        Existence-first like ``add_voice_role``: fetch, then UPDATE
+        the count or INSERT a fresh row. Unknown kinds and empty
+        keys are refused so raw/free-form text can never be stored
+        through this accessor.
+        """
+        if kind not in INTENT_METRIC_KINDS or not key:
+            return False
+        clean_key = str(key)[:160]
+        existing = await self.fetchone(
+            "SELECT metric_count FROM intent_metric_counters "
+            "WHERE metric_kind = ? AND metric_key = ?",
+            str(kind),
+            clean_key,
+        )
+        if existing is None:
+            await self.execute(
+                "INSERT INTO intent_metric_counters "
+                "(metric_kind, metric_key, metric_count) VALUES (?, ?, 1)",
+                str(kind),
+                clean_key,
+            )
+        else:
+            await self.execute(
+                "UPDATE intent_metric_counters "
+                "SET metric_count = metric_count + 1, last_seen_at = SYSTIMESTAMP "
+                "WHERE metric_kind = ? AND metric_key = ?",
+                str(kind),
+                clean_key,
+            )
+        return True
+
+    async def get_intent_metric_summary(self, limit_per_kind: int = 20) -> dict:
+        """Top counters per kind: ``{kind: [(key, count), ...]}``.
+
+        Ordered by count descending, then key ascending; sliced in
+        Python so the same query works on Oracle and sqlite.
+        """
+        rows = await self.fetchall(
+            "SELECT metric_kind, metric_key, metric_count "
+            "FROM intent_metric_counters "
+            "ORDER BY metric_kind, metric_count DESC, metric_key",
+        )
+        summary: dict[str, list] = {}
+        for row in rows or ():
+            try:
+                kind_val = row["metric_kind"]
+                key_val = row["metric_key"]
+                count_val = row["metric_count"]
+            except (KeyError, IndexError, TypeError):
+                kind_val, key_val, count_val = row[0], row[1], row[2]
+            bucket = summary.setdefault(str(kind_val), [])
+            if len(bucket) < int(limit_per_kind):
+                bucket.append((str(key_val), int(count_val)))
+        return summary
 
