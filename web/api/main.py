@@ -1309,6 +1309,7 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
     total_warns = 0
     total_admin_actions = 0
     recent_logs = []
+    top_channels = []
 
     conn = await get_db_connection()
     if not conn or not getattr(conn, "conn", None):
