@@ -57,6 +57,9 @@ EXPECTED_AUTOMOD_SUBS = {
     "antispam": "cmd.antispam.help",
     "antiprofanity": "cmd.antiprofanity.help",
     "antizalgo": "cmd.antizalgo.help",
+    "antimention": "cmd.antimention.help",
+    "anticaps": "cmd.anticaps.help",
+    "antiduplicate": "cmd.antiduplicate.help",
 }
 
 EXPECTED_WHITELIST_SUBS = {
@@ -86,6 +89,9 @@ HANDLERS = {
     "automod_antispam": ("Commands/automod.py", 1),
     "automod_antiprofanity": ("Commands/automod.py", 1),
     "automod_antizalgo": ("Commands/automod.py", 1),
+    "automod_antimention": ("Commands/automod.py", 1),
+    "automod_anticaps": ("Commands/automod.py", 1),
+    "automod_antiduplicate": ("Commands/automod.py", 1),
     "whitelist_group": ("Commands/automod.py", 0),
     "whitelist_add": ("Commands/automod.py", 1),
     "whitelist_remove": ("Commands/automod.py", 1),
@@ -279,7 +285,7 @@ class TestDeferAndEmbedContract(unittest.TestCase):
             source = ast.get_source_segment(open(os.path.join(PROJECT_ROOT, rel), encoding="utf-8").read(), func) or ""
             self.assertNotIn("discord.Embed(", source, f"{handler}: uses discord.Embed directly")
             self.assertTrue(
-                "_send(" in source or "_toggle(" in source,
+                "_send(" in source or "_toggle(" in source or "_toggle_threshold(" in source,
                 f"{handler}: response is not sent via _send/_toggle",
             )
 
@@ -288,6 +294,7 @@ class TestDeferAndEmbedContract(unittest.TestCase):
             "Commands/owner.py": {"owner_group", "eco_give", "eco_take", "owner_ban", "sync_tree"},
             "Commands/automod.py": {"automod_group", "automod_antilink", "automod_antispam",
                                     "automod_antiprofanity", "automod_antizalgo",
+                                    "automod_antimention", "automod_anticaps", "automod_antiduplicate",
                                     "whitelist_group", "whitelist_add", "whitelist_remove"},
             "Commands/private_voice.py": {"oda_kurulum"},
         }
