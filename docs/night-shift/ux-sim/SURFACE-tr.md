@@ -588,8 +588,10 @@ f.[akıs|akis|flow|flows] [rest]```
 - Kullanılabilir Alt Komutlar: `akıs disable` - Disable a flow rule (preserved, never fires).
 `akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
 `akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
+`akıs istatistik` - Per-rule counters derived from the audit table (no silent state).
 `akıs liste` - List this guild's flow rules.
 `akıs sil` - Delete a flow rule by name.
+`akıs son` - Show recent flow runs (rule, event, action, outcome, reason).
 `akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
 
 - Kısayol Takma Adları: `akis` `flow` `flows`
@@ -1264,8 +1266,10 @@ f.[akıs|akis|flow|flows] [rest]```
 - Kullanılabilir Alt Komutlar: `akıs disable` - Disable a flow rule (preserved, never fires).
 `akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
 `akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
+`akıs istatistik` - Per-rule counters derived from the audit table (no silent state).
 `akıs liste` - List this guild's flow rules.
 `akıs sil` - Delete a flow rule by name.
+`akıs son` - Show recent flow runs (rule, event, action, outcome, reason).
 `akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
 
 - Kısayol Takma Adları: `akis` `flow` `flows`
@@ -1301,6 +1305,15 @@ f.akıs [enable|ac|etkinlestir] [rest]```
 - Kısayol Takma Adları: `ac` `etkinlestir`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 
+#### `f.akıs istatistik`
+**🔀 akıs istatistik 🔀**
+Per-rule counters derived from the audit table (no silent state).
+- Sözdizimi Biçimi: ```
+f.akıs [istatistik|stats|counters|sayac] [name]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `stats` `counters` `sayac`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
 #### `f.akıs liste`
 **🔀 akıs liste 🔀**
 List this guild's flow rules.
@@ -1317,6 +1330,15 @@ Delete a flow rule by name.
 f.akıs [sil|delete|remove] [name]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 - Kısayol Takma Adları: `delete` `remove`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.akıs son`
+**🔀 akıs son 🔀**
+Show recent flow runs (rule, event, action, outcome, reason).
+- Sözdizimi Biçimi: ```
+f.akıs [son|recent|executions|gecmis] [rest]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `recent` `executions` `gecmis`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 
 #### `f.akıs test`
