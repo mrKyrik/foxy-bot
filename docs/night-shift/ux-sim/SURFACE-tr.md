@@ -17,7 +17,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
   - ⚙️ Yönetim ve Ayarlar — Yönetim ve Ayarlar kategorisinde 19 komut.
   - 🔨 Moderasyon — Moderasyon kategorisinde 27 komut.
   - 🛡️ Yetkilendirme — Yetkilendirme kategorisinde 5 komut.
-  - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 16 komut.
+  - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 17 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
   - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 38 komut.
   - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 11 komut.
@@ -158,17 +158,18 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 **Komut Listesi:**
 - `f.[inventory|inv] [kullanici]`: Envanterinizi gösterir.
+- `f.invite `: Davet liderlik tablosunu ve davet sayınızı gösterir.
 - `f.leaderboard `: XP ve ses süresi liderlik tablolarını gösterir: /leaderboard xp veya /leaderboard voice
 - `f.level `: Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar.
 - `f.[market|shop|store] `: Ekonomi mağazasındaki eşyaları listeler.
 - `f.[pay|give] [kullanici] [miktar]`: Başka bir üyeye para gönderir.
-- `f.perk `: Satın alınan ekonomik ayrıcalıkları yönetir.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Gelişim ve Ekonomi — Sayfa 3
 **💰 Gelişim ve Ekonomi 💰**
 **Gelişim ve Ekonomi komutları.**
 
 **Komut Listesi:**
+- `f.perk `: Satın alınan ekonomik ayrıcalıkları yönetir.
 - `f.rank [member]`: Bir üyenin seviye kartını gösterir.
 - `f.social `: Sosyal ekonomi komutları: soygun ve evlilik.
 - `f.[wallet|balance|bal] [kullanici]`: Cüzdan ve banka bakiyesini gösterir.
@@ -397,6 +398,10 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.[giveaway|gway|cekilis] `: Çekilişleri başlatır ve yönetir
 - `f.[giveawaypanel|cekilispanel] `: Çekiliş başlatma panelini açar (buton -> form -> onay).
 
+
+**⭐ Gelişim ve Ekonomi ⭐**
+**Invite leaderboard and invite achievement role rewards.**
+- `f.invite `: Davet liderlik tablosunu ve davet sayınızı gösterir.
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
@@ -635,6 +640,19 @@ f.[inventory|inv] [kullanici]```
 - Kullanılabilir Alt Komutlar: `inventory use` - Envanterdeki kullanılabilir öğeyi kullanır.
 
 - Kısayol Takma Adları: `inv`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
+#### `f.invite`
+**⭐ INVITE ⭐**
+Davet liderlik tablosunu ve davet sayınızı gösterir.
+- Grup Temel İmzası: ```json
+f.invite ```
+- Kullanılabilir Alt Komutlar: `invite count` - Bir üyenin geçerli davet sayısını gösterir.
+`invite leaderboard` - En çok üyeyi kimin davet ettiğini gösterir.
+`invite reward_add` - Bir davet eşiğinde başarı rol ödülü tanımlar.
+`invite reward_list` - Davet başarı rol ödüllerini listeler.
+`invite reward_remove` - Bir davet başarı rol ödülünü kaldırır.
+
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.kanal`
@@ -2545,6 +2563,79 @@ f.inventory use [esya]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/inventory use [esya]` (boş → panel/kullanım açılır)
   - `esya`: Kullanılacak eşya: padlock veya scratch_card
+
+#### `f.invite`
+**⭐ INVITE ⭐**
+Davet liderlik tablosunu ve davet sayınızı gösterir.
+- Grup Temel İmzası: ```json
+f.invite ```
+- Kullanılabilir Alt Komutlar: `invite count` - Bir üyenin geçerli davet sayısını gösterir.
+`invite leaderboard` - En çok üyeyi kimin davet ettiğini gösterir.
+`invite reward_add` - Bir davet eşiğinde başarı rol ödülü tanımlar.
+`invite reward_list` - Davet başarı rol ödüllerini listeler.
+`invite reward_remove` - Bir davet başarı rol ödülünü kaldırır.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+- Eğik çizgili kullanım: `/invite`
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `invite` çalıştırıldı; sonuç gösterildi.
+
+#### `f.invite count`
+**⭐ invite count ⭐**
+Bir üyenin geçerli davet sayısını gösterir.
+- Sözdizimi Biçimi: ```
+f.invite count [member]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/invite count [member]` (boş → panel/kullanım açılır)
+  - `member`: Sorgulanacak üye (varsayılan: siz)
+
+#### `f.invite leaderboard`
+**⭐ invite leaderboard ⭐**
+En çok üyeyi kimin davet ettiğini gösterir.
+- Sözdizimi Biçimi: ```
+f.invite leaderboard ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/invite leaderboard`
+
+#### `f.invite reward_add`
+**⭐ invite reward_add ⭐**
+Bir davet eşiğinde başarı rol ödülü tanımlar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.invite reward_add [threshold] [role]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/invite reward_add [threshold] [role]` (boş → panel/kullanım açılır)
+  - `threshold`: Gerekli en az geçerli davet sayısı
+  - `role`: Bu eşikte verilecek rol
+
+#### `f.invite reward_list`
+**⭐ invite reward_list ⭐**
+Davet başarı rol ödüllerini listeler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.invite [reward_list|rewards] ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `rewards`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/invite reward_list`
+
+#### `f.invite reward_remove`
+**⭐ invite reward_remove ⭐**
+Bir davet başarı rol ödülünü kaldırır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.invite reward_remove [threshold]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/invite reward_remove [threshold]` (boş → panel/kullanım açılır)
+  - `threshold`: Kaldırılacak davet eşiği
 
 #### `f.iq`
 **🎮 iq 🎮**

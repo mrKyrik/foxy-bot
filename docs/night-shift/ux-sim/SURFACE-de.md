@@ -17,7 +17,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
   - ⚙️ Verwaltung & Einstellungen — 19 Befehle in Verwaltung & Einstellungen.
   - 🔨 Moderation — 27 Befehle in Moderation.
   - 🛡️ Berechtigungen — 5 Befehle in Berechtigungen.
-  - 💰 Wachstum & Wirtschaft — 16 Befehle in Wachstum & Wirtschaft.
+  - 💰 Wachstum & Wirtschaft — 17 Befehle in Wachstum & Wirtschaft.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
   - 🎮 Spaß & Tools — 38 Befehle in Spaß & Tools.
   - 🎉 Allgemeine Tools — 11 Befehle in Allgemeine Tools.
@@ -158,17 +158,18 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **Befehlsliste:**
 - `f.[inventory|inv] [kullanici]`: Zeigt dein Inventar.
+- `f.invite `: Zeigt die Einladungs-Bestenliste und deine Einladungszahl.
 - `f.leaderboard `: Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice
 - `f.level `: Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.
 - `f.[market|shop|store] `: Listet die Gegenstände im Wirtschafts-Shop auf.
 - `f.[pay|give] [kullanici] [miktar]`: Sendet Geld an ein anderes Mitglied.
-- `f.perk `: Verwaltet deine gekauften Wirtschafts-Vorteile.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Wachstum & Wirtschaft — Seite 3
 **💰 Wachstum & Wirtschaft 💰**
 **Wachstum & Wirtschaft Befehle.**
 
 **Befehlsliste:**
+- `f.perk `: Verwaltet deine gekauften Wirtschafts-Vorteile.
 - `f.rank [member]`: Zeigt die Level-Karte eines Mitglieds.
 - `f.social `: Soziale Wirtschafts-Befehle: Raub und Heirat.
 - `f.[wallet|balance|bal] [kullanici]`: Zeigt dein Brieftaschen- und Bankguthaben.
@@ -397,6 +398,10 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.[giveaway|gway|cekilis] `: Startet und verwaltet Gewinnspiele.
 - `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
 
+
+**⭐ Wachstum & Wirtschaft ⭐**
+**Invite leaderboard and invite achievement role rewards.**
+- `f.invite `: Zeigt die Einladungs-Bestenliste und deine Einladungszahl.
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -635,6 +640,19 @@ f.[inventory|inv] [kullanici]```
 - Verfügbare Unterbefehle: `inventory use` - Verwendet einen nutzbaren Gegenstand aus dem Inventar.
 
 - Kurzform-Aliase: `inv`
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
+#### `f.invite`
+**⭐ INVITE ⭐**
+Zeigt die Einladungs-Bestenliste und deine Einladungszahl.
+- Basissignatur der Gruppe: ```json
+f.invite ```
+- Verfügbare Unterbefehle: `invite count` - Zeigt, wie viele gezählte Einladungen ein Mitglied hat.
+`invite leaderboard` - Zeigt, wer die meisten Mitglieder eingeladen hat.
+`invite reward_add` - Definiert eine Erfolgs-Rollenbelohnung bei einer Einladungsschwelle.
+`invite reward_list` - Listet die Einladungs-Erfolgs-Rollenbelohnungen auf.
+`invite reward_remove` - Entfernt eine Einladungs-Erfolgs-Rollenbelohnung.
+
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.kanal`
@@ -2545,6 +2563,79 @@ f.inventory use [esya]```
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/inventory use [esya]` (leer → Panel/Verwendung öffnet sich)
   - `esya`: Zu verwendender Gegenstand: padlock oder scratch_card
+
+#### `f.invite`
+**⭐ INVITE ⭐**
+Zeigt die Einladungs-Bestenliste und deine Einladungszahl.
+- Basissignatur der Gruppe: ```json
+f.invite ```
+- Verfügbare Unterbefehle: `invite count` - Zeigt, wie viele gezählte Einladungen ein Mitglied hat.
+`invite leaderboard` - Zeigt, wer die meisten Mitglieder eingeladen hat.
+`invite reward_add` - Definiert eine Erfolgs-Rollenbelohnung bei einer Einladungsschwelle.
+`invite reward_list` - Listet die Einladungs-Erfolgs-Rollenbelohnungen auf.
+`invite reward_remove` - Entfernt eine Einladungs-Erfolgs-Rollenbelohnung.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+- Slash-Verwendung: `/invite`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `invite` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
+#### `f.invite count`
+**⭐ invite count ⭐**
+Zeigt, wie viele gezählte Einladungen ein Mitglied hat.
+- Syntaxformat: ```
+f.invite count [member]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/invite count [member]` (leer → Panel/Verwendung öffnet sich)
+  - `member`: Zu prüfendes Mitglied (Standard: du)
+
+#### `f.invite leaderboard`
+**⭐ invite leaderboard ⭐**
+Zeigt, wer die meisten Mitglieder eingeladen hat.
+- Syntaxformat: ```
+f.invite leaderboard ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/invite leaderboard`
+
+#### `f.invite reward_add`
+**⭐ invite reward_add ⭐**
+Definiert eine Erfolgs-Rollenbelohnung bei einer Einladungsschwelle.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.invite reward_add [threshold] [role]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/invite reward_add [threshold] [role]` (leer → Panel/Verwendung öffnet sich)
+  - `threshold`: Mindestzahl gezählter Einladungen
+  - `role`: Rolle bei dieser Schwelle
+
+#### `f.invite reward_list`
+**⭐ invite reward_list ⭐**
+Listet die Einladungs-Erfolgs-Rollenbelohnungen auf.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.invite [reward_list|rewards] ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `rewards`
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/invite reward_list`
+
+#### `f.invite reward_remove`
+**⭐ invite reward_remove ⭐**
+Entfernt eine Einladungs-Erfolgs-Rollenbelohnung.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.invite reward_remove [threshold]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/invite reward_remove [threshold]` (leer → Panel/Verwendung öffnet sich)
+  - `threshold`: Zu entfernende Einladungsschwelle
 
 #### `f.iq`
 **🎮 iq 🎮**
