@@ -4011,6 +4011,43 @@
     },
     "yeet": {
       "help": "Wirft jemanden."
+    },
+    "joingate": {
+      "help": "Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.",
+      "desc": "Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes."
+    },
+    "joingate-status": {
+      "help": "Zeigt die aktuellen Beitritts-Gate-Einstellungen."
+    },
+    "joingate-enable": {
+      "help": "Schaltet das Beitritts-Gate für diesen Server ein."
+    },
+    "joingate-disable": {
+      "help": "Schaltet das Beitritts-Gate für diesen Server aus."
+    },
+    "joingate-age": {
+      "help": "Legt das Mindest-Kontoalter für Beitritte fest."
+    },
+    "joingate-avatar": {
+      "help": "Schaltet den Standard-Avatar-Filter ein oder aus."
+    },
+    "joingate-action": {
+      "help": "Wählt, ob blockierte Beitritte festgehalten oder gekickt werden."
+    },
+    "joingate-spike": {
+      "help": "Schaltet den Beitritts-Spike-Schutz ein oder aus und stellt ihn ein."
+    },
+    "joingate-holdrole": {
+      "help": "Legt die Quarantäne-Rolle für festgehaltene Mitglieder fest."
+    },
+    "joingate-pattern": {
+      "help": "Fügt blockierte Namensmuster hinzu, entfernt sie oder zeigt sie an."
+    },
+    "joingate-holds": {
+      "help": "Listet die derzeit durch das Beitritts-Gate festgehaltenen Mitglieder."
+    },
+    "joingate-release": {
+      "help": "Gibt ein festgehaltenes Mitglied aus dem Beitritts-Gate frei."
     }
   },
   "logsys": {
@@ -4119,5 +4156,77 @@
     "log_removed": "Die Rolle {role} wurde über das Rollenmenü entfernt.",
     "auto_reason": "Beitritts-Auto-Rolle",
     "auto_log_text": "Die Rolle {role} wurde dem Mitglied beim Beitritt automatisch verliehen."
+  },
+  "joingate": {
+    "group_title": "Beitritts-Gate",
+    "group_body": "Neue Mitglieder können geprüft werden, bevor sie sich einleben: Zu neue Konten, Standard-Avatare und verdächtige Namen können zur Prüfung festgehalten oder gekickt werden, und ein Beitritts-Spike pausiert neue Eintritte automatisch.",
+    "group_subcommands_field": "`/joingate status` · `/joingate enable` · `/joingate disable` · `/joingate age` · `/joingate avatar` · `/joingate action` · `/joingate spike` · `/joingate pattern` · `/joingate holdrole` · `/joingate holds` · `/joingate release`",
+    "field_enabled": "Beitritts-Gate",
+    "field_age": "Mindest-Kontoalter",
+    "field_avatar": "Standard-Avatar blockieren",
+    "field_action": "Bei blockiertem Beitritt",
+    "field_name_patterns": "Blockierte Namensmuster",
+    "field_spike": "Spike-Schutz",
+    "field_pause": "Eintritte pausiert bis",
+    "field_server": "Server",
+    "value_on": "An",
+    "value_off": "Aus",
+    "days_value": "{days} Tage",
+    "spike_value": "{threshold} Beitritte in {window} Sekunden",
+    "patterns_value_none": "Keine eigenen Muster (eingebaute Werbemuster gelten, solange das Gate aktiv ist).",
+    "status_paused_body": "Neue Beitritte sind derzeit bis {when} pausiert.",
+    "saved_title": "Beitritts-Gate aktualisiert",
+    "saved_body": "Die Beitritts-Gate-Einstellung wurde gespeichert.",
+    "age_body": "Konten, die jünger als {days} Tage sind, werden beim Beitritt jetzt blockiert.",
+    "avatar_on_body": "Beitritte mit dem Standard-Avatar werden jetzt blockiert.",
+    "avatar_off_body": "Beitritte mit dem Standard-Avatar werden nicht mehr durch den Avatar-Filter blockiert.",
+    "action_body": "Blockierte Beitritte werden jetzt {action}.",
+    "action_hold": "zur Prüfung festgehalten",
+    "action_kick": "vom Server gekickt",
+    "spike_on_body": "Der Spike-Schutz ist an: {threshold} Beitritte innerhalb von {window} Sekunden pausieren neue Eintritte für {pause} Sekunden.",
+    "spike_off_body": "Der Spike-Schutz ist jetzt aus.",
+    "holdrole_set_body": "Die Hold-Rolle ist jetzt {role}.",
+    "holdrole_cleared_body": "Die Hold-Rolle wurde entfernt; festgehaltene Mitglieder werden ohne Quarantäne-Rolle aufgezeichnet und protokolliert.",
+    "pattern_added_body": "Das Namensmuster `{pattern}` wurde zum Beitritts-Gate hinzugefügt.",
+    "pattern_removed_body": "Das Namensmuster `{pattern}` wurde aus dem Beitritts-Gate entfernt.",
+    "pattern_not_found_body": "Das Namensmuster `{pattern}` stand nicht auf der Beitritts-Gate-Liste.",
+    "pattern_invalid_body": "Das Muster `{pattern}` konnte nicht gespeichert werden, weil es kein gültiges Suchmuster ist.",
+    "pattern_empty_body": "Bitte gib ein Namensmuster zum Hinzufügen oder Entfernen ein.",
+    "pattern_list_field": "Eigene Namensmuster",
+    "pattern_add_label": "Muster hinzufügen",
+    "pattern_remove_label": "Muster entfernen",
+    "pattern_list_label": "Muster anzeigen",
+    "usage_body": "Bitte prüfe die Befehlsverwendung und versuche es erneut.",
+    "holds_empty_title": "Keine festgehaltenen Mitglieder",
+    "holds_empty_body": "Derzeit ist kein Mitglied durch das Beitritts-Gate festgehalten.",
+    "holds_title": "Durch das Beitritts-Gate festgehaltene Mitglieder",
+    "hold_released_body": "{member} wird nicht mehr festgehalten und wurde von {moderator} freigegeben.",
+    "hold_not_found_body": "{member} wird derzeit nicht durch das Beitritts-Gate festgehalten.",
+    "release_admin_reason": "Aus einer Beitritts-Gate-Festhaltung von {moderator} freigegeben.",
+    "spike_admin_reason": "Beitritts-Spike erkannt; neue Beitritte sind für {seconds} Sekunden pausiert.",
+    "spike_log_title": "Beitritts-Spike — neue Eintritte pausiert",
+    "spike_log_body": "Viele Konten traten in kurzer Zeit bei, daher sind neue Beitritte für {seconds} Sekunden pausiert.",
+    "hold_log_title": "Mitglied durch das Beitritts-Gate festgehalten",
+    "kick_log_title": "Mitglied durch das Beitritts-Gate gekickt",
+    "hold_reason": "Beitritts-Gate-Festhaltung: {reasons}",
+    "kick_reason": "Beitritts-Gate-Kick: {reasons}",
+    "reason_account_age": "Konto jünger als {days} Tage",
+    "reason_default_avatar": "Standard-Avatar",
+    "reason_name_pattern": "blockiertes Namensmuster",
+    "reason_join_spike": "Eintritte nach einem Beitritts-Spike pausiert",
+    "reason_join_spike_trigger": "Beitritts-Spike erkannt",
+    "log_reasons_field": "Gründe",
+    "log_action_field": "Aktion",
+    "param_action": "Aktiviere oder deaktiviere den Filter",
+    "param_days": "Mindest-Kontoalter in Tagen (0 schaltet den Filter aus)",
+    "param_value": "Was mit einem blockierten Beitritt passiert: festhalten oder kicken",
+    "param_pattern": "Namepattern zum Hinzufügen oder Entfernen",
+    "param_pattern_action": "Namensmuster hinzufügen, entfernen oder anzeigen",
+    "param_member": "Das freizugebende festgehaltene Mitglied",
+    "param_threshold": "Beitritte im Fenster, die eine Pause auslösen",
+    "param_window": "Spike-Fenster in Sekunden",
+    "param_pause": "Pausendauer in Sekunden",
+    "enable_body": "Das Beitritts-Gate ist jetzt an. Neue Mitglieder werden gegen die eingerichteten Filter geprüft.",
+    "disable_body": "Das Beitritts-Gate ist jetzt aus. Neue Mitglieder treten genau wie zuvor bei."
   }
 }

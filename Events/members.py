@@ -12,6 +12,13 @@ from discord.ext import commands
 
 from core.i18n import t
 from core.i18n_store import resolve_locale
+from core.join_gate import (
+    ACTION_KICK,
+    TRACKER as JOIN_SPIKE_TRACKER,
+    evaluate_join_gate,
+    fetch_join_gate_settings,
+    member_facts,
+)
 
 log = logging.getLogger(__name__)
 
@@ -78,7 +85,7 @@ class Members(commands.Cog):
                     "Kick audit-log lookup failed guild_id=%s member_id=%s",
                     member.guild.id, member.id, exc_info=True,
                 )
-                
+
 
         roles = [
             role.id
@@ -94,13 +101,13 @@ class Members(commands.Cog):
         user_id = str(member.id)
 
         await db.execute("DELETE FROM saved_roles WHERE user_id=? AND guild_id=?", user_id, guild_id)
-        
+
         insert_data = [(user_id, guild_id, str(r)) for r in roles]
         await db.executemany(
             "INSERT INTO saved_roles (user_id, guild_id, role_id) VALUES (?, ?, ?)",
             insert_data
         )
-        
+
         log_channel = await self.get_log_channel(member.guild)
         if log_channel:
             role_mentions = ", ".join([f"<@&{r_id}>" for r_id in roles])
@@ -121,8 +128,170 @@ class Members(commands.Cog):
                     member.guild.id, log_channel.id, member.id, exc, exc_info=True,
                 )
 
+
+    async def _join_gate_log_embed(self, member, loc, title_key, reasons_text, action_text=None) -> None:
+        """Send one join-gate embed to the mod-log channel when configured."""
+        try:
+            channel, _settings = await self.get_mod_settings(member.guild)
+        except Exception:
+            log.warning("join gate: mod-log channel lookup failed guild_id=%s", member.guild.id, exc_info=True)
+            return
+        if channel is None:
+            return
+        embed = discord.Embed(
+            title=t(title_key, loc),
+            color=discord.Color.orange(),
+            timestamp=discord.utils.utcnow(),
+        )
+        embed.add_field(name=t("events.members.role_member_field", loc), value=f"{member.mention} ({member.id})", inline=True)
+        embed.add_field(name=t("joingate.log_reasons_field", loc), value=reasons_text[:1000], inline=False)
+        if action_text:
+            embed.add_field(name=t("joingate.log_action_field", loc), value=action_text, inline=True)
+        try:
+            await channel.send(embed=embed)
+        except Exception:
+            log.warning(
+                "join gate: could not send mod-log embed (guild=%s, channel=%s, member=%s)",
+                member.guild.id, channel.id, member.id, exc_info=True,
+            )
+
+    async def _apply_join_gate_hold(self, member, settings, reasons_text, loc) -> None:
+        """Hold a blocked member: record the hold, quarantine role when set."""
+        db = self.bot.db
+        try:
+            await db.record_join_gate_hold(
+                str(member.guild.id), str(member.id),
+                getattr(member, "name", None), reasons_text, int(discord.utils.utcnow().timestamp()),
+            )
+        except Exception:
+            log.warning("join gate: hold record failed (guild=%s, member=%s)", member.guild.id, member.id, exc_info=True)
+        if not settings.hold_role_id:
+            return
+        try:
+            hold_role = member.guild.get_role(int(settings.hold_role_id))
+        except Exception:
+            hold_role = None
+        if hold_role is None:
+            return
+        try:
+            removable = [
+                role for role in (getattr(member, "roles", None) or [])
+                if getattr(role, "id", None) not in (member.guild.id, hold_role.id)
+            ]
+            if removable:
+                await member.remove_roles(*removable, reason=t("joingate.hold_reason", loc, reasons=reasons_text))
+            await member.add_roles(hold_role, reason=t("joingate.hold_reason", loc, reasons=reasons_text))
+        except Exception:
+            log.warning("join gate: hold-role apply failed (guild=%s, member=%s)", member.guild.id, member.id, exc_info=True)
+
+    async def _apply_join_gate(self, member: discord.Member) -> bool:
+        """Run the join gate for one new member. True means the join is blocked.
+
+        Fail-open contract: bots, a disabled/unconfigured gate, and any
+        unexpected error all allow the join and preserve the legacy
+        saved-roles/welcome flow exactly. A blocked join applies the
+        guild-configured action (hold by default, or kick), records a
+        mod-log entry for every rejection, and suppresses role restore
+        (the caller returns early).
+        """
+        try:
+            if getattr(member, "bot", False) or getattr(member, "guild", None) is None:
+                return False
+            settings = await fetch_join_gate_settings(getattr(self.bot, "db", None), member.guild.id)
+            if settings is None or not settings.enabled:
+                return False
+
+            import time as _time
+
+            now = _time.time()
+            recent = JOIN_SPIKE_TRACKER.record(member.guild.id, now, settings.spike_window_seconds)
+            age_days, has_default_avatar, name_texts = member_facts(member)
+            decision = evaluate_join_gate(
+                settings,
+                account_age_days=age_days,
+                has_default_avatar=has_default_avatar,
+                name_texts=name_texts,
+                recent_joins=recent,
+                now=now,
+            )
+            if not decision.blocked:
+                return False
+
+            loc = await _resolve_loc(self.bot.db, user_id=member.id, guild_id=member.guild.id)
+            reasons_text = ", ".join(
+                t(f"joingate.reason_{reason}", loc, days=settings.min_account_age_days)
+                for reason in decision.reasons
+            )
+            bot_user_id = str(getattr(getattr(self.bot, "user", None), "id", "") or "0")
+
+            if decision.spike_triggered:
+                paused_until = now + max(0, int(settings.spike_pause_seconds))
+                try:
+                    await self.bot.db.set_join_gate_paused_until(str(member.guild.id), paused_until)
+                except Exception:
+                    log.warning("join gate: spike pause persist failed (guild=%s)", member.guild.id, exc_info=True)
+                try:
+                    await self.bot.db.log_admin_event(
+                        str(member.guild.id), bot_user_id, "JOIN_GATE_SPIKE", str(member.id),
+                        t("joingate.spike_admin_reason", loc, seconds=int(settings.spike_pause_seconds)),
+                    )
+                except Exception:
+                    log.warning("join gate: spike admin log failed (guild=%s, member=%s)", member.guild.id, member.id, exc_info=True)
+                await self._join_gate_log_embed(
+                    member, loc, "joingate.spike_log_title",
+                    t("joingate.spike_log_body", loc, seconds=int(settings.spike_pause_seconds)),
+                )
+
+            action = settings.action
+            kicked = False
+            if action == ACTION_KICK:
+                try:
+                    await member.kick(reason=t("joingate.kick_reason", loc, reasons=reasons_text))
+                    kicked = True
+                except Exception:
+                    # A failed kick must not admit the member silently:
+                    # fall back to hold + log so moderators still see it.
+                    log.warning("join gate: kick failed, falling back to hold (guild=%s, member=%s)", member.guild.id, member.id, exc_info=True)
+                    action = "hold"
+            if not kicked:
+                await self._apply_join_gate_hold(member, settings, reasons_text, loc)
+
+            admin_action = "JOIN_GATE_KICK" if kicked else "JOIN_GATE_HOLD"
+            try:
+                await self.bot.db.log_admin_event(
+                    str(member.guild.id), bot_user_id, admin_action, str(member.id), reasons_text,
+                )
+            except Exception:
+                log.warning("join gate: admin log failed (guild=%s, member=%s)", member.guild.id, member.id, exc_info=True)
+            await self._join_gate_log_embed(
+                member, loc,
+                "joingate.kick_log_title" if kicked else "joingate.hold_log_title",
+                reasons_text,
+                action_text=t("joingate.action_kick" if kicked else "joingate.action_hold", loc),
+            )
+            try:
+                member._kumiho_join_gate_blocked = True
+            except Exception:
+                pass
+            log.info(
+                "join gate: %s guild_id=%s member_id=%s reasons=%s",
+                admin_action, member.guild.id, member.id, ",".join(decision.reasons),
+            )
+            return True
+        except Exception:
+            log.warning(
+                "join gate: unexpected failure, allowing join (guild=%s, member=%s)",
+                getattr(getattr(member, "guild", None), "id", "?"), getattr(member, "id", "?"),
+                exc_info=True,
+            )
+            return False
+
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member) -> None:
+        # Join gate first (GAP-2): a blocked join is held/kicked + logged
+        # here and never reaches saved-role restore or the welcome flow.
+        if await self._apply_join_gate(member):
+            return
         db = self.bot.db
         guild_id = str(member.guild.id)
         user_id = str(member.id)
@@ -219,7 +388,7 @@ class Members(commands.Cog):
                     "text": t("events.members.role_added_db_text", loc, role=role.name)
                 },
             )
-            
+
             # Also record to the mod log (ADMIN-EVENTS) when a non-bot actor did it
             if mod_user_obj and mod_user_obj.id != self.bot.user.id:
                 await self.bot.db.log_admin_event(
@@ -229,7 +398,7 @@ class Members(commands.Cog):
                     str(after.id),
                     t("events.members.role_added_admin_text", loc, role=role.name)
                 )
-            
+
             # Update the live role table
             if hasattr(self.bot, "db"):
                 await self.bot.db.add_user_role(str(before.guild.id), str(after.id), str(role.id), role.name)
@@ -266,7 +435,7 @@ class Members(commands.Cog):
                     "text": t("events.members.role_removed_db_text", loc, role=role.name)
                 },
             )
-            
+
             # Also record to the mod log (ADMIN-EVENTS) when a non-bot actor did it
             if mod_user_obj and mod_user_obj.id != self.bot.user.id:
                 await self.bot.db.log_admin_event(
@@ -276,7 +445,7 @@ class Members(commands.Cog):
                     str(after.id),
                     t("events.members.role_removed_admin_text", loc, role=role.name)
                 )
-            
+
             # Update the live role table
             if hasattr(self.bot, "db"):
                 await self.bot.db.remove_user_role(str(before.guild.id), str(after.id), str(role.id))

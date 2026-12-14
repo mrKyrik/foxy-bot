@@ -1669,6 +1669,43 @@
     },
     "yeet": {
       "help": "Yeet someone."
+    },
+    "joingate": {
+      "help": "Checks new members at join: account age, avatar, name patterns and join spikes.",
+      "desc": "Checks new members at join: account age, avatar, name patterns and join spikes."
+    },
+    "joingate-status": {
+      "help": "Shows the current join gate settings."
+    },
+    "joingate-enable": {
+      "help": "Turns the join gate on for this server."
+    },
+    "joingate-disable": {
+      "help": "Turns the join gate off for this server."
+    },
+    "joingate-age": {
+      "help": "Sets the minimum account age for joins."
+    },
+    "joingate-avatar": {
+      "help": "Turns the default-avatar filter on or off."
+    },
+    "joingate-action": {
+      "help": "Chooses whether blocked joins are held or kicked."
+    },
+    "joingate-spike": {
+      "help": "Turns join-spike protection on or off and tunes it."
+    },
+    "joingate-holdrole": {
+      "help": "Sets the quarantine role given to held members."
+    },
+    "joingate-pattern": {
+      "help": "Adds, removes or lists blocked name patterns."
+    },
+    "joingate-holds": {
+      "help": "Lists the members currently held by the join gate."
+    },
+    "joingate-release": {
+      "help": "Releases a held member from the join gate."
     }
   },
   "setup": {
@@ -4132,5 +4169,77 @@
     "log_removed": "The {role} role was removed via the role menu.",
     "auto_reason": "Join auto-role",
     "auto_log_text": "The {role} role was granted automatically when the member joined."
+  },
+  "joingate": {
+    "group_title": "Join gate",
+    "group_body": "New members can be checked before they settle in: too-new accounts, default avatars and suspicious names can be held for review or kicked, and a join spike pauses new entries automatically.",
+    "group_subcommands_field": "`/joingate status` · `/joingate enable` · `/joingate disable` · `/joingate age` · `/joingate avatar` · `/joingate action` · `/joingate spike` · `/joingate pattern` · `/joingate holdrole` · `/joingate holds` · `/joingate release`",
+    "field_enabled": "Join gate",
+    "field_age": "Minimum account age",
+    "field_avatar": "Block default avatar",
+    "field_action": "When a join is blocked",
+    "field_name_patterns": "Blocked name patterns",
+    "field_spike": "Join-spike protection",
+    "field_pause": "Entries paused until",
+    "field_server": "Server",
+    "value_on": "On",
+    "value_off": "Off",
+    "days_value": "{days} days",
+    "spike_value": "{threshold} joins in {window} seconds",
+    "patterns_value_none": "No custom patterns (built-in advertising patterns apply while the gate is enabled).",
+    "status_paused_body": "New joins are currently paused until {when}.",
+    "saved_title": "Join gate updated",
+    "saved_body": "The join gate setting was saved.",
+    "age_body": "Accounts younger than {days} days are now blocked at join.",
+    "avatar_on_body": "Joins with the default avatar are now blocked.",
+    "avatar_off_body": "Joins with the default avatar are no longer blocked by the avatar filter.",
+    "action_body": "Blocked joins are now {action}.",
+    "action_hold": "held for moderator review",
+    "action_kick": "kicked from the server",
+    "spike_on_body": "Join-spike protection is on: {threshold} joins within {window} seconds pause new entries for {pause} seconds.",
+    "spike_off_body": "Join-spike protection is now off.",
+    "holdrole_set_body": "The hold role is now {role}.",
+    "holdrole_cleared_body": "The hold role was cleared; held members are recorded and logged without a quarantine role.",
+    "pattern_added_body": "The name pattern `{pattern}` was added to the join gate.",
+    "pattern_removed_body": "The name pattern `{pattern}` was removed from the join gate.",
+    "pattern_not_found_body": "The name pattern `{pattern}` was not on the join gate list.",
+    "pattern_invalid_body": "The pattern `{pattern}` could not be saved because it is not a valid search pattern.",
+    "pattern_empty_body": "Please type a name pattern to add or remove.",
+    "pattern_list_field": "Custom name patterns",
+    "pattern_add_label": "Add pattern",
+    "pattern_remove_label": "Remove pattern",
+    "pattern_list_label": "List patterns",
+    "usage_body": "Please check the command usage and try again.",
+    "holds_empty_title": "No held members",
+    "holds_empty_body": "No members are currently held by the join gate.",
+    "holds_title": "Members held by the join gate",
+    "hold_released_body": "{member} is no longer held and was released by {moderator}.",
+    "hold_not_found_body": "{member} is not currently held by the join gate.",
+    "release_admin_reason": "Released from a join gate hold by {moderator}.",
+    "spike_admin_reason": "Join spike detected; new joins are paused for {seconds} seconds.",
+    "spike_log_title": "Join spike — new entries paused",
+    "spike_log_body": "Many accounts joined in a short time, so new joins are paused for {seconds} seconds.",
+    "hold_log_title": "Member held by the join gate",
+    "kick_log_title": "Member kicked by the join gate",
+    "hold_reason": "Join gate hold: {reasons}",
+    "kick_reason": "Join gate kick: {reasons}",
+    "reason_account_age": "account younger than {days} days",
+    "reason_default_avatar": "default avatar",
+    "reason_name_pattern": "blocked name pattern",
+    "reason_join_spike": "entries paused after a join spike",
+    "reason_join_spike_trigger": "join spike detected",
+    "log_reasons_field": "Reasons",
+    "log_action_field": "Action",
+    "param_action": "Enable or disable the filter",
+    "param_days": "Minimum account age in days (0 turns the filter off)",
+    "param_value": "What happens to a blocked join: hold or kick",
+    "param_pattern": "Name pattern to add or remove",
+    "param_pattern_action": "Add, remove or list name patterns",
+    "param_member": "The held member to release",
+    "param_threshold": "Joins inside the window that trigger a pause",
+    "param_window": "Spike window in seconds",
+    "param_pause": "Pause duration in seconds",
+    "enable_body": "The join gate is now on. New members are checked against the configured filters.",
+    "disable_body": "The join gate is now off. New members join exactly as before."
   }
 }
