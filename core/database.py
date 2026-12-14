@@ -3441,6 +3441,16 @@ class Database:
             "outcome", "reason_code", "rendered_preview_hash",
             "rendered_preview_len", "target_name", "created_at",
         )
+        if isinstance(row, (tuple, list)) and len(row) == 15:
+            # Observability queries select an explicit 15-column
+            # projection; map that shape by its own column order.
+            columns = (
+                "execution_id", "rule_id", "rule_version", "trigger_type",
+                "trigger_actor_id", "rule_owner_id", "action_kind",
+                "action_tier", "target_member_id", "target_channel_id",
+                "target_role_id", "outcome", "reason_code", "target_name",
+                "created_at",
+            )
         record = {}
         for index, column in enumerate(columns):
             try:
