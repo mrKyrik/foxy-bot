@@ -5647,3 +5647,7 @@ this log.
 ## ES-FILL (t_ef2d5d59) — step 4: ticket + customcommands + flows
 
 - Translated 83 keys to Spanish: all remaining `ticket.*` prose (auto-close, pre-form), `customcommands.*`, and `flows.*` (the 30 Phase-1 flow keys). Pure usage/command lines (`ticket.add_usage`, `ticket.remove_usage`), duration formats (`{days}d {hours}h` etc.) and grammar literals (`on=`, `min_level=`, the `f.akıs ...` examples) stay identical by design. Remaining `es==en` is reported by the apply script at each step. No push.
+
+## ES-FILL (t_ef2d5d59) — step 5: misc namespaces (rep, restore, cmd, setup, voiceroles, ...)
+
+- Translated ~110 keys to Spanish across `rep.*`, `restore.*`, `cmd.*` help texts, `logsys.*` labels/rows, `setup.*` (welcome-override panel + log toggles), `voiceroles.*` errors, `owner.intent_summary.*`, `suggestions.*` vote lines, plus `mod.modal_timeout_title`, `utils.userinfo.prefix_roles_none` ("N/A" -> "N/D") and `voice.panel_bitrate`. Command-syntax lines, duration/unit formats, proper nouns (trivia answers, "Blackjack", "8-Ball"), language gate labels (`tour.gate_*`, native names by design), and words identical in Spanish ("Total", "Color", "Roles", "Avatar", "Bot", "Error", "General", "Emoji", "Tickets") remain identical. Remaining `es==en` is reported by the apply script; final verification inventories every remaining identical key. No push.
