@@ -2727,6 +2727,48 @@ class Database:
             str(row["target_name"])[:256] if row.get("target_name") else None,
         )
 
+    async def get_flow_executions(self, guild_id, limit=50, rule_id=None) -> list:
+        """Return newest-first flow audit rows for one guild (bounded).
+
+        Read-only accessor for the dashboard audit list (WEB-FLOW-API):
+        the table stays append-only — no update/delete path exists.
+        ``LIMIT ?`` is translated to FETCH FIRST for Oracle by
+        ``_translate_query`` and stays native on SQLite.
+        """
+        try:
+            limit = max(1, min(200, int(limit or 50)))
+        except (TypeError, ValueError):
+            limit = 50
+        if rule_id:
+            rows = await self.fetchall(
+                "SELECT execution_id, guild_id, rule_id, rule_version, "
+                "trace_id, depth, trigger_type, trigger_actor_id, "
+                "rule_owner_id, action_kind, action_tier, target_member_id, "
+                "target_channel_id, target_role_id, outcome, reason_code, "
+                "rendered_preview_hash, rendered_preview_len, target_name, "
+                "created_at FROM flow_executions "
+                "WHERE guild_id = ? AND rule_id = ? "
+                "ORDER BY created_at DESC LIMIT ?",
+                str(guild_id), str(rule_id), limit,
+            )
+        else:
+            rows = await self.fetchall(
+                "SELECT execution_id, guild_id, rule_id, rule_version, "
+                "trace_id, depth, trigger_type, trigger_actor_id, "
+                "rule_owner_id, action_kind, action_tier, target_member_id, "
+                "target_channel_id, target_role_id, outcome, reason_code, "
+                "rendered_preview_hash, rendered_preview_len, target_name, "
+                "created_at FROM flow_executions "
+                "WHERE guild_id = ? ORDER BY created_at DESC LIMIT ?",
+                str(guild_id), limit,
+            )
+        records = []
+        for row in rows or ():
+            record = self._flow_execution_record(row)
+            if record is not None:
+                records.append(record)
+        return records
+
     async def _ensure_intent_metric_tables(self) -> None:
         """Create the AI Phase 0 intent-metric counter table when missing.
 
@@ -3346,6 +3388,67 @@ class Database:
             "tier": str(record.get("tier") or "L0"),
             "version": str(record.get("version") or ""),
             "cooldown_seconds": max(0, cooldown),
+        }
+
+    @staticmethod
+    def _flow_execution_record(row):
+        """Map one flow_executions row (dict or tuple) to a record dict."""
+        if row is None or isinstance(row, (str, bytes)):
+            return None
+        columns = (
+            "execution_id", "guild_id", "rule_id", "rule_version",
+            "trace_id", "depth", "trigger_type", "trigger_actor_id",
+            "rule_owner_id", "action_kind", "action_tier",
+            "target_member_id", "target_channel_id", "target_role_id",
+            "outcome", "reason_code", "rendered_preview_hash",
+            "rendered_preview_len", "target_name", "created_at",
+        )
+        record = {}
+        for index, column in enumerate(columns):
+            try:
+                value = row[column]
+            except (KeyError, IndexError, TypeError):
+                try:
+                    value = row[index]
+                except (IndexError, TypeError, KeyError):
+                    return None
+            record[column] = value
+
+        def _text(key):
+            value = record.get(key)
+            return str(value) if value is not None else None
+
+        try:
+            depth = int(record.get("depth") or 0)
+        except (TypeError, ValueError):
+            depth = 0
+        preview_len = record.get("rendered_preview_len")
+        try:
+            preview_len = int(preview_len) if preview_len is not None else None
+        except (TypeError, ValueError):
+            preview_len = None
+        created_at = record.get("created_at")
+        return {
+            "execution_id": str(record["execution_id"]) if record.get("execution_id") else None,
+            "guild_id": _text("guild_id"),
+            "rule_id": _text("rule_id"),
+            "rule_version": _text("rule_version"),
+            "trace_id": _text("trace_id"),
+            "depth": depth,
+            "trigger_type": _text("trigger_type"),
+            "trigger_actor_id": _text("trigger_actor_id"),
+            "rule_owner_id": _text("rule_owner_id"),
+            "action_kind": _text("action_kind"),
+            "action_tier": _text("action_tier"),
+            "target_member_id": _text("target_member_id"),
+            "target_channel_id": _text("target_channel_id"),
+            "target_role_id": _text("target_role_id"),
+            "outcome": str(record.get("outcome") or ""),
+            "reason_code": _text("reason_code"),
+            "rendered_preview_hash": _text("rendered_preview_hash"),
+            "rendered_preview_len": preview_len,
+            "target_name": _text("target_name"),
+            "created_at": str(created_at) if created_at is not None else None,
         }
 
 
