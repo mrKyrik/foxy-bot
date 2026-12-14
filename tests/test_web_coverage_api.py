@@ -134,7 +134,19 @@ class WebCoverageBase(unittest.TestCase):
         ]
         for p in self._patches:
             p.start()
-        self.addCleanup(lambda: [p.stop() for p in reversed(self._patches)])
+        # The rate limiter keeps per-IP counters in a module-global dict;
+        # our requests would otherwise starve later test files (429s).
+        # Snapshot and clear it, restore on cleanup.
+        saved_counts = dict(main.ip_request_counts)
+        main.ip_request_counts.clear()
+
+        def _restore():
+            for p in reversed(self._patches):
+                p.stop()
+            main.ip_request_counts.clear()
+            main.ip_request_counts.update(saved_counts)
+
+        self.addCleanup(_restore)
         main.app.dependency_overrides[main.verify_guild_access] = guild_access
         main.app.dependency_overrides[main.verify_write_access] = write_access
         main.app.dependency_overrides[main.verify_owner_access] = owner_access

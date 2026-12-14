@@ -5669,3 +5669,11 @@ this log.
   - `TicketDepthPage` (`/ticket-depth`): ticket-depth form (write-gated) + suggestion channel/log-channel form (owner-gated), both labelled with their bot command counterparts.
 - Wiring: routes in `App.jsx`, nav entries in `MainSidebar.jsx` (Type, ShieldAlert, BarChart3, Award, Ticket icons).
 - Verification: `npm install` (node_modules was absent) then `npm run build` -> built in 12.87s, 2333 modules transformed (pre-existing chunk-size warning only).
+
+## WEB-COVERAGE (t_0b35e83b) — step 4: verification (English)
+
+- API tests: `python -m pytest tests/test_web_coverage_api.py -q` -> 14 passed.
+- Dashboard: `npm install` + `npm run build` -> green (step 3).
+- First full-suite run showed 1 failure in `tests/test_web_sessions.py::test_expired_access_uses_discord_refresh_grant`; isolated re-run passed, and running both files together reproduced 9 failures \u2014 root cause was this card\u2019s test file leaking the rate limiter\u2019s module-global per-IP counters (`ip_request_counts`) into later files (429s), not a product regression. Fixed in the test base: snapshot/clear the counters in `setUp`, restore in cleanup. Both files together then pass (28 passed).
+- Final full run: `python -m pytest -q` -> **2693 passed, 7 skipped, 668 subtests passed, 0 failed** \u2014 no new failures.
+- Deliberate scope notes: (1) panic lock/unlock and the rep retroactive grant sweep stay bot-side actions \u2014 the dashboard manages settings only and never widens a bot gate (anti-nuke and suggestion writes are owner-only, mirroring the cog commands); (2) G14 custom commands needed no change \u2014 audit confirmed the existing page/API already cover every cog field.
