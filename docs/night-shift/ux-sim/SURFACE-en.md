@@ -20,7 +20,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
   - 💰 Growth & Economy — 17 commands in Growth & Economy.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
   - 🎮 Fun & Tools — 38 commands in Fun & Tools.
-  - 🎉 General Tools — 14 commands in General Tools.
+  - 🎉 General Tools — 15 commands in General Tools.
   - 🎙️ Private Voice Rooms — 1 commands in Private Voice Rooms.
   - 🎫 Support & Contact — 1 commands in Support & Contact.
   - 📜 General — 1 commands in General.
@@ -294,17 +294,18 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 
 **Command List:**
 - `f.owners `: Lists the bot owners.
+- `f.ozelkomut `: Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste.
 - `f.ping `: Measures the bot's response latency.
 - `f.[poll|anket] [text]`: Button-voting poll: question | option1 | option2 (optional leading duration).
 - `f.starboard `: Starboard settings (Manage Server).
 - `f.[suggest|oneri] [text]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
-- `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
 *Use f.help [command] for precise argument rules.*
 #### General Tools — Page 3
 **🎉 General Tools 🎉**
 **General Tools commands.**
 
 **Command List:**
+- `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
 - `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
 - `f.voiceroles `: Voice-linked roles: map a static voice channel to a role; members receive it while inside.
 *Use f.help [command] for precise argument rules.*
@@ -341,6 +342,10 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 *No category description specified.*
 - `f.automod `: Manages the auto-moderation filters.
 - `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+
+**⌨️ General Tools ⌨️**
+*No category description specified.*
+- `f.ozelkomut `: Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste.
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
@@ -817,6 +822,17 @@ f.[market|shop|store] ```
 - `f.owner `: Bot owner admin commands (economy balance, bans).
 - `f.sync `: Syncs slash commands to this server.
 - `f.[takemoney|ecotake] [target] [amount]`: Removes economy balance from a user (legacy prefix path).
+
+#### `f.ozelkomut`
+**⌨️ OZELKOMUT ⌨️**
+Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste.
+- Base Group Signature: ```json
+f.ozelkomut ```
+- Available Subcommands: `ozelkomut ekle` - Defines a static reply for a prefix trigger word.
+`ozelkomut liste` - Lists the static reply triggers defined on this server.
+`ozelkomut sil` - Deletes a static reply trigger from this server.
+
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
@@ -3978,6 +3994,51 @@ f.owners ```
 - **Example result (static fixture):**
   - **✅ Result**
   - - `owners` ran; the result was shown.
+
+#### `f.ozelkomut`
+**⌨️ OZELKOMUT ⌨️**
+Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste.
+- Base Group Signature: ```json
+f.ozelkomut ```
+- Available Subcommands: `ozelkomut ekle` - Defines a static reply for a prefix trigger word.
+`ozelkomut liste` - Lists the static reply triggers defined on this server.
+`ozelkomut sil` - Deletes a static reply trigger from this server.
+
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Slash usage: `/ozelkomut`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `ozelkomut` ran; the result was shown.
+
+#### `f.ozelkomut ekle`
+**⌨️ ozelkomut ekle ⌨️**
+Defines a static reply for a prefix trigger word.
+- Syntax Format: ```
+f.ozelkomut ekle <trigger> [rest]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/ozelkomut ekle <trigger> [rest]` (empty → panel/usage opens)
+  - `trigger`: …
+  - `rest`: …
+
+#### `f.ozelkomut liste`
+**⌨️ ozelkomut liste ⌨️**
+Lists the static reply triggers defined on this server.
+- Syntax Format: ```
+f.ozelkomut liste ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/ozelkomut liste`
+
+#### `f.ozelkomut sil`
+**⌨️ ozelkomut sil ⌨️**
+Deletes a static reply trigger from this server.
+- Syntax Format: ```
+f.ozelkomut sil <trigger>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/ozelkomut sil <trigger>`
+  - `trigger`: …
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
