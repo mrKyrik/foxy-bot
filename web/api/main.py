@@ -2546,6 +2546,542 @@ async def delete_custom_command(guild_id: str, trigger_name: str, _: dict = Depe
         raise HTTPException(status_code=404, detail="Custom command not found.")
     return {"status": "success"}
 
+# ---------------------------------------------------------------------------
+# Logic flows (WEB-FLOW-API): guild rule CRUD + dry-run + enable/disable +
+# kill-switch status + execution audit. Bot side stays authoritative:
+# rules created here store created_by = the JWT user id, so the fire-time
+# permission ceiling (bot ∩ rule-owner ∩ snapshot, RES-1 §4.1) binds the
+# dashboard author exactly as a bot-command author — the dashboard only
+# relocates the form, it never widens authority.
+# ---------------------------------------------------------------------------
+
+class FlowActionIn(BaseModel):
+    kind: str
+    template: Optional[str] = None
+    channel_id: Optional[str] = None
+    role_id: Optional[str] = None
+    minutes: Optional[int] = None
+
+
+class FlowConditionIn(BaseModel):
+    kind: str
+    level: Optional[int] = None
+    role_id: Optional[str] = None
+    channel_id: Optional[str] = None
+
+
+class FlowRuleCreate(BaseModel):
+    name: Optional[str] = ""
+    event_type: str
+    conditions: List[FlowConditionIn] = []
+    actions: List[FlowActionIn]
+    cooldown_seconds: Optional[int] = 0
+
+
+class FlowDryRunReq(BaseModel):
+    actor_id: Optional[str] = None
+    channel_id: Optional[str] = None
+    level: Optional[int] = None
+    old_level: Optional[int] = None
+    actor_role_ids: Optional[List[str]] = None
+    values: Optional[Dict[str, Any]] = None
+
+
+class FlowEnableReq(BaseModel):
+    l0_bypass: bool = False
+
+
+def _flow_core():
+    from core import flows as flow_core
+
+    return flow_core
+
+
+def _flow_guild_suspended(guild_id) -> bool:
+    """Guild kill switch (layer 2, RES-1 §4.8): bot-owner env list.
+
+    Mirrors ``Commands/flows._guild_suspended``; read live per request.
+    """
+    raw = os.getenv("FLOW_SUSPENDED_GUILDS", "")
+    suspended = {part.strip() for part in str(raw).split(",") if part.strip()}
+    return str(guild_id) in suspended
+
+
+def _flow_switches(guild_id) -> dict:
+    flow_core = _flow_core()
+    global_off = flow_core.global_kill_switch_active()
+    return {
+        "flow_enabled": not global_off,
+        "kill_switch_global": global_off,
+        "guild_suspended": _flow_guild_suspended(guild_id),
+    }
+
+
+def _flow_rule_payload(req: FlowRuleCreate) -> dict:
+    """Shape a request body for ``core.flows.validate_rule``."""
+    return {
+        "name": req.name or "",
+        "event_type": req.event_type,
+        "conditions": [
+            {k: v for k, v in (
+                ("kind", c.kind), ("level", c.level),
+                ("role_id", c.role_id), ("channel_id", c.channel_id),
+            ) if v is not None}
+            for c in (req.conditions or [])
+        ],
+        "actions": [
+            {k: v for k, v in (
+                ("kind", a.kind), ("template", a.template),
+                ("channel_id", a.channel_id), ("role_id", a.role_id),
+                ("minutes", a.minutes),
+            ) if v is not None}
+            for a in (req.actions or [])
+        ],
+    }
+
+
+def _flow_cooldown(req: FlowRuleCreate) -> int:
+    try:
+        return max(0, min(86400, int(req.cooldown_seconds or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
+async def _flow_rule_view(guild_id, record) -> dict:
+    """Stored rule record plus its recorded dry-run count (enable gate)."""
+    view = dict(record)
+    try:
+        view["dry_run_count"] = await shared_db.count_flow_dry_runs(
+            str(guild_id), str(record.get("id") or ""),
+            str(record.get("version") or ""),
+        )
+    except Exception:
+        view["dry_run_count"] = 0
+    return view
+
+
+async def _flow_load_rule(guild_id, rule_id) -> dict:
+    record = await shared_db.get_flow_rule(str(guild_id), str(rule_id))
+    if record is None:
+        raise HTTPException(status_code=404, detail="Flow rule not found.")
+    return record
+
+
+async def _flow_owner_snapshot(guild_id, user_id) -> list:
+    """Enable-time owner role snapshot from the synced role list.
+
+    The bot overwrites this with live member roles on its own enable
+    path; the dashboard has no gateway, so ``user_current_roles`` (kept
+    in sync by the bot) is the observable source here.
+    """
+    if not user_id:
+        return []
+    try:
+        async with await get_db_connection() as conn:
+            if not conn or not conn.conn:
+                return []
+            c = conn.cursor()
+            await c.execute(
+                "SELECT role_id FROM user_current_roles WHERE guild_id = ? AND user_id = ?",
+                (str(guild_id), str(user_id)),
+            )
+            rows = await c.fetchall()
+            return [str(r["role_id"]) for r in rows or ()]
+    except Exception:
+        return []
+
+
+def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
+    """Dict-only mirror of the bot's ``_synthetic_event`` (Commands/flows.py).
+
+    Defaults satisfy the rule's own conditions; request fixture fields
+    override individual values for previewing other branches.
+    """
+    req = req or FlowDryRunReq()
+    actor_id = str(req.actor_id or caller_user_id or "")
+    level_value = 15
+    old_level = 14
+    channel_id = str(req.channel_id) if req.channel_id else None
+    for condition in record.get("conditions") or ():
+        if condition.get("kind") == "level_at_least":
+            level_value = int(condition.get("level") or 15)
+            old_level = level_value - 1
+        elif condition.get("kind") == "channel_is" and condition.get("channel_id"):
+            channel_id = str(condition["channel_id"])
+    if req.level is not None:
+        level_value = int(req.level)
+    if req.old_level is not None:
+        old_level = int(req.old_level)
+    role_id = None
+    for action in record.get("actions") or ():
+        if action.get("role_id"):
+            role_id = str(action["role_id"])
+            break
+    actor_role_ids = {str(r) for r in (req.actor_role_ids or ())}
+    for condition in record.get("conditions") or ():
+        if condition.get("kind") == "actor_has_role":
+            actor_role_ids.add(str(condition["role_id"]))
+    values = {
+        "user_id": actor_id,
+        "user_name": "",
+        "server_name": "",
+        "channel_id": channel_id,
+        "channel_name": "",
+        "role_id": role_id,
+        "level": level_value,
+    }
+    if req.values:
+        values.update({k: v for k, v in req.values.items() if v is not None})
+    return {
+        "type": record.get("event_type"),
+        "guild_id": str(guild_id),
+        "actor_id": actor_id or None,
+        "actor_is_bot": False,
+        "actor_role_ids": actor_role_ids,
+        "channel_id": channel_id,
+        "level": level_value,
+        "old_level": old_level,
+        "trace_id": f"test:{record.get('id')}",
+        "depth": 0,
+        "origin": "user",
+        "values": values,
+    }
+
+
+def _flow_preview_ctx(record):
+    """Ceiling context for API dry-run previews ONLY.
+
+    The API process has no Discord gateway, so bot hierarchy / channel
+    overwrite facts are not observable here. This context lets the
+    dispatcher evaluate conditions, templates, state and kill switches
+    for preview; the response flags ``ceiling_verified: false`` and the
+    bot re-checks the full §4.1 ceiling live at fire time — a preview
+    can over-promise, never over-execute.
+    """
+    snapshot = {str(r) for r in (record.get("owner_role_ids_snapshot") or ())}
+    return {
+        "owner_is_member": True,
+        "owner_is_guild_owner": True,
+        "owner_top_position": 10 ** 9,
+        "owner_role_ids": set(snapshot),
+        "snapshot_owner_role_ids": set(snapshot),
+        "owner_permissions": {"administrator", "manage_guild",
+                              "moderate_members", "manage_roles"},
+        "bot_top_position": 10 ** 9,
+        "bot_permissions": {"manage_roles", "moderate_members",
+                            "send_messages", "view_channel"},
+        "target_role_position": 0,
+        "target_role_permissions": set(),
+        "target_is_guild_owner": False,
+        "panic_locked": False,
+    }
+
+
+async def _flow_audit_decisions(guild_id, record, event, decisions):
+    """Append one audit row per dry-run decision (bot ``_audit`` mirror)."""
+    flow_core = _flow_core()
+    for decision in decisions or ():
+        action = decision.get("action") or {}
+        rendered = decision.get("rendered")
+        values = event.get("values") or {}
+        try:
+            await shared_db.record_flow_execution(str(guild_id), {
+                "execution_id": uuid.uuid4().hex,
+                "rule_id": decision.get("rule_id") or record.get("id"),
+                "rule_version": record.get("version"),
+                "trace_id": event.get("trace_id"),
+                "depth": event.get("depth", 0),
+                "trigger_type": event.get("type"),
+                "trigger_actor_id": str(event["actor_id"]) if event.get("actor_id") else None,
+                "rule_owner_id": record.get("created_by"),
+                "action_kind": action.get("kind"),
+                "action_tier": flow_core.ACTION_TIERS.get(action.get("kind") or ""),
+                "target_member_id": str(event["actor_id"]) if event.get("actor_id") else None,
+                "target_channel_id": (str(action["channel_id"]) if action.get("channel_id")
+                                      else (str(event["channel_id"]) if event.get("channel_id") else None)),
+                "target_role_id": action.get("role_id"),
+                "outcome": decision.get("outcome") or "dry_run",
+                "reason_code": decision.get("reason") or "",
+                "rendered_preview_hash": flow_core.preview_hash(rendered) if rendered else None,
+                "rendered_preview_len": len(rendered) if rendered else None,
+                "target_name": (str(values.get("user_name") or "") or None),
+            })
+        except Exception:
+            logger.exception("flows api: dry-run audit write failed (rule=%s)",
+                             decision.get("rule_id"))
+
+
+@app.get("/api/flows/{guild_id}/catalog")
+async def get_flow_catalog(guild_id: str, _: dict = Depends(verify_guild_access)):
+    flow_core = _flow_core()
+    return {
+        "events": list(flow_core.EVENTS),
+        "actions": [{"kind": kind, "tier": flow_core.ACTION_TIERS.get(kind)}
+                    for kind in flow_core.ACTIONS],
+        "condition_kinds": list(flow_core.CONDITION_KINDS),
+        "template_vars": list(flow_core.TEMPLATE_VARS),
+        "rule_states": list(flow_core.RULE_STATES),
+        "limits": {
+            "max_rules_per_guild": flow_core.MAX_RULES_PER_GUILD,
+            "max_actions_per_rule": flow_core.MAX_ACTIONS_PER_RULE,
+            "max_conditions_per_rule": flow_core.MAX_CONDITIONS_PER_RULE,
+            "max_template_chars": flow_core.MAX_TEMPLATE_CHARS,
+            "timeout_max_minutes": flow_core.TIMEOUT_MAX_MINUTES,
+        },
+        **_flow_switches(guild_id),
+    }
+
+
+@app.get("/api/flows/{guild_id}/status")
+async def get_flow_status(guild_id: str, _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    records = await shared_db.get_flow_rules(str(guild_id))
+    counts: Dict[str, int] = {}
+    for record in records:
+        state = str(record.get("state") or "draft")
+        counts[state] = counts.get(state, 0) + 1
+    return {
+        "total": len(records),
+        "counts_by_state": counts,
+        **_flow_switches(guild_id),
+    }
+
+
+@app.get("/api/flows/{guild_id}/executions")
+async def get_flow_executions(guild_id: str, limit: int = 50,
+                              rule_id: Optional[str] = None,
+                              _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    rows = await shared_db.get_flow_executions(
+        str(guild_id), limit=limit, rule_id=rule_id)
+    return {"executions": rows}
+
+
+@app.get("/api/flows/{guild_id}")
+async def list_flow_rules(guild_id: str, _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    records = await shared_db.get_flow_rules(str(guild_id))
+    rules = [await _flow_rule_view(guild_id, record) for record in records]
+    return {"rules": rules, **_flow_switches(guild_id)}
+
+
+@app.get("/api/flows/{guild_id}/{rule_id}")
+async def get_flow_rule(guild_id: str, rule_id: str,
+                        _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    record = await _flow_load_rule(guild_id, rule_id)
+    return {"rule": await _flow_rule_view(guild_id, record)}
+
+
+@app.post("/api/flows/{guild_id}")
+async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
+                           payload: dict = Depends(verify_write_access)):
+    flow_core = _flow_core()
+    ok, reason, normalised = flow_core.validate_rule(_flow_rule_payload(req))
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid rule ({reason}).")
+    await _ensure_shared_db_pool()
+    existing_count = await shared_db.count_flow_rules(str(guild_id))
+    if existing_count >= flow_core.MAX_RULES_PER_GUILD:
+        raise HTTPException(status_code=400, detail="Rule cap reached for this server.")
+    record = {
+        "id": uuid.uuid4().hex[:32],
+        "name": normalised["name"],
+        "event_type": normalised["event_type"],
+        "conditions": normalised["conditions"],
+        "actions": normalised["actions"],
+        "state": "draft",
+        "created_by": str(payload.get("user_id") or "") or None,
+        "owner_role_ids_snapshot": [],
+        "tier": "",
+        "version": "",
+        "cooldown_seconds": _flow_cooldown(req),
+    }
+    record["tier"] = flow_core.rule_tier(record)
+    record["version"] = flow_core.rule_version(record)
+    siblings = await shared_db.get_flow_rules(str(guild_id))
+    cycle = flow_core.find_cycle(siblings + [record])
+    if cycle:
+        raise HTTPException(status_code=400,
+                            detail="Rule rejected: cycle detected "
+                                   f"({' -> '.join(str(c) for c in cycle)}).")
+    await shared_db.create_flow_rule(str(guild_id), record)
+    return {"status": "success", "rule": await _flow_rule_view(guild_id, record)}
+
+
+@app.put("/api/flows/{guild_id}/{rule_id}")
+async def update_flow_rule(guild_id: str, rule_id: str, req: FlowRuleCreate,
+                           payload: dict = Depends(verify_write_access)):
+    flow_core = _flow_core()
+    ok, reason, normalised = flow_core.validate_rule(_flow_rule_payload(req))
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid rule ({reason}).")
+    await _ensure_shared_db_pool()
+    existing = await _flow_load_rule(guild_id, rule_id)
+    candidate = dict(existing)
+    candidate.update({
+        "name": normalised["name"],
+        "event_type": normalised["event_type"],
+        "conditions": normalised["conditions"],
+        "actions": normalised["actions"],
+        "cooldown_seconds": _flow_cooldown(req),
+    })
+    candidate["tier"] = flow_core.rule_tier(candidate)
+    candidate["version"] = flow_core.rule_version(candidate)
+    # Any edit to an enabled rule returns it to testing (§4.5): edits
+    # never silently inherit a live state.
+    candidate["state"] = flow_core.edited_rule_state(existing, candidate["version"])
+    siblings = [r for r in await shared_db.get_flow_rules(str(guild_id))
+                if str(r.get("id")) != str(rule_id)]
+    cycle = flow_core.find_cycle(siblings + [candidate])
+    if cycle:
+        raise HTTPException(status_code=400,
+                            detail="Rule rejected: cycle detected "
+                                   f"({' -> '.join(str(c) for c in cycle)}).")
+    await shared_db.update_flow_rule(str(guild_id), str(rule_id), candidate)
+    return {"status": "success",
+            "rule": await _flow_rule_view(guild_id, candidate)}
+
+
+@app.delete("/api/flows/{guild_id}/{rule_id}")
+async def delete_flow_rule(guild_id: str, rule_id: str,
+                           _: dict = Depends(verify_write_access)):
+    await _ensure_shared_db_pool()
+    removed = await shared_db.delete_flow_rule(str(guild_id), str(rule_id))
+    if not removed:
+        raise HTTPException(status_code=404, detail="Flow rule not found.")
+    return {"status": "success"}
+
+
+@app.post("/api/flows/{guild_id}/{rule_id}/dry-run")
+async def dry_run_flow_rule(guild_id: str, rule_id: str,
+                            req: Optional[FlowDryRunReq] = None,
+                            payload: dict = Depends(verify_write_access)):
+    """Preview a rule against a synthetic event; executes nothing.
+
+    Runs the bot dispatcher's dry-run path (conditions, templates,
+    state/kill-switch checks, rate peek) and appends audit rows with
+    the decision outcomes — that audit trail is what the enable gate
+    counts. ``ceiling_verified`` is false: the API has no gateway, so
+    hierarchy/channel facts are unobservable here and the bot remains
+    the fire-time authority (§4.1).
+    """
+    flow_core = _flow_core()
+    await _ensure_shared_db_pool()
+    record = await _flow_load_rule(guild_id, rule_id)
+    switches = _flow_switches(guild_id)
+    event = _flow_synthetic_event(record, guild_id, payload.get("user_id"), req)
+    eval_record = dict(record)
+    if eval_record.get("state") == "draft":
+        eval_record["state"] = "testing"
+    preview_ctx = _flow_preview_ctx(record)
+
+    def ctx_for(rule, action, ev):
+        return preview_ctx
+
+    decisions, _visited = flow_core.dispatch_decisions(
+        event, [eval_record], ctx_for=ctx_for,
+        limiter=flow_core.FlowLimiter(), dry_run=True,
+        global_off=switches["kill_switch_global"],
+        guild_suspended=switches["guild_suspended"],
+        panic_locked=False, daily_count=0,
+    )
+    await _flow_audit_decisions(guild_id, record, event, decisions)
+    # Mirror the bot: a successful dry-run moves a draft into testing.
+    if record.get("state") == "draft" and any(
+            d.get("outcome") == "dry_run" for d in decisions):
+        promoted = dict(record)
+        promoted["state"] = "testing"
+        await shared_db.update_flow_rule(str(guild_id), str(rule_id), promoted)
+        record = promoted
+    view_decisions = [{
+        "rule_id": d.get("rule_id"),
+        "action_kind": (d.get("action") or {}).get("kind"),
+        "action_tier": flow_core.ACTION_TIERS.get((d.get("action") or {}).get("kind") or ""),
+        "outcome": d.get("outcome"),
+        "reason": d.get("reason"),
+        "dry_run": bool(d.get("dry_run")),
+        "rendered": d.get("rendered"),
+    } for d in decisions]
+    return {
+        "status": "success",
+        "dry_run": True,
+        "ceiling_verified": False,
+        "kill_switch_global": switches["kill_switch_global"],
+        "guild_suspended": switches["guild_suspended"],
+        "decisions": view_decisions,
+        "rule": await _flow_rule_view(guild_id, record),
+    }
+
+
+@app.post("/api/flows/{guild_id}/{rule_id}/enable")
+async def enable_flow_rule(guild_id: str, rule_id: str,
+                           req: Optional[FlowEnableReq] = None,
+                           payload: dict = Depends(verify_write_access)):
+    """Enable a tested rule.
+
+    Kill-switch first (§4.8): with the global ``FLOW_ENABLED`` switch
+    off the API refuses outright. Then the same gates as the bot
+    enable command: static cycle re-check, dry-run count for the
+    current content version (``can_enable``; L0 audited bypass only),
+    and the enable-time owner-role snapshot.
+    """
+    flow_core = _flow_core()
+    switches = _flow_switches(guild_id)
+    if switches["kill_switch_global"]:
+        raise HTTPException(status_code=403, detail="kill_switch_global")
+    await _ensure_shared_db_pool()
+    record = await _flow_load_rule(guild_id, rule_id)
+    siblings = await shared_db.get_flow_rules(str(guild_id))
+    cycle = flow_core.find_cycle(siblings)
+    if cycle:
+        raise HTTPException(status_code=400,
+                            detail="Rule rejected: cycle detected "
+                                   f"({' -> '.join(str(c) for c in cycle)}).")
+    dry_runs = await shared_db.count_flow_dry_runs(
+        str(guild_id), str(record["id"]), str(record.get("version") or ""))
+    candidate = dict(record)
+    bypass = bool(req and req.l0_bypass) and record.get("tier") == "L0"
+    if bypass:
+        candidate["_l0_bypass"] = True
+    allowed, reason = flow_core.can_enable(
+        candidate, dry_runs_for_version=dry_runs)
+    if not allowed:
+        raise HTTPException(status_code=400,
+                            detail=f"Enable denied ({reason}).")
+    candidate.pop("_l0_bypass", None)
+    candidate["owner_role_ids_snapshot"] = await _flow_owner_snapshot(
+        guild_id, record.get("created_by"))
+    candidate["state"] = "enabled"
+    await shared_db.update_flow_rule(str(guild_id), str(rule_id), candidate)
+    if bypass:
+        try:
+            await shared_db.record_flow_execution(str(guild_id), {
+                "execution_id": uuid.uuid4().hex,
+                "rule_id": record.get("id"),
+                "rule_version": record.get("version"),
+                "rule_owner_id": record.get("created_by"),
+                "outcome": "executed",
+                "reason_code": "enabled_l0_bypass",
+            })
+        except Exception:
+            logger.exception("flows api: enable-bypass audit failed")
+    return {"status": "success",
+            "rule": await _flow_rule_view(guild_id, candidate)}
+
+
+@app.post("/api/flows/{guild_id}/{rule_id}/disable")
+async def disable_flow_rule(guild_id: str, rule_id: str,
+                            _: dict = Depends(verify_write_access)):
+    await _ensure_shared_db_pool()
+    record = await _flow_load_rule(guild_id, rule_id)
+    updated = dict(record)
+    updated["state"] = "disabled"
+    await shared_db.update_flow_rule(str(guild_id), str(rule_id), updated)
+    return {"status": "success",
+            "rule": await _flow_rule_view(guild_id, updated)}
+
+
 @app.post("/api/forms/{guild_id}/{form_id}/summon")
 async def summon_form(guild_id: str, form_id: str, req: SummonFormReq, _: dict = Depends(verify_write_access)):
     async with await get_db_connection() as conn:
