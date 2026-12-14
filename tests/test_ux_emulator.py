@@ -1582,8 +1582,13 @@ def test_r7h1_giveaway_start_reaction_end_reroll_chain(emu):
 
     _act(s, {"type": "message",
              "content": f"f.giveaway reroll {record_id}"})
-    assert "YENİDEN ÇEKİM" in _all_text(s), \
-        "reroll must announce a new winner from the same entrants"
+    # G6: the sole entrant is also the sole past winner, so the reroll
+    # pool is exhausted — the command must say so clearly instead of
+    # re-picking the same person.
+    assert "Uygun katılımcı kalmadı" in _all_text(s), \
+        "reroll with no eligible entrants left must answer clearly"
+    assert "YENİDEN ÇEKİM" not in _all_text(s), \
+        "reroll must not announce the previous winner again"
 
     # Id allocation stays unique across acts (no 99001-style reset).
     _act(s, {"type": "message",

@@ -184,7 +184,7 @@ class TestPanelButton(Base):
         modal = inter.response.calls[0][1]["modal"]
         self.assertIsInstance(modal, gw.GiveawayStartModal)
         labels = {c.label for c in modal.children}
-        self.assertEqual(labels, {"Süre", "Ödül"})  # duration+prize in the same modal
+        self.assertEqual(labels, {"Süre", "Ödül", "Coin/XP ödülü (isteğe bağlı)"})  # duration+prize+optional bonus in the same modal
 
     def test_non_owner_denied_at_check_and_handler(self):
         _g, _u, channel, bot, inter = make_env(clicker_id=999)
@@ -284,7 +284,8 @@ class TestConfirmFlow(Base):
         self.assertEqual(len(records), 1)
         rec = records[0]
         # Same record schema via the typed path
-        self.assertEqual(set(rec), {"guild_id", "channel_id", "message_id", "end_time", "prize", "winners_count", "created_at", "duration_secs"})
+        self.assertEqual(set(rec), {"guild_id", "channel_id", "message_id", "end_time", "prize", "prize_type", "prize_amount", "winners_count", "created_at", "duration_secs"})
+        self.assertEqual((rec["prize_type"], rec["prize_amount"]), ("text", 0))
         self.assertEqual((rec["guild_id"], rec["channel_id"], rec["prize"]), (111, 999, "Nitro"))
         self.assertIn("Başlatıldı", inter.edited["embed"].title)
         self.assertTrue(all(c.disabled for c in view.children))
