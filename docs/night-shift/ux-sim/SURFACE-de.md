@@ -473,6 +473,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.[room-setup|oda|oda-kurulum] `: Richtet das System für private Sprachräume ein.
 
+
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.[sync_roles|rol_senkronize|rolesync] `: Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg).
@@ -4991,6 +4992,7 @@ Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
   - 🌐 Sprache — Standardsprache des Servers
   - 👋 Begrüßung — Willkommenstext und -kanal für neue Mitglieder
   - 🔑 Permissions — Special command permissions for roles
+  - 🎭 Rollenmenüs — Selbstbedienungs-Rollenpanels und die Beitritts-Auto-Rolle
 
 #### Unteransichten der Einrichtung
 **📝 Log-System**
@@ -5217,6 +5219,27 @@ No special command permission has been granted yet.
   - /farm
 - 💾 Speichern [disabled]
 - 🔙 Zurück zum Hauptmenü
+**🎭 Rollenmenüs**
+**🎭 Rollenmenüs & Auto-Rollen-Einrichtung**
+Veröffentliche ein Panel, in dem Mitglieder ihre Rollen aus einem Dropdown oder per Schaltflächen selbst wählen, und vergib optional beim Beitritt automatisch eine Rolle an alle.
+
+**Rollen, die Mitglieder wählen können:** Noch keine Rollen ausgewählt. Wähle oben mindestens eine Rolle, bevor du veröffentlichst.
+
+**Panel-Kanal:** Dieser Kanal (wo du das Panel geöffnet hast)
+
+**Panel-Stil:** Dropdown-Menü
+
+**Beitritts-Auto-Rolle:** Keine (Auto-Rolle ist aus)
+**Steuerung:**
+- ① Rollen, die Mitglieder wählen können (max. 25)...
+- ② Panel-Kanal (leer für diesen Kanal)...
+- ③ Panel-Stil...
+  - 📋 Dropdown-Menü
+  - 🔘 Umschalt-Schaltflächen (max. 5 Rollen)
+- Beitritts-Auto-Rolle (leer für keine)...
+- 🚀 Panel veröffentlichen
+- 👋 Auto-Rolle speichern
+- ↩️ 🔙 Zurück zum Hauptmenü
 **Statusübersicht — nach dem Speichern**
 **⚙️ Kumiho System-Einrichtungsmenü**
 Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.

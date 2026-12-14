@@ -1944,6 +1944,8 @@
       "opt_log_label": "Log Sistemi",
       "opt_permissions_desc": "Rollere özel komut yetkileri",
       "opt_permissions_label": "Yetkiler",
+      "opt_roles_desc": "Üyelerin kendi rollerini seçebileceği paneller ve katılım oto-rolü",
+      "opt_roles_label": "Rol Menüleri",
       "opt_suggestion_desc": "Öneri alma ve oylama sistemi",
       "opt_suggestion_label": "Öneri Sistemi",
       "opt_ticket_desc": "Destek talebi sistemi ayarları",
@@ -2050,6 +2052,37 @@
       "saved_body": "✅ Karşılama ayarı kaydedildi.",
       "saved_title": "Karşılama Kaydedildi",
       "text_ready": "✅ Metin hazırlandı — kalıcı kaydetmek için paneldeki 💾 Kaydet butonuna bas."
+    },
+    "role_menu": {
+      "panel_title": "🎭 Rol Menüleri ve Oto-Rol Kurulumu",
+      "panel_desc": "Üyelerin kendi rollerini açılır menüden ya da düğmelerden seçebileceği bir panel yayımlayın ve isterseniz katılan herkese otomatik olarak tek bir rol verin.",
+      "roles_placeholder": "① Üyelerin seçebileceği roller (en fazla 25)...",
+      "channel_placeholder": "② Panel kanalı (bu kanal için boş bırakın)...",
+      "mode_placeholder": "③ Panel biçimi...",
+      "mode_select_label": "Açılır menü",
+      "mode_buttons_label": "Değiştirme düğmeleri (en fazla 5 rol)",
+      "mode_select": "Açılır menü",
+      "mode_buttons": "Değiştirme düğmeleri",
+      "autorole_placeholder": "Katılım oto-rolü (yoksa boş bırakın)...",
+      "publish_btn": "Paneli Yayımla",
+      "autorole_btn": "Oto-Rolü Kaydet",
+      "no_roles_selected": "Henüz rol seçilmedi. Yayımlamadan önce yukarıdan en az bir rol seçin.",
+      "current_channel_default": "Bu kanal (paneli açtığınız kanal)",
+      "autorole_none": "Yok (oto-rol kapalı)",
+      "roles_line": "**Üyelerin seçebileceği roller:** {roles}",
+      "channel_line": "**Panel kanalı:** {channel}",
+      "mode_line": "**Panel biçimi:** {mode}",
+      "autorole_line": "**Katılım oto-rolü:** {role}",
+      "no_roles_error": "❌ Lütfen paneli yayımlamadan önce en az bir rol seçin.",
+      "roles_rejected": "❌ Bu roller yönetilen, yönetici yetkili ya da botun üstünde olduğu için sunulamaz: {roles}",
+      "buttons_limit": "❌ Düğme panelleri en fazla 5 rol sunabilir. Açılır menü biçimine geçin ya da daha az rol seçin.",
+      "publish_failed": "❌ Panel yayımlanamadı. Lütfen botun o kanaldaki izinlerini kontrol edip tekrar deneyin.",
+      "published_title": "🎭 Rol Paneli Yayımlandı",
+      "published_body": "✅ Rol paneli {channel} kanalında yayımlandı. Üyeler artık bu rolleri kendileri ekleyip kaldırabilir.",
+      "autorole_saved_title": "👋 Katılım Oto-Rolü Kaydedildi",
+      "autorole_saved_body": "✅ Artık katılan her yeni üyeye otomatik olarak **{role}** rolü verilecek.",
+      "publish_log_text": "{count} rollü bir rol menüsü yayımlandı.",
+      "autorole_log_text": "Katılım oto-rolü {role} olarak ayarlandı."
     }
   },
   "leveling": {
@@ -4070,5 +4103,18 @@
       "switch_title": "🔀 Ses Kanalı Değiştirildi"
     },
     "welcome_ping": "Hoş geldin {mention}! Sana küçük bir tur hazırladım 🧭"
+  },
+  "role_menu": {
+    "panel_title": "🎭 Rollerini Seç",
+    "panel_body": "Aşağıdaki menüden rol ekleyip kaldırabilirsiniz. Seçiminiz anında kaydedilir ve istediğiniz zaman yeniden değiştirebilirsiniz.",
+    "select_placeholder": "Rollerinizi seçin...",
+    "apply_reason": "Rol menüsü seçimi",
+    "applied": "✅ Rolleriniz güncellendi. Eklenenler: {added}. Kaldırılanlar: {removed}.",
+    "none": "hiçbiri",
+    "guild_only": "❌ Rol menüleri yalnızca sunucu içinde kullanılabilir.",
+    "log_added": "{role} rolü rol menüsüyle eklendi.",
+    "log_removed": "{role} rolü rol menüsüyle kaldırıldı.",
+    "auto_reason": "Katılım oto-rolü",
+    "auto_log_text": "{role} rolü üyeye katıldığı anda otomatik olarak verildi."
   }
 }

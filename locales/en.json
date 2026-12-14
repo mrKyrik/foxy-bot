@@ -1948,6 +1948,8 @@
       "opt_log_label": "Log System",
       "opt_permissions_desc": "Special command permissions for roles",
       "opt_permissions_label": "Permissions",
+      "opt_roles_desc": "Self-service role panels and the join auto-role",
+      "opt_roles_label": "Role Menus",
       "opt_suggestion_desc": "Suggestion intake and voting system",
       "opt_suggestion_label": "Suggestion System",
       "opt_ticket_desc": "Support ticket system settings",
@@ -2054,6 +2056,37 @@
       "saved_body": "✅ Welcome setting saved.",
       "saved_title": "Welcome Saved",
       "text_ready": "✅ Text ready — press 💾 Save on the panel to save it permanently."
+    },
+    "role_menu": {
+      "panel_title": "🎭 Role Menus & Auto-Role Setup",
+      "panel_desc": "Publish a panel where members pick their own roles from a dropdown or buttons, and optionally grant one role automatically to everyone who joins.",
+      "roles_placeholder": "① Roles members can pick (up to 25)...",
+      "channel_placeholder": "② Panel channel (leave empty for this channel)...",
+      "mode_placeholder": "③ Panel style...",
+      "mode_select_label": "Dropdown menu",
+      "mode_buttons_label": "Toggle buttons (max 5 roles)",
+      "mode_select": "Dropdown menu",
+      "mode_buttons": "Toggle buttons",
+      "autorole_placeholder": "Join auto-role (leave empty for none)...",
+      "publish_btn": "Publish Panel",
+      "autorole_btn": "Save Auto-Role",
+      "no_roles_selected": "No roles selected yet. Pick at least one role above before publishing.",
+      "current_channel_default": "This channel (where you opened the panel)",
+      "autorole_none": "None (auto-role is off)",
+      "roles_line": "**Roles members can pick:** {roles}",
+      "channel_line": "**Panel channel:** {channel}",
+      "mode_line": "**Panel style:** {mode}",
+      "autorole_line": "**Join auto-role:** {role}",
+      "no_roles_error": "❌ Please pick at least one role before publishing the panel.",
+      "roles_rejected": "❌ These roles cannot be offered because they are managed, administrator or above the bot: {roles}",
+      "buttons_limit": "❌ Button panels can offer at most 5 roles. Switch to the dropdown style or pick fewer roles.",
+      "publish_failed": "❌ The panel could not be published. Please check the bot's permissions in that channel and try again.",
+      "published_title": "🎭 Role Panel Published",
+      "published_body": "✅ The role panel was published in {channel}. Members can now add or remove those roles themselves.",
+      "autorole_saved_title": "👋 Join Auto-Role Saved",
+      "autorole_saved_body": "✅ From now on, every new member will automatically receive **{role}** on joining.",
+      "publish_log_text": "A role menu with {count} role(s) was published.",
+      "autorole_log_text": "The join auto-role was set to {role}."
     }
   },
   "leveling": {
@@ -4086,5 +4119,18 @@
       "switch_title": "🔀 Switched Voice Channel"
     },
     "welcome_ping": "Welcome {mention}! I prepared a small tour for you 🧭"
+  },
+  "role_menu": {
+    "panel_title": "🎭 Pick Your Roles",
+    "panel_body": "Use the menu below to add or remove roles. Your selection is saved immediately, and you can change it again at any time.",
+    "select_placeholder": "Choose your roles...",
+    "apply_reason": "Role menu selection",
+    "applied": "✅ Your roles were updated. Added: {added}. Removed: {removed}.",
+    "none": "nothing",
+    "guild_only": "❌ Role menus can only be used inside the server.",
+    "log_added": "The {role} role was added via the role menu.",
+    "log_removed": "The {role} role was removed via the role menu.",
+    "auto_reason": "Join auto-role",
+    "auto_log_text": "The {role} role was granted automatically when the member joined."
   }
 }
