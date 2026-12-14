@@ -5662,5 +5662,15 @@ this log.
 - Enable: global kill switch checked first — `FLOW_ENABLED` off refuses with 403 `kill_switch_global` before any DB read. Then cycle re-check, `can_enable` against `count_flow_dry_runs` for the current version (L0 bypass only via `{l0_bypass: true}`, audited `enabled_l0_bypass` row like the bot), owner snapshot from `user_current_roles`, state->enabled. Switches are read from env per request (`global_kill_switch_active()` + `FLOW_SUSPENDED_GUILDS` mirror of `Commands/flows._guild_suspended`).
 - Verified: py_compile clean; `tests/test_flows_impl1.py` 48 passed (bot engine untouched). API pin tests follow in step 4. No push.
 
+## WEB-FLOW-API (t_76c7b86b) — step 4: API pin tests
+
+- New `tests/test_flows_api.py` (25 tests, notes-API harness: ASGI + real JWT, in-memory fake `shared_db` implementing the Database flow accessors, patched `get_db_connection` for panel-permission/user_current_roles queries): 401 on all 11 endpoints without a token; 403 foreign guild; read-only member reads but every mutation 403s with no writes/audit leaking through.
+- CRUD pins: create stores draft + tier + JWT `created_by` + empty snapshot; invalid bodies reject with the stable `validate_rule` reasons (`bad_event`, `action_not_allowlisted`, `unknown_template_var`, `too_many_actions`, `bad_condition`); 50-rule cap; update of an enabled rule returns it to `testing` with a new version while author/snapshot survive; update/delete/get of a missing rule 404.
+- Dry-run pins (acceptance "no real effect"): L0 preview renders through the live sanitiser (`@everyone` masked), outcome is `dry_run` only, exactly one audit row with `outcome=dry_run`, state promotes draft->testing, `dry_run_count` increments; L1 grant preview likewise never `executed`; kill-switch off -> `denied_ceiling/kill_switch_global` and draft stays draft; conditions unmet (fixture level override) -> no decisions, no audit rows.
+- Enable pins: `FLOW_ENABLED` off refuses 403 `kill_switch_global` before any state change even with a recorded dry-run; L1 without a dry-run for the current version 400s `dry_run_required`; happy path dry-run -> enable snapshots owner roles from `user_current_roles`; L0 bypass enables + writes the `enabled_l0_bypass` audit row, L1 bypass denied. Disable + status/catalog switch flags + `FLOW_SUSPENDED_GUILDS` guild flag pinned.
+- Audit list pins: newest-first order, `limit` bound, `rule_id` filter, and `/executions` registered before `/{rule_id}` (never captured as a rule id).
+- Result: 25 passed + 22 subtests. One harness fix along the way: the 401 sweep clears `ip_request_counts` per request (middleware limiter is 10/min/IP). No push.
+
+
 
 
