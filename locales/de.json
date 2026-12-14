@@ -3032,6 +3032,16 @@
     "declined_en": "Okay, I'll keep the current language. You can change it anytime with /language.\nAlles klar, ich behalte die aktuelle Sprache bei. Du kannst sie jederzeit mit /language ändern."
   },
   "cmd": {
+    "poll": {
+      "help": "Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).",
+      "desc": "Erstelle eine zeitlich begrenzte Umfrage mit Schaltflächen."
+    },
+    "poll-end": {
+      "help": "Beendet oder bricht eine aktive Umfrage frühzeitig ab (Ersteller oder Moderatoren)."
+    },
+    "poll-list": {
+      "help": "Listet die aktiven Umfragen auf diesem Server."
+    },
     "ping": {
       "help": "Misst die Antwortlatenz des Bots."
     },
@@ -4073,5 +4083,55 @@
     "logs_off_title": "Rollen-Logs deaktiviert",
     "progress_body": "Die Rollen der Mitglieder werden durchsucht, bitte warten … (Das kann je nach Servergröße eine Weile dauern.)",
     "progress_title": "Rollen werden synchronisiert"
+  },
+    "poll": {
+    "footer": "Kumiho • Umfragen",
+    "embed_title": "📊 Umfrage",
+    "ended_title": "📊 Umfrage beendet",
+    "cancelled_title": "📊 Umfrage abgebrochen",
+    "error_title": "❌ Umfrage-Fehler",
+    "invalid_title": "❌ Ungültige Umfrage",
+    "started_title": "📊 Umfrage gestartet",
+    "started_body": "Deine Umfrage läuft in diesem Kanal (Nachrichten-ID `{message_id}`) und endet {ends}.",
+    "field_channel": "Kanal",
+    "live_hint": "Klicke auf eine Optionsschaltfläche, um abzustimmen — eine Stimme pro Mitglied.",
+    "ends_line": "Endet {ends}.",
+    "total_votes_line": "Stimmen gesamt: {count}",
+    "result_line": "**{option}** {bar} {pct}% ({count})",
+    "winner_line": "🏆 Gewinner: {options}",
+    "no_votes_line": "Es wurden keine Stimmen abgegeben.",
+    "announce_ended": "**📊 Umfrage beendet:** {question}\n{outcome}\n{results}",
+    "announce_cancelled": "**📊 Umfrage abgebrochen:** {question}\n{outcome}\n{results}",
+    "vote_recorded_title": "🗳️ Stimme erfasst",
+    "vote_recorded_body": "Deine Stimme für **{option}** wurde erfasst.",
+    "already_voted_body": "Du hast bereits für **{option}** abgestimmt. Eine Stimme pro Mitglied — Stimmen können nicht geändert werden.",
+    "closed_body": "Diese Umfrage ist geschlossen.",
+    "invalid_option_body": "Diese Option ist nicht mehr verfügbar.",
+    "bot_cannot_vote_body": "Bots können in Umfragen nicht abstimmen.",
+    "btn_cancel": "🛑 Umfrage abbrechen",
+    "cancel_confirm_body": "Die Umfrage wurde abgebrochen und die bisherigen Ergebnisse wurden im Kanal bekannt gegeben.",
+    "cancel_not_allowed_body": "Nur der Ersteller der Umfrage oder ein Moderator kann diese Umfrage beenden oder abbrechen.",
+    "option_fallback": "Option {n}",
+    "guild_only_body": "Umfragen können nur in einem Server-Kanal verwendet werden.",
+    "usage_line": "{prefix}poll <Frage> | <Option1> | <Option2>",
+    "usage_body": "Gib eine Frage und 2-5 Optionen, getrennt durch `|`. Beispiel: `{prefix}poll Welcher Tag? | Freitag | Samstag` — ein vorangestelltes Dauer-Token wie `1h` ändert die 24-Stunden-Standardeinstellung.",
+    "error_empty_body": "Gib eine Frage und mindestens zwei Optionen, getrennt durch `|`, ein.",
+    "error_format_body": "Verwende das Format `{prefix}poll <Frage> | <Option1> | <Option2>` mit 2-5 nicht leeren Optionen.",
+    "error_duplicate_body": "Jede Option muss unterschiedlich sein — doppelte Optionen sind nicht erlaubt.",
+    "error_too_long_body": "Die Frage darf höchstens 256 Zeichen und jede Option höchstens 80 Zeichen lang sein.",
+    "error_duration_body": "Die Dauer muss zwischen 1 Minute und 7 Tagen liegen (zum Beispiel `30m`, `1h`, `2d`).",
+    "end_usage_line": "{prefix}poll end <message_id>",
+    "not_found_body": "Auf diesem Server existiert keine Umfrage mit der Nachrichten-ID `{message_id}`.",
+    "not_active_body": "Die Umfrage `{message_id}` ist bereits beendet oder abgebrochen.",
+    "end_missing_body": "Die Umfrage `{message_id}` wurde geschlossen, aber ihre Nachricht konnte nicht erreicht werden (gelöscht?), daher wurde kein Ergebnis bekannt gegeben. Der Eintrag befindet sich im Verlauf.",
+    "end_done_title": "📊 Umfrage beendet",
+    "end_done_body": "Die Umfrage `{message_id}` wurde beendet und ihre Ergebnisse wurden im Kanal bekannt gegeben.",
+    "list_title": "📊 Aktive Umfragen",
+    "list_body": "Aktive Umfragen: {count}",
+    "list_none_title": "📊 Keine aktiven Umfragen",
+    "list_none_body": "Im Moment gibt es auf diesem Server keine aktive Umfrage. Starte eine mit `/poll`.",
+    "list_entry_body": "**Kanal:** {channel}\n**Endet:** {ends}\n**Nachrichten-ID:** `{message_id}`\n**Stimmen:** {count}",
+    "param_text": "Frage und Optionen, getrennt durch | (optionale Dauer davor, z. B. 1h)",
+    "param_message_id": "Nachrichten-ID der zu beendenden Umfrage"
   }
 }
