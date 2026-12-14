@@ -2359,13 +2359,15 @@ changes. A finished giveaway cannot be edited.
 
 🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
-f.giveaway edit <message_id> [duration] [winners_count] [prize]```
+f.giveaway edit <message_id> [duration] [winners_count] [prize_type] [prize_amount] [prize]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
-- Slash-Verwendung: `/giveaway edit <message_id> [duration] [winners_count] [prize]` (leer → Panel/Verwendung öffnet sich)
+- Slash-Verwendung: `/giveaway edit <message_id> [duration] [winners_count] [prize_type: Nur Text|Coins|XP] [prize_amount] [prize]` (leer → Panel/Verwendung öffnet sich)
   - `message_id`: Erforderlich. ID aus der Startbestätigung oder /giveaway list (Vorschläge erscheinen beim Tippen)
   - `duration`: Dauer der Verlosung (z. B. 30s, 15m, 2h, 1d)
   - `winners_count`: Wie viele Gewinner ausgewählt werden sollen (Standard 1)
+  - `prize_type`: Gewinnart: nur Text oder Coins/XP für jeden Gewinner
+  - `prize_amount`: Coin- oder XP-Betrag für jeden Gewinner (nur bei coins/xp)
   - `prize`: Zu verlosender Gewinn
 
 #### `f.giveaway end`
@@ -2422,13 +2424,15 @@ Startet ein Gewinnspiel im aktuellen Kanal.
 
 🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
-f.giveaway start [duration] [prize] [winners_count=1]```
+f.giveaway start [duration] [prize] [winners_count=1] [prize_type=text] [prize_amount=0]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
-- Slash-Verwendung: `/giveaway start [duration] [prize] [winners_count]` (leer → Panel/Verwendung öffnet sich)
+- Slash-Verwendung: `/giveaway start [duration] [prize] [winners_count] [prize_type: Nur Text|Coins|XP] [prize_amount]` (leer → Panel/Verwendung öffnet sich)
   - `duration`: Dauer der Verlosung (z. B. 30s, 15m, 2h, 1d)
   - `prize`: Zu verlosender Gewinn
   - `winners_count`: Wie viele Gewinner ausgewählt werden sollen (Standard 1)
+  - `prize_type`: Gewinnart: nur Text oder Coins/XP für jeden Gewinner
+  - `prize_amount`: Coin- oder XP-Betrag für jeden Gewinner (nur bei coins/xp)
 - **Beispielergebnis (statische Fixture):**
   - **🎉 Verlosung**
   - - Reagiere mit 🎉, um teilzunehmen!
@@ -5281,6 +5285,7 @@ Klicke auf die Schaltfläche unten, gib Dauer und Gewinn im Formular ein, bestä
 **🎉 Verlosung starten**
 - Dauer — Z. B.: 10m, 2h, 30s, 1d (eine reine Zahl bedeutet Minuten)
 - Gewinn — Z. B.: Nitro, 1000 Punkte…
+- Coin-/XP-Gewinn (optional) — Optional: coins:500 oder xp:250
 - ✅ Bestätigen & Starten
 - ❌ Abbrechen
 
