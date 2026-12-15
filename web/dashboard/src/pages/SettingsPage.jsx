@@ -252,9 +252,9 @@ const SettingsPage = () => {
   // (Data/giveaways.json active entries). Start/reroll still need
   // Discord; cancel goes through the bot-mediated web queue
   // (POST /settings/giveaways/{guild}/cancel, gate default OFF).
-  // (Data/giveaways.json active entries). Starting from the web is
-  // bot-mediated (queued request, gate default OFF); ending/rerolling
-  // still need the bot, so there is no cancel action here.
+  // (Data/giveaways.json active entries). Starting and rerolling from
+  // the web are bot-mediated (queued requests, gates default OFF);
+  // ending still needs the bot, so there is no end action here.
   const [giveaways, setGiveaways] = useState([]);
   const [giveawayHistory, setGiveawayHistory] = useState([]);
   const [giveawaysLoaded, setGiveawaysLoaded] = useState(false);
@@ -263,6 +263,10 @@ const SettingsPage = () => {
   const [giveawayCancelBusyId, setGiveawayCancelBusyId] = useState("");
   const [giveawayCancelSuccess, setGiveawayCancelSuccess] = useState("");
   const [giveawayCancelError, setGiveawayCancelError] = useState("");
+  const [giveawayRerollConfirmId, setGiveawayRerollConfirmId] = useState("");
+  const [giveawayRerollBusyId, setGiveawayRerollBusyId] = useState("");
+  const [giveawayRerollSuccess, setGiveawayRerollSuccess] = useState("");
+  const [giveawayRerollError, setGiveawayRerollError] = useState("");
   // Web start form (bot-mediated): queues a start request the bot cog
   // drains through _create_giveaway; only rendered for write/owner.
   const [giveawayStartChannelId, setGiveawayStartChannelId] = useState("");
@@ -551,6 +555,27 @@ const SettingsPage = () => {
       }
     } finally {
       setGiveawayCancelBusyId("");
+    }
+  };
+
+  const handleGiveawayReroll = async (gw) => {
+    const messageId = String(gw.message_id);
+    setGiveawayRerollBusyId(messageId);
+    setGiveawayRerollSuccess("");
+    setGiveawayRerollError("");
+    try {
+      await axios.post(`${API_BASE_URL}/settings/giveaways/${activeGuildId}/reroll`, { message_id: messageId });
+      setGiveawayRerollConfirmId("");
+      setGiveawayRerollSuccess(t('settings.giveaways.reroll_queued'));
+      fetchGiveawaysList();
+    } catch (err) {
+      if (err?.response?.status === 503 || err?.response?.data?.detail === 'feature_disabled') {
+        setGiveawayRerollError(t('settings.giveaways.reroll_feature_disabled'));
+      } else {
+        setGiveawayRerollError(getRequestError(err, t('settings.giveaways.reroll_failed')));
+      }
+    } finally {
+      setGiveawayRerollBusyId("");
     }
   };
 
@@ -1657,6 +1682,16 @@ const SettingsPage = () => {
             {giveawayCancelError}
           </div>
         )}
+        {giveawayRerollSuccess && (
+          <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+            {giveawayRerollSuccess}
+          </div>
+        )}
+        {giveawayRerollError && (
+          <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }} role="alert">
+            {giveawayRerollError}
+          </div>
+        )}
 
         {!giveawaysLoaded ? (
           <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
@@ -1828,6 +1863,59 @@ const SettingsPage = () => {
                     {' • '}{t('settings.giveaways.channel')}: {chan ? chan.name : `#${gw.channel_id}`}
                     {' • '}{t('settings.giveaways.history_ended_at')}: {endedAt}
                     {' • '}{t('settings.giveaways.history_winners')}: {winnerIds.length > 0 ? winnerIds.join(', ') : t('settings.giveaways.history_no_winners')}
+                    {!isReadOnlyGiveaways && (
+                      <div style={{ marginTop: '10px' }}>
+                        {giveawayRerollConfirmId === String(gw.message_id) ? (
+                          <>
+                            <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '10px' }}>
+                              {t('settings.giveaways.reroll_confirm')}
+                            </div>
+                            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                onClick={() => handleGiveawayReroll(gw)}
+                                disabled={giveawayRerollBusyId === String(gw.message_id)}
+                                style={{
+                                  padding: '8px 16px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--accent-red)', fontWeight: 600,
+                                  border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: '8px',
+                                  cursor: giveawayRerollBusyId === String(gw.message_id) ? 'not-allowed' : 'pointer',
+                                  opacity: giveawayRerollBusyId === String(gw.message_id) ? 0.6 : 1,
+                                }}
+                              >
+                                {giveawayRerollBusyId === String(gw.message_id) ? t('common.loading') : t('settings.giveaways.reroll_button')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setGiveawayRerollConfirmId("")}
+                                disabled={giveawayRerollBusyId === String(gw.message_id)}
+                                style={{
+                                  padding: '8px 16px', background: 'transparent', color: 'var(--text-secondary)', fontWeight: 600,
+                                  border: '1px solid var(--panel-border)', borderRadius: '8px',
+                                  cursor: giveawayRerollBusyId === String(gw.message_id) ? 'not-allowed' : 'pointer',
+                                  opacity: giveawayRerollBusyId === String(gw.message_id) ? 0.6 : 1,
+                                }}
+                              >
+                                {t('common.cancel')}
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => { setGiveawayRerollConfirmId(String(gw.message_id)); setGiveawayRerollSuccess(""); setGiveawayRerollError(""); }}
+                            disabled={giveawayRerollBusyId === String(gw.message_id)}
+                            style={{
+                              padding: '8px 16px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--accent-red)', fontWeight: 600,
+                              border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: '8px',
+                              cursor: giveawayRerollBusyId === String(gw.message_id) ? 'not-allowed' : 'pointer',
+                              opacity: giveawayRerollBusyId === String(gw.message_id) ? 0.6 : 1,
+                            }}
+                          >
+                            {t('settings.giveaways.reroll_button')}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })
