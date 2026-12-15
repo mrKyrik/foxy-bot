@@ -16,6 +16,7 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
   const [activeIndex, setActiveIndex] = useState(-1);
   const listboxId = useId();
   const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -40,6 +41,9 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
     const roleId = String(role.id || role.role_id);
     onSelect(roleId, role.name || role.role_name);
     setQuery(''); setShowDropdown(false); setActiveIndex(-1);
+    // Dropdown unmounts on select; the input stays mounted, but a mouse
+    // click on an option can drop focus to <body> — restore it.
+    inputRef.current?.focus?.();
   };
   const onInputKeyDown = (e) => {
     if (e.key === 'Escape') { setShowDropdown(false); setActiveIndex(-1); return; }
@@ -53,12 +57,22 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
     }
   };
 
+  // Keep the active descendant visible in the 180px listbox.
+  const activeRole = activeIndex >= 0 ? availableRoles[activeIndex] : null;
+  const activeRoleId = activeRole ? String(activeRole.id || activeRole.role_id) : null;
+  useEffect(() => {
+    if (!showDropdown || !activeRoleId) return;
+    document.getElementById(`${listboxId}-${activeRoleId}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [showDropdown, activeRoleId, listboxId]);
+
   return (
     <div ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
       <Search size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
       <input
+        ref={inputRef}
         disabled={disabled}
         role="combobox"
+        aria-label={placeholder || t('pages.commandmgmt.role_search_placeholder')}
         aria-expanded={showDropdown && !disabled}
         aria-controls={listboxId}
         aria-activedescendant={activeIndex >= 0 && availableRoles[activeIndex] ? `${listboxId}-${String(availableRoles[activeIndex].id || availableRoles[activeIndex].role_id)}` : undefined}
