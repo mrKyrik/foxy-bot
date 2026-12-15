@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useRef } from 'react';
+import React, { useState, useEffect, useContext, useRef, useId } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Command, Shield, Plus, X, Loader, Search, Hash, ChevronDown } from 'lucide-react';
@@ -13,6 +13,8 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
   const { t } = useLocale();
   const [query, setQuery] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const listboxId = useId();
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -34,15 +36,39 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
     return name.toLowerCase().includes(query.toLowerCase());
   });
 
+  const selectRole = (role) => {
+    const roleId = String(role.id || role.role_id);
+    onSelect(roleId, role.name || role.role_name);
+    setQuery(''); setShowDropdown(false); setActiveIndex(-1);
+  };
+  const onInputKeyDown = (e) => {
+    if (e.key === 'Escape') { setShowDropdown(false); setActiveIndex(-1); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!availableRoles.length) return;
+      setShowDropdown(true);
+      setActiveIndex((i) => e.key === 'ArrowDown' ? (i + 1) % availableRoles.length : (i <= 0 ? availableRoles.length - 1 : i - 1));
+    } else if (e.key === 'Enter' && showDropdown && activeIndex >= 0 && availableRoles[activeIndex]) {
+      e.preventDefault(); selectRole(availableRoles[activeIndex]);
+    }
+  };
+
   return (
     <div ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
       <Search size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
       <input
         disabled={disabled}
+        role="combobox"
+        aria-expanded={showDropdown && !disabled}
+        aria-controls={listboxId}
+        aria-activedescendant={activeIndex >= 0 && availableRoles[activeIndex] ? `${listboxId}-${String(availableRoles[activeIndex].id || availableRoles[activeIndex].role_id)}` : undefined}
+        aria-autocomplete="list"
         value={query}
+        onKeyDown={onInputKeyDown}
         onChange={e => {
           setQuery(e.target.value);
           setShowDropdown(true);
+          setActiveIndex(-1);
         }}
         onFocus={() => setShowDropdown(true)}
         onClick={() => setShowDropdown(true)}
@@ -76,30 +102,30 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
               borderRadius: '8px', overflow: 'hidden', boxShadow: '0 8px 24px rgba(0,0,0,0.6)'
             }}
           >
-            <div style={{ maxHeight: '180px', overflowY: 'auto' }}>
+            <div role="listbox" id={listboxId} style={{ maxHeight: '180px', overflowY: 'auto' }}>
               {availableRoles.length === 0 ? (
                 <div style={{ padding: '10px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
                   {roles.length === 0 ? t('pages.commandmgmt.roles_loading_or_not_found') : t('pages.commandmgmt.no_matching_role')}
                 </div>
               ) : (
-                availableRoles.map(role => {
+                availableRoles.map((role, idx) => {
                   const roleId = String(role.id || role.role_id);
                   const roleName = role.name || role.role_name;
                   const roleColor = role.color || role.role_color;
                   return (
                     <div
                       key={roleId}
-                      onClick={() => {
-                        onSelect(roleId, roleName);
-                        setQuery('');
-                        setShowDropdown(false);
-                      }}
+                      role="option"
+                      id={`${listboxId}-${roleId}`}
+                      aria-selected={idx === activeIndex}
+                      onClick={() => selectRole(role)}
                       style={{
                         padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        cursor: 'pointer', borderBottom: '1px solid rgba(17,21,8,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem'
+                        cursor: 'pointer', borderBottom: '1px solid rgba(17,21,8,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem',
+                        background: idx === activeIndex ? 'rgba(17,21,8,0.1)' : 'transparent'
                       }}
                       onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.08)'}
-                      onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                      onMouseLeave={(e) => e.currentTarget.style.background = idx === activeIndex ? 'rgba(17,21,8,0.1)' : 'transparent'}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <div style={{ 

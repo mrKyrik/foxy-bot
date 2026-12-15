@@ -7,6 +7,7 @@ import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getApiError, getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 // Backend GET /voice_settings/{userId} ilk kullanımda (kayıt yoksa) HTTP 200 ile
 // {error: "Ayarlar bulunamadı."} döner; bu gerçek boş durumdur, hata değildir.
@@ -70,13 +71,8 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
     }
   }, [isOpen, userId]);
 
-  // ESC ile kapat (settings-panel-fix; fetch effect'i dashboard-audit deseninde korundu)
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') onClose && onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  // Escape close + initial/return focus + Tab trap (shared dialog hook)
+  const dialogRef = useModalDialog(isOpen, onClose);
 
   const handleSave = async () => {
     if (loadError) return;
@@ -112,6 +108,11 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
         onClick={onClose}
       >
         <motion.div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('pages.roomsettingsmodal.title', { userName })}
+          tabIndex={-1}
           initial={{ scale: 0.9, y: 20 }}
           animate={{ scale: 1, y: 0 }}
           exit={{ scale: 0.9, y: 20 }}
