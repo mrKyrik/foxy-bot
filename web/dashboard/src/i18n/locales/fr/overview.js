@@ -9,7 +9,7 @@ export default {
   'overview.setup.panel_access.label': 'Vérifier l\'accès au panneau',
   'overview.setup.panel_access.desc': 'Accordez l\'accès au panneau aux bonnes personnes depuis la page Accès au panneau.',
   'overview.setup.welcome.label': 'Configurer le message de bienvenue',
-  'overview.setup.welcome.desc': 'Dans Discord, utilisez la commande f.setup pour modifier le canal et le message de bienvenue. (Étape externe : impossible à vérifier depuis le panneau.)',
+  'overview.setup.welcome.desc': 'Définissez le canal et le message de bienvenue ici, dans Paramètres → Salon de bienvenue (ou utilisez f.setup dans Discord).',
   'overview.setup.flows.label': 'Créer votre premier flux',
   'overview.setup.flows.desc': 'Configurez votre première automatisation à partir d\'un préréglage sur la page Flux.',
   'overview.event.joined_channel': 'A rejoint un salon',

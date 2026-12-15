@@ -9,7 +9,7 @@ export default {
   'overview.setup.panel_access.label': 'Review Panel Access',
   'overview.setup.panel_access.desc': 'Grant panel access to the right people from the Panel Access page.',
   'overview.setup.welcome.label': 'Set the Welcome Message',
-  'overview.setup.welcome.desc': 'In Discord, use the f.setup command to edit the welcome channel and message. (External step: cannot be verified from the panel.)',
+  'overview.setup.welcome.desc': 'Set the welcome channel and message here in Settings → Welcome Channel (or use f.setup in Discord).',
   'overview.setup.flows.label': 'Create Your First Flow',
   'overview.setup.flows.desc': 'Set up your first automation from a preset on the Flows page.',
   'overview.event.joined_channel': 'Joined a channel',
