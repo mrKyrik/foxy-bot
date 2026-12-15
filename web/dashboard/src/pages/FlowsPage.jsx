@@ -4,6 +4,7 @@ import { GuildContext } from '../GuildContext';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
+import FlowGraphEditor from '../components/FlowGraphEditor';
 
 // Logic flows (event -> conditions -> allowlisted actions). The API is
 // the authority: closed vocabularies + caps come from the live catalog
@@ -84,6 +85,8 @@ const FlowsPage = () => {
   const [busyId, setBusyId] = useState('');
   const [dryRunResult, setDryRunResult] = useState(null);
   const [graphByRule, setGraphByRule] = useState({});
+  const [viewTab, setViewTab] = useState('list');
+  const [editorRuleId, setEditorRuleId] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({
     name: '', event_type: 'level_up', cooldown_seconds: 0,
@@ -410,6 +413,20 @@ const FlowsPage = () => {
         <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Salt-okunur panel yetkisine sahipsiniz: akışları görüntüleyebilirsiniz, oluşturma/değiştirme kapalıdır.</p>
       )}
 
+      {/* List is the fallback/read-only surface; the visual editor tab
+          exists only for write-permitted members (the APIs re-check
+          the same gates server-side regardless). */}
+      <div role="tablist" aria-label="Akış görünümü" style={{ display: 'flex', gap: '8px', marginBottom: '18px' }}>
+        <button type="button" role="tab" aria-selected={viewTab === 'list'} onClick={() => setViewTab('list')} style={{ ...smallBtn, fontWeight: viewTab === 'list' ? 700 : 400, borderColor: viewTab === 'list' ? '#5865F2' : 'var(--panel-border)' }}>
+          Liste ve Form
+        </button>
+        {canWrite && (
+          <button type="button" role="tab" aria-selected={viewTab === 'editor'} onClick={() => setViewTab('editor')} style={{ ...smallBtn, fontWeight: viewTab === 'editor' ? 700 : 400, borderColor: viewTab === 'editor' ? '#5865F2' : 'var(--panel-border)' }}>
+            <Workflow size={14} /> Görsel Düzenleyici
+          </button>
+        )}
+      </div>
+
       {dryRunResult && (
         <div style={{ border: '1px solid var(--panel-border)', background: 'var(--card-bg, #ffffff)', borderRadius: '12px', padding: '16px', marginBottom: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -442,6 +459,22 @@ const FlowsPage = () => {
         </div>
       )}
 
+      {viewTab === 'editor' && canWrite ? (
+        <FlowGraphEditor
+          guildId={activeGuildId}
+          catalog={catalog}
+          rules={rules}
+          roles={roles}
+          channels={channels}
+          locked={locked}
+          killSwitchGlobal={switches.kill_switch_global}
+          guildSuspended={switches.guild_suspended}
+          initialRuleId={editorRuleId}
+          onRuleChange={setEditorRuleId}
+          onAfterChange={fetchAll}
+        />
+      ) : (
+      <>
       {loading ? (
         <p>Yükleniyor...</p>
       ) : rules.length === 0 ? (
@@ -523,6 +556,7 @@ const FlowsPage = () => {
                       <FlaskConical size={14} /> Önizle (Dry-run)
                     </button>
                     <button onClick={() => startEdit(rule)} style={smallBtn} title="Düzenle"><Pencil size={14} /> Düzenle</button>
+                    <button onClick={() => { setEditorRuleId(rule.id); setViewTab('editor'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={smallBtn} title="Görsel düzenleyicide aç"><Workflow size={14} /> Graf Editörü</button>
                     <button onClick={() => handleDelete(rule)} style={{ ...smallBtn, color: '#dc2626', borderColor: '#fecaca' }} title="Sil"><Trash2 size={14} /> Sil</button>
                   </div>
                 )}
@@ -700,6 +734,8 @@ const FlowsPage = () => {
             </tbody>
           </table>
         </div>
+      )}
+      </>
       )}
     </div>
   );
