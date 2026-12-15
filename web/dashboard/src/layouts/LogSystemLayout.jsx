@@ -26,6 +26,7 @@ import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { getRequestError } from '../utils/apiError';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 const LogSystemLayout = () => {
   const { guilds, activeGuildId, changeGuild, guildsLoading } = useContext(GuildContext);
@@ -45,12 +46,10 @@ const LogSystemLayout = () => {
   // Off-canvas drawer state (<=860px, index.css); harmless on desktop.
   const [navOpen, setNavOpen] = useState(false);
   const closeNav = () => setNavOpen(false);
-  useEffect(() => {
-    if (!navOpen) return;
-    const onKey = (e) => { if (e.key === 'Escape') setNavOpen(false); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [navOpen]);
+  // Mobile drawer a11y (useModalDialog pattern): focus into the drawer on
+  // open, Tab trapped while open, Escape closes, focus returns to the
+  // hamburger toggle on close (hook restores the pre-open element).
+  const drawerRef = useModalDialog(navOpen, closeNav);
   
   // Zaman State'leri
   const [fetchRange, setFetchRange] = useState(() => {
@@ -189,7 +188,7 @@ const LogSystemLayout = () => {
 
   return (
     <div className="dashboard-layout">
-      <LogSidebar availableTags={availableTags} selectedTags={selectedTags} setSelectedTags={setSelectedTags} isOpen={navOpen} onClose={closeNav} />
+      <LogSidebar availableTags={availableTags} selectedTags={selectedTags} setSelectedTags={setSelectedTags} isOpen={navOpen} onClose={closeNav} drawerRef={drawerRef} />
       {navOpen && <div className="sidebar-backdrop" onClick={closeNav} aria-hidden="true" />}
       
       <main className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>

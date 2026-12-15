@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
@@ -6,6 +6,7 @@ import MainSidebar from '../components/MainSidebar';
 import NoGuildState from '../components/NoGuildState';
 import { GuildContext } from '../GuildContext';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 const MainLayout = ({ setAuthToken }) => {
   const location = useLocation();
@@ -16,17 +17,15 @@ const MainLayout = ({ setAuthToken }) => {
   // harmless on desktop where the sidebar is always in flow.
   const [navOpen, setNavOpen] = useState(false);
   const closeNav = () => setNavOpen(false);
-
-  useEffect(() => {
-    if (!navOpen) return;
-    const onKey = (e) => { if (e.key === 'Escape') setNavOpen(false); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [navOpen]);
+  // Mobile drawer a11y (useModalDialog pattern): on open, focus moves to the
+  // first focusable inside the drawer, Tab is trapped while open, Escape
+  // closes, and focus returns to the hamburger toggle on close (the hook
+  // restores the pre-open element, i.e. the toggle that was activated).
+  const drawerRef = useModalDialog(navOpen, closeNav);
 
   return (
     <div className="dashboard-layout">
-      <MainSidebar setAuthToken={setAuthToken} isOpen={navOpen} onClose={closeNav} />
+      <MainSidebar setAuthToken={setAuthToken} isOpen={navOpen} onClose={closeNav} drawerRef={drawerRef} />
       {navOpen && <div className="sidebar-backdrop" onClick={closeNav} aria-hidden="true" />}
       <main className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="mobile-topbar">
