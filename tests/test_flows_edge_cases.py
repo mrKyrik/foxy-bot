@@ -565,5 +565,29 @@ class TestCogEdgeCases(unittest.TestCase):
         self.assertEqual(db.rules["rule-1"]["state"], "suspended")
 
 
+class TestGuardStateKeys(unittest.TestCase):
+    def test_actor_and_breaker_key_helpers_exist(self):
+        # Regression (FLOW-SEC-REVIEW H-1): the guard-state upserts
+        # called module helpers that were never defined, so stamps
+        # silently never persisted (NameError swallowed by the cog).
+        from core.database import _flow_actor_state_key, _flow_breaker_state_key
+        self.assertEqual(_flow_actor_state_key(111, "r1", 222), "a:111:r1:222")
+        self.assertEqual(_flow_breaker_state_key(111, "r1"), "b:111:r1")
+
+    def test_upsert_actor_stamp_uses_state_key(self):
+        import asyncio
+        from core.database import Database
+        db = Database.__new__(Database)
+        seen = {}
+
+        async def fake_execute(sql, *params):
+            seen["params"] = params
+            return SimpleNamespace(rowcount=1)
+
+        db.execute = fake_execute
+        asyncio.run(db.upsert_flow_actor_stamp(111, "r1", 222, 123.5))
+        self.assertEqual(seen["params"][0], "a:111:r1:222")
+
+
 if __name__ == "__main__":
     unittest.main()
