@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import UserAvatar from './UserAvatar';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 import { parseTimestamp } from '../utils/time';
 
 /** EVENT_OPTIONS ({value,label,color}) → kind config (Bklit-shaped). */
@@ -99,7 +100,7 @@ const hatch = {
 const LogGanttChart = ({
   rows = [],
   config,
-  title = 'Etkinlik',
+  title,
   labelWidth = 200,
   viewWindow,
   deadline,
@@ -107,6 +108,8 @@ const LogGanttChart = ({
   renderTooltip,
   bodyHeight = null,
 }) => {
+  const { t } = useLocale();
+  const resolvedTitle = title ?? t('logs.gantt.default_title');
   const wrapRef = useRef(null);
   const [wrapW, setWrapW] = useState(0);
   const [hover, setHover] = useState(null); // {rowIdx, seg, x, y}
@@ -341,7 +344,7 @@ const LogGanttChart = ({
       {/* Top axis */}
       <div style={{ display: 'flex', height: HEADER_H, borderBottom: '1px solid var(--panel-border)' }}>
         <div style={{ width: effLabelWidth, minWidth: effLabelWidth, flexShrink: 0, padding: '0 20px', display: 'flex', alignItems: 'center', fontSize: 12, color: 'var(--chart-label)', borderRight: '1px solid var(--panel-border)' }}>
-          {title}
+          {resolvedTitle}
         </div>
         {renderTickRow(ticks.top, (t) => fmtTop(t, span))}
         {showToday && (
@@ -371,7 +374,7 @@ const LogGanttChart = ({
               <div key={row.id} style={{ display: 'flex', height: ROW_H, borderBottom: '1px solid rgba(17,21,8,0.05)', background: isHoverRow ? 'rgba(77,124,15,0.05)' : 'transparent' }}>
                 <div
                   onClick={row.onLabelClick}
-                  title={row.onLabelClick ? `${row.name} (Detaylar için tıkla)` : undefined}
+                  title={row.onLabelClick ? t('logs.gantt.click_for_details', { name: row.name }) : undefined}
                   style={{
                     width: effLabelWidth, minWidth: effLabelWidth, flexShrink: 0, padding: '0 12px 0 8px', display: 'flex', alignItems: 'center', gap: 8,
                     borderRight: '1px solid var(--panel-border)', cursor: row.onLabelClick ? 'pointer' : 'default',
@@ -445,7 +448,7 @@ const LogGanttChart = ({
           <div style={{ background: 'var(--chart-tooltip-background)', border: '1px solid var(--panel-border)', borderRadius: 12, boxShadow: '0 12px 32px rgba(17,21,8,0.18)', overflow: 'hidden', minWidth: 200 }}>
             <TooltipHeader>{hover.seg.event?.username || hover.row.name}</TooltipHeader>
             <div style={{ padding: '10px 14px', fontSize: 13, color: 'var(--text-secondary)' }}>
-              {fmtDay.format(hover.seg.start)} — {hover.seg.end != null ? fmtDay.format(hover.seg.end) : 'Sürüyor'}
+              {fmtDay.format(hover.seg.start)} — {hover.seg.end != null ? fmtDay.format(hover.seg.end) : t('logs.gantt.ongoing')}
             </div>
           </div>
         </div>
