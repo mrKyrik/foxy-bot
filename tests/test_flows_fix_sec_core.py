@@ -112,7 +112,7 @@ class TestM3LimiterOrder(unittest.TestCase):
         denied = decide(make_event(), [make_rule()], limiter,
                         ctx={"owner_permissions": set()})
         self.assertEqual((denied[0]["outcome"], denied[0]["reason"]),
-                         ("denied_ceiling", "ceiling_owner_lost"))
+                         ("denied_ceiling", "ceiling_owner_perm_lost"))
         self.assertIsNone(limiter.actor_stamp(GUILD_ID, "rule-1", ACTOR_ID))
         # A valid fire at the same clock is not rate-blocked by the
         # denied one (no stamp, no token burn), but does spend.

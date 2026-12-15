@@ -86,6 +86,7 @@ export default {
   'flows.graph_editor.footer_note': 'La vista previa evalúa el grafo sin guardar; el crédito de activación solo vale cuando el mismo grafo está guardado. El límite de permisos (bot ∩ propietario ∩ instantánea) no se verifica en la vista previa: el bot lo vuelve a comprobar en vivo. La validación del servidor se ejecuta en cada guardado; el motivo del error se muestra tal cual.',
   'flows.graph_editor.dry_result_title': 'Resultado de la vista previa',
   'flows.graph_editor.dry_result_line': 'No se aplicó ninguna acción. ceiling_verified: {ceiling} · graph_applied: {applied}',
+  'flows.ceiling_owner_perm_lost': 'El propietario de la regla ya no tiene el permiso que requiere esta acción (su instantánea de activación está registrada).',
   'flows.graph_editor.dry_blocked_kill_switch': ' · El interruptor global bloqueó las decisiones.',
   'flows.graph_editor.dry_blocked_suspended': ' · Las decisiones se bloquearon porque el servidor está suspendido.',
   'flows.graph_editor.dry_no_conditions': 'No se cumplieron las condiciones; no se produjo ninguna acción.',

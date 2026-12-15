@@ -90,6 +90,7 @@ export default {
   'flows.col_action': 'Aktion',
   'flows.col_outcome': 'Ergebnis',
   'flows.col_reason': 'Grund',
+  'flows.ceiling_owner_perm_lost': 'Der Regelbesitzer besitzt die für diese Aktion erforderliche Berechtigung nicht mehr (sein Snapshot von der Aktivierung liegt vor).',
   'flows.col_target': 'Ziel',
   'flows.col_preview': 'Vorschau',
   'flows.preview_chars': '{len} Zeichen',

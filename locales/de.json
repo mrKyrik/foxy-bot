@@ -2153,7 +2153,8 @@
     "templates_usage": "Erstellen Sie einen Entwurf aus einer Vorlage: `f.akıs ekle <name> from=<preset> [Parameter]` — das Ergebnis ist eine normale Flow-Regel, die die reguläre Validierung besteht.",
     "unknown_preset": "Unbekannte Vorlage **{preset}**. Führen Sie `f.akıs templates` aus, um sie zu sehen.",
     "preset_person_watch": "`person-watch` — sendet eine Nachricht, wenn eine bestimmte Person einem Sprachkanal beitritt: `from=person-watch user=@Benutzer [text={user} beigetreten!] [channel=#kanal]`",
-    "preset_person_speak": "`person-speak` — reagiert, wenn eine bestimmte Person eine Nachricht sendet: `from=person-speak user=@Benutzer [emoji=👀] [content_contains=selam]`"
+    "preset_person_speak": "`person-speak` — reagiert, wenn eine bestimmte Person eine Nachricht sendet: `from=person-speak user=@Benutzer [emoji=👀] [content_contains=selam]`",
+    "ceiling_owner_perm_lost": "Der Regelbesitzer besitzt die für diese Aktion erforderliche Berechtigung nicht mehr (sein Snapshot von der Aktivierung liegt vor)."
   },
   "forms": {
     "admin_settings": {
