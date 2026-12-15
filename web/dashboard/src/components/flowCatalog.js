@@ -53,9 +53,9 @@ export const PARAM_KEYS = {
   grant_xp: ['amount'],
   grant_coins: ['amount'],
   invoke_command: ['flow_command_key', 'flow_args'],
-  // Boolean combinator nodes arrive read-only (design D4): their
-  // params are recognised so they round-trip untouched, never
-  // edited/created by the palette (creatableConditionKinds).
+  // Boolean combinator nodes: params {op, children} (rule-shaped
+  // entries). Editable in the inspector via the bool-edit helpers
+  // below; never offered as creatable palette kinds.
   or: ['op', 'children'],
   not: ['op', 'children'],
 };
@@ -196,6 +196,19 @@ export const defaultParams = (kind) => {
 // nowhere the argv passes through untouched (numeric args coerced)
 // instead of being stripped. Everything else is sent as-is.
 export const cleanParams = (params, kind, catalog) => {
+  // Boolean groups: clean children recursively so edited leaves are
+  // normalised exactly like standalone condition nodes (numeric
+  // coercion, empty channel_id dropped) while the {op, children}
+  // rule shape the backend expects is preserved.
+  if (isBoolOpKind(kind) && Array.isArray(params?.children)) {
+    return {
+      op: isBoolOpKind(params.op) ? params.op : kind,
+      children: params.children.map((c) => cleanBoolEntry(c, catalog)),
+    };
+  }
+  if (kind === 'any_of' && Array.isArray(params?.any_of)) {
+    return { any_of: params.any_of.map((c) => cleanBoolEntry(c, catalog)) };
+  }
   const out = {};
   for (const [k, v] of Object.entries(params || {})) {
     if (v === undefined) continue;
@@ -473,6 +486,184 @@ export const leafParamSummary = (child) => {
     parts.push(`${k}=${Array.isArray(v) ? v.join(',') : v}`);
   }
   return parts.join(', ');
+};
+
+
+// -- Boolean group editing (inspector) --------------------------------
+// Pure helpers mirroring core.flows _validate_bool_group /
+// _graph_clean_bool_entry so an edited group always round-trips
+// through validate_graph -> validate_rule unchanged in shape:
+//   or  : >= 2 children (backend has no "and" group op; the top-level
+//         chain itself is the AND, so "and" is never emitted)
+//   not : exactly 1 child
+//   total leaves across the whole rule <= 3 (MAX_LEAF_CONDITIONS_PER_RULE)
+//   group nesting depth <= 2 (MAX_BOOL_GROUP_DEPTH; outermost group = 1)
+// Entries are rule-shaped dicts ({kind, ...params} leaves, {op,
+// children} groups) — the shape stored under a group node's
+// params.children. Every helper returns a NEW entry (inputs are
+// never mutated) or null when the edit would break a backend rule.
+export const MAX_BOOL_LEAF_COUNT = 3;
+export const MAX_BOOL_GROUP_DEPTH = 2;
+
+export const boolEntryOp = (entry) => {
+  if (!entry || typeof entry !== 'object') return null;
+  if (isBoolOpKind(entry.op)) return entry.op;
+  if (isBoolOpKind(entry.kind)) return entry.kind;
+  if (isBoolOpKind(entry.params?.op)) return entry.params.op;
+  if (Array.isArray(entry.any_of)) return 'or';
+  return null;
+};
+
+export const boolEntryChildren = (entry) => {
+  if (!entry || typeof entry !== 'object') return [];
+  const kids = entry.params?.children || entry.children || entry.any_of;
+  return Array.isArray(kids) ? kids : [];
+};
+
+export const isBoolEntry = (entry) => boolEntryOp(entry) !== null
+  || !!entry?.params?.children || Array.isArray(entry?.children) && !!entry?.op;
+
+export const boolEntryLeafCount = (entry) => {
+  if (!entry || typeof entry !== 'object') return 0;
+  if (boolEntryOp(entry)) {
+    return boolEntryChildren(entry).reduce((acc, c) => acc + boolEntryLeafCount(c), 0);
+  }
+  if (entry.not === true) return 1;
+  // Graph-shaped leaf ({type, kind, params}) or rule leaf ({kind, ...}).
+  return 1;
+};
+
+export const boolEntryDepth = (entry) => {
+  if (!boolEntryOp(entry)) return 0;
+  const kids = boolEntryChildren(entry);
+  if (!kids.length) return 1;
+  return 1 + Math.max(0, ...kids.map((c) => boolEntryDepth(c)));
+};
+
+// Whole-graph leaf total (standalone condition nodes + group leaves),
+// the number the <=3 cap is judged against.
+export const totalConditionLeafCount = (nodes) => collectConditionLeaves(nodes).length;
+
+export const makeLeafEntry = (kind) => ({ kind, ...defaultParams(kind) });
+
+export const makeBoolGroupEntry = (op, children) => ({ op, children: [...(children || [])] });
+
+// Legality of switching a group's op: `not` needs exactly 1 child,
+// `or` needs >= 2 (backend _validate_bool_group). Same-op is legal.
+export const canSwitchBoolOp = (entry, nextOp) => {
+  const op = boolEntryOp(entry);
+  if (!op || !BOOL_OPS.includes(nextOp)) return false;
+  if (nextOp === op) return true;
+  const n = boolEntryChildren(entry).length;
+  return nextOp === 'not' ? n === 1 : n >= 2;
+};
+
+export const switchBoolOp = (entry, nextOp) => {
+  if (!canSwitchBoolOp(entry, nextOp)) return null;
+  return { op: nextOp, children: [...boolEntryChildren(entry)] };
+};
+
+// Add a child entry to an `or` group. `leavesNow` is the whole-rule
+// leaf total before the add; the add is refused at the cap, for
+// `not` groups, and when the resulting depth would exceed 2.
+export const addBoolChild = (entry, child, leavesNow, cap = MAX_BOOL_LEAF_COUNT) => {
+  if (boolEntryOp(entry) !== 'or' || !child || typeof child !== 'object') return null;
+  if (leavesNow >= cap) return null;
+  const next = { op: 'or', children: [...boolEntryChildren(entry), child] };
+  if (boolEntryDepth(next) > MAX_BOOL_GROUP_DEPTH) return null;
+  if (boolEntryLeafCount(next) > cap) return null;
+  return next;
+};
+
+// Remove a child by index, keeping the group's minimum arity
+// (or >= 2, not >= 1 — so a `not` child can never be removed, and
+// the last-but-one `or` child is protected).
+export const removeBoolChild = (entry, index) => {
+  const op = boolEntryOp(entry);
+  if (!op) return null;
+  const kids = boolEntryChildren(entry);
+  if (!Number.isInteger(index) || index < 0 || index >= kids.length) return null;
+  if (op === 'not') return null;
+  if (kids.length - 1 < 2) return null;
+  return { op, children: kids.filter((_, i) => i !== index) };
+};
+
+// Wrap a leaf in NOT, or unwrap a NOT. `depth` is the number of
+// groups enclosing the entry (0 for a top-level graph node); wrapping
+// is refused when it would push nesting past the depth cap. An `or`
+// group cannot be toggled (use remove/unwrap of an enclosing not).
+export const toggleNotEntry = (entry, depth = 0) => {
+  if (!entry || typeof entry !== 'object') return null;
+  const op = boolEntryOp(entry);
+  if (op === 'not') {
+    const kids = boolEntryChildren(entry);
+    return kids.length === 1 ? kids[0] : null;
+  }
+  if (op) return null;
+  if (entry.not === true) {
+    const leaf = { ...entry }; delete leaf.not;
+    return leaf;
+  }
+  if (depth + 1 > MAX_BOOL_GROUP_DEPTH) return null;
+  return { op: 'not', children: [entry] };
+};
+
+export const wrapLeafAsNot = (entry, depth = 0) => {
+  if (!entry || boolEntryOp(entry) || entry.not === true) return null;
+  if (depth + 1 > MAX_BOOL_GROUP_DEPTH) return null;
+  return { op: 'not', children: [entry] };
+};
+
+export const unwrapNotEntry = (entry) => {
+  if (boolEntryOp(entry) !== 'not') return null;
+  const kids = boolEntryChildren(entry);
+  return kids.length === 1 ? kids[0] : null;
+};
+
+// Mirror of the backend's group checks, as a stable reason code for
+// inspector hints. `leavesNow` (whole-rule total) is optional; when
+// given, the total-leaf cap is judged against it.
+export const validateBoolEntry = (entry, leavesNow = null, cap = MAX_BOOL_LEAF_COUNT) => {
+  const op = boolEntryOp(entry);
+  if (!op) return { ok: false, code: 'bad_op' };
+  const kids = boolEntryChildren(entry);
+  if (op === 'not' && kids.length !== 1) return { ok: false, code: 'not_child_count' };
+  if (op === 'or' && kids.length < 2) return { ok: false, code: 'or_child_count' };
+  if (boolEntryDepth(entry) > MAX_BOOL_GROUP_DEPTH) return { ok: false, code: 'too_deep' };
+  if (boolEntryLeafCount(entry) > cap) return { ok: false, code: 'too_many_leaves' };
+  if (leavesNow !== null && leavesNow > cap) return { ok: false, code: 'too_many_leaves' };
+  for (const kid of kids) {
+    if (boolEntryOp(kid)) {
+      const res = validateBoolEntry(kid, null, cap);
+      if (!res.ok) return res;
+    }
+  }
+  return { ok: true, code: 'ok' };
+};
+
+// Recursive payload cleaning for one rule-shaped entry (graph save):
+// leaves go through cleanParams (numeric coercion, empty channel_id
+// dropped), groups keep {op, children}; unknown/legacy shapes pass
+// through untouched so stored params are never silently dropped.
+export const cleanBoolEntry = (entry, catalog) => {
+  if (!entry || typeof entry !== 'object') return entry;
+  const op = boolEntryOp(entry);
+  if (op) {
+    const kids = boolEntryChildren(entry);
+    return { op, children: kids.map((c) => cleanBoolEntry(c, catalog)) };
+  }
+  if (entry.kind) {
+    // Rule leaves carry params inline; graph-shaped leaves nest them
+    // under `params` — accept both, always emit the rule shape.
+    const source = (entry.params && typeof entry.params === 'object'
+      && !Array.isArray(entry.params))
+      ? entry.params
+      : Object.fromEntries(Object.entries(entry).filter(
+        ([k]) => !['kind', 'type', 'id', 'position', 'params'].includes(k),
+      ));
+    return { kind: entry.kind, ...cleanParams(source, entry.kind, catalog) };
+  }
+  return entry;
 };
 
 export const embedColorsOf = (catalog) => {
