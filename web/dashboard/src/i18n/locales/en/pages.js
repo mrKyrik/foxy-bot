@@ -182,6 +182,7 @@ export default {
   'pages.panelauth.delete_confirm': 'Are you sure you want to delete this permission?',
   'pages.panelauth.delete_error': 'An error occurred while deleting the permission.',
   'pages.panelauth.description': 'Manage who can access the Kumiho Web Panel and at what level they can intervene here safely.',
+  'pages.panelauth.discord_note': 'The same panel-access grants can also be managed in Discord: `f.panel-permission add|remove|list` or `/yetki panel-ekle|panel-sil|panel-liste`.',
   'pages.panelauth.discord_role': 'Discord Role',
   'pages.panelauth.discord_user': 'Discord User',
   'pages.panelauth.empty_rules': 'No custom permission rule has been added yet.',

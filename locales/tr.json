@@ -852,7 +852,7 @@
       "help": "Sunucunun moderasyon işlem geçmişini listeler"
     },
     "log": {
-      "help": "Log sistemi kurulum panelini açar."
+      "help": "Log sistemi kurulum panelini açar. Kanallar ve anahtarlar web panelinde de var."
     },
     "log-app": {
       "help": "Başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject)."
@@ -1184,7 +1184,7 @@
       "help": "Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular"
     },
     "setup": {
-      "help": "Sunucu kurulum ve yönetim panelini açar."
+      "help": "Sunucu kurulum ve yönetim panelini açar. Birçok ayar web panelinde de var."
     },
     "sil": {
       "help": "Belirtilen metin kanalını kalıcı olarak siler"
@@ -4067,6 +4067,7 @@
       "quick_setup": "✨ Hızlı Kurulum",
       "save": "💾 Kaydet",
       "save_hint": "💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır.",
+      "web_panel_hint": "Bu ayarlardan birçoğu web panelinde de var (log sistemi altındaki Ayarlar): log kanalları ve anahtarlar, karşılama, sunucu dili, ticketlar, özel ses odaları, formlar, panel yetkisi (/auth) ve akışlar (/flows).",
       "web_dashboard_option_desc": "Gelişmiş ayarlar web panelindedir",
       "web_dashboard_option_label": "Web Dashboard Ayarları",
       "web_dashboard_title": "🌐 Web Dashboard"

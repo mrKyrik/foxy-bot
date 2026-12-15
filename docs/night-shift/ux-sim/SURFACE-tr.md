@@ -59,9 +59,9 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 **Komut Listesi:**
 - `f.[language|dil] `: Dil panelini açar (yalnızca size görünür).
-- `f.log `: Log sistemi kurulum panelini açar.
+- `f.log `: Log sistemi kurulum panelini açar. Kanallar ve anahtarlar web panelinde de var.
 - `f.owner `: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
-- `f.setup `: Sunucu kurulum ve yönetim panelini açar.
+- `f.setup `: Sunucu kurulum ve yönetim panelini açar. Birçok ayar web panelinde de var.
 - `f.sync `: Slash komutlarını bu sunucuya senkronize eder.
 - `f.[sync_roles|rol_senkronize|rolesync] `: Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu).
 *Kesin argüman kuralları için f.help [command] kullan.*
@@ -546,11 +546,11 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
-- `f.log `: Log sistemi kurulum panelini açar.
+- `f.log `: Log sistemi kurulum panelini açar. Kanallar ve anahtarlar web panelinde de var.
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
-- `f.setup `: Sunucu kurulum ve yönetim panelini açar.
+- `f.setup `: Sunucu kurulum ve yönetim panelini açar. Birçok ayar web panelinde de var.
 
 **⭐ Genel Araçlar ⭐**
 *Kategori açıklaması belirtilmemiş.*
@@ -866,7 +866,7 @@ f.level ```
 
 #### `f.log`
 **⚙️ LOG ⚙️**
-Log sistemi kurulum panelini açar.
+Log sistemi kurulum panelini açar. Kanallar ve anahtarlar web panelinde de var.
 - Grup Temel İmzası: ```json
 f.log ```
 - Kullanılabilir Alt Komutlar: `log app` - Başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
@@ -1003,7 +1003,7 @@ f.ses ```
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
-Sunucu kurulum ve yönetim panelini açar.
+Sunucu kurulum ve yönetim panelini açar. Birçok ayar web panelinde de var.
 - Grup Temel İmzası: ```json
 f.setup ```
 - Kullanılabilir Alt Komutlar: `setup sync-roles` - Kullanıcı rollerini veritabanıyla senkronize eder.
@@ -4076,7 +4076,7 @@ f.lick [member]```
 
 #### `f.log`
 **⚙️ LOG ⚙️**
-Log sistemi kurulum panelini açar.
+Log sistemi kurulum panelini açar. Kanallar ve anahtarlar web panelinde de var.
 - Grup Temel İmzası: ```json
 f.log ```
 - Kullanılabilir Alt Komutlar: `log app` - Başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
@@ -5250,7 +5250,7 @@ f.ses [unmute|vunmute] <user> [reason]```
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
-Sunucu kurulum ve yönetim panelini açar.
+Sunucu kurulum ve yönetim panelini açar. Birçok ayar web panelinde de var.
 - Grup Temel İmzası: ```json
 f.setup ```
 - Kullanılabilir Alt Komutlar: `setup sync-roles` - Kullanıcı rollerini veritabanıyla senkronize eder.
@@ -6450,6 +6450,8 @@ Yanlışlık olduysa aşağıdaki **Geri Al** ile susturmayı kaldırabilirsiniz
 **⚙️ Kumiho Sistem Kurulum Menüsü**
 Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
 
+Bu ayarlardan birçoğu web panelinde de var (log sistemi altındaki Ayarlar): log kanalları ve anahtarlar, karşılama, sunucu dili, ticketlar, özel ses odaları, formlar, panel yetkisi (/auth) ve akışlar (/flows).
+
 📊 Sistem Durumu
 
 - Log Sistemi: ⬜ Kurulu değil
@@ -6484,6 +6486,8 @@ Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
 **📝 Log Sistemi**
 **📝 Log Sistemi Kurulumu**
 **Hızlı Kurulum** ile tüm kanalları otomatik açabilir veya **Detaylı Ayarlar** menüsünden tekli şalterleri yönetebilirsiniz.
+
+Bu ayarlardan birçoğu web panelinde de var (log sistemi altındaki Ayarlar): log kanalları ve anahtarlar, karşılama, sunucu dili, ticketlar, özel ses odaları, formlar, panel yetkisi (/auth) ve akışlar (/flows).
 **Kontroller:**
 - ⚙️ Hangi log şalterini yönetmek istersiniz?
   - 📝 Mesaj Log — Silinen ve düzenlenen mesaj logları
@@ -6641,6 +6645,8 @@ Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; te
 **Aktif dil:** Türkçe (`tr`)
 
 Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.
+
+Bu ayarlardan birçoğu web panelinde de var (log sistemi altındaki Ayarlar): log kanalları ve anahtarlar, karşılama, sunucu dili, ticketlar, özel ses odaları, formlar, panel yetkisi (/auth) ve akışlar (/flows).
 **Kontroller:**
 - 🌐 Sunucu dilini seç
   - 🇬🇧 English — Sunucu varsayılanı: English
