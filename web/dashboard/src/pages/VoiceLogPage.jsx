@@ -6,19 +6,21 @@ import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import { useLogFilter } from '../hooks/useLogFilter';
 import { formatTime } from '../utils/time';
 import { resolveChannelName, channelDisplayLabel } from '../utils/channelLabel';
-
-const EVENT_OPTIONS = [
-  { value: 'ses_join', label: 'Kanala Katıldı', color: 'var(--color-cyan)' },
-  { value: 'ses_leave', label: 'Kanaldan Ayrıldı', color: 'var(--accent-red)' },
-  { value: 'ses_move', label: 'Kanal Değiştirdi', color: 'var(--accent-blue)' },
-  { value: 'ses_camera', label: 'Kamera', color: 'var(--color-cyan)' },
-  { value: 'ses_stream', label: 'Ekran Paylaşımı', color: 'var(--accent-purple)' }
-];
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const channelLabel = (channel) => channelDisplayLabel(channel);
 
 const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
+  const { t } = useLocale();
   const [selectedEvents, setSelectedEvents] = useState(['ses_join', 'ses_leave', 'ses_move', 'ses_camera', 'ses_stream']);
+
+  const EVENT_OPTIONS = [
+    { value: 'ses_join', label: t('logs.voiceLog.event_join'), color: 'var(--color-cyan)' },
+    { value: 'ses_leave', label: t('logs.voiceLog.event_leave'), color: 'var(--accent-red)' },
+    { value: 'ses_move', label: t('logs.voiceLog.event_move'), color: 'var(--accent-blue)' },
+    { value: 'ses_camera', label: t('logs.voiceLog.event_camera'), color: 'var(--color-cyan)' },
+    { value: 'ses_stream', label: t('logs.voiceLog.event_stream'), color: 'var(--accent-purple)' }
+  ];
 
   const { parsed } = useLogFilter(logs, {
     typeFilter: (log, type) => type.startsWith('ses_') || type.startsWith('voice'),
@@ -38,7 +40,7 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
 
       filteredLogs.forEach(log => {
         const type = log.event_type;
-        const cId = log.channel_id || "Bilinmeyen Kanal";
+        const cId = log.channel_id || t('logs.voiceLog.unknown_channel');
         const cName = resolveChannelName(log) || cId;
         const uId = log.user_id;
         const uname = log.username || (log.details_obj && log.details_obj.username) || uId;
@@ -101,7 +103,7 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
       rows.push({
         id: rowIdOf(channel.id, user.id),
         name: user.username,
-        description: 'Ses',
+        description: t('logs.voiceLog.description_voice'),
         group: channelLabel(channel),
         avatarUrl: user.avatar_url,
         onLabelClick: onUserClick
@@ -179,7 +181,7 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
 
   return (
     <LogPageLayout
-      title="Ses Hareketleri"
+      title={t('logs.voiceLog.title')}
       icon={<Mic />}
       iconColor="var(--color-cyan)"
       eventOptions={EVENT_OPTIONS}
@@ -189,10 +191,10 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
       setViewWindow={setViewWindow}
       globalRange={globalRange}
       hasAnyData={hasAnyData}
-      emptyMessage="Seçilen zaman diliminde gösterilecek ses etkinliği yok."
+      emptyMessage={t('logs.voiceLog.empty')}
     >
       <LogGanttChart
-        title="Kullanıcı"
+        title={t('logs.voiceLog.chart_user')}
         rows={rows}
         config={configFromOptions(EVENT_OPTIONS)}
         viewWindow={viewWindow}
@@ -201,33 +203,33 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
           if (!meta) return null;
           const { user, session } = meta;
           const kindLabel =
-            segment?.kind === 'ses_camera' ? 'Kamera' : segment?.kind === 'ses_stream' ? 'Ekran Paylaşımı' : 'Oturum';
+            segment?.kind === 'ses_camera' ? t('logs.voiceLog.event_camera') : segment?.kind === 'ses_stream' ? t('logs.voiceLog.event_stream') : t('logs.voiceLog.tooltip_session');
           return (
             <div className="min-w-[220px]">
               <TooltipHeader>{user.username}</TooltipHeader>
               <div className="space-y-2 px-3.5 py-3 text-sm">
                 <div className="flex items-center justify-between gap-6">
-                  <span className="text-chart-tooltip-muted">Kanal</span>
+                  <span className="text-chart-tooltip-muted">{t('logs.voiceLog.tooltip_channel')}</span>
                   <span className="font-medium text-chart-tooltip-foreground">{meta.channelName}</span>
                 </div>
                 <div className="flex items-center justify-between gap-6">
-                  <span className="text-chart-tooltip-muted">Tür</span>
+                  <span className="text-chart-tooltip-muted">{t('logs.voiceLog.tooltip_type')}</span>
                   <span className="font-medium text-chart-tooltip-foreground">{kindLabel}</span>
                 </div>
                 <div className="flex items-center justify-between gap-6">
-                  <span className="text-chart-tooltip-muted">Start</span>
+                  <span className="text-chart-tooltip-muted">{t('logs.voiceLog.tooltip_start')}</span>
                   <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(segment?.start?.getTime() || session.join)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-6">
-                  <span className="text-chart-tooltip-muted">End</span>
+                  <span className="text-chart-tooltip-muted">{t('logs.voiceLog.tooltip_end')}</span>
                   <span className="font-medium text-chart-tooltip-foreground tabular-nums">
-                    {segment?.end ? formatTime(segment.end.getTime()) : 'Sürüyor'}
+                    {segment?.end ? formatTime(segment.end.getTime()) : t('logs.voiceLog.tooltip_ongoing')}
                   </span>
                 </div>
                 {meta.portals?.length > 0 && (
                   <div className="text-chart-tooltip-foreground">
                     {meta.portals.map((p, i) => (
-                      <div key={i}>Kanal Değiştirdi ({p.type === 'join' ? 'Buraya Geldi' : 'Buradan Gitti'}) · {formatTime(p.ts)}</div>
+                      <div key={i}>{t('logs.voiceLog.event_move')} ({p.type === 'join' ? t('logs.voiceLog.portal_arrived') : t('logs.voiceLog.portal_departed')}) · {formatTime(p.ts)}</div>
                     ))}
                   </div>
                 )}

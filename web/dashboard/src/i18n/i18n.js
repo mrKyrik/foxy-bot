@@ -17,6 +17,11 @@ import flowsEn from './locales/en/flows.js';
 import flowsDe from './locales/de/flows.js';
 import flowsFr from './locales/fr/flows.js';
 import flowsEs from './locales/es/flows.js';
+import logsTr from './locales/tr/logs.js';
+import logsEn from './locales/en/logs.js';
+import logsDe from './locales/de/logs.js';
+import logsFr from './locales/fr/logs.js';
+import logsEs from './locales/es/logs.js';
 
 export const SUPPORTED_LOCALES = ['tr', 'en', 'de', 'fr', 'es'];
 export const DEFAULT_LOCALE = 'en';
@@ -24,11 +29,11 @@ export const LANGUAGE_STORAGE_KEY = 'kumiho_ui_lang';
 export const LANGUAGE_NAMES = { tr: 'Türkçe', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español' };
 
 const DICTS = {
-  tr: { ...commonTr, ...settingsTr, ...flowsTr },
-  en: { ...commonEn, ...settingsEn, ...flowsEn },
-  de: { ...commonDe, ...settingsDe, ...flowsDe },
-  fr: { ...commonFr, ...settingsFr, ...flowsFr },
-  es: { ...flowsEs },
+  tr: { ...commonTr, ...settingsTr, ...flowsTr, ...logsTr },
+  en: { ...commonEn, ...settingsEn, ...flowsEn, ...logsEn },
+  de: { ...commonDe, ...settingsDe, ...flowsDe, ...logsDe },
+  fr: { ...commonFr, ...settingsFr, ...flowsFr, ...logsFr },
+  es: { ...flowsEs, ...logsEs },
 };
 
 /** 'tr-TR' -> 'tr', 'EN_us' -> 'en'; desteklenmeyen/bos -> null (zincirde sonraki halka). */
