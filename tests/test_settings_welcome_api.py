@@ -278,6 +278,19 @@ class TestSettingsWelcomeAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 400)
         self.assertEqual(shared.rows, {})
 
+    async def test_put_channel_mention_accepted(self):
+        # <#id> mention form resolves to the bare digit id (the panel
+        # also resolves typed names client-side against its picker).
+        shared = _FakeSharedDb()
+        p1, p2, p3 = self._patch_all(shared)
+        with p1, p2, p3:
+            res = await self._put(_owner_headers(), {
+                "enabled": True, "channel_id": "<#123456789>",
+                "message": "x"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["channel_id"], "123456789")
+        self.assertEqual(shared.rows[GUILD_ID], ("123456789", "x"))
+
     async def test_overlong_message_400(self):
         shared = _FakeSharedDb()
         p1, p2, p3 = self._patch_all(shared)
