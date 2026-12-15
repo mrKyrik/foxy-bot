@@ -5298,6 +5298,218 @@ async def update_auto_role_settings(guild_id: str, req: AutoRoleUpdate, _: dict 
     return _auto_role_payload(guild_id, stored)
 
 
+# AutoMod (Discord: f.automod toggles/thresholds/punishment/exempt/ladder/
+# whitelist + f.setup AutoMod log channel / whitelist role). There is no
+# DB storage: the cog and the setup panel keep guild settings in
+# Data/automod.json (Commands/automod.py _load/json_save(DB_FILE, ...);
+# Commands/administration/setup.py AutoModSetupView). This endpoint uses
+# the same file and the same core.automod_rules validators/clamps the
+# Discord setters use -- no new schema and no invented fields. PUT is a
+# partial update: only the supplied sections are written, every other
+# stored section (notably the bot-owned ladder_counts, which the listener
+# rewrites on every violation) is loaded and written back untouched.
+AUTOMOD_DB_FILE = Path("Data/automod.json")
+_AUTOMOD_SECTIONS = (
+    "antilink", "antispam", "antiprofanity", "antizalgo", "antimention",
+    "anticaps", "antiduplicate", "whitelist", "log_channels",
+    "ignored_roles", "punishments", "ladders", "ladder_counts",
+)
+_AUTOMOD_DEPTH_RULES = ("antimention", "anticaps", "antiduplicate")
+_AUTOMOD_DOMAIN_RE = re.compile(
+    r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
+
+
+class AutoModRuleUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    threshold: Optional[int] = None
+    window: Optional[int] = None
+    timeout_minutes: Optional[int] = None
+
+
+class AutoModPunishmentUpdate(BaseModel):
+    action: Optional[str] = None
+    timeout_minutes: Optional[int] = None
+    exempt_channels: Optional[List[str]] = None
+    exempt_roles: Optional[List[str]] = None
+
+
+class AutoModLadderStep(BaseModel):
+    count: int
+    action: str
+    timeout_minutes: Optional[int] = 0
+
+
+class AutoModSettingsUpdate(BaseModel):
+    rules: Optional[Dict[str, AutoModRuleUpdate]] = None
+    punishments: Optional[Dict[str, AutoModPunishmentUpdate]] = None
+    ladders: Optional[Dict[str, List[AutoModLadderStep]]] = None
+    whitelist: Optional[List[str]] = None
+    log_channel_id: Optional[str] = None
+    ignored_role_id: Optional[str] = None
+
+
+def _automod_load() -> dict:
+    from core.utils import json_load
+
+    data = json_load(AUTOMOD_DB_FILE)
+    for key in _AUTOMOD_SECTIONS:
+        if not isinstance(data.get(key), dict):
+            data[key] = {}
+    return data
+
+
+def _automod_bool_enabled(raw) -> bool:
+    if isinstance(raw, dict):
+        return bool(raw.get("enabled", True))
+    return bool(raw)
+
+
+def _automod_payload(guild_id: str, data: dict) -> dict:
+    from core.automod_rules import RULE_KEYS, validate_ladder, validate_punishment_config, validate_rule_config
+
+    gid = str(guild_id)
+    rules = {}
+    for key in RULE_KEYS:
+        raw = data[key].get(gid)
+        if key in _AUTOMOD_DEPTH_RULES:
+            rules[key] = validate_rule_config(raw, key)
+        else:
+            rules[key] = {"enabled": _automod_bool_enabled(raw)}
+    punishments = {}
+    ladders = {}
+    for key in RULE_KEYS:
+        stored = data["punishments"].get(gid, {})
+        raw = stored.get(key) if isinstance(stored, dict) else None
+        punishments[key] = validate_punishment_config(raw)
+        stored_ladders = data["ladders"].get(gid, {})
+        ladders[key] = validate_ladder(
+            stored_ladders.get(key) if isinstance(stored_ladders, dict) else None)
+    whitelist = [str(d) for d in (data["whitelist"].get(gid, []) or [])]
+    log_channel_id = data["log_channels"].get(gid)
+    ignored_role_id = data["ignored_roles"].get(gid)
+    return {
+        "guild_id": gid,
+        "rules": rules,
+        "punishments": punishments,
+        "ladders": ladders,
+        "whitelist": whitelist,
+        "log_channel_id": str(log_channel_id) if log_channel_id else None,
+        "ignored_role_id": str(ignored_role_id) if ignored_role_id else None,
+    }
+
+
+def _automod_id_list(values, field: str) -> list:
+    out = []
+    for value in values or []:
+        text = str(value).strip()
+        mention = re.fullmatch(r"<#[0-9]+>|<@&[0-9]+>", text)
+        if mention:
+            text = re.sub(r"[^0-9]", "", text)
+        if not text.isdigit():
+            raise HTTPException(status_code=400, detail=f"Invalid {field} entry (snowflake ids only).")
+        out.append(text)
+    return out
+
+
+def _automod_whitelist(values) -> list:
+    out = []
+    for value in values or []:
+        text = str(value).strip().lower()
+        for scheme in ("https://", "http://"):
+            if text.startswith(scheme):
+                text = text[len(scheme):]
+                break
+        text = text.split("/")[0].split(":")[0].rstrip(".")
+        if not _AUTOMOD_DOMAIN_RE.match(text):
+            raise HTTPException(status_code=400, detail=f"Invalid whitelist domain: {value}")
+        if text not in out:
+            out.append(text)
+    return out
+
+
+@app.get("/api/settings/automod/{guild_id}")
+async def get_automod_settings(guild_id: str, _: dict = Depends(verify_guild_access)):
+    return _automod_payload(guild_id, _automod_load())
+
+
+@app.put("/api/settings/automod/{guild_id}")
+async def update_automod_settings(guild_id: str, req: AutoModSettingsUpdate, _: dict = Depends(verify_write_access)):
+    from core.automod_rules import RULE_KEYS, normalize_action, validate_ladder, validate_punishment_config, validate_rule_config
+    from core.utils import json_save
+
+    gid = str(guild_id)
+    data = _automod_load()
+    if req.rules:
+        for key, upd in req.rules.items():
+            if key not in RULE_KEYS:
+                raise HTTPException(status_code=400, detail=f"Unknown automod filter: {key}")
+            if key in _AUTOMOD_DEPTH_RULES:
+                cfg = validate_rule_config(data[key].get(gid), key)
+                if upd.enabled is not None:
+                    cfg["enabled"] = bool(upd.enabled)
+                if upd.threshold is not None:
+                    cfg["threshold"] = upd.threshold
+                if upd.window is not None:
+                    cfg["window"] = upd.window
+                if upd.timeout_minutes is not None:
+                    cfg["timeout_minutes"] = upd.timeout_minutes
+                data[key][gid] = validate_rule_config(cfg, key)
+            else:
+                if upd.threshold is not None or upd.window is not None or upd.timeout_minutes is not None:
+                    raise HTTPException(status_code=400, detail=f"Filter {key} has no threshold/window/timeout setting.")
+                if upd.enabled is not None:
+                    data[key][gid] = bool(upd.enabled)
+    if req.punishments:
+        for key, upd in req.punishments.items():
+            if key not in RULE_KEYS:
+                raise HTTPException(status_code=400, detail=f"Unknown automod filter: {key}")
+            stored = data["punishments"].get(gid, {})
+            raw = stored.get(key) if isinstance(stored, dict) else None
+            cfg = validate_punishment_config(raw)
+            if upd.action is not None:
+                canonical = normalize_action(upd.action)
+                if canonical is None:
+                    raise HTTPException(status_code=400, detail=f"Invalid punishment action for {key}.")
+                cfg["action"] = canonical
+            if upd.timeout_minutes is not None:
+                cfg["timeout_minutes"] = upd.timeout_minutes
+            if upd.exempt_channels is not None:
+                cfg["exempt_channels"] = _automod_id_list(upd.exempt_channels, "exempt_channels")
+            if upd.exempt_roles is not None:
+                cfg["exempt_roles"] = _automod_id_list(upd.exempt_roles, "exempt_roles")
+            data["punishments"].setdefault(gid, {})[key] = validate_punishment_config(cfg)
+    if req.ladders:
+        for key, steps in req.ladders.items():
+            if key not in RULE_KEYS:
+                raise HTTPException(status_code=400, detail=f"Unknown automod filter: {key}")
+            cleaned = []
+            for step in steps or []:
+                if normalize_action(step.action) is None:
+                    raise HTTPException(status_code=400, detail=f"Invalid ladder action for {key}.")
+                cleaned.append({
+                    "count": step.count,
+                    "action": normalize_action(step.action),
+                    "timeout_minutes": step.timeout_minutes or 0,
+                })
+            data["ladders"].setdefault(gid, {})[key] = validate_ladder(cleaned)
+    if req.whitelist is not None:
+        data["whitelist"][gid] = _automod_whitelist(req.whitelist)
+    if "log_channel_id" in req.model_fields_set:
+        channel_id = _valid_channel_or_none(guild_id, req.log_channel_id, "log_channel_id")
+        if channel_id is None:
+            data["log_channels"].pop(gid, None)
+        else:
+            data["log_channels"][gid] = channel_id
+    if "ignored_role_id" in req.model_fields_set:
+        role_id = _valid_role_or_none(req.ignored_role_id, "ignored_role_id")
+        if role_id is None:
+            data["ignored_roles"].pop(gid, None)
+        else:
+            data["ignored_roles"][gid] = role_id
+    json_save(AUTOMOD_DB_FILE, data)
+    return _automod_payload(gid, _automod_load())
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=3001)
