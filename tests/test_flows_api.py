@@ -903,6 +903,81 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["count"], 7)
 
+    async def test_preset_create_valid_lands_draft_with_computed_tier(self):
+        # Preset quick-create through the EXISTING create endpoint:
+        # no event_type/actions in the body — the server expands
+        # level-swap, computes tier L1, and lands a DRAFT (never
+        # auto-enabled; no executions, dry_run_count 0).
+        res = await self._create({
+            "preset": "level-swap",
+            "preset_params": {"revoke_role": ROLE_ID,
+                              "grant_role": "555666777888999001"},
+        })
+        self.assertEqual(res.status_code, 200, res.text)
+        rule = res.json()["rule"]
+        self.assertEqual(rule["state"], "draft")
+        self.assertEqual(rule["tier"], "L1")
+        self.assertEqual(rule["event_type"], "level_up")
+        self.assertEqual(rule["name"], "level-swap")
+        self.assertEqual(rule["conditions"],
+                         [{"kind": "level_at_least", "level": 10}])
+        self.assertEqual([a["kind"] for a in rule["actions"]],
+                         ["revoke_role", "grant_role"])
+        self.assertEqual(rule["dry_run_count"], 0)
+        # Stored record agrees (plain rule shape, no preset residue).
+        stored = await self.shared.get_flow_rule(GUILD_ID, rule["id"])
+        self.assertEqual(stored["state"], "draft")
+        self.assertEqual(stored["tier"], "L1")
+        self.assertNotIn("preset", stored)
+        self.assertNotIn("preset_params", stored)
+        self.assertEqual(self.shared.executions, [])
+
+    async def test_preset_create_person_watch_name_and_cooldown(self):
+        res = await self._create({
+            "name": "Watch Alice",
+            "preset": "person-watch",
+            "preset_params": {"user": USER_ID, "channel": CHANNEL_ID,
+                              "cooldown": 60, "locale": "en"},
+        })
+        self.assertEqual(res.status_code, 200, res.text)
+        rule = res.json()["rule"]
+        self.assertEqual(rule["name"], "Watch Alice")
+        self.assertEqual(rule["state"], "draft")
+        self.assertEqual(rule["tier"], "L0")
+        self.assertEqual(rule["event_type"], "voice_join")
+        self.assertEqual(rule["cooldown_seconds"], 60)
+        self.assertEqual(rule["conditions"],
+                         [{"kind": "actor_is", "actor_id": USER_ID}])
+        self.assertEqual(rule["actions"][0]["kind"], "send_message")
+        self.assertEqual(rule["actions"][0]["channel_id"], CHANNEL_ID)
+
+    async def test_preset_create_bad_params_rejected(self):
+        cases = [
+            ({"preset": "no-such-preset", "preset_params": {}},
+             "unknown_option"),
+            ({"preset": "person-watch", "preset_params": {}},
+             "bad_actor"),
+            ({"preset": "person-watch",
+              "preset_params": {"user": "not-a-snowflake"}},
+             "bad_actor"),
+            ({"preset": "selam-reaction",
+              "preset_params": {"channel": "abc"}},
+             "bad_channel"),
+            ({"preset": "level-swap",
+              "preset_params": {"revoke_role": ROLE_ID}},
+             "bad_role"),
+            ({"preset": "welcome-voice",
+              "preset_params": {"bogus_param": "x"}},
+             "unknown_option"),
+        ]
+        for body, reason in cases:
+            with self.subTest(body=body):
+                res = await self._create(body)
+                self.assertEqual(res.status_code, 400, res.text)
+                self.assertIn(reason, res.json().get("detail", ""))
+        # Nothing was stored for any rejected body.
+        self.assertEqual(await self.shared.count_flow_rules(GUILD_ID), 0)
+
     async def test_guild_suspended_env_flag(self):
         with self._env(FLOW_SUSPENDED_GUILDS=f"other,{GUILD_ID}"):
             res = await self.client.get(f"/api/flows/{GUILD_ID}/status",
