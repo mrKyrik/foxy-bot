@@ -5298,6 +5298,41 @@ async def update_auto_role_settings(guild_id: str, req: AutoRoleUpdate, _: dict 
     return _auto_role_payload(guild_id, stored)
 
 
+# Role menus (Discord: f.setup -> Role Menu; Commands/role_menus.py
+# publish_role_menu posts/edits the panel message). Read-only web
+# mirror: the same role_menus + role_menu_roles rows the bot reads
+# (Database.list_role_menus -> get_role_menu, canonical menu_mode
+# column), returned exactly as stored. There is no name column and
+# no create/publish path here -- posting a menu message needs the
+# bot, so create/publish/edit stay in Discord.
+def _role_menu_payload(guild_id: str, menus) -> dict:
+    items = []
+    for menu in menus or []:
+        if not isinstance(menu, dict):
+            continue
+        mode = str(menu.get("menu_mode") or menu.get("mode") or "select")
+        items.append({
+            "menu_id": str(menu["menu_id"]) if menu.get("menu_id") is not None else None,
+            # role_menus stores no name column; surfaced as null rather
+            # than inventing one. Panels are identified by menu_id.
+            "name": str(menu["name"]) if menu.get("name") is not None else None,
+            "mode": mode,
+            "menu_mode": mode,
+            "role_ids": [str(r) for r in menu.get("role_ids") or []],
+            "message_id": str(menu["message_id"]) if menu.get("message_id") is not None else None,
+            "channel_id": str(menu["channel_id"]) if menu.get("channel_id") is not None else None,
+            "guild_id": str(menu.get("guild_id") or guild_id),
+        })
+    return {"guild_id": str(guild_id), "menus": items}
+
+
+@app.get("/api/settings/role-menus/{guild_id}")
+async def get_role_menus(guild_id: str, _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    menus = await shared_db.list_role_menus(str(guild_id))
+    return _role_menu_payload(guild_id, menus)
+
+
 # AutoMod (Discord: f.automod toggles/thresholds/punishment/exempt/ladder/
 # whitelist + f.setup AutoMod log channel / whitelist role). There is no
 # DB storage: the cog and the setup panel keep guild settings in
