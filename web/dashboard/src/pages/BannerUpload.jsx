@@ -6,6 +6,7 @@ import { Upload, Check, AlertCircle, RefreshCw, Settings2, Sliders, Sparkles } f
 
 import { API_BASE_URL } from '../config';
 import { getApiError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const CARD_W = 900;
 const CARD_H = 250;
@@ -37,7 +38,7 @@ function hexToRgbStr(hex, fallback = '16,185,129') {
   } catch { return fallback; }
 }
 
-function renderCard(canvas, bgImage, opts) {
+function renderCard(canvas, bgImage, opts, t) {
   const { barColor, borderColor, borderWidth, overlayOpacity, nameColor, blurAmount,
           username, level, rank, xp, needed } = opts;
 
@@ -103,13 +104,13 @@ function renderCard(canvas, bgImage, opts) {
   ctx.font = 'bold 57px "Segoe UI", Arial, sans-serif';
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
-  ctx.fillText(username ?? 'Kullanıcı', 255, 38);
+  ctx.fillText(username ?? t('pages.banner.canvas_default_username'), 255, 38);
 
   // Level | Rank
   ctx.fillStyle = `rgb(${hexToRgbStr(barColor, '139,92,246')})`;
   ctx.font = 'bold 45px "Segoe UI", Arial, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(`Lvl ${level ?? 1}  |  #${rank ?? 1}`, CARD_W - 55, 42);
+  ctx.fillText(t('pages.banner.canvas_level_rank', { level: level ?? 1, rank: rank ?? 1 }), CARD_W - 55, 42);
   ctx.textAlign = 'left';
 
   // XP bar background
@@ -132,7 +133,7 @@ function renderCard(canvas, bgImage, opts) {
   ctx.font = '500 23px "Segoe UI", Arial, sans-serif';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
-  ctx.fillText(`${xp ?? 0} / ${needed ?? 0} XP`, bx + bWidth, by - 5);
+  ctx.fillText(t('pages.banner.canvas_xp', { xp: xp ?? 0, needed: needed ?? 0 }), bx + bWidth, by - 5);
 }
 
 // ── Shared UI Primitives ───────────────────────────────────────────────────────
@@ -195,6 +196,7 @@ function Divider() {
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 const BannerUpload = () => {
+  const { t } = useLocale();
   const { token } = useParams();
   const [image, setImage]     = useState(null);
   const [loading, setLoading] = useState(false);
@@ -222,8 +224,8 @@ const BannerUpload = () => {
 
   const redraw = useCallback(() => {
     if (!canvasRef.current) return;
-    renderCard(canvasRef.current, bgImgRef.current, optsRef.current);
-  }, []);
+    renderCard(canvasRef.current, bgImgRef.current, optsRef.current, t);
+  }, [t]);
 
   useEffect(() => { redraw(); }, [barColor, borderColor, borderWidth, overlayOpacity, nameColor, blurAmount, redraw]);
 
@@ -245,8 +247,8 @@ const BannerUpload = () => {
     const files = e.dataTransfer ? e.dataTransfer.files : e.target?.files;
     if (!files?.length) return;
     const file = files[0];
-    if (!file.type.startsWith('image/')) { setStatus({ type: 'error', message: 'Geçerli bir resim seçin.' }); return; }
-    if (file.size > 5 * 1024 * 1024) { setStatus({ type: 'error', message: 'Maksimum 5 MB.' }); return; }
+    if (!file.type.startsWith('image/')) { setStatus({ type: 'error', message: t('pages.banner.error_invalid_image') }); return; }
+    if (file.size > 5 * 1024 * 1024) { setStatus({ type: 'error', message: t('pages.banner.error_max_size') }); return; }
     const reader = new FileReader();
     reader.onload = () => { setImage(reader.result); setStatus({ type: '', message: '' }); };
     reader.readAsDataURL(file);
@@ -254,12 +256,12 @@ const BannerUpload = () => {
 
   const handleSave = async () => {
     if (typeof cropperRef.current?.cropper === 'undefined') {
-      setStatus({ type: 'error', message: 'Lütfen önce resim yükleyin.' });
+      setStatus({ type: 'error', message: t('pages.banner.error_upload_first') });
       return;
     }
     const cropper = cropperRef.current.cropper;
     const canvas  = cropper.getCroppedCanvas({ width: 900, height: 250, imageSmoothingEnabled: true, imageSmoothingQuality: 'high' });
-    if (!canvas) { setStatus({ type: 'error', message: 'Kırpma başarısız.' }); return; }
+    if (!canvas) { setStatus({ type: 'error', message: t('pages.banner.error_crop_failed') }); return; }
 
     setLoading(true);
     setStatus({ type: '', message: '' });
@@ -277,10 +279,10 @@ const BannerUpload = () => {
       try {
         const res  = await fetch(`${API_BASE_URL}/upload-banner`, { method: 'POST', body: fd, signal: AbortSignal.timeout(30000) });
         const data = await res.json();
-        if (res.ok) setStatus({ type: 'success', message: data.message ?? 'Rank kartı güncellendi!' });
-        else        setStatus({ type: 'error',   message: getApiError(data, 'Bir hata oluştu.') });
+        if (res.ok) setStatus({ type: 'success', message: data.message ?? t('pages.banner.success_fallback_message') });
+        else        setStatus({ type: 'error',   message: getApiError(data, t('pages.banner.error_generic')) });
       } catch {
-        setStatus({ type: 'error', message: 'Sunucuya bağlanılamadı.' });
+        setStatus({ type: 'error', message: t('pages.banner.error_server_unreachable') });
       } finally {
         setLoading(false);
       }
@@ -296,10 +298,10 @@ const BannerUpload = () => {
           <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'rgba(99,102,241,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', boxShadow: '0 0 30px rgba(99,102,241,0.4)' }}>
             <Check size={36} style={{ color: '#818cf8' }} />
           </div>
-          <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#fff', marginBottom: '8px' }}>Harika!</h2>
+          <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#fff', marginBottom: '8px' }}>{t('pages.banner.success_title')}</h2>
           <p style={{ color: 'rgba(167,139,250,0.8)', fontSize: '15px', marginBottom: '16px' }}>{status.message}</p>
           <p style={{ color: 'rgba(17,21,8,0.3)', fontSize: '13px' }}>
-            Discord'da <code style={{ color: '#818cf8', background: 'rgba(99,102,241,0.15)', padding: '2px 8px', borderRadius: '6px' }}>f.rank</code> yaz.
+            {t('pages.banner.success_hint_before')}<code style={{ color: '#818cf8', background: 'rgba(99,102,241,0.15)', padding: '2px 8px', borderRadius: '6px' }}>f.rank</code>{t('pages.banner.success_hint_after')}
           </p>
         </div>
       </div>
@@ -318,16 +320,16 @@ const BannerUpload = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <Sparkles size={18} style={{ color: '#a78bfa' }} />
               <h1 style={{ fontSize: '18px', fontWeight: 800, letterSpacing: '-0.3px', lineHeight: 1 }}>
-                <span style={{ background: accentGrad, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Foxy Rank</span>
-                {' '}<span style={{ color: 'rgba(17,21,8,0.85)' }}>Stüdyosu</span>
+                <span style={{ background: accentGrad, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{t('pages.banner.brand')}</span>
+                {' '}<span style={{ color: 'rgba(17,21,8,0.85)' }}>{t('pages.banner.studio_suffix')}</span>
               </h1>
             </div>
-            <p style={{ fontSize: '11px', color: 'rgba(167,139,250,0.6)', marginTop: '2px', letterSpacing: '0.02em' }}>Arka planını yükle · kırp · özelleştir · kaydet</p>
+            <p style={{ fontSize: '11px', color: 'rgba(167,139,250,0.6)', marginTop: '2px', letterSpacing: '0.02em' }}>{t('pages.banner.subtitle')}</p>
           </div>
           {image && (
             <button onClick={handleSave} disabled={loading}
               style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 22px', borderRadius: '12px', border: 'none', cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: '14px', color: '#fff', background: accentGrad, boxShadow: '0 0 24px rgba(99,102,241,0.45), 0 4px 12px rgba(0,0,0,0.4)', opacity: loading ? 0.7 : 1, transition: 'all 0.2s', fontFamily: 'inherit' }}>
-              {loading ? <><RefreshCw size={15} style={{ animation: 'spin 1s linear infinite' }} />Kaydediliyor…</> : <><Check size={15} />Kaydet</>}
+              {loading ? <><RefreshCw size={15} style={{ animation: 'spin 1s linear infinite' }} />{t('pages.banner.saving')}</> : <><Check size={15} />{t('common.save')}</>}
             </button>
           )}
         </div>
@@ -358,10 +360,10 @@ const BannerUpload = () => {
               <div style={{ width: '72px', height: '72px', borderRadius: '18px', background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(139,92,246,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', boxShadow: '0 0 24px rgba(99,102,241,0.2)' }}>
                 <Upload size={32} style={{ color: '#a78bfa' }} />
               </div>
-              <p style={{ fontSize: '20px', fontWeight: 800, color: '#f5f3ff', marginBottom: '8px' }}>Görseli buraya sürükleyin</p>
-              <p style={{ fontSize: '13px', color: 'rgba(167,139,250,0.6)', marginBottom: '28px' }}>PNG, JPG veya WEBP · Maksimum 5 MB</p>
+              <p style={{ fontSize: '20px', fontWeight: 800, color: '#f5f3ff', marginBottom: '8px' }}>{t('pages.banner.drop_title')}</p>
+              <p style={{ fontSize: '13px', color: 'rgba(167,139,250,0.6)', marginBottom: '28px' }}>{t('pages.banner.drop_subtitle')}</p>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 28px', borderRadius: '12px', background: accentGrad, fontWeight: 700, fontSize: '14px', color: '#fff', boxShadow: '0 0 28px rgba(99,102,241,0.45)', cursor: 'pointer' }}>
-                <Upload size={16} /> Dosya Seç
+                <Upload size={16} /> {t('pages.banner.choose_file')}
               </div>
               <input type="file" style={{ display: 'none' }} accept="image/*" onChange={onFileChange} />
             </div>
@@ -377,7 +379,7 @@ const BannerUpload = () => {
               <div style={{ ...glass, overflow: 'hidden' }}>
                 <div style={{ padding: '10px 16px', borderBottom: '1px solid rgba(139,92,246,0.12)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Sliders size={14} style={{ color: '#a78bfa' }} />
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(167,139,250,0.7)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Kırpma Alanı</span>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(167,139,250,0.7)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('pages.banner.crop_area')}</span>
                 </div>
                 <Cropper
                   ref={cropperRef}
@@ -401,8 +403,8 @@ const BannerUpload = () => {
               <div style={{ ...glass, overflow: 'hidden' }}>
                 <div style={{ padding: '10px 16px', borderBottom: '1px solid rgba(139,92,246,0.12)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{ fontSize: '14px' }}>👁</span>
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(167,139,250,0.7)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Canlı Önizleme</span>
-                  <span style={{ marginLeft: 'auto', fontSize: '11px', color: 'rgba(139,92,246,0.5)', fontStyle: 'italic' }}>f.rank çıktısını simüle eder</span>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(167,139,250,0.7)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('pages.banner.live_preview')}</span>
+                  <span style={{ marginLeft: 'auto', fontSize: '11px', color: 'rgba(139,92,246,0.5)', fontStyle: 'italic' }}>{t('pages.banner.preview_note')}</span>
                 </div>
                 <div style={{ padding: '12px', background: 'rgba(0,0,0,0.25)' }}>
                   <div style={{ borderRadius: '10px', overflow: 'hidden', aspectRatio: `${CARD_W}/${CARD_H}`, boxShadow: '0 4px 24px rgba(0,0,0,0.5)' }}>
@@ -420,17 +422,17 @@ const BannerUpload = () => {
                   <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(99,102,241,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(139,92,246,0.25)' }}>
                     <Settings2 size={16} style={{ color: '#a78bfa' }} />
                   </div>
-                  <h2 style={{ fontSize: '15px', fontWeight: 800, color: '#f5f3ff' }}>Kişiselleştir</h2>
+                  <h2 style={{ fontSize: '15px', fontWeight: 800, color: '#f5f3ff' }}>{t('pages.banner.customize_title')}</h2>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                  <ColorPicker label="Bar & Tema Rengi"     value={barColor}    onChange={setBarColor}    icon="🎨" />
-                  <ColorPicker label="Çerçeve Rengi"        value={borderColor} onChange={setBorderColor} icon="🔵" />
-                  <SliderPicker label="Çerçeve Kalınlığı"   value={borderWidth} onChange={setBorderWidth} min={2} max={16} unit="px" icon="📏" />
+                  <ColorPicker label={t('pages.banner.bar_and_theme_color')}     value={barColor}    onChange={setBarColor}    icon="🎨" />
+                  <ColorPicker label={t('pages.banner.frame_color')}        value={borderColor} onChange={setBorderColor} icon="🔵" />
+                  <SliderPicker label={t('pages.banner.frame_thickness')}   value={borderWidth} onChange={setBorderWidth} min={2} max={16} unit="px" icon="📏" />
                   <Divider />
-                  <ColorPicker label="İsim Rengi"           value={nameColor}   onChange={setNameColor}   icon="✏️" />
-                  <SliderPicker label="Arkaplan Karartma"   value={overlayOpacity} onChange={setOverlayOpacity} min={0} max={85} unit="%" icon="🌑" />
-                  <SliderPicker label="Bulanıklık (Blur)"   value={blurAmount}  onChange={setBlurAmount}  min={0} max={20} unit="px" icon="🌀" accentColor="#c084fc" />
+                  <ColorPicker label={t('pages.banner.name_color_label')}           value={nameColor}   onChange={setNameColor}   icon="✏️" />
+                  <SliderPicker label={t('pages.banner.background_darkening')}   value={overlayOpacity} onChange={setOverlayOpacity} min={0} max={85} unit="%" icon="🌑" />
+                  <SliderPicker label={t('pages.banner.blur_label')}   value={blurAmount}  onChange={setBlurAmount}  min={0} max={20} unit="px" icon="🌀" accentColor="#c084fc" />
                 </div>
               </div>
 
@@ -440,24 +442,24 @@ const BannerUpload = () => {
                   style={{ width: '100%', padding: '10px', borderRadius: '11px', border: '1px solid rgba(139,92,246,0.2)', background: 'rgba(17,21,8,0.03)', color: 'rgba(167,139,250,0.8)', fontWeight: 600, fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
                   onMouseEnter={e => { e.currentTarget.style.background = 'rgba(139,92,246,0.08)'; e.currentTarget.style.color = '#c4b5fd'; }}
                   onMouseLeave={e => { e.currentTarget.style.background = 'rgba(17,21,8,0.03)'; e.currentTarget.style.color = 'rgba(167,139,250,0.8)'; }}>
-                  Varsayılana Sıfırla
+                  {t('pages.banner.reset_defaults')}
                 </button>
                 <button onClick={() => { setImage(null); bgImgRef.current = null; }}
                   style={{ width: '100%', padding: '10px', borderRadius: '11px', border: '1px solid rgba(139,92,246,0.2)', background: 'rgba(17,21,8,0.03)', color: 'rgba(167,139,250,0.8)', fontWeight: 600, fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
                   onMouseEnter={e => { e.currentTarget.style.background = 'rgba(139,92,246,0.08)'; e.currentTarget.style.color = '#c4b5fd'; }}
                   onMouseLeave={e => { e.currentTarget.style.background = 'rgba(17,21,8,0.03)'; e.currentTarget.style.color = 'rgba(167,139,250,0.8)'; }}>
-                  Farklı Resim Seç
+                  {t('pages.banner.choose_different_image')}
                 </button>
               </div>
 
               {/* Tips */}
               <div style={{ ...glass, padding: '14px 16px', borderColor: 'rgba(99,102,241,0.2)', background: 'rgba(99,102,241,0.04)' }}>
-                <p style={{ fontSize: '11px', fontWeight: 800, color: '#818cf8', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>💡 İpuçları</p>
+                <p style={{ fontSize: '11px', fontWeight: 800, color: '#818cf8', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('pages.banner.tips_title')}</p>
                 <ul style={{ fontSize: '12px', color: 'rgba(167,139,250,0.6)', lineHeight: 1.8, listStyle: 'none', padding: 0 }}>
-                  <li>• Bar rengi XP çubuğunu + seviye yazısını etkiler</li>
-                  <li>• Kırpma kutusunu sürükleyerek konumlandır</li>
-                  <li>• Bulanıklık özelliği resme blur efekti verir</li>
-                  <li>• Kaydet ile tüm ayarlar birlikte uygulanır</li>
+                  <li>{t('pages.banner.tip_bar_color')}</li>
+                  <li>{t('pages.banner.tip_crop_box')}</li>
+                  <li>{t('pages.banner.tip_blur')}</li>
+                  <li>{t('pages.banner.tip_save')}</li>
                 </ul>
               </div>
             </div>

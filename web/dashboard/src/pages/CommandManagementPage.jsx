@@ -5,10 +5,12 @@ import { Command, Shield, Plus, X, Loader, Search, Hash, ChevronDown } from 'luc
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 import './CommandManagement.css';
 
 // ── Role Search & Dropdown Component ──
 const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles = [] }) => {
+  const { t } = useLocale();
   const [query, setQuery] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef(null);
@@ -44,7 +46,7 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
         }}
         onFocus={() => setShowDropdown(true)}
         onClick={() => setShowDropdown(true)}
-        placeholder={placeholder || "Rol Ara / Ekle..."}
+        placeholder={placeholder || t('pages.commandmgmt.role_search_placeholder')}
         style={{
           width: '100%', padding: '8px 30px 8px 32px',
           background: '#ffffff', border: '1px solid var(--panel-border)',
@@ -77,7 +79,7 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
             <div style={{ maxHeight: '180px', overflowY: 'auto' }}>
               {availableRoles.length === 0 ? (
                 <div style={{ padding: '10px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                  {roles.length === 0 ? "Roller yükleniyor veya bulunamadı." : "Eşleşen rol bulunamadı."}
+                  {roles.length === 0 ? t('pages.commandmgmt.roles_loading_or_not_found') : t('pages.commandmgmt.no_matching_role')}
                 </div>
               ) : (
                 availableRoles.map(role => {
@@ -121,6 +123,7 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
 };
 
 const CommandManagementPage = () => {
+  const { t } = useLocale();
   const { activeGuildId, guildPermission } = useContext(GuildContext);
   const [categories, setCategories] = useState({});
   const [activeCategory, setActiveCategory] = useState(null);
@@ -151,7 +154,7 @@ const CommandManagementPage = () => {
         })
       ]);
       if (rolesFetchFailed) {
-        setSaveError('Roller çekilemedi. Lütfen tekrar deneyin.');
+        setSaveError(t('pages.commandmgmt.roles_fetch_failed'));
       }
 
       const rawRoles = Array.isArray(rolesRes.data)
@@ -209,7 +212,7 @@ const CommandManagementPage = () => {
         });
       }
       if (hasRolesParseError) {
-        setSaveError('Bazı komutların rol ayarları okunamadı. Lütfen tekrar deneyin.');
+        setSaveError(t('pages.commandmgmt.roles_parse_error'));
       }
       
       setCategories(mergedCats);
@@ -219,7 +222,7 @@ const CommandManagementPage = () => {
       }
     } catch (err) {
       console.error('Komut izinleri çekilemedi:', err);
-      setSaveError(getRequestError(err, 'Komut izinleri çekilemedi. Lütfen tekrar deneyin.'));
+      setSaveError(getRequestError(err, t('pages.commandmgmt.commands_fetch_failed')));
     } finally {
       setLoading(false);
     }
@@ -235,7 +238,7 @@ const CommandManagementPage = () => {
   const updateCommandAPI = async (cmdToUpdate) => {
     if (cmdToUpdate?.roles_parse_error) {
       // Boş [] listesiyle POST etme: okunamayan rol kısıtı DB'de sessizce silinmesin.
-      setSaveError('Bazı komutların rol ayarları okunamadı. Lütfen tekrar deneyin.');
+      setSaveError(t('pages.commandmgmt.roles_parse_error'));
       return false;
     }
     setSavingId(cmdToUpdate.name);
@@ -249,7 +252,7 @@ const CommandManagementPage = () => {
       return true;
     } catch (err) {
       console.error('Komut güncellenemedi:', err);
-      setSaveError(getRequestError(err, 'Komut güncellenemedi. Lütfen tekrar deneyin.'));
+      setSaveError(getRequestError(err, t('pages.commandmgmt.command_update_failed')));
       return false;
     } finally {
       setSavingId(null);
@@ -314,7 +317,7 @@ const CommandManagementPage = () => {
       });
     } catch (err) {
       console.error(err);
-      setSaveError(getRequestError(err, 'Kategori toplu güncellenemedi. Lütfen tekrar deneyin.'));
+      setSaveError(getRequestError(err, t('pages.commandmgmt.category_bulk_update_failed')));
       revertCategory(catName, prevCmds);
     } finally {
       setSavingId(null);
@@ -385,7 +388,7 @@ const CommandManagementPage = () => {
       });
     } catch (err) {
       console.error(err);
-      setSaveError(getRequestError(err, 'Kategoriye rol eklenemedi. Lütfen tekrar deneyin.'));
+      setSaveError(getRequestError(err, t('pages.commandmgmt.category_role_add_failed')));
       revertCategory(catName, prevCmds);
     } finally {
       setSavingId(null);
@@ -421,7 +424,7 @@ const CommandManagementPage = () => {
     return (
       <div style={{ padding: '32px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
         <Loader size={20} style={{ animation: 'spin 1s linear infinite', color: 'var(--color-cyan)' }} />
-        <span>Komutlar ve roller yükleniyor...</span>
+        <span>{t('pages.commandmgmt.loading')}</span>
       </div>
     );
   }
@@ -436,17 +439,17 @@ const CommandManagementPage = () => {
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '32px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Command size={32} color="var(--color-cyan)" /> Komut Yönetimi
+            <Command size={32} color="var(--color-cyan)" /> {t('pages.commandmgmt.title')}
           </h1>
           <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>
-            Sunucunuzdaki bot komutlarını kategoriler halinde yönetin ve rol bazlı erişim atayın.
+            {t('pages.commandmgmt.subtitle')}
           </p>
         </div>
         <div style={{ position: 'relative', width: '260px' }}>
           <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
           <input 
             type="text" 
-            placeholder="Komut Ara..." 
+            placeholder={t('pages.commandmgmt.search_placeholder')} 
             value={globalSearch}
             onChange={(e) => setGlobalSearch(e.target.value)}
             style={{
@@ -496,11 +499,11 @@ const CommandManagementPage = () => {
         <>
           <div className="glass-panel" style={{ padding: '24px', borderRadius: '16px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
             <div>
-              <h2 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '8px' }}>{activeCategory} Kategorisi Seçenekleri</h2>
+              <h2 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '8px' }}>{t('pages.commandmgmt.category_options', { category: activeCategory })}</h2>
               <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ width: '260px' }}>
                   <RoleSearch 
-                    placeholder="Tüm kategoriye rol ekle..." 
+                    placeholder={t('pages.commandmgmt.category_role_placeholder')} 
                     roles={guildRoles}
                     currentRoles={categoryRoles}
                     onSelect={(rId, rName) => addRoleToCategory(activeCategory, rId, rName)}
@@ -513,12 +516,12 @@ const CommandManagementPage = () => {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
               <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                Kategoriyi {allEnabled ? 'Kapat' : 'Aç'}
+                {allEnabled ? t('pages.commandmgmt.category_close_label') : t('pages.commandmgmt.category_open_label')}
               </span>
               <div
                 role="switch"
                 aria-checked={allEnabled}
-                aria-label={`Kategoriyi ${allEnabled ? 'kapat' : 'aç'}`}
+                aria-label={allEnabled ? t('pages.commandmgmt.category_close_aria') : t('pages.commandmgmt.category_open_aria')}
                 aria-disabled={guildPermission === 'read'}
                 tabIndex={guildPermission === 'read' ? -1 : 0}
                 onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && guildPermission !== 'read') { e.preventDefault(); toggleMasterCategory(activeCategory); } }}
@@ -554,12 +557,12 @@ const CommandManagementPage = () => {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
                       <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>f.{cmd.name}</div>
-                      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{cmd.desc || "Açıklama belirtilmedi."}</div>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{cmd.desc || t('pages.commandmgmt.no_description')}</div>
                     </div>
                     <div
                       role="switch"
                       aria-checked={!!cmd.is_enabled}
-                      aria-label={`f.${cmd.name} komutunu ${cmd.is_enabled ? 'kapat' : 'aç'}`}
+                      aria-label={cmd.is_enabled ? t('pages.commandmgmt.command_close_aria', { name: cmd.name }) : t('pages.commandmgmt.command_open_aria', { name: cmd.name })}
                       aria-disabled={guildPermission === 'read'}
                       tabIndex={guildPermission === 'read' ? -1 : 0}
                       onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && guildPermission !== 'read') { e.preventDefault(); toggleCommand(activeCategory, cmd.name); } }}
@@ -578,7 +581,7 @@ const CommandManagementPage = () => {
 
                   <div style={{ borderTop: '1px solid rgba(17,21,8,0.05)', paddingTop: '16px' }}>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Shield size={14} /> Erişim Rolleri
+                      <Shield size={14} /> {t('pages.commandmgmt.access_roles')}
                     </div>
                     
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
@@ -597,7 +600,7 @@ const CommandManagementPage = () => {
                                 size={13} 
                                 style={{ cursor: 'pointer', color: 'var(--text-muted)', marginLeft: '2px' }} 
                                 onClick={() => removeRoleFromCommand(activeCategory, cmd.name, roleId)} 
-                                title="Yetkiyi Kaldır"
+                                title={t('pages.commandmgmt.remove_role_title')}
                               />
                             )}
                           </div>
@@ -610,7 +613,7 @@ const CommandManagementPage = () => {
                           color: cmd.default_access === 'owner' ? 'var(--accent-yellow)' : 'var(--color-cyan)',
                           borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600
                         }}>
-                          Varsayılan: {cmd.default_access === 'owner' ? '🔒 Sadece Yöneticiler' : '🌍 Herkese Açık'}
+                          {cmd.default_access === 'owner' ? t('pages.commandmgmt.default_owner_only') : t('pages.commandmgmt.default_everyone')}
                         </span>
                       )}
                     </div>
@@ -620,7 +623,7 @@ const CommandManagementPage = () => {
                         roles={guildRoles}
                         currentRoles={cmd.allowed_roles}
                         onSelect={(roleId, roleName) => addRoleToCommand(activeCategory, cmd.name, roleId, roleName)} 
-                        placeholder="Erişim izni için rol ekle..."
+                        placeholder={t('pages.commandmgmt.role_placeholder')}
                         disabled={guildPermission === 'read' || !cmd.is_enabled}
                       />
                       {savingId === cmd.name && <Loader size={14} style={{ animation: 'spin 1s linear infinite', color: 'var(--color-cyan)', flexShrink: 0 }} />}
@@ -632,7 +635,7 @@ const CommandManagementPage = () => {
             
             {activeCommands.length === 0 && (
               <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-                Aradığınız kriterlere uygun komut bulunamadı.
+                {t('pages.commandmgmt.no_commands_found')}
               </div>
             )}
           </div>

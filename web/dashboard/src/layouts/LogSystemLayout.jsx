@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef, useContext } from 'react';
 import axios from 'axios';
-import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
+import { Routes, Route, useLocation, Navigate, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { ArrowLeft, Server } from 'lucide-react';
 import LogSidebar from '../components/LogSidebar';
+import NoGuildState from '../components/NoGuildState';
 import TimelineMinimap from '../components/TimelineMinimap';
 import GlobalTimePicker from '../components/GlobalTimePicker';
 import UserLookPanel from '../components/UserLookPanel';
@@ -22,14 +24,20 @@ import SettingsPage from '../pages/SettingsPage';
 
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 import { getRequestError } from '../utils/apiError';
 
 const LogSystemLayout = () => {
-  const { activeGuildId } = useContext(GuildContext);
+  const { guilds, activeGuildId, changeGuild, guildsLoading } = useContext(GuildContext);
+  const { t } = useLocale();
+  const hasGuild = Array.isArray(guilds) && guilds.length > 0;
   const location = useLocation();
   const isSettings = location.pathname.includes('/settings');
   const [logs, setLogs] = useState([]);
   const [loadError, setLoadError] = useState('');
+  // True until the first log fetch for the current guild/range settles;
+  // prevents the inner log pages flashing their empty states.
+  const [logsLoading, setLogsLoading] = useState(true);
   
   // User Look Panel State
   const [selectedUserForLook, setSelectedUserForLook] = useState(null);
@@ -117,11 +125,17 @@ const LogSystemLayout = () => {
 
     } catch (error) {
       console.error("Veri çekme hatası:", error);
-      setLoadError(prev => prev || getRequestError(error, 'Loglar yüklenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(prev => prev || getRequestError(error, t('logs.chrome.load_error')));
+    } finally {
+      setLogsLoading(false);
     }
   };
 
   useEffect(() => {
+    // Mark loading so the inner pages do not flash empty states while
+    // the first fetch for this guild/range is in flight. Polling calls
+    // fetchData directly and does not re-enter this effect.
+    setLogsLoading(true);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     fetchData();
 
@@ -175,11 +189,38 @@ const LogSystemLayout = () => {
           style={{ flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
         >
           
+          {/* Persistent toolbar: back to the main panel + guild selector
+              (GuildContext) stay available on every log sub-page,
+              including settings. */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '20px', flexShrink: 0 }}>
+            <NavLink to="/" className="nav-item" style={{ textDecoration: 'none' }}>
+              <ArrowLeft size={18} /> {t('common.back_to_main_panel')}
+            </NavLink>
+            {hasGuild && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span className="kicker" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Server size={12} /> {t('nav.selected_server')}
+                </span>
+                <select
+                  className="guild-select"
+                  style={{ width: 'auto', minWidth: '180px' }}
+                  value={activeGuildId || ''}
+                  onChange={(e) => changeGuild(e.target.value)}
+                  aria-label={t('nav.selected_server')}
+                >
+                  {guilds.map(g => (
+                    <option key={g.id} value={g.id}>{g.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
           {!isSettings && (
             <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexShrink: 0, position: 'relative' }}>
               <div>
-                <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}>Sistem Logları</h1>
-                <p style={{ color: 'var(--text-secondary)' }}>Kumiho gelişmiş izleme paneli.</p>
+                <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}>{t('logs.chrome.title')}</h1>
+                <p style={{ color: 'var(--text-secondary)' }}>{t('logs.chrome.subtitle')}</p>
               </div>
               <GlobalTimePicker fetchRange={fetchRange} setFetchRange={setFetchRange} />
             </header>
@@ -192,6 +233,13 @@ const LogSystemLayout = () => {
           )}
 
           <div style={{ flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+            {guildsLoading || !hasGuild ? (
+              <NoGuildState showBackLink />
+            ) : logsLoading && logs.length === 0 && !isSettings ? (
+              <div style={{ padding: '48px 32px', color: 'var(--text-secondary)' }} role="status">
+                {t('common.loading')}
+              </div>
+            ) : (
             <Routes>
               <Route index element={<Navigate to="ses" replace />} />
               <Route path="*" element={<Navigate to="ses" replace />} />
@@ -207,6 +255,7 @@ const LogSystemLayout = () => {
               <Route path="oda" element={<OdaLogPage logs={logs} viewWindow={viewWindow} setViewWindow={setViewWindow} globalRange={globalRange} selectedTags={selectedTags} onUserClick={setSelectedUserForLook} />} />
               <Route path="settings" element={<SettingsPage />} />
             </Routes>
+            )}
           </div>
 
           {!isSettings && globalRange && viewWindow && (

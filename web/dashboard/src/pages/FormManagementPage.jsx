@@ -5,8 +5,10 @@ import { GuildContext } from '../GuildContext';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const FormManagementPage = () => {
+  const { t } = useLocale();
   const { activeGuildId, guildPermission } = useContext(GuildContext);
   const [forms, setForms] = useState([]);
   const [channels, setChannels] = useState([]);
@@ -45,7 +47,7 @@ const FormManagementPage = () => {
       setRoles(rolesRes.data.roles || []);
       setLoadError("");
     } catch (error) {
-      setLoadError(getRequestError(error, 'Form verileri yüklenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(error, t('pages.formmgmt.error_load_forms')));
     }
     setLoading(false);
   };
@@ -62,7 +64,7 @@ const FormManagementPage = () => {
     e.preventDefault();
     setFormError("");
     if (!formData.form_id || !formData.title || !formData.channel_id) {
-      setFormError("Lütfen Form ID, Başlık ve Hedef Kanal alanlarını doldurun.");
+      setFormError(t('pages.formmgmt.error_missing_required_fields'));
       return;
     }
     try {
@@ -79,7 +81,7 @@ const FormManagementPage = () => {
       setIsModalOpen(false);
       fetchData();
     } catch (error) {
-      setFormError(getRequestError(error, 'Form kaydedilemedi. Lütfen tekrar deneyin.'));
+      setFormError(getRequestError(error, t('pages.formmgmt.error_save_form')));
     }
   };
 
@@ -100,12 +102,12 @@ const FormManagementPage = () => {
   };
 
   const handleDelete = async (form_id) => {
-    if (window.confirm(`${form_id} formunu silmek istediğinize emin misiniz?`)) {
+    if (window.confirm(t('pages.formmgmt.delete_confirm', { formId: form_id }))) {
       try {
         await axios.delete(`${API_BASE_URL}/forms/${activeGuildId}/${form_id}`);
         fetchData();
       } catch {
-        alert("Silinirken hata oluştu.");
+        alert(t('pages.formmgmt.error_delete'));
       }
     }
   };
@@ -116,19 +118,19 @@ const FormManagementPage = () => {
   // saves; auto_approve stays off so staff always decide first.
   const openAppealTemplate = () => {
     if (forms.some((f) => f.form_id === 'appeal-1')) {
-      alert('Bu sunucuda `appeal-1` form kimliğiyle bir itiraz formu zaten var.');
+      alert(t('pages.formmgmt.appeal_already_exists'));
       return;
     }
     setFormData({
       form_id: 'appeal-1',
-      title: 'Ceza İtirazı',
+      title: t('pages.formmgmt.appeal_template_title'),
       channel_id: '', form_type: 1, action_target: '', auto_approve: 0,
       questions: [
-        'İtiraz edilen kayıt numarası (örn. #12)',
-        'Neden haksız buluyorsunuz?',
-        'Kanıtınız veya açıklamanız',
-        'Olayın tarihi ve saati',
-        'Eklemek istedikleriniz',
+        t('pages.formmgmt.appeal_question1'),
+        t('pages.formmgmt.appeal_question2'),
+        t('pages.formmgmt.appeal_question3'),
+        t('pages.formmgmt.appeal_question4'),
+        t('pages.formmgmt.appeal_question5'),
       ],
       roles: []
     });
@@ -145,15 +147,15 @@ const FormManagementPage = () => {
 
   const handleSummon = async () => {
     if (!summonChannel) {
-        alert("Lütfen formun gönderileceği kanalı seçin.");
+        alert(t('pages.formmgmt.error_select_summon_channel'));
         return;
     }
     try {
       await axios.post(`${API_BASE_URL}/forms/${activeGuildId}/${activeForm.form_id}/summon`, { target_channel_id: summonChannel });
       setIsSummonModalOpen(false);
-      alert("Form başarıyla kanala gönderildi!");
+      alert(t('pages.formmgmt.summon_success'));
     } catch (error) {
-      alert(getRequestError(error, 'Gönderim başarısız. Lütfen tekrar deneyin.'));
+      alert(getRequestError(error, t('pages.formmgmt.error_summon_failed')));
     }
   };
 
@@ -176,10 +178,10 @@ const FormManagementPage = () => {
   };
 
   const getFormTypeName = (type) => {
-    if (type === 1) return "Normal Başvuru Formu";
-    if (type === 2) return "Rol Seçimli Form";
-    if (type === 4) return "Otomatik Yayın Formu";
-    return "Bilinmeyen Tip";
+    if (type === 1) return t('pages.formmgmt.form_type_normal');
+    if (type === 2) return t('pages.formmgmt.form_type_role');
+    if (type === 4) return t('pages.formmgmt.form_type_auto_publish');
+    return t('pages.formmgmt.form_type_unknown');
   };
 
   return (
@@ -187,9 +189,9 @@ const FormManagementPage = () => {
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
         <div>
           <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <FileText size={32} color="var(--accent-blue)" /> Form Yönetimi
+            <FileText size={32} color="var(--accent-blue)" /> {t('pages.formmgmt.title')}
           </h1>
-          <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>Sunucunuz için başvuru, kayıt veya itiraf formları oluşturun ve yönetin.</p>
+          <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>{t('pages.formmgmt.subtitle')}</p>
         </div>
         {(guildPermission === 'owner' || guildPermission === 'write') && (
           <button 
@@ -201,7 +203,7 @@ const FormManagementPage = () => {
               setIsModalOpen(true);
             }}
           >
-            <Plus size={18} /> Yeni Form Oluştur
+            <Plus size={18} /> {t('pages.formmgmt.create_form')}
           </button>
         )}
         {(guildPermission === 'owner' || guildPermission === 'write') && (
@@ -210,7 +212,7 @@ const FormManagementPage = () => {
             style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--color-amber, #b7791f)', color: '#fff', padding: '10px 20px', borderRadius: '12px', border: 'none', fontWeight: 600, cursor: 'pointer', marginLeft: '12px' }}
             onClick={openAppealTemplate}
           >
-            ⚖️ İtiraz Şablonunu Kur
+            {t('pages.formmgmt.appeal_template_button')}
           </button>
         )}
       </header>
@@ -222,12 +224,12 @@ const FormManagementPage = () => {
       )}
 
       {loading ? (
-        <div style={{ color: 'var(--text-secondary)' }}>Yükleniyor...</div>
+        <div style={{ color: 'var(--text-secondary)' }}>{t('common.loading')}</div>
       ) : forms.length === 0 ? (
         <div className="glass-panel" style={{ padding: '48px', textAlign: 'center', borderRadius: '16px' }}>
           <FileText size={48} color="var(--text-muted)" style={{ marginBottom: '16px', opacity: 0.5 }} />
-          <h3 style={{ color: 'var(--text-primary)', fontSize: '1.25rem', marginBottom: '8px' }}>Henüz Form Yok</h3>
-          <p style={{ color: 'var(--text-secondary)' }}>Yukarıdaki butonu kullanarak yeni bir form oluşturabilirsiniz.</p>
+          <h3 style={{ color: 'var(--text-primary)', fontSize: '1.25rem', marginBottom: '8px' }}>{t('pages.formmgmt.empty_title')}</h3>
+          <p style={{ color: 'var(--text-secondary)' }}>{t('pages.formmgmt.empty_desc')}</p>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '24px' }}>
@@ -242,19 +244,19 @@ const FormManagementPage = () => {
                       style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', transition: 'color 0.2s' }}
                       onMouseEnter={e => e.currentTarget.style.color = 'var(--accent-blue)'}
                       onMouseLeave={e => e.currentTarget.style.color = 'var(--text-secondary)'}
-                      title="Ayarları Düzenle"
+                      title={t('pages.formmgmt.edit_settings_title')}
                     >
                       <Settings size={18} />
                     </button>
                   )}
-                  <span style={{ fontSize: '0.75rem', background: 'rgba(17,21,8,0.1)', padding: '4px 8px', borderRadius: '6px', color: 'var(--text-secondary)' }}>ID: {form.form_id}</span>
+                  <span style={{ fontSize: '0.75rem', background: 'rgba(17,21,8,0.1)', padding: '4px 8px', borderRadius: '6px', color: 'var(--text-secondary)' }}>{t('pages.formmgmt.id_label', { id: form.form_id })}</span>
                 </div>
               </div>
               
               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '16px', flex: 1 }}>
-                <p style={{ marginBottom: '4px' }}><strong>Tip:</strong> {getFormTypeName(form.form_type)}</p>
-                <p style={{ marginBottom: '4px' }}><strong>Soru Sayısı:</strong> {form.questions?.length || 0}</p>
-                <p style={{ marginBottom: '0' }}><strong>Hedef Kanal:</strong> {form.channel_id === "0" ? "Log Yok (Sadece DB)" : (channels.find(c => c.channel_id === form.channel_id)?.channel_name || form.channel_id)}</p>
+                <p style={{ marginBottom: '4px' }}><strong>{t('pages.formmgmt.type_label')}</strong> {getFormTypeName(form.form_type)}</p>
+                <p style={{ marginBottom: '4px' }}><strong>{t('pages.formmgmt.question_count_label')}</strong> {form.questions?.length || 0}</p>
+                <p style={{ marginBottom: '0' }}><strong>{t('pages.formmgmt.target_channel_label')}</strong> {form.channel_id === "0" ? t('pages.formmgmt.no_log_db') : (channels.find(c => c.channel_id === form.channel_id)?.channel_name || form.channel_id)}</p>
               </div>
               
               <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
@@ -264,7 +266,7 @@ const FormManagementPage = () => {
                   onMouseEnter={e => e.currentTarget.style.background = 'rgba(16, 185, 129, 0.25)'}
                   onMouseLeave={e => e.currentTarget.style.background = 'rgba(16, 185, 129, 0.15)'}
                 >
-                  <Send size={16} /> Gönder (Summon)
+                  <Send size={16} /> {t('pages.formmgmt.summon_button')}
                 </button>
                 {(guildPermission === 'owner' || guildPermission === 'write') && (
                   <button 
@@ -272,7 +274,7 @@ const FormManagementPage = () => {
                     style={{ background: 'rgba(239, 68, 68, 0.15)', color: 'var(--accent-red)', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '10px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
                     onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.25)'}
                     onMouseLeave={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.15)'}
-                    title="Formu Sil"
+                    title={t('pages.formmgmt.delete_form_title')}
                   >
                     <Trash2 size={16} />
                   </button>
@@ -288,7 +290,7 @@ const FormManagementPage = () => {
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ background: 'var(--panel-bg)', width: '600px', maxWidth: '90%', borderRadius: '16px', border: '1px solid var(--panel-border)', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
             <div style={{ padding: '24px', borderBottom: '1px solid var(--panel-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ fontSize: '1.4rem', color: 'var(--text-primary)' }}>{isEditing ? 'Formu Düzenle' : 'Yeni Form Oluştur'}</h2>
+              <h2 style={{ fontSize: '1.4rem', color: 'var(--text-primary)' }}>{isEditing ? t('pages.formmgmt.edit_form_heading') : t('pages.formmgmt.create_form')}</h2>
               <button onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}>
                 <X size={24} />
               </button>
@@ -302,40 +304,40 @@ const FormManagementPage = () => {
               )}
               <div style={{ display: 'flex', gap: '16px' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Form ID (Benzersiz)</label>
-                  <input type="text" required disabled={isEditing} value={formData.form_id} onChange={e => setFormData({...formData, form_id: e.target.value.replace(/[^a-zA-Z0-9_-]/g, '')})} placeholder="orn-basvuru-1" style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: isEditing ? 'var(--text-muted)' : 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} />
+                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.form_id_label')}</label>
+                  <input type="text" required disabled={isEditing} value={formData.form_id} onChange={e => setFormData({...formData, form_id: e.target.value.replace(/[^a-zA-Z0-9_-]/g, '')})} placeholder={t('pages.formmgmt.form_id_placeholder')} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: isEditing ? 'var(--text-muted)' : 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} />
                 </div>
                 <div style={{ flex: 2 }}>
-                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Başlık</label>
-                  <input type="text" required value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} placeholder="Moderatör Başvurusu" style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} />
+                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.title_label')}</label>
+                  <input type="text" required value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} placeholder={t('pages.formmgmt.title_placeholder')} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Form Tipi</label>
+                <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.form_type_label')}</label>
                 <select value={formData.form_type} onChange={e => setFormData({...formData, form_type: parseInt(e.target.value), roles: []})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
-                  <option value={1}>Normal Başvuru / Sadece Log (Onay/Ret sistemi)</option>
-                  <option value={2}>Rol Seçimli Form (Onayda rol verir)</option>
-                  <option value={4}>Otomatik Yayın Formu (İtiraf sistemi vb.)</option>
+                  <option value={1}>{t('pages.formmgmt.form_type_option_normal')}</option>
+                  <option value={2}>{t('pages.formmgmt.form_type_option_role')}</option>
+                  <option value={4}>{t('pages.formmgmt.form_type_option_auto')}</option>
                 </select>
               </div>
 
               <div>
                 <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>
-                  Sonuç / Log Kanalı <span style={{color: 'var(--text-muted)'}}>(Doldurulan form nereye düşecek?)</span>
+                  {t('pages.formmgmt.result_log_channel_label')} <span style={{color: 'var(--text-muted)'}}>{t('pages.formmgmt.result_log_channel_hint')}</span>
                 </label>
                 <select required value={formData.channel_id} onChange={e => setFormData({...formData, channel_id: e.target.value})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
-                  <option value="">-- Kanal Seç --</option>
-                  <option value="0">Log İstemiyorum (Sadece DB/Web Panel)</option>
+                  <option value="">{t('pages.formmgmt.select_channel')}</option>
+                  <option value="0">{t('pages.formmgmt.no_log_option')}</option>
                   {channels.map(c => <option key={c.channel_id} value={c.channel_id}># {c.channel_name}</option>)}
                 </select>
               </div>
 
               {formData.form_type === 4 && (
                 <div>
-                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Yayın Kanalı (Kullanıcı gönderdiğinde nerede paylaşılsın?)</label>
+                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.publish_channel_label')}</label>
                   <select required value={formData.action_target} onChange={e => setFormData({...formData, action_target: e.target.value})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none', marginBottom: '12px' }}>
-                    <option value="">-- Kanal Seç --</option>
+                    <option value="">{t('pages.formmgmt.select_channel')}</option>
                     {channels.map(c => <option key={c.channel_id} value={c.channel_id}># {c.channel_name}</option>)}
                   </select>
                   
@@ -346,14 +348,14 @@ const FormManagementPage = () => {
                       onChange={e => setFormData({...formData, auto_approve: e.target.checked ? 1 : 0})}
                       style={{ width: '16px', height: '16px', accentColor: 'var(--accent-blue)' }}
                     />
-                    İtirafları Otomatik Onayla (Kapatılırsa admin onayı gerekir)
+                    {t('pages.formmgmt.auto_approve_confessions')}
                   </label>
                 </div>
               )}
 
               {formData.form_type === 2 && (
                 <div>
-                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Seçilebilecek Roller (Max 25)</label>
+                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.selectable_roles_label')}</label>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxHeight: '120px', overflowY: 'auto', padding: '8px', background: '#ffffff', borderRadius: '8px', border: '1px solid var(--panel-border)' }}>
                     {roles.map(r => (
                       <div key={r.id} onClick={() => handleRoleToggle(r.id)} style={{ padding: '6px 12px', background: formData.roles.includes(r.id) ? 'var(--accent-blue)' : 'rgba(17,21,8,0.05)', color: formData.roles.includes(r.id) ? '#fff' : 'var(--text-secondary)', borderRadius: '16px', fontSize: '0.8rem', cursor: 'pointer', border: `1px solid ${formData.roles.includes(r.id) ? 'transparent' : 'rgba(17,21,8,0.1)'}` }}>
@@ -371,17 +373,17 @@ const FormManagementPage = () => {
                       onChange={e => setFormData({...formData, auto_approve: e.target.checked ? 1 : 0})}
                       style={{ width: '16px', height: '16px', accentColor: 'var(--accent-blue)' }}
                     />
-                    Rolü Otomatik Ver (Kapatılırsa admin onayı gerekir)
+                    {t('pages.formmgmt.auto_give_role')}
                   </label>
                 </div>
               )}
 
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <label style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Sorular (Max 5)</label>
+                  <label style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>{t('pages.formmgmt.questions_label')}</label>
                   {formData.questions.length < 5 && (
                     <button type="button" onClick={addQuestion} style={{ background: 'none', border: 'none', color: 'var(--color-cyan)', fontSize: '0.85rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Plus size={14} /> Soru Ekle
+                      <Plus size={14} /> {t('pages.formmgmt.add_question')}
                     </button>
                   )}
                 </div>
@@ -393,7 +395,7 @@ const FormManagementPage = () => {
                         required 
                         value={q} 
                         onChange={e => handleQuestionChange(index, e.target.value)} 
-                        placeholder={`${index + 1}. Soruyu girin...`} 
+                        placeholder={t('pages.formmgmt.question_placeholder', { number: index + 1 })} 
                         style={{ flex: 1, padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} 
                       />
                       {formData.questions.length > 1 && (
@@ -408,10 +410,10 @@ const FormManagementPage = () => {
 
               <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end', gap: '12px', borderTop: '1px solid var(--panel-border)', paddingTop: '24px' }}>
                 <button type="button" onClick={() => setIsModalOpen(false)} style={{ padding: '10px 20px', background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--panel-border)', borderRadius: '8px', cursor: 'pointer' }}>
-                  İptal
+                  {t('common.cancel')}
                 </button>
                 <button type="submit" style={{ padding: '10px 20px', background: 'var(--accent-blue)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600, cursor: 'pointer' }}>
-                  {isEditing ? 'Kaydet' : 'Oluştur'}
+                  {isEditing ? t('common.save') : t('pages.formmgmt.create')}
                 </button>
               </div>
             </form>
@@ -424,26 +426,26 @@ const FormManagementPage = () => {
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass-panel" style={{ width: '400px', maxWidth: '90%', padding: '24px', borderRadius: '16px' }}>
             <h2 style={{ margin: '0 0 16px 0', fontSize: '1.25rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Send size={20} color="var(--color-cyan)" /> Formu Discord'a Gönder
+              <Send size={20} color="var(--color-cyan)" /> {t('pages.formmgmt.send_to_discord_title')}
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '24px' }}>
-              <strong>{activeForm.title}</strong> isimli formu kullanıcıların doldurabilmesi için bir kanala mesaj ve buton olarak göndereceksiniz.
+              <strong>{activeForm.title}</strong> {t('pages.formmgmt.summon_desc_suffix')}
             </p>
             
             <div style={{ marginBottom: '24px' }}>
-              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Hangi Kanala Gönderilsin?</label>
+              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.summon_channel_label')}</label>
               <select value={summonChannel} onChange={e => setSummonChannel(e.target.value)} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
-                <option value="">-- Kanal Seç --</option>
+                <option value="">{t('pages.formmgmt.select_channel')}</option>
                 {channels.map(c => <option key={c.channel_id} value={c.channel_id}># {c.channel_name}</option>)}
               </select>
             </div>
             
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
               <button type="button" onClick={() => setIsSummonModalOpen(false)} style={{ padding: '8px 16px', background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--panel-border)', borderRadius: '8px', cursor: 'pointer' }}>
-                İptal
+                {t('common.cancel')}
               </button>
               <button type="button" onClick={handleSummon} disabled={!summonChannel} style={{ padding: '8px 16px', background: 'var(--color-cyan)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600, cursor: summonChannel ? 'pointer' : 'not-allowed', opacity: summonChannel ? 1 : 0.5 }}>
-                Şimdi Gönder
+                {t('pages.formmgmt.send_now')}
               </button>
             </div>
           </motion.div>

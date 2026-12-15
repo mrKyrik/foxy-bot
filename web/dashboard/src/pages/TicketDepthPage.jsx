@@ -4,6 +4,7 @@ import { GuildContext } from '../GuildContext';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 // GAP G9R ticket depth (rating / reminder / autoclose) + GAP-B1
 // suggestion channels. Bot counterparts: ticket rating/reminder/
@@ -12,6 +13,7 @@ import { getRequestError } from '../utils/apiError';
 // ticket depth writes use panel write like the other ticket settings.
 const TicketDepthPage = () => {
   const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { t } = useLocale();
   const canWrite = guildPermission === 'owner' || guildPermission === 'write';
   const isOwner = guildPermission === 'owner';
   const [depth, setDepth] = useState(null);
@@ -35,10 +37,10 @@ const TicketDepthPage = () => {
       });
       setLoadError('');
     } catch (error) {
-      setLoadError(getRequestError(error, 'Ayarlar yüklenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(error, t('pages.ticketdepth.load_error')));
     }
     setLoading(false);
-  }, [activeGuildId]);
+  }, [activeGuildId, t]);
 
   useEffect(() => {
     if (activeGuildId) {
@@ -60,7 +62,7 @@ const TicketDepthPage = () => {
       });
       setSaved('depth');
     } catch (error) {
-      setSaveError(getRequestError(error, 'Destek ayarları kaydedilemedi. Lütfen tekrar deneyin.'));
+      setSaveError(getRequestError(error, t('pages.ticketdepth.depth_save_error')));
     }
   };
 
@@ -75,7 +77,7 @@ const TicketDepthPage = () => {
       });
       setSaved('suggestions');
     } catch (error) {
-      setSaveError(getRequestError(error, 'Öneri ayarları kaydedilemedi. Lütfen tekrar deneyin.'));
+      setSaveError(getRequestError(error, t('pages.ticketdepth.suggestion_save_error')));
     }
   };
 
@@ -85,12 +87,12 @@ const TicketDepthPage = () => {
   const buttonStyle = { padding: '10px 18px', borderRadius: '8px', border: 'none', background: '#5865F2', color: '#ffffff', cursor: 'pointer' };
   const cardStyle = { background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '20px', marginBottom: '24px' };
 
-  if (loading) return <div style={{ padding: '24px' }}><p>Yükleniyor...</p></div>;
+  if (loading) return <div style={{ padding: '24px' }}><p>{t('common.loading')}</p></div>;
 
   return (
     <div style={{ padding: '24px' }}>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <Ticket size={22} /> Destek ve Öneriler
+        <Ticket size={22} /> {t('pages.ticketdepth.title')}
       </h2>
       {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
       {saveError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{saveError}</div>}
@@ -98,53 +100,52 @@ const TicketDepthPage = () => {
       {depth && (
         <form onSubmit={handleDepthSave} style={cardStyle}>
           <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: 0 }}>
-            <Ticket size={18} /> Destek Derinliği
+            <Ticket size={18} /> {t('pages.ticketdepth.depth_title')}
           </h3>
           <p style={{ color: 'var(--text-muted)' }}>
-            Bot tarafındaki <code>ticket rating/reminder/autoclose</code> ayarlarıyla aynıdır. Saatler 0-8760 arasıdır; 0 kapatır.
+            {t('pages.ticketdepth.depth_desc_before')}<code>ticket rating/reminder/autoclose</code>{t('pages.ticketdepth.depth_desc_after')}
           </p>
-          {saved === 'depth' && <div style={{ color: '#16a34a', marginBottom: '12px' }}>Destek ayarları kaydedildi.</div>}
+          {saved === 'depth' && <div style={{ color: '#16a34a', marginBottom: '12px' }}>{t('pages.ticketdepth.depth_saved')}</div>}
           <div style={{ display: 'grid', gap: '12px', maxWidth: '480px' }}>
             <label style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
               <input type="checkbox" checked={Boolean(depth.rating_enabled)} disabled={!canWrite} onChange={(e) => setDepthField('rating_enabled', e.target.checked)} />
-              Kapanışta puanlama sor (rating)
+              {t('pages.ticketdepth.rating_label')}
             </label>
             <div>
-              <label style={labelStyle} htmlFor="ticket-reminder">Hatırlatma aralığı (saat, 0 = kapalı)</label>
+              <label style={labelStyle} htmlFor="ticket-reminder">{t('pages.ticketdepth.reminder_label')}</label>
               <input id="ticket-reminder" style={inputStyle} type="number" min="0" max="8760" value={depth.reminder_hours} disabled={!canWrite} onChange={(e) => setDepthField('reminder_hours', e.target.value)} />
             </div>
             <div>
-              <label style={labelStyle} htmlFor="ticket-autoclose">Otomatik kapatma (saat, 0 = kapalı)</label>
+              <label style={labelStyle} htmlFor="ticket-autoclose">{t('pages.ticketdepth.autoclose_label')}</label>
               <input id="ticket-autoclose" style={inputStyle} type="number" min="0" max="8760" value={depth.autoclose_hours} disabled={!canWrite} onChange={(e) => setDepthField('autoclose_hours', e.target.value)} />
             </div>
             <div>
-              <label style={labelStyle} htmlFor="ticket-grace">Kapatma uyarısı sonrası süre (saat)</label>
+              <label style={labelStyle} htmlFor="ticket-grace">{t('pages.ticketdepth.grace_label')}</label>
               <input id="ticket-grace" style={inputStyle} type="number" min="0" max="8760" value={depth.autoclose_grace_hours} disabled={!canWrite} onChange={(e) => setDepthField('autoclose_grace_hours', e.target.value)} />
             </div>
-            {canWrite && <button type="submit" style={buttonStyle}>Kaydet</button>}
+            {canWrite && <button type="submit" style={buttonStyle}>{t('common.save')}</button>}
           </div>
         </form>
       )}
 
       <form onSubmit={handleSuggestionSave} style={cardStyle}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: 0 }}>
-          <Lightbulb size={18} /> Öneri Kanalları
+          <Lightbulb size={18} /> {t('pages.ticketdepth.suggestions_title')}
         </h3>
         <p style={{ color: 'var(--text-muted)' }}>
-          Bot tarafındaki <code>suggest channel</code> ve <code>suggest logchannel</code> ayarlarıyla aynıdır.
-          Değiştirmek için sunucu sahibi olmalısınız. Kanal kimlikleri boş bırakılırsa ayar temizlenir.
+          {t('pages.ticketdepth.suggestions_desc_before')}<code>suggest channel</code>{t('pages.ticketdepth.suggestions_desc_mid')}<code>suggest logchannel</code>{t('pages.ticketdepth.suggestions_desc_after')}
         </p>
-        {saved === 'suggestions' && <div style={{ color: '#16a34a', marginBottom: '12px' }}>Öneri ayarları kaydedildi.</div>}
+        {saved === 'suggestions' && <div style={{ color: '#16a34a', marginBottom: '12px' }}>{t('pages.ticketdepth.suggestions_saved')}</div>}
         <div style={{ display: 'grid', gap: '12px', maxWidth: '480px' }}>
           <div>
-            <label style={labelStyle} htmlFor="suggest-channel">Öneri kanalı kimliği</label>
-            <input id="suggest-channel" style={inputStyle} value={suggestions.channel_id} disabled={!isOwner} onChange={(e) => setSuggestions({ ...suggestions, channel_id: e.target.value })} placeholder="örn. 123456789012345678" />
+            <label style={labelStyle} htmlFor="suggest-channel">{t('pages.ticketdepth.suggest_channel_label')}</label>
+            <input id="suggest-channel" style={inputStyle} value={suggestions.channel_id} disabled={!isOwner} onChange={(e) => setSuggestions({ ...suggestions, channel_id: e.target.value })} placeholder={t('pages.ticketdepth.channel_id_placeholder')} />
           </div>
           <div>
-            <label style={labelStyle} htmlFor="suggest-log">Öneri karar günlüğü kanalı kimliği</label>
-            <input id="suggest-log" style={inputStyle} value={suggestions.log_channel_id} disabled={!isOwner} onChange={(e) => setSuggestions({ ...suggestions, log_channel_id: e.target.value })} placeholder="örn. 123456789012345678" />
+            <label style={labelStyle} htmlFor="suggest-log">{t('pages.ticketdepth.suggest_log_label')}</label>
+            <input id="suggest-log" style={inputStyle} value={suggestions.log_channel_id} disabled={!isOwner} onChange={(e) => setSuggestions({ ...suggestions, log_channel_id: e.target.value })} placeholder={t('pages.ticketdepth.channel_id_placeholder')} />
           </div>
-          {isOwner && <button type="submit" style={buttonStyle}>Kaydet</button>}
+          {isOwner && <button type="submit" style={buttonStyle}>{t('common.save')}</button>}
         </div>
       </form>
     </div>

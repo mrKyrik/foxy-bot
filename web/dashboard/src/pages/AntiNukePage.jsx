@@ -4,6 +4,7 @@ import { GuildContext } from '../GuildContext';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 // GAP-B2/G7R: anti-nuke panic lock settings. Bot tarafında bu ayarlar
 // yalnızca sunucu sahibine açıktır (/anti-nuke komutları); API de aynı
@@ -12,6 +13,7 @@ import { getRequestError } from '../utils/apiError';
 // görüntülenir, dashboard botu baypas etmez.
 const AntiNukePage = () => {
   const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { t } = useLocale();
   const isOwner = guildPermission === 'owner';
   const [form, setForm] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -26,10 +28,10 @@ const AntiNukePage = () => {
       setForm(res.data);
       setLoadError('');
     } catch (error) {
-      setLoadError(getRequestError(error, 'Anti-nuke ayarları yüklenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(error, t('pages.antinuke.error_load')));
     }
     setLoading(false);
-  }, [activeGuildId]);
+  }, [activeGuildId, t]);
 
   useEffect(() => {
     if (activeGuildId) {
@@ -58,42 +60,46 @@ const AntiNukePage = () => {
       setForm(res.data);
       setSaved(true);
     } catch (error) {
-      setSaveError(getRequestError(error, 'Anti-nuke ayarları kaydedilemedi. Lütfen tekrar deneyin.'));
+      setSaveError(getRequestError(error, t('pages.antinuke.error_save')));
     }
   };
 
   const inputStyle = { width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' };
   const labelStyle = { display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 };
 
-  if (loading) return <div style={{ padding: '24px' }}><p>Yükleniyor...</p></div>;
+  if (loading) return <div style={{ padding: '24px' }}><p>{t('common.loading')}</p></div>;
 
   return (
     <div style={{ padding: '24px' }}>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <ShieldAlert size={22} /> Anti-Nuke Koruması
+        <ShieldAlert size={22} /> {t('pages.antinuke.title')}
       </h2>
       <p style={{ color: 'var(--text-muted)' }}>
-        Bir yönetici kısa sürede çok sayıda yasaklama/kick/rol/kanal silme yaparsa sunucu panik kilidine girer.
-        Bu ayarlar bot tarafındaki <code>/anti-nuke</code> komutlarıyla aynıdır ve yalnızca sunucu sahibine açıktır.
+        {t('pages.antinuke.desc_before')}
+        <code>/anti-nuke</code>
+        {t('pages.antinuke.desc_after')}
       </p>
 
       {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
       {saveError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{saveError}</div>}
-      {saved && <div style={{ color: '#16a34a', marginBottom: '12px' }}>Ayarlar kaydedildi.</div>}
+      {saved && <div style={{ color: '#16a34a', marginBottom: '12px' }}>{t('pages.antinuke.saved')}</div>}
 
       {form?.locked && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', border: '1px solid #dc2626', borderRadius: '12px', padding: '14px 16px', marginBottom: '20px', color: '#dc2626' }}>
           <Lock size={18} />
           <span>
-            Sunucu şu an panik kilitli{form.locked_by ? ` (kilitleyen: ${form.locked_by})` : ''}.
-            Kilidi kaldırmak için Discord içinde <code>/panic-unlock</code> kullanın.
+            {form.locked_by ? t('pages.antinuke.locked_with_by', { locked_by: form.locked_by }) : t('pages.antinuke.locked_without_by')}
+            <code>/panic-unlock</code>
+            {t('pages.antinuke.locked_after')}
           </span>
         </div>
       )}
 
       {!isOwner && (
         <p style={{ color: 'var(--text-muted)', marginBottom: '16px' }}>
-          Ayarları değiştirmek için sunucu sahibi olmalısınız (bot tarafındaki <code>/anti-nuke</code> kuralıyla aynı).
+          {t('pages.antinuke.not_owner_before')}
+          <code>/anti-nuke</code>
+          {t('pages.antinuke.not_owner_after')}
         </p>
       )}
 
@@ -101,38 +107,38 @@ const AntiNukePage = () => {
         <form onSubmit={handleSave} style={{ display: 'grid', gap: '14px', maxWidth: '560px' }}>
           <label style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
             <input type="checkbox" checked={Boolean(form.enabled)} disabled={!isOwner} onChange={(e) => set('enabled', e.target.checked)} />
-            Koruma etkin
+            {t('pages.antinuke.enabled_label')}
           </label>
           <div>
-            <label style={labelStyle} htmlFor="antinuke-mode">Kilit modu</label>
+            <label style={labelStyle} htmlFor="antinuke-mode">{t('pages.antinuke.mode_label')}</label>
             <select id="antinuke-mode" style={inputStyle} value={form.mode} disabled={!isOwner} onChange={(e) => set('mode', e.target.value)}>
-              <option value="stop_actions">Bot komutlarını durdur</option>
-              <option value="strip_admin">Botun yönetici yetkisini al</option>
+              <option value="stop_actions">{t('pages.antinuke.mode_stop_actions')}</option>
+              <option value="strip_admin">{t('pages.antinuke.mode_strip_admin')}</option>
             </select>
           </div>
           <div>
-            <label style={labelStyle} htmlFor="antinuke-window">Pencere (saniye, 10-3600)</label>
+            <label style={labelStyle} htmlFor="antinuke-window">{t('pages.antinuke.window_label')}</label>
             <input id="antinuke-window" style={inputStyle} type="number" min="10" max="3600" value={form.window_seconds} disabled={!isOwner} onChange={(e) => set('window_seconds', e.target.value)} />
           </div>
           <div>
-            <label style={labelStyle} htmlFor="antinuke-ban">Yasaklama eşiği (0 = kapalı)</label>
+            <label style={labelStyle} htmlFor="antinuke-ban">{t('pages.antinuke.ban_threshold_label')}</label>
             <input id="antinuke-ban" style={inputStyle} type="number" min="0" max="100" value={form.ban_threshold} disabled={!isOwner} onChange={(e) => set('ban_threshold', e.target.value)} />
           </div>
           <div>
-            <label style={labelStyle} htmlFor="antinuke-kick">Kick eşiği (0 = kapalı)</label>
+            <label style={labelStyle} htmlFor="antinuke-kick">{t('pages.antinuke.kick_threshold_label')}</label>
             <input id="antinuke-kick" style={inputStyle} type="number" min="0" max="100" value={form.kick_threshold} disabled={!isOwner} onChange={(e) => set('kick_threshold', e.target.value)} />
           </div>
           <div>
-            <label style={labelStyle} htmlFor="antinuke-role">Rol değişikliği eşiği (0 = kapalı)</label>
+            <label style={labelStyle} htmlFor="antinuke-role">{t('pages.antinuke.role_threshold_label')}</label>
             <input id="antinuke-role" style={inputStyle} type="number" min="0" max="100" value={form.role_threshold} disabled={!isOwner} onChange={(e) => set('role_threshold', e.target.value)} />
           </div>
           <div>
-            <label style={labelStyle} htmlFor="antinuke-channel">Kanal silme eşiği (0 = kapalı)</label>
+            <label style={labelStyle} htmlFor="antinuke-channel">{t('pages.antinuke.channel_delete_threshold_label')}</label>
             <input id="antinuke-channel" style={inputStyle} type="number" min="0" max="100" value={form.channel_delete_threshold} disabled={!isOwner} onChange={(e) => set('channel_delete_threshold', e.target.value)} />
           </div>
           {isOwner && (
             <button type="submit" style={{ padding: '10px 18px', borderRadius: '8px', border: 'none', background: '#5865F2', color: '#ffffff', cursor: 'pointer', justifyContent: 'center' }}>
-              Kaydet
+              {t('common.save')}
             </button>
           )}
         </form>
