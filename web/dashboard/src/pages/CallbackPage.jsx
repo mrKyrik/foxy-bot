@@ -5,8 +5,10 @@ import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { motion } from 'framer-motion';
 import { Loader } from 'lucide-react';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const CallbackPage = () => {
+  const { t } = useLocale();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [error, setError] = useState(null);
@@ -16,8 +18,8 @@ const CallbackPage = () => {
     const state = searchParams.get('state');
     
     if (!code) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
-      setError("Yetkilendirme kodu bulunamadı.");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- data-fetch effect; the initial-load setState is intentional
+      setError(t('common.callback_no_code'));
       return;
     }
 
@@ -25,7 +27,7 @@ const CallbackPage = () => {
     const codeVerifier = sessionStorage.getItem('pkce_verifier');
 
     if (savedState && state !== savedState) {
-      setError("Güvenlik hatası: State parametresi eşleşmiyor (CSRF şüphesi). Lütfen tekrar giriş yapın.");
+      setError(t('common.callback_state_mismatch'));
       return;
     }
 
@@ -41,27 +43,27 @@ const CallbackPage = () => {
           sessionStorage.removeItem('pkce_verifier');
           sessionStorage.removeItem('oauth_state');
           localStorage.setItem('kumiho_token', res.data.token);
-          // Refresh token yalnizca HttpOnly cookie'de (sunucu Set-Cookie doner); localStorage'a yazilmaz.
+          // Refresh token lives only in the HttpOnly cookie (set by the server); never in localStorage.
           // Reload to initialize contexts with new token
           window.location.href = '/'; 
         } else {
-          setError('Giriş yapılamadı. Sunucudan geçerli bir token alınamadı. Lütfen tekrar deneyin.');
+          setError(t('common.callback_no_token'));
         }
       } catch (err) {
         console.error(err);
-        setError(getRequestError(err, 'Giriş yapılamadı. Lütfen tekrar deneyin.'));
+        setError(getRequestError(err, t('common.login_failed')));
       }
     };
 
     exchangeCode();
-  }, [searchParams, navigate]);
+  }, [searchParams, navigate, t]);
 
   if (error) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#0a0a0a', color: '#ff4444' }}>
-        <h2>Giriş Başarısız</h2>
+        <h2>{t('common.login_failed_title')}</h2>
         <p>{error}</p>
-        <button onClick={() => navigate('/')} style={{ marginTop: '20px', padding: '10px 20px', background: '#333', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>Giriş Sayfasına Dön</button>
+        <button onClick={() => navigate('/')} style={{ marginTop: '20px', padding: '10px 20px', background: '#333', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>{t('common.back_to_login')}</button>
       </div>
     );
   }
@@ -71,7 +73,7 @@ const CallbackPage = () => {
       <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: "linear" }}>
         <Loader size={48} color="#00ff88" />
       </motion.div>
-      <h2 style={{ marginTop: '20px' }}>Discord ile Bağlanılıyor...</h2>
+      <h2 style={{ marginTop: '20px' }}>{t('common.connecting_with_discord')}</h2>
     </div>
   );
 };
