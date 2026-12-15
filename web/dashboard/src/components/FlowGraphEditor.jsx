@@ -7,6 +7,8 @@ import { useLocale } from '../i18n/LocaleContext.jsx';
 import {
   PARAM_KEYS, CONTENT_CONDITION_KINDS, CONTENT_LITERAL_MAX_CHARS,
   INVOKE_COMMAND_KIND, INVOKE_TIER, INVOKE_REGISTRY_V1, INVOKE_ARG_SCHEMAS,
+  NUMERIC_PARAM_KEYS, embedColorsOf, isBoolOpKind, isBoolOpNode,
+  creatableConditionKinds,
   defaultParams, cleanParams, catalogAdvertisesInvoke,
 } from './flowCatalog.js';
 
@@ -37,6 +39,7 @@ const ACTION_LABEL_KEYS = {
   grant_xp: 'flows.graph_editor.action_grant_xp',
   grant_coins: 'flows.graph_editor.action_grant_coins',
   invoke_command: 'flows.graph_editor.action_invoke_command',
+  send_embed: 'flows.graph_editor.action_send_embed',
 };
 const CONDITION_LABEL_KEYS = {
   level_at_least: 'flows.graph_editor.condition_level_at_least',
@@ -47,6 +50,12 @@ const CONDITION_LABEL_KEYS = {
   content_prefix: 'flows.graph_editor.condition_content_prefix',
   content_contains: 'flows.graph_editor.condition_content_contains',
   content_word: 'flows.graph_editor.condition_content_word',
+  actor_is: 'flows.graph_editor.condition_actor_is',
+  msg_burst: 'flows.graph_editor.condition_msg_burst',
+  voice_minutes_at_least: 'flows.graph_editor.condition_voice_minutes_at_least',
+  stream_minutes_at_least: 'flows.graph_editor.condition_stream_minutes_at_least',
+  or: 'flows.graph_editor.bool_or',
+  not: 'flows.graph_editor.bool_not',
 };
 const EVENT_LABEL_KEYS = {
   level_up: 'flows.graph_editor.event_level_up',
@@ -68,6 +77,12 @@ const PARAM_LABEL_KEYS = {
   flow_args: 'flows.graph_editor.param_flow_args',
   target_member_ref: 'flows.graph_editor.param_target_member_ref',
   target_channel_ref: 'flows.graph_editor.param_target_channel_ref',
+  actor_id: 'flows.graph_editor.param_actor_id',
+  count: 'flows.graph_editor.param_count',
+  window_seconds: 'flows.graph_editor.param_window_seconds',
+  title: 'flows.graph_editor.param_title',
+  color: 'flows.graph_editor.param_color',
+  footer: 'flows.graph_editor.param_footer',
 };
 const TYPE_COLORS = { trigger: '#2563eb', condition: '#d97706', action: '#16a34a' };
 const TYPE_LABEL_KEYS = {
@@ -85,13 +100,14 @@ const blankGraph = () => ({
 });
 const cleanGraph = (nodes, edges) => ({
   nodes: nodes.map((n) => ({
-    id: n.id, type: n.type, kind: n.kind, params: cleanParams(n.params),
+    id: n.id, type: n.type, kind: n.kind, params: cleanParams(n.params, n.kind),
     position: { x: Math.round(n.position?.x || 0), y: Math.round(n.position?.y || 0) },
   })),
   edges: edges.map((e) => ({ from: e.from, to: e.to })),
 });
 
-const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, killSwitchGlobal, guildSuspended, initialRuleId, onRuleChange, onAfterChange }) => {
+const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [], locked, killSwitchGlobal, guildSuspended, initialRuleId, onRuleChange, onAfterChange }) => {
+  const { t } = useLocale();
   const [ruleId, setRuleId] = useState(initialRuleId || null);
   const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
@@ -107,14 +123,18 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
   const [dryResult, setDryResult] = useState(null);
   const dragRef = useRef(null);
   const idCounter = useRef(1);
-  const { t } = useLocale();
   const typeLabel = (type) => (TYPE_LABEL_KEYS[type] ? t(TYPE_LABEL_KEYS[type]) : type);
   const eventLabel = (kind) => (EVENT_LABEL_KEYS[kind] ? t(EVENT_LABEL_KEYS[kind]) : kind);
   const conditionLabel = (kind) => (CONDITION_LABEL_KEYS[kind] ? t(CONDITION_LABEL_KEYS[kind]) : kind);
   const actionLabel = (kind) => (ACTION_LABEL_KEYS[kind] ? t(ACTION_LABEL_KEYS[kind]) : kind);
   const kindLabelForType = (type, kind) => (type === 'trigger' ? eventLabel(kind)
     : type === 'condition' ? conditionLabel(kind) : actionLabel(kind));
-  const paramLabel = (key) => (PARAM_LABEL_KEYS[key] ? t(PARAM_LABEL_KEYS[key]) : key);
+  const paramLabel = (key, kind) => {
+    // send_embed's description param is keyed `template` (backend
+    // allowlist) but keeps its description label (editor-p4 graft).
+    if (key === 'template' && kind === 'send_embed') return t('flows.graph_editor.param_text');
+    return PARAM_LABEL_KEYS[key] ? t(PARAM_LABEL_KEYS[key]) : key;
+  };
 
   const rule = (rules || []).find((r) => String(r.id) === String(ruleId)) || null;
 
@@ -164,8 +184,15 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
 
   const mutateGraph = (nextNodes, nextEdges) => { setNodes(nextNodes); setEdges(nextEdges); markDirty(); };
 
+  const advertisedKinds = (type) => (type === 'condition'
+    ? creatableConditionKinds(catalog)
+    : type === 'action' ? (catalog?.actions || []).map((a) => a.kind) : (catalog?.events || []));
   const addNode = (type, kind) => {
     setError(''); setMessage('');
+    if (isBoolOpKind(kind)) { setError(t('flows.graph_editor.bool_read_only')); return; }
+    if (type !== 'trigger' && !advertisedKinds(type).includes(kind)) {
+      setError(t('flows.graph_editor.kind_unavailable')); return;
+    }
     if (type === 'trigger') {
       const existing = nodes.find((n) => n.type === 'trigger');
       if (existing) { setSelectedId(existing.id); return; }
@@ -204,6 +231,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
   };
 
   const removeNode = (id) => {
+    if (isBoolOpNode(nodeById(id))) { setError(t('flows.graph_editor.bool_read_only')); return; }
     const nextNodes = nodes.filter((n) => n.id !== id);
     const incoming = edges.find((e) => e.to === id);
     const outgoing = edges.find((e) => e.from === id);
@@ -222,9 +250,15 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
     const node = nodeById(id); if (!node) return;
     patchNode(id, { params: { ...node.params, ...patch } });
   };
-  const changeKind = (node, kind) => patchNode(node.id, { kind, params: defaultParams(kind) });
+  const changeKind = (node, kind) => {
+    if (isBoolOpNode(node) || isBoolOpKind(kind)) { setError(t('flows.graph_editor.bool_read_only')); return; }
+    patchNode(node.id, { kind, params: defaultParams(kind) });
+  };
 
   const onHandleClick = (nodeId, side) => {
+    if (isBoolOpNode(nodeById(nodeId)) || isBoolOpNode(nodeById(connectFrom))) {
+      setError(t('flows.graph_editor.bool_read_only')); setConnectFrom(null); return;
+    }
     if (side === 'out') { setConnectFrom(connectFrom === nodeId ? null : nodeId); return; }
     if (connectFrom && connectFrom !== nodeId) {
       setEdges((es) => (es.some((e) => e.from === connectFrom && e.to === nodeId)
@@ -368,14 +402,44 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
   const inputStyle = { width: '100%', padding: '9px 11px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' };
   const smallBtn = { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 11px', borderRadius: '8px', border: '1px solid var(--panel-border)', background: '#ffffff', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px' };
 
+  const boolOpOf = (node) => (!node ? null : (isBoolOpKind(node.kind) ? node.kind : (isBoolOpKind(node.params?.op) ? node.params.op : null)));
+  const boolChildren = (node) => (Array.isArray(node.params?.children) ? node.params.children : []);
+  // Flat child summary for the grouped read-only view (D4): kind only,
+  // never a nested editable tree.
+  const childSummary = (c) => {
+    if (!c || typeof c !== 'object') return String(c ?? '—');
+    if (isBoolOpKind(c.op)) return `${boolOpLabel(c.op)} (${(c.children || []).length})`;
+    return conditionLabel(c.kind);
+  };
+  const boolOpLabel = (op) => (!(op in CONDITION_LABEL_KEYS) ? op : t(CONDITION_LABEL_KEYS[op]));
   const nodeLabel = (node) => {
+    if (node.type === 'condition' && isBoolOpNode(node)) {
+      const op = node.params?.op || node.kind;
+      return `${boolOpLabel(op)} · ${boolChildren(node).length}`;
+    }
     const base = kindLabelForType(node.type, node.kind);
     return node.type === 'action' && tierOfKind(node.kind) ? `${base} [${tierOfKind(node.kind)}]` : base;
   };
 
   const renderParamField = (node, key) => {
     const value = node.params?.[key];
-    const label = paramLabel(key);
+    const label = paramLabel(key, node.kind);
+    if (key === 'actor_id') return (
+      <span style={{ display: 'grid', gap: '6px' }}>
+        {members.length > 0 && (
+          <select style={inputStyle} value={(members.some((m) => String(m.id) === String(value || '')) ? value : '')} onChange={(e) => patchParams(node.id, { actor_id: e.target.value })} aria-label={label}>
+            <option value="">{t('flows.graph_editor.actor_pick')}</option>
+            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+        )}
+        <input style={inputStyle} type="text" inputMode="numeric" pattern="[0-9]*" value={value ?? ''} placeholder={t('flows.graph_editor.actor_snowflake_placeholder')} onChange={(e) => patchParams(node.id, { actor_id: e.target.value.replace(/[^0-9]/g, '') })} aria-label={label} />
+      </span>
+    );
+    if (key === 'color' && node.kind === 'send_embed') return (
+      <select style={inputStyle} value={value || 'red'} onChange={(e) => patchParams(node.id, { color: e.target.value })} aria-label={label}>
+        {embedColorsOf(catalog).map((c) => <option key={c} value={c}>{c}</option>)}
+      </select>
+    );
     if (key === 'role_id') return (
       <select style={inputStyle} value={value || ''} onChange={(e) => patchParams(node.id, { role_id: e.target.value })} aria-label={label}>
         <option value="">{t('flows.graph_editor.param_role_select')}</option>
@@ -446,7 +510,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
         </span>
       );
     }
-    const numeric = key === 'level' || key === 'minutes' || key === 'amount';
+    const numeric = NUMERIC_PARAM_KEYS.has(key);
     return <input style={inputStyle} type={numeric ? 'number' : 'text'} min={numeric ? 0 : undefined} value={value ?? ''} onChange={(e) => patchParams(node.id, { [key]: numeric ? e.target.value : e.target.value })} aria-label={label} />;
   };
 
@@ -486,7 +550,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
             </div>
             <div style={{ display: 'grid', gap: '6px' }}>
               <strong style={{ fontSize: '12px', color: TYPE_COLORS.condition }}>{t('flows.graph_editor.conditions_heading', { max: catalog.limits?.max_conditions_per_rule ?? 3 })}</strong>
-              {(catalog.condition_kinds || []).map((k) => (
+              {creatableConditionKinds(catalog).map((k) => (
                 <button key={k} type="button" onClick={() => addNode('condition', k)} style={smallBtn}><Plus size={13} /> {conditionLabel(k)}</button>
               ))}
             </div>
@@ -534,6 +598,12 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
                 >
                   <div style={{ fontSize: '11px', fontWeight: 700, color: TYPE_COLORS[node.type] }}>{typeLabel(node.type)} · {node.id}</div>
                   <div style={{ fontSize: '13px', fontWeight: 600, wordBreak: 'break-word' }}>{nodeLabel(node)}</div>
+                  {isBoolOpNode(node) && <span style={{ marginLeft: '6px', background: '#7c3aed', color: '#fff', borderRadius: '999px', padding: '1px 8px', fontSize: '11px', fontWeight: 700 }}>{(node.params?.op || node.kind || '').toUpperCase()}</span>}
+                  {isBoolOpNode(node) && (
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px', wordBreak: 'break-word' }}>
+                      {boolChildren(node).map((c, ci) => <span key={ci}>{ci > 0 ? ' · ' : ''}{childSummary(c)}</span>)}
+                    </div>
+                  )}
                   <button type="button" aria-label={t('flows.graph_editor.input_handle_aria', { id: node.id })} title={t('flows.graph_editor.input_handle_title')} onClick={(e) => { e.stopPropagation(); onHandleClick(node.id, 'in'); }}
                     style={{ position: 'absolute', left: -11, top: '50%', transform: 'translateY(-50%)', width: 20, height: 20, borderRadius: '50%', border: '2px solid #64748b', background: '#ffffff', cursor: 'pointer', padding: 0 }} />
                   <button type="button" aria-label={t('flows.graph_editor.output_handle_aria', { id: node.id })} title={t('flows.graph_editor.output_handle_title')} onClick={(e) => { e.stopPropagation(); onHandleClick(node.id, 'out'); }}
@@ -605,8 +675,8 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
             <>
               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{typeLabel(selected.type)} · <code>{selected.id}</code></span>
               <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>{t('flows.graph_editor.kind_label')}
-                <select style={inputStyle} value={selected.kind} onChange={(e) => changeKind(selected, e.target.value)} aria-label={t('flows.graph_editor.node_kind_aria')}>
-                  {(selected.type === 'trigger' ? (catalog.events || []) : selected.type === 'condition' ? (catalog.condition_kinds || []) : paletteActions.map((a) => a.kind)).map((k) => {
+                <select style={inputStyle} disabled={!!boolOpOf(selected)} value={selected.kind} onChange={(e) => changeKind(selected, e.target.value)} aria-label={t('flows.graph_editor.node_kind_aria')}>
+                  {(selected.type === 'trigger' ? (catalog.events || []) : selected.type === 'condition' ? creatableConditionKinds(catalog) : paletteActions.map((a) => a.kind)).map((k) => {
                     const entry = paletteActions.find((a) => a.kind === k);
                     const disabled = !!entry?.disabled && k !== selected.kind;
                     return (
@@ -617,20 +687,42 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
                   })}
                 </select>
               </label>
-              {(PARAM_KEYS[selected.kind] || []).map((key) => (
+              {selected.type === 'condition' && !boolOpOf(selected) && !advertisedKinds('condition').includes(selected.kind) && (
+                <p style={{ margin: 0, color: '#b45309', fontSize: '12px' }} role="note">{t('flows.graph_editor.kind_unavailable')}</p>
+              )}
+              {boolOpOf(selected) && (
+                <div style={{ display: 'grid', gap: '6px' }} role="note">
+                  <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }}>
+                    <span style={{ background: '#7c3aed', color: '#fff', borderRadius: '999px', padding: '1px 8px', fontSize: '11px', fontWeight: 700 }}>{boolOpOf(selected).toUpperCase()}</span>{' '}
+                    {t('flows.graph_editor.bool_read_only')}
+                  </p>
+                  <strong style={{ fontSize: '12px' }}>{t('flows.graph_editor.bool_children')}</strong>
+                  {boolChildren(selected).map((c, ci) => (
+                    <span key={ci} style={{ fontSize: '12px', border: '1px solid var(--panel-border)', borderRadius: '8px', padding: '4px 8px' }}>{childSummary(c)}</span>
+                  ))}
+                </div>
+              )}
+              {(selected.kind === 'voice_minutes_at_least' || selected.kind === 'stream_minutes_at_least')
+                && nodes.find((n) => n.type === 'trigger')?.kind !== 'voice_leave' && (
+                <p style={{ margin: 0, color: '#b45309', fontSize: '12px' }} role="note">{t('flows.graph_editor.voice_leave_only_hint')}</p>
+              )}
+              {selected.kind === 'send_embed' && (
+                <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }} role="note">{t('flows.graph_editor.embed_channel_hint')}</p>
+              )}
+              {!boolOpOf(selected) && (PARAM_KEYS[selected.kind] || []).map((key) => (
                 <label key={key} style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
-                  {paramLabel(key)}
+                  {paramLabel(key, selected.kind)}
                   {renderParamField(selected, key)}
                 </label>
               ))}
               {/* Any params already stored on the node stay editable and
                   are never dropped by the inspector (lossless round-trip). */}
-              {Object.keys(selected.params || {}).filter((k) => !(PARAM_KEYS[selected.kind] || []).includes(k)).map((key) => (
+              {!boolOpOf(selected) && Object.keys(selected.params || {}).filter((k) => !(PARAM_KEYS[selected.kind] || []).includes(k)).map((key) => (
                 <label key={key} style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>{key}
                   {renderParamField(selected, key)}
                 </label>
               ))}
-              {selected.kind === 'send_message' && (
+              {(selected.kind === 'send_message' || selected.kind === 'send_embed') && (
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('flows.graph_editor.variables_label')}</span>
                   {(catalog.template_vars || []).map((v) => (
@@ -647,7 +739,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
               {selected.type === 'action' && tierOfKind(selected.kind) === 'L2' && (
                 <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }}>{t('flows.graph_editor.l2_note')}</p>
               )}
-              <button type="button" onClick={() => removeNode(selected.id)} style={{ ...smallBtn, color: '#dc2626', borderColor: '#fecaca', justifyContent: 'center' }}>
+              <button type="button" disabled={!!boolOpOf(selected)} title={boolOpOf(selected) ? t('flows.graph_editor.bool_read_only') : undefined} onClick={() => removeNode(selected.id)} style={{ ...smallBtn, color: '#dc2626', borderColor: '#fecaca', justifyContent: 'center', opacity: boolOpOf(selected) ? 0.5 : 1 }}>
                 <Trash2 size={14} /> {t('flows.graph_editor.delete_node')}
               </button>
             </>
