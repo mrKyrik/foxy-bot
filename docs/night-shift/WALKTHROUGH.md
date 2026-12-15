@@ -6267,3 +6267,10 @@ this log.
 - `_execute`: `discord.HTTPException` split out — status 429 starts a bounded per-(guild, rule) backoff honoring `Retry-After` (cap 300s), exponential from 1s without one; other HTTP errors keep count-and-fail (breaker unchanged). 429s still count one error-breaker strike on the firing that hit them.
 - `_apply_decision`: while a rule is in backoff its next actions are held as audited `discord_error`/`discord_429_backoff` rows — no Discord call, no tight-loop retry, no double breaker counting. Success clears the streak.
 - Regression: test_m10_* (Retry-After honored + immediate retry blocked + resume after expiry, exponential/cap unit, 403 control).
+
+## FIX-SEC-COG — step 6: final verification
+
+- Impact double-pass close-out: no external `_apply_decision` callers (grep); emission hosts (leveling/members/voice) funnel through `emit_flow_event` unchanged except the M-11 origin tag for `bot_initiated=True` events, which now correctly suppress as flow-origin. `_suspend_rule` return value is additive (existing callers ignore it).
+- Scope: only `Commands/flows.py` + `tests/test_flows_sec_cog.py` + this walkthrough. `core/flows.py` untouched (no core change needed). No locale changes (all new notices reuse the existing breaker notice key; reasons are audit codes, not user text).
+- Verification: `C:/Python314/python.exe -m pytest -q` = **2980 passed, 9 skipped, 0 failed** (709 subtests); `compileall` clean on Commands/flows.py + the new test file. Baseline at merge: 2894 passed / 8 skipped (suite grew via main merges + 16 new pins here).
+- Manager notes (out of scope, not fixed here): (1) M-2 residual — a mutation between two actions of one multi-action rule within a single event is seen from the next event (fresh copy is per-event, preserving the FLOW-LOAD read bound). (2) M-13 row also mentions `_persist_*` log-only failures: breaker persist already retries via signature invalidation; actor-stamp persist loss only matters across restart and is still log-only. (3) Web-path rule writers bypass the cog guild lock by design; the M-2 fresh-load binding covers execution against them.
