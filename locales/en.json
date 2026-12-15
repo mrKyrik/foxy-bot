@@ -2152,8 +2152,8 @@
     "templates_title": "Flow templates",
     "templates_usage": "Create a draft flow from a template: `f.akıs ekle <name> from=<preset> [params]` — the result is a normal flow rule that passes regular validation.",
     "unknown_preset": "Unknown preset **{preset}**. Run `f.akıs templates` to list them.",
-    "preset_person_watch": "`person-watch` — greets one specific user when they join voice: `from=person-watch user=@user [text=hi {user}] [channel=#channel]`",
-    "preset_person_speak": "`person-speak` — reacts when one specific user speaks: `from=person-speak user=@user [emoji=👋] [content=selam]`"
+    "preset_person_watch": "`person-watch` — sends a message when a specific person joins a voice channel: `from=person-watch user=@User [text={user} joined!] [channel=#channel]`",
+    "preset_person_speak": "`person-speak` — reacts when a specific person sends a message: `from=person-speak user=@User [emoji=👀] [content_contains=selam]`"
   },
   "forms": {
     "admin_settings": {

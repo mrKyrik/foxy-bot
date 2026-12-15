@@ -2152,8 +2152,8 @@
     "templates_title": "Flow-Vorlagen",
     "templates_usage": "Erstellen Sie einen Entwurf aus einer Vorlage: `f.akıs ekle <name> from=<preset> [Parameter]` — das Ergebnis ist eine normale Flow-Regel, die die reguläre Validierung besteht.",
     "unknown_preset": "Unbekannte Vorlage **{preset}**. Führen Sie `f.akıs templates` aus, um sie zu sehen.",
-    "preset_person_watch": "`person-watch` — begrüßt einen bestimmten Benutzer beim Betreten eines Sprachkanals: `from=person-watch user=@user [text=hallo {user}] [channel=#kanal]`",
-    "preset_person_speak": "`person-speak` — reagiert, wenn ein bestimmter Benutzer schreibt: `from=person-speak user=@user [emoji=👋] [content=selam]`"
+    "preset_person_watch": "`person-watch` — sendet eine Nachricht, wenn eine bestimmte Person einem Sprachkanal beitritt: `from=person-watch user=@Benutzer [text={user} beigetreten!] [channel=#kanal]`",
+    "preset_person_speak": "`person-speak` — reagiert, wenn eine bestimmte Person eine Nachricht sendet: `from=person-speak user=@Benutzer [emoji=👀] [content_contains=selam]`"
   },
   "forms": {
     "admin_settings": {

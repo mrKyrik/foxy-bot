@@ -433,23 +433,18 @@ def _parse_bool_leaf(segment, *, guild_id=None, guild=None):
         return {"op": "not", "children": [condition]}, ""
     return condition, ""
 
-# PRESET templates v1 (parser sugar only): ``f.akıs ekle <name>
-# from=<preset> [params...]`` expands to a plain rule dict built from
-# the same condition/action kinds the full grammar already accepts,
-# so the ekle path validates it, tiers it and stores it exactly like
-# a hand-written rule (no new stored shape, no preset marker). Only
-# presets whose kinds exist on this base ship here; burst/voice-time
-# presets belong to sibling branches and are deliberately not listed
-# (never faked) until their kinds land.
-_FLOW_PRESET_NAMES = ("selam-reaction", "level-swap", "welcome-voice",
-                      "person-watch", "person-speak")
+# PRESET templates (parser sugar only): ``f.akıs ekle <name>
+# from=<preset> [params...]`` delegates to the single preset
+# registry in core.flows (``PRESET_REGISTRY`` / ``expand_preset``).
+# This layer only tokenises the ``from=`` rest and resolves guild
+# names/mentions to snowflake ids; expansion, bounds and reason
+# keys are core's, so the result is indistinguishable from a
+# hand-written rule (no new stored shape, no preset marker).
+_FLOW_PRESET_NAMES = tuple(flow_core.PRESET_REGISTRY)
 
 _FLOW_PRESET_LOCALE_KEYS = {
-    "selam-reaction": "flows.preset_selam_reaction",
-    "level-swap": "flows.preset_level_swap",
-    "welcome-voice": "flows.preset_welcome_voice",
-    "person-watch": "flows.preset_person_watch",
-    "person-speak": "flows.preset_person_speak",
+    name: f"flows.preset_{name.replace('-', '_')}"
+    for name in _FLOW_PRESET_NAMES
 }
 
 # A ``from=`` token anywhere after the rule name selects the preset
@@ -458,132 +453,49 @@ _PRESET_FROM_RE = re.compile(r"(?i)(?:^|\s)from\s*=")
 _PRESET_TEXT_RE = re.compile(r"(?i)(?:^|\s)text=")
 
 
-def _preset_cooldown(params):
-    """Shared cooldown= handling; returns (seconds, reason_key)."""
-    if "cooldown" not in params:
-        return 0, ""
-    value = _safe_int(params.get("cooldown", ""))
-    if value is None or value < 0 or value > 86400:
-        return 0, "bad_cooldown"
-    return value, ""
-
-
 def expand_flow_preset(name, preset, params=None, *, guild_id=None, guild=None):
     """Expand one preset template into a normal rule dict.
 
     ``params`` maps preset parameter names to raw string values
-    (``text=`` may be multi-word; callers tokenise it). Returns
-    ``(data, "")`` or ``(None, reason_key)`` with the same reason
-    keys ``parse_add_rest`` uses, so the ekle reply stays localized.
-    The returned dict is deliberately indistinguishable from a
-    hand-written rule: ``core.flows.validate_rule`` still owns every
-    bound and ``rule_tier`` still prices the actions normally.
+    (``text=`` may be multi-word; callers tokenise it). Guild names
+    for channel/role/user params are resolved here; everything else
+    is core's ``expand_preset``. Returns ``(data, "")`` or
+    ``(None, reason_key)`` with the same reason keys
+    ``parse_add_rest`` uses, so the ekle reply stays localized. The
+    returned dict always carries ``cooldown_seconds`` (0 when the
+    preset was given none), matching the full grammar's shape.
     """
     params = {str(k).strip().lower(): str(v)
               for k, v in dict(params or {}).items()}
     preset_name = str(preset or "").strip().lower().replace("_", "-")
-    if preset_name not in _FLOW_PRESET_NAMES:
+    if flow_core.preset_registry_entry(preset_name) is None:
         return None, "unknown_preset"
-    cooldown, reason = _preset_cooldown(params)
-    if reason:
+    resolved = dict(params)
+    for key in ("channel", "channel_id"):
+        if resolved.get(key):
+            channel_id = _extract_id(resolved[key], guild)
+            if not channel_id:
+                return None, "bad_channel"
+            resolved[key] = channel_id
+    for key in ("revoke_role", "grant_role", "revoke_role_id",
+                "grant_role_id", "revoke", "grant", "old_role", "new_role"):
+        if resolved.get(key):
+            role_id = _extract_id(resolved[key], guild)
+            if not role_id or str(role_id) == str(guild_id or ""):
+                return None, "bad_role"
+            resolved[key] = role_id
+    for key in ("user", "user_id", "actor_id"):
+        if resolved.get(key):
+            user_id = _extract_actor_id(resolved[key], guild)
+            if not user_id:
+                return None, "bad_actor"
+            resolved[key] = user_id
+    rule, reason = flow_core.expand_preset(
+        preset_name, resolved, rule_name=name)
+    if rule is None:
         return None, reason
-
-    if preset_name in ("person-watch", "person-speak"):
-        # FLOW6 unification: the presetwatch core registry owns these
-        # two expansions; this parser registry owns the grammar.
-        # Pre-resolve member/channel names parser-style, then delegate
-        # (core accepts bare snowflakes and mention markup alike).
-        core_params = dict(params)
-        core_params.pop("cooldown", None)
-        if core_params.get("user"):
-            resolved_user = _extract_actor_id(core_params["user"], guild)
-            if resolved_user:
-                core_params["user"] = resolved_user
-        if core_params.get("channel"):
-            resolved_channel = _extract_id(core_params["channel"], guild)
-            if resolved_channel:
-                core_params["channel"] = resolved_channel
-        data, reason = flow_core.expand_preset(
-            preset_name, core_params, rule_name=name)
-        if data is None:
-            return None, reason
-        data["cooldown_seconds"] = cooldown
-        return data, ""
-
-    if preset_name == "selam-reaction":
-        allowed = {"channel", "emoji", "content", "content_contains",
-                   "cooldown"}
-        if set(params) - allowed:
-            return None, "unknown_option"
-        channel_id = _extract_id(params.get("channel"), guild)
-        if not channel_id:
-            return None, "bad_channel"
-        emoji = str(params.get("emoji") or "👋").strip()
-        if not flow_core._valid_emoji(emoji):
-            return None, "bad_emoji"
-        if "content" in params:
-            literal = params["content"].strip()
-        elif "content_contains" in params:
-            literal = params["content_contains"].strip()
-        else:
-            literal = "selam"
-        if not literal:
-            return None, "bad_literal"
-        return {
-            "name": name,
-            "event_type": "message_created",
-            "conditions": [
-                {"kind": "channel_is", "channel_id": channel_id},
-                {"kind": "content_contains", "literal": literal},
-            ],
-            "actions": [{"kind": "add_reaction", "emoji": emoji}],
-            "cooldown_seconds": cooldown,
-        }, ""
-
-    if preset_name == "level-swap":
-        allowed = {"min_level", "revoke_role", "grant_role", "cooldown"}
-        if set(params) - allowed:
-            return None, "unknown_option"
-        level = _safe_int(params.get("min_level", "10"))
-        if level is None or level < 1:
-            return None, "bad_level"
-        revoke_id = _extract_id(params.get("revoke_role"), guild)
-        if not revoke_id or str(revoke_id) == str(guild_id or ""):
-            return None, "bad_role"
-        grant_id = _extract_id(params.get("grant_role"), guild)
-        if not grant_id or str(grant_id) == str(guild_id or ""):
-            return None, "bad_role"
-        return {
-            "name": name,
-            "event_type": "level_up",
-            "conditions": [{"kind": "level_at_least", "level": level}],
-            "actions": [
-                {"kind": "revoke_role", "role_id": revoke_id},
-                {"kind": "grant_role", "role_id": grant_id},
-            ],
-            "cooldown_seconds": cooldown,
-        }, ""
-
-    # welcome-voice
-    allowed = {"text", "channel", "cooldown"}
-    if set(params) - allowed:
-        return None, "unknown_option"
-    template = str(params.get("text") or "Hoş geldin {user}!").strip()
-    if not template:
-        return None, "bad_template"
-    action = {"kind": "send_message", "template": template}
-    if params.get("channel"):
-        channel_id = _extract_id(params.get("channel"), guild)
-        if not channel_id:
-            return None, "bad_channel"
-        action["channel_id"] = channel_id
-    return {
-        "name": name,
-        "event_type": "voice_join",
-        "conditions": [],
-        "actions": [action],
-        "cooldown_seconds": cooldown,
-    }, ""
+    rule["cooldown_seconds"] = int(rule.get("cooldown_seconds") or 0)
+    return rule, ""
 
 
 def _expand_preset_rest(name, segments, *, guild_id=None, guild=None):
@@ -602,7 +514,7 @@ def _expand_preset_rest(name, segments, *, guild_id=None, guild=None):
         head = segment
         text_match = _PRESET_TEXT_RE.search(segment)
         if text_match:
-            params["text"] = segment[text_match.end():]
+            params["text"] = segment[text_match.end():].strip()
             head = segment[:text_match.start()]
         for token in head.split():
             if "=" not in token:
