@@ -124,5 +124,87 @@ class TestFakeDBObservabilityReads(unittest.TestCase):
         run(_go())
 
 
+class TestFakeDBRewardLedger(unittest.TestCase):
+    def test_claim_sum_exists_and_created_at_stamp(self):
+        module = load_emu_fixtures()
+        db = module.FakeDB()
+
+        async def _go():
+            row = {
+                "ledger_id": "l1", "rule_id": "r1", "trace_id": "t1",
+                "reward_kind": "grant_xp", "target_member_id": "1002",
+                "amount_value": 25,
+            }
+            self.assertTrue(await db.claim_flow_reward("3001", dict(row)))
+            # Same trace claim is refused (idempotent single payment).
+            self.assertFalse(await db.claim_flow_reward("3001", dict(row)))
+            self.assertTrue(await db.flow_reward_exists(
+                "3001", "r1", "t1", "grant_xp", "1002"))
+            self.assertFalse(await db.flow_reward_exists(
+                "3001", "r1", "", "grant_xp", "1002"))
+            self.assertEqual(
+                await db.sum_flow_rewards("3001", "grant_xp", "1002", 1), 25)
+            self.assertEqual(
+                await db.sum_flow_rewards("3001", "grant_xp", None, 1), 25)
+            self.assertEqual(
+                await db.sum_flow_rewards("3001", "grant_xp", "9999", 1), 0)
+            self.assertEqual(
+                await db.sum_flow_rewards("9999", "grant_xp", None, 1), 0)
+
+            await db.record_flow_execution("3001", {
+                "rule_id": "r1", "outcome": "executed",
+                "reason_code": "", "action_kind": "grant_xp"})
+            recent = await db.get_recent_flow_executions("3001", 1)
+            # Audit rows carry a created_at stamp like the real table,
+            # so istatistik last-fire renders a time, not "never".
+            self.assertTrue(recent[0].get("created_at"))
+
+        run(_go())
+        db.reset()
+        self.assertEqual(db.flow_reward_ledger, [])
+
+
+class TestTimeoutEnableShapeCeiling(unittest.TestCase):
+    """The cog's enable-time context (member=None) must not deny a
+    timeout rule forever: no concrete target exists yet, so the
+    hierarchy layer is skipped (re-checked at every live fire)."""
+
+    def _ctx(self, **overrides):
+        from core.flows import ceiling_denial  # noqa: F401  (shape ref)
+        ctx = {
+            "owner_is_member": True,
+            "owner_is_guild_owner": True,
+            "panic_locked": False,
+            "snapshot_owner_role_ids": set(),
+            "owner_role_ids": set(),
+            "bot_permissions": {"moderate_members"},
+            "owner_permissions": set(),
+            "owner_top_position": 50,
+            "bot_top_position": 0,
+            "target_is_bot_owner": False,
+            "target_member_present": False,
+            "target_member_top_position": None,
+        }
+        ctx.update(overrides)
+        return ctx
+
+    def test_enable_shape_timeout_passes(self):
+        from core.flows import ceiling_denial
+        rule = {"created_by": "1001"}
+        action = {"kind": "timeout_member", "minutes": 5}
+        self.assertIsNone(ceiling_denial(rule, action, self._ctx()))
+
+    def test_live_shape_timeout_still_fails_closed(self):
+        from core.flows import ceiling_denial
+        rule = {"created_by": "1001"}
+        action = {"kind": "timeout_member", "minutes": 5}
+        # Concrete target present but its position is unknown: still
+        # ceiling_bot_lost (the enable-shape skip must not leak live).
+        ctx = self._ctx(target_member_present=True,
+                        target_top_position=1, bot_top_position=10)
+        self.assertEqual(
+            ceiling_denial(rule, action, ctx), "ceiling_bot_lost")
+
+
 if __name__ == "__main__":
     unittest.main()
