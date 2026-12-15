@@ -6,7 +6,7 @@ import {
   INVOKE_REGISTRY_V1, INVOKE_ARG_SCHEMAS, invokeArgDefaults,
   defaultParams, cleanParams, catalogAdvertisesInvoke,
   NUMERIC_PARAM_KEYS, EMBED_COLORS, isBoolOpKind, isBoolOpNode,
-  creatableConditionKinds, embedColorsOf,
+  creatableConditionKinds, embedColorsOf, presetDraftGraph,
 } from './flowCatalog.js';
 
 // Phase-3 editor catalog definitions must mirror the backend graph
@@ -120,4 +120,42 @@ test('bool ops: recognised read-only, never creatable even when advertised', () 
   const advertised = { condition_kinds: ['level_at_least', 'or', 'not', 'actor_is'] };
   assert.deepEqual(creatableConditionKinds(advertised), ['level_at_least', 'actor_is']);
   assert.deepEqual(defaultParams('or'), {});
+});
+
+test('presetDraftGraph: registry presets fill a chained unsaved draft', () => {
+  const kinds = (g) => g.graph.nodes.map((n) => `${n.type}:${n.kind}`);
+
+  const watch = presetDraftGraph({ name: 'person-watch', event_type: 'voice_join' });
+  assert.equal(watch.name, 'person-watch');
+  assert.equal(watch.cooldown_seconds, 0);
+  assert.deepEqual(kinds(watch), ['trigger:voice_join', 'condition:actor_is', 'action:send_message']);
+  assert.deepEqual(watch.graph.nodes[1].params, { actor_id: '' });
+  assert.deepEqual(watch.graph.edges, [
+    { from: 'trigger', to: 'condition1' },
+    { from: 'condition1', to: 'action2' },
+  ]);
+
+  const swap = presetDraftGraph({ name: 'level-swap', event_type: 'level_up' });
+  assert.deepEqual(kinds(swap), [
+    'trigger:level_up', 'condition:level_at_least', 'action:revoke_role', 'action:grant_role',
+  ]);
+  assert.deepEqual(swap.graph.nodes[1].params, { level: 10 });
+
+  const burst = presetDraftGraph({ name: 'burst-alert', event_type: 'message_created' });
+  assert.deepEqual(burst.graph.nodes[1].params, { count: 20, window_seconds: 180 });
+  assert.equal(burst.graph.nodes[2].kind, 'send_embed');
+  assert.equal(burst.graph.nodes[2].params.color, 'red');
+
+  const vip = presetDraftGraph({ name: 'voice-vip', event_type: 'voice_leave' });
+  assert.deepEqual(vip.graph.nodes[1].params, { minutes: 300 });
+
+  const welcome = presetDraftGraph({ name: 'welcome-voice', event_type: 'voice_join' });
+  assert.deepEqual(kinds(welcome), ['trigger:voice_join', 'action:send_message']);
+});
+
+test('presetDraftGraph: unknown registry names degrade to a bare trigger', () => {
+  const g = presetDraftGraph({ name: 'future-preset', event_type: 'member_join' });
+  assert.deepEqual(g.graph.nodes.map((n) => n.kind), ['member_join']);
+  assert.deepEqual(g.graph.edges, []);
+  assert.equal(presetDraftGraph(null).graph.nodes[0].kind, 'level_up');
 });
