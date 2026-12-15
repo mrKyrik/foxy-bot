@@ -53,6 +53,13 @@ INVITE_URL = (
     "&permissions=8&scope=bot%20applications.commands"
 )
 
+# Web panel (dashboard) URL shown on help/tour/setup/panel surfaces.
+# No PANEL_URL env existed in the bot before this constant; the deployed
+# host is the one hardcoded in web/landing (Navbar/Footer/Hero),
+# web/docs/docusaurus.config.js and the dashboard docs page
+# (admin-foxy.duckdns.org). Override in production with PANEL_URL.
+PANEL_URL = os.getenv("PANEL_URL", "https://admin-foxy.duckdns.org").rstrip("/")
+
 # Category data: every entry was verified against real command names in the repo.
 # usage: the example spelling shown to users (slash or prefix).
 # NOTE: the strings below are English fallbacks; display text comes from
@@ -297,9 +304,15 @@ async def fetch_welcome_settings(db, guild_id) -> tuple:
 
 def build_tour_done_embed(locale=None) -> discord.Embed:
     loc = _loc(locale)
+    body = _t("tour.done_body", loc)
+    # Final tour step carries the panel URL line (link button lives on
+    # the HelpTourView reused for this step as well).
+    panel_line = _t("panel.body", loc, url=PANEL_URL)
+    if panel_line and PANEL_URL not in body:
+        body = f"{body}\n\n{panel_line}"
     return build_landing_embed(
         _t("tour.done_title", loc),
-        _t("tour.done_body", loc),
+        body,
         locale=loc,
     )
 
@@ -574,6 +587,15 @@ class HelpTourView(_OwnerOnlyView):
                 emoji="🤖",
                 style=discord.ButtonStyle.link,
                 url=INVITE_URL,
+                row=2,
+            )
+        )
+        self.add_item(
+            discord.ui.Button(
+                label=_t("panel.button", self.locale),
+                emoji="🌐",
+                style=discord.ButtonStyle.link,
+                url=PANEL_URL,
                 row=2,
             )
         )
