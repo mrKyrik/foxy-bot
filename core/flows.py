@@ -53,7 +53,7 @@ log = logging.getLogger(__name__)
 # at save time or denied at fire time — never silently ignored.
 # ---------------------------------------------------------------------------
 
-EVENTS = ("level_up", "voice_join", "voice_leave", "member_join")
+EVENTS = ("level_up", "voice_join", "voice_leave", "member_join", "message_created")
 ACTIONS = (
     "send_message", "grant_role", "revoke_role", "timeout_member",
     # Phase 2 (FLOW-P2): reaction / nickname / capped rewards plus the
@@ -82,7 +82,14 @@ ACTION_TIERS = {
     # flow can never lift an anti-nuke timeout mid-lock.
     "untimeout_member": "L2",
 }
-CONDITION_KINDS = ("level_at_least", "actor_has_role", "actor_lacks_role", "channel_is")
+CONDITION_KINDS = ("level_at_least", "actor_has_role", "actor_lacks_role", "channel_is",
+                   # Phase 3A (FLOW-PHASE3 §4): closed literal matchers only,
+                   # case-sensitive, no regex/glob in v1 (task slice 3A).
+                   "content_exact", "content_prefix", "content_contains", "content_word")
+CONTENT_CONDITION_KINDS = frozenset({
+    "content_exact", "content_prefix", "content_contains", "content_word"})
+CONTENT_LITERAL_MAX_CHARS = 128
+CONTENT_EXAMINE_MAX_CHARS = 2000
 RULE_STATES = ("draft", "testing", "enabled", "suspended", "disabled")
 # Rule states in which a rule may fire live.
 LIVE_STATE = "enabled"
@@ -221,7 +228,7 @@ TEMPLATE_VAR_EVENTS = {
     "user.id": EVENTS,
     "user.name": EVENTS,
     "server.name": EVENTS,
-    "channel": ("level_up", "voice_join", "voice_leave"),
+    "channel": ("level_up", "voice_join", "voice_leave", "message_created"),
     "role": (),
     "level": ("level_up",),
     "duration": ("voice_leave",),
@@ -273,6 +280,17 @@ def global_kill_switch_active(env=None) -> bool:
     """
     env = os.environ if env is None else env
     return str(env.get("FLOW_ENABLED", "")).strip().lower() not in ("1", "true", "yes", "on")
+
+
+def content_triggers_enabled(env=None) -> bool:
+    """True only when ``FLOW_CONTENT_TRIGGERS_ENABLED`` is explicitly on.
+
+    Per-feature kill-switch (design §6): default OFF, independent of the
+    global ``FLOW_ENABLED`` gate. Rules using a ``content_*`` condition
+    deny ``feature_off`` when this is off.
+    """
+    env = os.environ if env is None else env
+    return str(env.get("FLOW_CONTENT_TRIGGERS_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
 
 
 def _is_snowflake(value) -> bool:
@@ -340,6 +358,9 @@ def validate_rule(data) -> tuple:
         if condition is None:
             return False, reason, None
         conditions.append(condition)
+    if event_type != "message_created" and any(
+            c.get("kind") in CONTENT_CONDITION_KINDS for c in conditions):
+        return False, "bad_condition", None
 
     name = str(data.get("name") or "").strip()[:64]
     normalised = {
@@ -458,6 +479,17 @@ def _validate_condition(raw) -> tuple:
         if not _is_snowflake(raw.get("channel_id")):
             return None, "bad_condition"
         return {"kind": kind, "channel_id": str(raw.get("channel_id"))}, "ok"
+    if kind in CONTENT_CONDITION_KINDS:
+        literal = raw.get("literal")
+        if not isinstance(literal, str):
+            return None, "bad_condition"
+        if not (1 <= len(literal) <= CONTENT_LITERAL_MAX_CHARS):
+            return None, "bad_condition"
+        if literal != literal.strip() or not literal.strip():
+            return None, "bad_condition"
+        if any(ord(c) < 32 or ord(c) == 127 for c in literal):
+            return None, "bad_condition"
+        return {"kind": kind, "literal": literal}, "ok"
     # actor_has_role / actor_lacks_role
     if not _is_snowflake(raw.get("role_id")):
         return None, "bad_condition"
@@ -492,6 +524,10 @@ GRAPH_PARAM_KEYS = {
     "channel_is": frozenset({"channel_id"}),
     "actor_has_role": frozenset({"role_id"}),
     "actor_lacks_role": frozenset({"role_id"}),
+    "content_exact": frozenset({"literal"}),
+    "content_prefix": frozenset({"literal"}),
+    "content_contains": frozenset({"literal"}),
+    "content_word": frozenset({"literal"}),
     "send_message": frozenset({"template", "channel_id"}),
     "grant_role": frozenset({"role_id"}),
     "revoke_role": frozenset({"role_id"}),
@@ -847,6 +883,51 @@ def rendered_too_long(rendered) -> bool:
 # re-leveling past an already-held threshold does not re-fire.)
 # ---------------------------------------------------------------------------
 
+def content_match(kind, literal, content) -> bool:
+    """Pure closed-literal matcher (§4.2): case-sensitive, never raises.
+
+    ``content`` is examined capped at ``CONTENT_EXAMINE_MAX_CHARS`` and is
+    never stored by callers. Garbage in -> no match. No regex/glob: the
+    literal is compared byte-for-byte (word = bounded occurrence where a
+    neighbouring char is absent or not alphanumeric/underscore).
+    """
+    try:
+        if not isinstance(literal, str) or not literal:
+            return False
+        if len(literal) > CONTENT_LITERAL_MAX_CHARS:
+            return False
+        if not isinstance(content, str):
+            return False
+        examined = content[:CONTENT_EXAMINE_MAX_CHARS]
+        if kind == "content_exact":
+            return examined.strip() == literal
+        if kind == "content_prefix":
+            return examined.strip().startswith(literal)
+        if kind == "content_contains":
+            return literal in examined
+        if kind == "content_word":
+            hay = examined
+            start = 0
+            idx = hay.find(literal, start)
+            while idx != -1:
+                before_ok = idx == 0 or not (hay[idx - 1].isalnum() or hay[idx - 1] == "_")
+                end = idx + len(literal)
+                after_ok = end >= len(hay) or not (hay[end].isalnum() or hay[end] == "_")
+                if before_ok and after_ok:
+                    return True
+                start = idx + 1
+                idx = hay.find(literal, start)
+            return False
+        return False
+    except Exception:
+        return False
+
+
+def _rule_has_content_condition(rule) -> bool:
+    return any((c or {}).get("kind") in CONTENT_CONDITION_KINDS
+               for c in (rule.get("conditions") or ()))
+
+
 def condition_matches(condition, event) -> bool:
     kind = condition.get("kind")
     if kind == "level_at_least":
@@ -860,6 +941,19 @@ def condition_matches(condition, event) -> bool:
         return str(condition.get("role_id")) not in {str(r) for r in (event.get("actor_role_ids") or ())}
     if kind == "channel_is":
         return str(event.get("channel_id") or "") == str(condition.get("channel_id") or "")
+    if kind in CONTENT_CONDITION_KINDS:
+        # §4.1/§4.4/§4.5: ephemeral in-memory view only; command-prefixed
+        # messages skip content matching (D2); never a template value.
+        if event.get("type") != "message_created":
+            return False
+        if not event.get("guild_id"):
+            return False
+        if event.get("is_command_invocation"):
+            return False
+        view = event.get("_content_match_view")
+        if not isinstance(view, str):
+            return False
+        return content_match(kind, condition.get("literal"), view)
     return False
 
 
@@ -1361,7 +1455,7 @@ def l2_approval_denial(rule, *, enabler_id=None, approval=None):
 
 def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
                        global_off=False, guild_suspended=False, panic_locked=None,
-                       visited=None, daily_count=0):
+                       visited=None, daily_count=0, content_feature_off=None):
     """Decide firing for every action of every matching rule.
 
     ``ctx_for(rule, action, event)`` builds the ceiling context dict.
@@ -1376,6 +1470,8 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
     trace_id = str(event.get("trace_id") or "")
     depth = _coerce_int(event.get("depth"), 0)
     limiter = limiter or FlowLimiter()
+    if content_feature_off is None:
+        content_feature_off = not content_triggers_enabled()
 
     # Layer 1: bot-origin (and flow-origin) events never fire rules.
     if event.get("actor_is_bot") or event.get("origin") in ("bot", "flow"):
@@ -1401,6 +1497,11 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
             continue
         if rule.get("state") not in (LIVE_STATE,) and not (
                 dry_run and rule.get("state") in DRY_RUN_STATES):
+            continue
+        if content_feature_off and _rule_has_content_condition(rule):
+            for _action in (rule.get("actions") or ()):
+                decisions.append(_decision(rule, _action, "denied_ceiling",
+                                           "feature_off", dry_run, None))
             continue
         if not conditions_match(rule.get("conditions"), event):
             continue
@@ -1465,6 +1566,10 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
             if cooldown <= 0:
                 cooldown = RULE_ACTOR_MIN_INTERVAL
             cooldown = min(cooldown, MAX_COOLDOWN_SECONDS)
+            if _rule_has_content_condition(rule):
+                # §4.3: content rules floor per-(rule,actor) at 5s even
+                # when cooldown_seconds=0 / a small value is configured.
+                cooldown = max(cooldown, RULE_ACTOR_MIN_INTERVAL)
             allowed, rate_reason = limiter.check(
                 guild_id=event.get("guild_id"), rule_id=rule.get("id"),
                 actor_id=event.get("actor_id"),

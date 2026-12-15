@@ -128,7 +128,7 @@ class TestValidation(unittest.TestCase):
 
     def test_unknown_event_and_action_rejected(self):
         ok, reason, _ = fc.validate_rule({
-            "event_type": "message_created",
+            "event_type": "message_edited",
             "actions": [{"kind": "send_message", "template": "hi"}],
         })
         self.assertFalse(ok)
