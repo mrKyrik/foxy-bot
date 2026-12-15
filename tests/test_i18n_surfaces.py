@@ -256,6 +256,7 @@ class TestTranslator(unittest.TestCase):
             (discord.Locale.turkish, "tr"),
             (discord.Locale.german, "de"),
             (discord.Locale.french, "fr"),
+            (discord.Locale.spain_spanish, "es"),
         ):
             full = t("cmd.suggest.help", code)
             self.assertGreater(len(full), 100, code)
@@ -286,15 +287,17 @@ class TestTranslator(unittest.TestCase):
             loc: _flat(_json.load(open(
                 os.path.join(PROJECT_ROOT, "locales", f"{loc}.json"),
                 encoding="utf-8")))
-            for loc in ("en", "tr", "de", "fr")
+            for loc in ("en", "tr", "de", "fr", "es")
         }
 
     def test_every_cmd_help_key_translates_within_100_all_locales(self):
         # CONF-2 acceptance: every cmd.*.help key served through the
-        # translator (direct-key path) stays within 100 chars in all 4
+        # translator (direct-key path) stays within 100 chars in all 5
         # locales with no truncation ellipsis, and every help key that
         # exceeds 100 chars in any locale has a <=90-char desc sibling
-        # in all 4 locales.
+        # in all 5 locales. (flow11-escat: es joined this assertion;
+        # its catalog desc keys are shortened to <=90 and the 8
+        # no-desc-sibling toggle helps to <=100 so the trigger holds.)
         catalogs = self._catalogs()
         help_keys = sorted(
             k for k in catalogs["en"]
@@ -313,6 +316,7 @@ class TestTranslator(unittest.TestCase):
                 (discord.Locale.turkish, "tr"),
                 (discord.Locale.german, "de"),
                 (discord.Locale.french, "fr"),
+                (discord.Locale.spain_spanish, "es"),
             ):
                 out = self._translate(
                     locale_str(key), loc_enum,
@@ -356,7 +360,7 @@ class TestTranslator(unittest.TestCase):
 
     def test_param_desc_sibling_preferred_over_long_param_key(self):
         # CONF-2 parameter pattern: giveaway.param_message_id_end (fr 133)
-        # and forms.create.param_hedef_roller (fr 111) serve their
+        # and forms.create.param_hedef_roller (fr 111, es 105) serve their
         # <key>_desc sibling through the translator in every locale.
         for key in ("giveaway.param_message_id_end",
                     "forms.create.param_hedef_roller"):
@@ -365,6 +369,7 @@ class TestTranslator(unittest.TestCase):
                 (discord.Locale.turkish, "tr"),
                 (discord.Locale.german, "de"),
                 (discord.Locale.french, "fr"),
+                (discord.Locale.spain_spanish, "es"),
             ):
                 out = self._translate(
                     locale_str(key), loc_enum,
