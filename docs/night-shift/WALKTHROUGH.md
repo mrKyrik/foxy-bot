@@ -6254,3 +6254,10 @@ this log.
 - `_write_suspended`: fresh-loads the rule and merges only `state` (M-2 lost-update companion); getter-present-but-gone fails closed instead of resurrecting a stale record.
 - Dispatcher consultation: `_handle_event_inner` filters memory-suspended rules out of every live dispatch and retries the write per event; `_execution_recheck` refuses with `suspend_unpersisted` as backstop. Enable/disable/delete success discards the memory entry.
 - Regression: test_m9_* (3 tests: failure held+surfaced+retried-to-success, fresh-merge preserves concurrent rename, ceiling notice).
+
+## FIX-SEC-COG — step 4: M-2 executor binding
+
+- `_bind_executed_rule`: at execution time (under the guild lock held by handle_event) the rule is re-read fresh (once per rule per event via a fresh cache — FLOW-LOAD <=1 read pin preserved) and the queued decision applies only if the fresh copy is still `enabled`, its computed `rule_version` equals the dispatched copy, and it still contains the dispatched action. Drift refuses with an audited `denied_ceiling` (`rule_not_enabled` / `stale_decision` / `rule_unavailable`); ceiling recheck then runs against the fresh copy. Getter-less backends keep the dispatch copy (legacy fakes).
+- Mutating commands (`sil`, `enable`, `disable`) now run under the per-guild lock via thin locked wrappers (`_akis_*_locked`), so bot-path mutations cannot interleave with dispatch+execution. Note: web writers bypass the cog lock — the fresh-load binding is what covers that path.
+- Residual (noted, not fixed): a mutation landing between two actions of a multi-action rule within one event is seen from the next event (fresh copy is per-event).
+- Regression: test_m2_* (5 tests: disable/edit/delete mid-queue via a post-dispatch stamp hook, unchanged control, command-lock delay).

@@ -392,5 +392,102 @@ class TestM9SuspendPersistence(unittest.TestCase):
         self.assertTrue(any("ceiling" in t for t in texts), texts)
 
 
+class TestM2ExecutorBinding(unittest.TestCase):
+    def setUp(self):
+        self._env = patch.dict(os.environ, {"FLOW_ENABLED": "1"})
+        self._env.start()
+        self.addCleanup(self._env.stop)
+
+    def _handle_with_midflight_mutation(self, mutate):
+        rule = make_rule()
+        db = FakeDB([rule])
+        cog = Flows(SimpleNamespace(db=db))
+        guild = FakeGuild()
+        actor = fake_actor()
+
+        async def _stamp_hook(*args, **kwargs):
+            mutate(db)
+
+        cog._persist_fired_stamps = AsyncMock(side_effect=_stamp_hook)
+
+        async def _run():
+            with patch("core.anti_nuke.is_guild_locked",
+                       new=AsyncMock(return_value=False)):
+                await cog.handle_event(make_event(), guild, actor,
+                                       rules=[rule])
+
+        run(_run())
+        return db, actor
+
+    def test_m2_disable_mid_queue_blocks_execution(self):
+        def _disable(db):
+            db.rules["rule-1"]["state"] = "disabled"
+
+        db, actor = self._handle_with_midflight_mutation(_disable)
+        actor.add_roles.assert_not_awaited()
+        self.assertEqual(db.audit[-1]["outcome"], "denied_ceiling")
+        self.assertEqual(db.audit[-1]["reason_code"], "rule_not_enabled")
+
+    def test_m2_edit_mid_queue_stale_decision_refused(self):
+        def _edit(db):
+            db.rules["rule-1"]["actions"] = [
+                {"kind": "grant_role", "role_id": "900000000000000099"}]
+
+        db, actor = self._handle_with_midflight_mutation(_edit)
+        actor.add_roles.assert_not_awaited()
+        self.assertEqual(db.audit[-1]["outcome"], "denied_ceiling")
+        self.assertEqual(db.audit[-1]["reason_code"], "stale_decision")
+
+    def test_m2_delete_mid_queue_rule_unavailable(self):
+        def _delete(db):
+            del db.rules["rule-1"]
+
+        db, actor = self._handle_with_midflight_mutation(_delete)
+        actor.add_roles.assert_not_awaited()
+        self.assertEqual(db.audit[-1]["outcome"], "denied_ceiling")
+        self.assertEqual(db.audit[-1]["reason_code"], "rule_unavailable")
+
+    def test_m2_unchanged_rule_executes_control(self):
+        db, actor = self._handle_with_midflight_mutation(lambda db: None)
+        actor.add_roles.assert_awaited_once()
+        self.assertEqual(db.audit[-1]["outcome"], "executed")
+
+    def test_m2_mutating_command_takes_guild_lock(self):
+        # The disable wrapper must hold the guild lock while its
+        # mutation runs: a dispatch already holding the lock delays
+        # the command until release (no interleave with execution).
+        rule = make_rule(name="L15 reward")
+        db = FakeDB([rule])
+
+        async def delete_flow_rule(guild_id, rule_id):
+            db.rules.pop(str(rule_id), None)
+            return True
+
+        db.delete_flow_rule = delete_flow_rule
+        db.get_flow_rule_by_name = AsyncMock(return_value=dict(rule))
+        cog = Flows(SimpleNamespace(db=db))
+        guild = FakeGuild()
+        ctx = SimpleNamespace(
+            guild=guild, bot=SimpleNamespace(db=db),
+            author=SimpleNamespace(
+                id=int(OWNER_ID), guild_permissions=perms(manage_guild=True)),
+            send=AsyncMock())
+        ctx.bot.db = db
+
+        async def _scenario():
+            lock = cog._guild_lock(guild.id)
+            await lock.acquire()
+            task = asyncio.ensure_future(
+                cog.akis_sil.callback(cog, ctx, name="L15 reward"))
+            await asyncio.sleep(0.05)
+            self.assertFalse(task.done())
+            self.assertIn("rule-1", db.rules)
+            lock.release()
+            await asyncio.wait_for(task, timeout=2)
+
+        run(_scenario())
+        self.assertNotIn("rule-1", db.rules)
+
+
 if __name__ == "__main__":
     unittest.main()
