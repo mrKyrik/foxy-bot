@@ -1,6 +1,11 @@
 """Logic flows (FLOW-IMPL-1, Phase 1): closed event -> action automations.
 
-An admin defines a rule (trigger + <=3 AND conditions + <=3 actions);
+An admin defines a rule (trigger + <=3 leaves total (FLOW6 boolean
+combinators per FLOW-PHASE4-DESIGN §2: top-level entries are AND-ed;
+an entry is a leaf, an OR group ``{"op": "or", "children": [...]}``,
+or a NOT group ``{"op": "not", "children": [<one entry>]}``; group
+nesting depth <=2 and the leaf cap stays 3 (design D3) — groups
+reorganise leaves, they do not multiply them) + <=3 actions);
 when the event occurs the deterministic dispatcher decides whether the
 rule may fire and the bot executes only allowlisted, bounded actions.
 The rule proposes; this code authorizes, bounds, and executes. There
@@ -129,6 +134,27 @@ MAX_CONDITIONS_PER_RULE = 3
 # Person-specific targeting cap: at most this many actor_is conditions
 # per rule (v1 has no bulk user lists; each entry names one user).
 MAX_ACTOR_IS_PER_RULE = 3
+# FLOW6 boolean combinators (FLOW-PHASE4-DESIGN §2, decision D3):
+# the leaf cap stays 3 in v1 — groups reorganise <=3 leaves, they do
+# not multiply them (raising it is a separate owner decision). Both
+# the top-level entry count and the total leaf count are capped at
+# MAX_CONDITIONS_PER_RULE; group nesting depth is capped at 2
+# (e.g. not -> or -> leaf).
+MAX_LEAF_CONDITIONS_PER_RULE = MAX_CONDITIONS_PER_RULE
+MAX_BOOL_GROUP_DEPTH = 2
+BOOL_OPS = ("or", "not")
+# Param key each leaf kind carries (used for strict unknown-key checks).
+CONDITION_PARAM_KEYS = {
+    "level_at_least": "level",
+    "actor_has_role": "role_id",
+    "actor_lacks_role": "role_id",
+    "channel_is": "channel_id",
+    "actor_is": "actor_id",
+    "content_exact": "literal",
+    "content_prefix": "literal",
+    "content_contains": "literal",
+    "content_word": "literal",
+}
 MAX_TEMPLATE_CHARS = 2000
 MAX_NAME_CHARS = 100
 TIMEOUT_MAX_MINUTES = 60
@@ -581,6 +607,8 @@ def validate_rule(data) -> tuple:
     raw_conditions = data.get("conditions") or []
     if not isinstance(raw_conditions, (list, tuple)):
         return False, "bad_shape", None
+    # Top-level entries (leaves and OR groups) keep the legacy cap;
+    # the leaf total across groups is capped separately below.
     if len(raw_conditions) > MAX_CONDITIONS_PER_RULE:
         return False, "too_many_conditions", None
     conditions = []
@@ -589,11 +617,16 @@ def validate_rule(data) -> tuple:
         if condition is None:
             return False, reason, None
         conditions.append(condition)
-    if sum(1 for c in conditions if c.get("kind") == "actor_is") \
+    if sum(1 for c in conditions for leaf in _condition_leaves(c)
+            if leaf.get("kind") == "actor_is") \
             > MAX_ACTOR_IS_PER_RULE:
         return False, "bad_condition", None
+    if sum(len(_condition_leaves(c)) for c in conditions) \
+            > MAX_LEAF_CONDITIONS_PER_RULE:
+        return False, "too_many_conditions", None
     if event_type != "message_created" and any(
-            c.get("kind") in CONTENT_CONDITION_KINDS for c in conditions):
+            leaf.get("kind") in CONTENT_CONDITION_KINDS
+            for c in conditions for leaf in _condition_leaves(c)):
         return False, "bad_condition", None
 
     name = str(data.get("name") or "").strip()[:64]
@@ -719,30 +752,115 @@ def sanitise_nickname(rendered) -> str:
     return text.strip()
 
 
-def _validate_condition(raw) -> tuple:
+def _condition_leaves(entry):
+    """Leaf dicts under one entry (tree walk; canonical + alias shapes).
+
+    Bounded and defensive: used for leaf-cap counting on validated
+    entries and for fail-closed counting on tampered ones."""
+    leaves = []
+    stack = [entry]
+    steps = 0
+    while stack and steps < 100:
+        steps += 1
+        item = stack.pop()
+        if not isinstance(item, dict):
+            continue
+        if "op" in item or "any_of" in item:
+            children = item.get("children") if "op" in item else item.get("any_of")
+            if isinstance(children, (list, tuple)):
+                stack.extend(children)
+            continue
+        leaves.append(item)
+    return leaves
+
+
+def _validate_condition(raw, *, _group_depth=0) -> tuple:
+    """Validate one condition entry (FLOW6 boolean combinators, design §2).
+
+    Canonical stored shapes (backward compatible — a plain leaf is
+    byte-identical to legacy):
+    - leaf: ``{"kind": ..., <param>}``
+    - OR group: ``{"op": "or", "children": [<entry>, ...]}`` (>=2)
+    - NOT group: ``{"op": "not", "children": [<one entry>]}``
+
+    Group nesting depth (count of enclosing groups) must stay
+    <= ``MAX_BOOL_GROUP_DEPTH``; unknown keys anywhere reject
+    (``bad_condition``). Two alias shapes from the interrupted first
+    FLOW6 draft are accepted and *normalised to canonical*: a leaf
+    carrying ``"not": True`` becomes a NOT group, and
+    ``{"any_of": [...]}`` becomes an OR group. No other shape widens.
+    """
     if not isinstance(raw, dict):
+        return None, "bad_condition"
+    # Alias OR group -> canonical or.
+    if "any_of" in raw:
+        if set(raw) != {"any_of"}:
+            return None, "bad_condition"
+        return _validate_bool_group("or", raw.get("any_of"), _group_depth)
+    if "op" in raw:
+        if set(raw) != {"op", "children"}:
+            return None, "bad_condition"
+        op = raw.get("op")
+        if op not in BOOL_OPS:
+            return None, "bad_condition"
+        return _validate_bool_group(op, raw.get("children"), _group_depth)
+    # Alias negated leaf -> canonical not(leaf).
+    if raw.get("not") is True and "kind" in raw:
+        leaf_raw = {k: v for k, v in raw.items() if k != "not"}
+        leaf, reason = _validate_leaf_condition(leaf_raw)
+        if leaf is None:
+            return None, reason
+        if _group_depth + 1 > MAX_BOOL_GROUP_DEPTH:
+            return None, "bad_condition"
+        return {"op": "not", "children": [leaf]}, "ok"
+    return _validate_leaf_condition(raw)
+
+
+def _validate_bool_group(op, children, group_depth) -> tuple:
+    if group_depth + 1 > MAX_BOOL_GROUP_DEPTH:
+        return None, "bad_condition"
+    if not isinstance(children, (list, tuple)):
+        return None, "bad_condition"
+    if op == "not" and len(children) != 1:
+        return None, "bad_condition"
+    if op == "or" and len(children) < 2:
+        return None, "bad_condition"
+    if len(children) > MAX_LEAF_CONDITIONS_PER_RULE:
+        return None, "too_many_conditions"
+    normalised = []
+    for child in children:
+        condition, reason = _validate_condition(
+            child, _group_depth=group_depth + 1)
+        if condition is None:
+            return None, reason
+        normalised.append(condition)
+    return {"op": op, "children": normalised}, "ok"
+
+
+def _validate_leaf_condition(raw) -> tuple:
+    if not isinstance(raw, dict) or "any_of" in raw or "op" in raw or "not" in raw:
         return None, "bad_condition"
     kind = str(raw.get("kind") or "").strip()
     if kind not in CONDITION_KINDS:
         return None, "bad_condition"
+    param = CONDITION_PARAM_KEYS[kind]
+    if set(raw) - {"kind", param}:
+        return None, "bad_condition"
     if kind == "level_at_least":
         level = _coerce_int(raw.get("level"), 0)
-        if level < 1:
+        if level < 1 or isinstance(raw.get("level"), bool):
             return None, "bad_condition"
-        return {"kind": kind, "level": level}, "ok"
-    if kind == "channel_is":
+        condition = {"kind": kind, "level": level}
+    elif kind == "channel_is":
         if not _is_snowflake(raw.get("channel_id")):
             return None, "bad_condition"
-        return {"kind": kind, "channel_id": str(raw.get("channel_id"))}, "ok"
-    if kind == "actor_is":
-        # ASCII snowflake only: _is_snowflake's isdigit() alone would
-        # accept non-ASCII digits, which must never be stored as a
-        # user target (tampered rows included).
+        condition = {"kind": kind, "channel_id": str(raw.get("channel_id"))}
+    elif kind == "actor_is":
         actor_id = _ascii_snowflake(raw.get("actor_id"))
         if not actor_id:
             return None, "bad_condition"
-        return {"kind": kind, "actor_id": actor_id}, "ok"
-    if kind in CONTENT_CONDITION_KINDS:
+        condition = {"kind": kind, "actor_id": actor_id}
+    elif kind in CONTENT_CONDITION_KINDS:
         literal = raw.get("literal")
         if not isinstance(literal, str):
             return None, "bad_condition"
@@ -752,11 +870,13 @@ def _validate_condition(raw) -> tuple:
             return None, "bad_condition"
         if any(ord(c) < 32 or ord(c) == 127 for c in literal):
             return None, "bad_condition"
-        return {"kind": kind, "literal": literal}, "ok"
-    # actor_has_role / actor_lacks_role
-    if not _is_snowflake(raw.get("role_id")):
-        return None, "bad_condition"
-    return {"kind": kind, "role_id": str(raw.get("role_id"))}, "ok"
+        condition = {"kind": kind, "literal": literal}
+    else:
+        # actor_has_role / actor_lacks_role
+        if not _is_snowflake(raw.get("role_id")):
+            return None, "bad_condition"
+        condition = {"kind": kind, "role_id": str(raw.get("role_id"))}
+    return condition, "ok"
 
 
 # ---------------------------------------------------------------------------
@@ -783,15 +903,26 @@ _GRAPH_NODE_TYPES = ("trigger", "condition", "action")
 # no rule equivalent -- rejecting it is what makes conversion lossless
 # (validate_rule would otherwise ignore unknown keys silently).
 GRAPH_PARAM_KEYS = {
-    "level_at_least": frozenset({"level"}),
-    "channel_is": frozenset({"channel_id"}),
-    "actor_is": frozenset({"actor_id"}),
-    "actor_has_role": frozenset({"role_id"}),
-    "actor_lacks_role": frozenset({"role_id"}),
-    "content_exact": frozenset({"literal"}),
-    "content_prefix": frozenset({"literal"}),
-    "content_contains": frozenset({"literal"}),
-    "content_word": frozenset({"literal"}),
+    "level_at_least": frozenset({"level", "not"}),
+    "channel_is": frozenset({"channel_id", "not"}),
+    "actor_is": frozenset({"actor_id", "not"}),
+
+    "actor_has_role": frozenset({"role_id", "not"}),
+    "actor_lacks_role": frozenset({"role_id", "not"}),
+    "content_exact": frozenset({"literal", "not"}),
+    "content_prefix": frozenset({"literal", "not"}),
+    "content_contains": frozenset({"literal", "not"}),
+    "content_word": frozenset({"literal", "not"}),
+    # FLOW6 graph passthrough (task overrides design D4 view-only):
+    # a boolean entry renders as ONE condition node whose kind is its
+    # op ("or"/"not") and whose params are exactly
+    # {"op": ..., "children": [<entry-dict>, ...]}. Conversion back
+    # re-validates via validate_rule, so the graph path cannot widen
+    # caps/depth. The legacy alias node kind "any_of" is also accepted
+    # on input and normalised to an or group on conversion.
+    "or": frozenset({"op", "children"}),
+    "not": frozenset({"op", "children"}),
+    "any_of": frozenset({"any_of"}),
     "send_message": frozenset({"template", "channel_id"}),
     "grant_role": frozenset({"role_id"}),
     "revoke_role": frozenset({"role_id"}),
@@ -830,12 +961,38 @@ def rule_to_graph(record) -> dict:
     previous = "trigger"
     for index, condition in enumerate(record.get("conditions") or (), 1):
         node_id = f"condition{index}"
-        nodes.append({
-            "id": node_id, "type": "condition",
-            "kind": condition.get("kind") or "",
-            "params": _graph_params(condition),
-            "position": {"x": GRAPH_GENERATED_STEP_X * (index), "y": 0},
-        })
+        if isinstance(condition, dict) and ("op" in condition or "any_of" in condition
+                                           or condition.get("not") is True):
+            # Normalise alias shapes to the canonical op node; a raw
+            # entry that fails validation is passed through verbatim
+            # (rule_to_graph renders stored rows, validate owns them).
+            _norm, _reason = _validate_condition(condition)
+            entry = _norm if _norm is not None else condition
+            if isinstance(entry, dict) and "op" in entry:
+                nodes.append({
+                    "id": node_id, "type": "condition",
+                    "kind": entry.get("op"),
+                    "params": {"op": entry.get("op"),
+                               "children": [dict(c) if isinstance(c, dict) else c
+                                            for c in (entry.get("children") or ())]},
+                    "position": {"x": GRAPH_GENERATED_STEP_X * (index), "y": 0},
+                })
+            else:
+                nodes.append({
+                    "id": node_id, "type": "condition",
+                    "kind": "any_of",
+                    "params": {"any_of": [dict(leaf) if isinstance(leaf, dict)
+                                          else leaf
+                                          for leaf in (entry.get("any_of") or ())]},
+                    "position": {"x": GRAPH_GENERATED_STEP_X * (index), "y": 0},
+                })
+        else:
+            nodes.append({
+                "id": node_id, "type": "condition",
+                "kind": condition.get("kind") or "",
+                "params": _graph_params(condition),
+                "position": {"x": GRAPH_GENERATED_STEP_X * (index), "y": 0},
+            })
         edges.append({"from": previous, "to": node_id})
         previous = node_id
     for index, action in enumerate(
@@ -891,6 +1048,47 @@ def _graph_flow_args(kind, params, value):
         return None
     normalised, _reason = validate_invoke_args(flow_command_key, value)
     return normalised
+def _graph_clean_bool_entry(entry, group_depth):
+    """Shape-check one boolean graph entry; return a clean copy or None.
+
+    Passthrough only: leaf kind/keys must be rule-shaped and group
+    nesting must stay within ``MAX_BOOL_GROUP_DEPTH``; leaf *values*
+    and the leaf cap remain ``validate_rule``'s job on conversion.
+    Accepts canonical op groups and the ``any_of``/``not``-leaf aliases.
+    """
+    if not isinstance(entry, dict) or group_depth > MAX_BOOL_GROUP_DEPTH:
+        return None
+    if "any_of" in entry:
+        if set(entry) != {"any_of"} or group_depth + 1 > MAX_BOOL_GROUP_DEPTH:
+            return None
+        children = entry.get("any_of")
+        if not isinstance(children, (list, tuple)) or len(children) < 2:
+            return None
+        clean = [_graph_clean_bool_entry(c, group_depth + 1) for c in children]
+        if any(c is None for c in clean):
+            return None
+        return {"any_of": clean}
+    if "op" in entry:
+        if set(entry) != {"op", "children"} or entry.get("op") not in BOOL_OPS \
+                or group_depth + 1 > MAX_BOOL_GROUP_DEPTH:
+            return None
+        children = entry.get("children")
+        if not isinstance(children, (list, tuple)):
+            return None
+        if entry["op"] == "not" and len(children) != 1:
+            return None
+        if entry["op"] == "or" and len(children) < 2:
+            return None
+        clean = [_graph_clean_bool_entry(c, group_depth + 1) for c in children]
+        if any(c is None for c in clean):
+            return None
+        return {"op": entry["op"], "children": clean}
+    kind = str(entry.get("kind") or "").strip()
+    if kind not in CONDITION_KINDS:
+        return None
+    if set(entry) - {"kind", "not", CONDITION_PARAM_KEYS[kind]}:
+        return None
+    return dict(entry)
 
 
 def validate_graph(graph) -> tuple:
@@ -937,7 +1135,8 @@ def validate_graph(graph) -> tuple:
         kind = str(raw.get("kind") or "").strip()
         if node_type == "trigger" and kind not in EVENTS:
             return False, "bad_trigger_kind", None
-        if node_type == "condition" and kind not in CONDITION_KINDS:
+        if node_type == "condition" and kind not in CONDITION_KINDS \
+                and kind not in ("any_of", "or", "not"):
             return False, "bad_condition_kind", None
         if node_type == "action" and kind not in ACTIONS:
             return False, "bad_action_kind", None
@@ -949,21 +1148,37 @@ def validate_graph(graph) -> tuple:
         allowed = GRAPH_PARAM_KEYS.get(kind, frozenset())
         if set(params) - allowed:
             return False, "bad_params", None
-        clean_params = {}
-        for key, value in params.items():
-            if value is None:
-                if key == "channel_id":
-                    continue
+        if node_type == "condition" and kind in ("any_of", "or", "not"):
+            # Passthrough shape only (bounded recursive entry check);
+            # leaf values/caps/depth are validate_rule's job on
+            # conversion (same split as scalar params below).
+            if kind == "any_of" and set(params) != {"any_of"}:
                 return False, "bad_params", None
-            if key == "flow_args":
-                cleaned_args = _graph_flow_args(kind, params, value)
-                if cleaned_args is None:
+            if kind in ("or", "not") and (set(params) != {"op", "children"}
+                                          or params.get("op") != kind):
+                return False, "bad_params", None
+            raw_entry = ({"any_of": params.get("any_of")} if kind == "any_of"
+                         else {"op": kind, "children": params.get("children")})
+            clean_entry = _graph_clean_bool_entry(raw_entry, 0)
+            if clean_entry is None:
+                return False, "bad_params", None
+            clean_params = clean_entry
+        else:
+            clean_params = {}
+            for key, value in params.items():
+                if value is None:
+                    if key == "channel_id":
+                        continue
                     return False, "bad_params", None
-                clean_params[key] = cleaned_args
-                continue
-            if isinstance(value, (dict, list, tuple, set)):
-                return False, "bad_params", None
-            clean_params[key] = value
+                if key == "flow_args":
+                    cleaned_args = _graph_flow_args(kind, params, value)
+                    if cleaned_args is None:
+                        return False, "bad_params", None
+                    clean_params[key] = cleaned_args
+                    continue
+                if isinstance(value, (dict, list, tuple, set)):
+                    return False, "bad_params", None
+                clean_params[key] = value
         position = _graph_position(raw.get("position"), index)
         if position is None:
             return False, "bad_position", None
@@ -1038,7 +1253,10 @@ def graph_to_rule(graph, name="") -> tuple:
         "name": name,
         "event_type": chain[0]["kind"],
         "conditions": [
-            {"kind": n["kind"], **n["params"]}
+            ({"op": n["kind"], "children": n["params"]["children"]}
+             if n["kind"] in ("or", "not")
+             else {"any_of": n["params"]["any_of"]}
+             if n["kind"] == "any_of" else {"kind": n["kind"], **n["params"]})
             for n in chain if n["type"] == "condition"
         ],
         "actions": [
@@ -1235,20 +1453,61 @@ def content_match(kind, literal, content) -> bool:
 
 
 def _rule_has_content_condition(rule) -> bool:
-    return any((c or {}).get("kind") in CONTENT_CONDITION_KINDS
-               for c in (rule.get("conditions") or ()))
+    # FLOW6: content leaves may sit negated or inside an OR group; that
+    # must not dodge the hop/feature gates. Walk the stored structure
+    # defensively (bounded) so even a tampered nested shape is closed.
+    stack = list((rule or {}).get("conditions") or ())
+    steps = 0
+    while stack and steps < 100:
+        steps += 1
+        item = stack.pop()
+        if isinstance(item, dict):
+            if item.get("kind") in CONTENT_CONDITION_KINDS:
+                return True
+            stack.extend(item.values())
+        elif isinstance(item, (list, tuple)):
+            stack.extend(item)
+    return False
 
 
-def condition_matches(condition, event) -> bool:
-    kind = condition.get("kind")
-    # FLOW-P3 §5.5: content conditions are closed on hops in v1 —
-    # a hop carries no content match view, so no content literal
-    # may ever match bot-generated output through a chain.
-    if event.get("internal_hop") and str(kind or "").startswith("content_"):
+def _leaf_shape_ok(condition) -> bool:
+    """Strict stored-leaf shape for fire-time evaluation (FLOW6).
+
+    A malformed leaf must fail closed — in particular a negated leaf
+    whose shape is garbage must never flip to True. Values are checked
+    with the same bounds ``_validate_leaf_condition`` enforces at save.
+    """
+    if not isinstance(condition, dict) or "any_of" in condition or "op" in condition:
         return False
     # RT3-15: a tampered condition with a missing/empty/non-snowflake
     # id must never match (empty == empty for channel_is, and a
     # missing role_id vacuously satisfies actor_lacks_role).
+    kind = condition.get("kind")
+    if kind not in CONDITION_KINDS:
+        return False
+    param = CONDITION_PARAM_KEYS[kind]
+    if set(condition) - {"kind", param, "not"}:
+        return False
+    if "not" in condition and condition.get("not") is not True:
+        return False
+    value = condition.get(param)
+    if kind == "level_at_least":
+        return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+    if kind == "channel_is":
+        return _is_snowflake(value)
+    if kind in CONTENT_CONDITION_KINDS:
+        return (isinstance(value, str)
+                and 1 <= len(value) <= CONTENT_LITERAL_MAX_CHARS
+                and value == value.strip() and bool(value.strip())
+                and not any(ord(c) < 32 or ord(c) == 127 for c in value))
+    if kind == "actor_is":
+        # ASCII snowflake only (see _validate_leaf_condition).
+        return bool(_ascii_snowflake(value))
+    return _is_snowflake(value)
+
+
+def _leaf_base_matches(condition, event) -> bool:
+    kind = condition.get("kind")
     if kind == "level_at_least":
         threshold = _coerce_int(condition.get("level"), 0)
         if threshold < 1:
@@ -1293,8 +1552,99 @@ def condition_matches(condition, event) -> bool:
     return False
 
 
+def _eval_condition_node(node, event, budget, group_depth=0):
+    """Tree-walk one entry; return True/False, or None when malformed.
+
+    None propagates through every combinator (a NOT or OR over garbage
+    is garbage, never a rescue) and is also returned for hop-closed
+    content leaves (FLOW-P3 §5.5), so neither negation nor grouping
+    can resurrect them. ``budget`` is a one-element list holding the
+    remaining leaf evaluations for the whole rule (design §2.3):
+    exhausted -> None. Canonical ``op`` groups and the alias shapes
+    (``any_of`` group, ``not: True`` leaf) evaluate identically.
+    """
+    try:
+        if not isinstance(node, dict):
+            return None
+        op = None
+        children = None
+        if "op" in node:
+            if set(node) != {"op", "children"} or node.get("op") not in BOOL_OPS:
+                return None
+            op, children = node["op"], node.get("children")
+        elif "any_of" in node:
+            if set(node) != {"any_of"}:
+                return None
+            op, children = "or", node.get("any_of")
+        if op is not None:
+            if group_depth + 1 > MAX_BOOL_GROUP_DEPTH:
+                return None
+            if not isinstance(children, (list, tuple)):
+                return None
+            if op == "not" and len(children) != 1:
+                return None
+            if op == "or" and len(children) < 2:
+                return None
+            results = []
+            for child in children:
+                result = _eval_condition_node(
+                    child, event, budget, group_depth + 1)
+                if result is None:
+                    return None
+                results.append(result)
+            if op == "not":
+                return not results[0]
+            return any(results)
+        # Leaf (canonical, or alias carrying "not": True).
+        if not _leaf_shape_ok(node):
+            return None
+        if budget[0] <= 0:
+            return None
+        budget[0] -= 1
+        kind = node.get("kind")
+        if event.get("internal_hop") and str(kind or "").startswith("content_"):
+            return None
+        matched = _leaf_base_matches(node, event)
+        return (not matched) if node.get("not") is True else matched
+    except Exception:
+        return None
+
+
+def condition_matches(condition, event) -> bool:
+    """Evaluate one entry (leaf / or / not, canonical or alias shape).
+
+    Fail closed on any malformed shape: non-dict entries, unknown
+    keys, unknown ops, wrong child counts, depth > 2, a leaf total
+    over the cap, or any malformed leaf anywhere inside (the whole
+    entry fails, even if another leaf would match).
+    """
+    try:
+        event = event or {}
+        if not isinstance(condition, dict):
+            return False
+        if len(_condition_leaves(condition)) > MAX_LEAF_CONDITIONS_PER_RULE:
+            return False
+        return _eval_condition_node(
+            condition, event, [MAX_LEAF_CONDITIONS_PER_RULE]) is True
+    except Exception:
+        return False
+
+
 def conditions_match(conditions, event) -> bool:
-    return all(condition_matches(c, event) for c in (conditions or ()))
+    """AND of entries with one shared leaf budget; legacy lists unchanged."""
+    try:
+        if conditions is None:
+            return True
+        if not isinstance(conditions, (list, tuple)):
+            return False
+        if sum(len(_condition_leaves(c)) for c in conditions) \
+                > MAX_LEAF_CONDITIONS_PER_RULE:
+            return False
+        budget = [MAX_LEAF_CONDITIONS_PER_RULE]
+        return all(_eval_condition_node(c, event or {}, budget) is True
+                   for c in conditions)
+    except Exception:
+        return False
 
 
 # ---------------------------------------------------------------------------
