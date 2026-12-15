@@ -309,6 +309,38 @@ def _parse_action_segment(segment, *, guild_id=None, guild=None):
                 or amount > flow_core.COINS_MAX_PER_FIRE:
             return None, "bad_amount"
         return {"kind": "grant_coins", "amount": amount}, ""
+    if kind in ("invoke_command", "invoke"):
+        # FLOW-P3 3C: structured argv only — key=<registry key>,
+        # target=actor|<@member|id>, channel=event|<#channel|id>.
+        # Free text / command strings are not parseable here at all;
+        # core validation re-checks the registry key + argv schema.
+        flow_command_key = (options.get("key") or "").strip()
+        if not flow_command_key:
+            return None, "bad_invoke"
+        flow_args = {}
+        target_opt = (options.get("target") or "").strip()
+        if target_opt:
+            if target_opt.lower() == "actor":
+                flow_args["target_member_ref"] = "actor"
+            else:
+                target_id = _extract_id(target_opt, guild)
+                if not target_id:
+                    return None, "bad_invoke"
+                flow_args["target_member_ref"] = target_id
+        channel_opt = (options.get("channel") or "").strip()
+        if channel_opt:
+            if channel_opt.lower() == "event":
+                flow_args["target_channel_ref"] = "event"
+            else:
+                channel_id = _extract_id(channel_opt, guild)
+                if not channel_id:
+                    return None, "bad_invoke"
+                flow_args["target_channel_ref"] = channel_id
+        return {
+            "kind": "invoke_command",
+            "flow_command_key": flow_command_key,
+            "flow_args": flow_args,
+        }, ""
     return None, "action_not_allowlisted"
 
 
@@ -325,6 +357,92 @@ def _perm_flags(permissions) -> set:
         if getattr(permissions, name, False):
             flags.add(name)
     return flags
+
+
+# ---------------------------------------------------------------------------
+# FLOW-P3 slice 3C leaf adapters. The executor selects a leaf ONLY by
+# registry key from this dict (mirroring core.INVOKE_REGISTRY), never
+# by dispatching a discord.py command and never with a synthesized
+# ctx/interaction (design §3.1). Leaf signature:
+# ``(db, guild, target_member, channel, loc) -> bool`` (sent?).
+# Adapters receive no audit accessor and write no audit rows (§3.8/R20);
+# only the cog audits, via _audit.
+# ---------------------------------------------------------------------------
+
+async def _leaf_rep_count(db, guild, target_member, channel, loc) -> bool:
+    """Leaf behind ``rep count [@member]`` (read-only).
+
+    Reuses the exact leaf reads of the manual command's count display
+    (total + next threshold reward) without its ctx/reply plumbing;
+    the send carries mentions-off discipline like every flow send.
+    """
+    from Commands.reputation import _fmt_num
+    from core.rep import next_reward
+
+    total = await db.get_rep_total(guild.id, target_member.id)
+    rewards = await db.get_rep_rewards(guild.id)
+    upcoming = next_reward(total, rewards)
+    if upcoming is None:
+        next_text = t("rep.count.no_next", loc)
+    else:
+        threshold, role_id = upcoming
+        role = guild.get_role(int(role_id)) if hasattr(guild, "get_role") else None
+        role_text = role.mention if role is not None else t(
+            "rep.count.role_id_text", loc, role_id=role_id
+        )
+        next_text = t(
+            "rep.count.next_reward", loc,
+            remaining=_fmt_num(threshold - total, loc), role=role_text,
+        )
+    name = str(getattr(target_member, "display_name", "") or "")[:flow_core.MAX_NAME_CHARS]
+    embed = discord.Embed(
+        title=t("rep.count.title", loc),
+        description=t(
+            "rep.count.body", loc,
+            name=name, total=_fmt_num(total, loc),
+            next=next_text,
+        ),
+        color=discord.Color.gold(),
+    )
+    await channel.send(
+        embed=embed,
+        allowed_mentions=discord.AllowedMentions(
+            everyone=False, users=False, roles=False
+        ),
+    )
+    return True
+
+
+# v1 has exactly ONE adapter. slowmode is deliberately absent (OUT of
+# this slice): registering it later is one entry here plus one row in
+# core.INVOKE_REGISTRY.
+INVOKE_LEAF_ADAPTERS = {
+    "rep_count": _leaf_rep_count,
+}
+
+
+def _resolve_invoke_target(guild, member, args):
+    """(target_member, missing) for a validated invoke argv target ref."""
+    ref = str((args or {}).get("target_member_ref") or "actor")
+    if ref == "actor":
+        return member, member is None
+    try:
+        target = guild.get_member(int(ref)) if guild is not None else None
+    except Exception:
+        target = None
+    return target, target is None
+
+
+def _resolve_invoke_channel(guild, channel, args):
+    """(output_channel, missing) for a validated invoke argv channel ref."""
+    ref = str((args or {}).get("target_channel_ref") or "event")
+    if ref == "event":
+        return channel, channel is None
+    try:
+        resolved = guild.get_channel(int(ref)) if guild is not None else None
+    except Exception:
+        resolved = None
+    return resolved, resolved is None
 
 
 def _synthetic_member(ctx, exclude_id=None):
@@ -543,6 +661,101 @@ class Flows(commands.Cog):
         ctx["target_channel_missing"] = channel is None
         return ctx, channel
 
+    def _build_invoke_ctx(self, guild, rule, action, member, channel, extra=None):
+        """Ceiling context for one invoke_command action (FLOW-P3 3C).
+
+        Target-member facts resolve from the argv ref (actor or a
+        configured snowflake), bot permissions come from the OUTPUT
+        channel (registry bot gate), and the async-prefetched facts
+        (guild grant + owner-as-invoker gate) merge last.
+        """
+        args, _reason = flow_core.validate_invoke_args(
+            action.get("flow_command_key"), action.get("flow_args"))
+        if args is None:
+            args = {}
+        target, target_missing = _resolve_invoke_target(guild, member, args)
+        ctx = self._ceiling_ctx(guild, rule, action, target)
+        out_channel, channel_missing = _resolve_invoke_channel(guild, channel, args)
+        perms = None
+        if out_channel is not None and getattr(guild, "me", None) is not None:
+            try:
+                perms = out_channel.permissions_for(guild.me)
+            except Exception:
+                perms = None
+        ctx["bot_permissions"] = _perm_flags(perms) if out_channel is not None else set()
+        ctx["invoke_target_missing"] = bool(target_missing)
+        ctx["invoke_channel_missing"] = bool(channel_missing or out_channel is None)
+        ctx["invoke_target_member_id"] = str(target.id) if target is not None else None
+        if extra:
+            ctx.update(extra)
+        return ctx
+
+    async def _invoke_context(self, db, guild, rules, event, member, channel):
+        """Prefetch invoke gate facts keyed by (rule_id, flow_command_key).
+
+        Read-only (dispatch and dry-run safe). Two facts core cannot
+        compute synchronously: the per-guild grant
+        (``invoke_guild_granted``) and the owner-as-invoker gate
+        (``invoke_owner_gate`` — the manual command's kumiho gate via
+        the principal-facts entry point, evaluated for the RULE OWNER
+        with plain facts, never a synthesized ctx). Any failure —
+        missing accessor, DB error, owner not a member — leaves the
+        fact False/absent so core fails closed.
+        """
+        wanted = set()
+        for rule in rules or ():
+            for action in rule.get("actions") or ():
+                if (action or {}).get("kind") == "invoke_command":
+                    wanted.add((str(rule.get("id")), action.get("flow_command_key")))
+        if not wanted:
+            return {}
+        from core.checks import evaluate_kumiho_permissions_for_principal
+
+        out = {}
+        for rule in rules or ():
+            for action in rule.get("actions") or ():
+                if (action or {}).get("kind") != "invoke_command":
+                    continue
+                key = action.get("flow_command_key")
+                entry = flow_core.invoke_registry_entry(key)
+                extra = {"invoke_guild_granted": False, "invoke_owner_gate": False}
+                if entry is not None and db is not None:
+                    grantor = getattr(db, "flow_command_granted", None)
+                    if grantor is not None:
+                        try:
+                            extra["invoke_guild_granted"] = bool(
+                                await grantor(str(guild.id), str(key)))
+                        except Exception:
+                            extra["invoke_guild_granted"] = False
+                    owner = None
+                    owner_id = rule.get("created_by")
+                    if owner_id and str(owner_id).isdigit():
+                        try:
+                            owner = guild.get_member(int(owner_id))
+                        except Exception:
+                            owner = None
+                    if owner is not None:
+                        try:
+                            await evaluate_kumiho_permissions_for_principal(
+                                db,
+                                user_id=owner.id,
+                                guild_id=guild.id,
+                                guild_owner_id=getattr(guild, "owner_id", None),
+                                is_administrator=bool(
+                                    getattr(getattr(owner, "guild_permissions", None),
+                                            "administrator", False)),
+                                user_role_ids=[
+                                    str(getattr(r, "id", "")) for r in
+                                    (getattr(owner, "roles", ()) or ())],
+                                cmd_name=entry["permission_key"],
+                                default_access=entry["default_access"],
+                            )
+                            extra["invoke_owner_gate"] = True
+                        except Exception:
+                            extra["invoke_owner_gate"] = False
+                out[(str(rule.get("id")), key)] = extra
+        return out
+
     # -- dispatch + audit -------------------------------------------------------
 
     async def handle_event(self, event, guild, member, channel=None, *, dry_run=False, rules=None, message=None):
@@ -641,6 +854,9 @@ class Flows(commands.Cog):
         # is synchronous). A missing/unreadable total stays absent so
         # the core layer fails closed (reward_cap_unknown).
         reward_ctx = await self._reward_context(db, guild, rules, event, member)
+        # FLOW-P3 3C: invoke gate facts (guild grant + owner-as-invoker)
+        # are async DB reads; prefetch read-only like reward totals.
+        invoke_ctx = await self._invoke_context(db, guild, rules, event, member, channel)
 
         # FLOW-P3 §5.4 worklist dispatch (no recursion: the guild
         # lock is not reentrant). The origin event is dispatched and
@@ -671,11 +887,22 @@ class Flows(commands.Cog):
                             _cache=ctx_cache):
                     # Key must include the concrete target: two grant_role
                     # actions on different roles need different contexts.
+                    _raw_fargs = action.get("flow_args")
+                    _fargs = _raw_fargs if isinstance(_raw_fargs, dict) else {}
                     key = (str(rule.get("id")), action.get("kind"),
                            str(action.get("role_id") or ""), str(action.get("channel_id") or ""),
-                           str(action.get("amount") or ""), str(action.get("emoji") or ""))
+                           str(action.get("amount") or ""), str(action.get("emoji") or ""),
+                           str(action.get("flow_command_key") or ""),
+                           str(_fargs.get("target_member_ref") or ""),
+                           str(_fargs.get("target_channel_ref") or ""))
                     if key not in _cache:
-                        if action.get("kind") in ("send_message", "add_reaction"):
+                        if action.get("kind") == "invoke_command":
+                            ctx = self._build_invoke_ctx(
+                                guild, rule, action, _member, _channel,
+                                extra=invoke_ctx.get(
+                                    (str(rule.get("id")), action.get("flow_command_key"))))
+                            ctx["panic_locked"] = panic_locked
+                        elif action.get("kind") in ("send_message", "add_reaction"):
                             ctx, _ch = self._send_ctx(guild, rule, action, _channel)
                             ctx["panic_locked"] = panic_locked
                         else:
@@ -699,6 +926,7 @@ class Flows(commands.Cog):
                     daily_count=daily_count,
                     visited=visited,
                     fired_so_far=trace_fired,
+                    invoke_feature_off=flow_core.invoke_kill_switch_active(),
                 )
                 trace_fired += len({
                     str(d.get("rule_id")) for d in decisions
@@ -1187,6 +1415,17 @@ class Flows(commands.Cog):
         target_name = None
         if member is not None:
             target_name = str(getattr(member, "display_name", "") or "")
+        # FLOW-P3 3C: audit carries the registry key (NULL-equivalent
+        # None for non-invoke rows) and the resolved invoke target id
+        # (configured snowflake ref, else the event actor).
+        invoke_key = None
+        invoke_target_id = str(member.id) if member is not None else None
+        if (action or {}).get("kind") == "invoke_command":
+            invoke_key = action.get("flow_command_key")
+            _raw = action.get("flow_args")
+            _ref = (_raw or {}).get("target_member_ref") if isinstance(_raw, dict) else None
+            if isinstance(_ref, str) and _ref.isdigit():
+                invoke_target_id = _ref
         try:
             await recorder(str(guild.id), {
                 "execution_id": uuid.uuid4().hex,
@@ -1199,7 +1438,8 @@ class Flows(commands.Cog):
                 "rule_owner_id": rule.get("created_by") if rule else None,
                 "action_kind": action.get("kind"),
                 "action_tier": flow_core.ACTION_TIERS.get(action.get("kind") or ""),
-                "target_member_id": str(member.id) if member is not None else None,
+                "flow_command_key": invoke_key,
+                "target_member_id": invoke_target_id,
                 "target_channel_id": _target_channel_id(action, event),
                 "target_role_id": action.get("role_id"),
                 "outcome": outcome,
@@ -1296,6 +1536,9 @@ class Flows(commands.Cog):
             if kind == "add_reaction":
                 return await self._execute_reaction(
                     action, guild, channel, event or {}, message)
+            if kind == "invoke_command":
+                return await self._execute_invoke(
+                    action, guild, member, channel, rule_id, event or {})
             # L-2: member-targeting kinds share core's one constant.
             if kind in flow_core.MEMBER_TARGET_ACTIONS and member is None:
                 return False
@@ -1383,6 +1626,34 @@ class Flows(commands.Cog):
             emoji = discord.PartialEmoji.from_str(emoji)
         await target_message.add_reaction(emoji)
         return True
+
+    async def _execute_invoke(self, action, guild, member, channel, rule_id, event) -> bool:
+        """Run one registered leaf adapter (FLOW-P3 3C, design §3.1).
+
+        The leaf is selected ONLY from ``INVOKE_LEAF_ADAPTERS`` by the
+        validated registry key — generic command dispatch and fake
+        ctx/interaction construction do not exist on this path. Argv
+        is re-validated here as the last line of defense; targets are
+        re-resolved from live guild objects at execution time.
+        """
+        key = action.get("flow_command_key")
+        leaf = INVOKE_LEAF_ADAPTERS.get(key) if isinstance(key, str) else None
+        if leaf is None:
+            return False
+        args, _reason = flow_core.validate_invoke_args(key, action.get("flow_args"))
+        if args is None:
+            return False
+        db = getattr(self.bot, "db", None)
+        if db is None:
+            return False
+        target, target_missing = _resolve_invoke_target(guild, member, args)
+        if target_missing or target is None:
+            return False
+        out_channel, channel_missing = _resolve_invoke_channel(guild, channel, args)
+        if channel_missing or out_channel is None:
+            return False
+        loc = await _resolve_loc(self.bot, guild_id=guild.id)
+        return await leaf(db, guild, target, out_channel, loc)
 
     async def _execute_reward(self, kind, action, guild, member, event, rule_id) -> bool:
         """Claim-then-pay one capped reward (idempotent single payment).
@@ -1732,6 +2003,18 @@ class Flows(commands.Cog):
                 ctx_ceiling["bot_permissions"] = ctx_ceiling.get("bot_permissions", set()) | _perm_flags(
                     ctx.guild.me.guild_permissions
                 )
+            if action.get("kind") == "invoke_command":
+                # FLOW-P3 3C: enable-time pre-check must see the same
+                # gates as fire time (guild grant + owner-as-invoker);
+                # output-channel bot perms are re-proven per fire.
+                _extra_map = await self._invoke_context(
+                    db, ctx.guild, [record], {}, None, None)
+                _extra = _extra_map.get(
+                    (str(record.get("id")), action.get("flow_command_key"))) or {}
+                ctx_ceiling.update(_extra)
+                if ctx.guild.me is not None:
+                    ctx_ceiling["bot_permissions"] = _perm_flags(
+                        ctx.guild.me.guild_permissions)
             ctx_ceiling["panic_locked"] = False
             denial = flow_core.ceiling_denial(record, action, ctx_ceiling)
             if denial:
@@ -1867,23 +2150,44 @@ class Flows(commands.Cog):
             # Cannot rebuild the ceiling without the rule (owner,
             # snapshot): fail closed instead of executing blind.
             return "denied_ceiling", "rule_unavailable", False
+        # FLOW-P3 3C: the per-feature kill-switch is re-read live at
+        # execution time, exactly like the global/guild switches.
+        if action.get("kind") == "invoke_command" \
+                and flow_core.invoke_kill_switch_active():
+            return "denied_ceiling", "invoke_feature_off", False
         if (str(guild.id), str(rule_id)) in self._memory_suspended_set():
             # M-9: suspension held in memory (persist pending/failed)
             # blocks execution exactly like a persisted suspension.
             return "denied_ceiling", "suspend_unpersisted", False
         if action.get("kind") == "send_message":
             ctx, _ch = self._send_ctx(guild, rule, action, channel)
+        elif action.get("kind") == "invoke_command":
+            # FLOW-P3 3C: re-evaluate gates 1-3 against fresh objects
+            # (registry/guild grant/owner gate/bot perms in the output
+            # channel). The owner cooldown was spent at dispatch under
+            # the guild lock and is not re-spent here.
+            _db = getattr(self.bot, "db", None)
+            _extra_map = await self._invoke_context(
+                _db, guild, [rule], {}, member, channel)
+            ctx = self._build_invoke_ctx(
+                guild, rule, action, member, channel,
+                extra=_extra_map.get(
+                    (str(rule.get("id")), action.get("flow_command_key"))))
         else:
             ctx = self._ceiling_ctx(guild, rule, action, member)
         ctx["panic_locked"] = await self._panic_locked(guild)
         dangling = flow_core.target_denial(action, ctx)
         if dangling:
             return "denied_target", dangling, False
-        if ctx.get("target_is_guild_owner"):
+        if ctx.get("target_is_guild_owner") and not (
+                action.get("kind") == "invoke_command"
+                and (flow_core.invoke_registry_entry(
+                    action.get("flow_command_key")) or {}).get("mutating") is False):
             return "denied_target", "target_guild_owner", False
         denial = flow_core.ceiling_denial(rule, action, ctx)
         if denial:
-            suspend = denial in ("ceiling_owner_lost", "ceiling_role_elevated")
+            suspend = denial in ("ceiling_owner_lost", "ceiling_role_elevated",
+                                 "invoke_owner_lost")
             return "denied_ceiling", denial, suspend
         return None
 
@@ -2274,6 +2578,13 @@ class Flows(commands.Cog):
 def _target_channel_id(action, event):
     if action.get("channel_id"):
         return str(action["channel_id"])
+    # FLOW-P3 3C: a configured output-channel snowflake is the typed
+    # audit target; the "event" ref falls through to the event channel.
+    if action.get("kind") == "invoke_command":
+        _raw = action.get("flow_args")
+        _ref = (_raw or {}).get("target_channel_ref") if isinstance(_raw, dict) else None
+        if isinstance(_ref, str) and _ref.isdigit():
+            return _ref
     if event.get("channel_id"):
         return str(event["channel_id"])
     return None
