@@ -15,6 +15,7 @@ Pins measured frictions from
 """
 import asyncio
 import importlib.util
+import json
 import os
 import sys
 import unittest
@@ -204,6 +205,234 @@ class TestTimeoutEnableShapeCeiling(unittest.TestCase):
                         target_top_position=1, bot_top_position=10)
         self.assertEqual(
             ceiling_denial(rule, action, ctx), "ceiling_bot_lost")
+
+
+class TestParserSpecificReasons(unittest.TestCase):
+    """Out-of-range Phase-2 params must name the failing argument
+    (bad_minutes/bad_amount/bad_emoji), not the generic
+    bad_action_params code (persona2 friction F3/F4)."""
+
+    def _err(self, text):
+        from Commands.flows import parse_add_rest
+        data, err = parse_add_rest(text, guild_id="3001")
+        self.assertIsNone(data, text)
+        return err
+
+    def test_timeout_range_names_minutes(self):
+        self.assertEqual(
+            self._err("T | on=voice_join | action=timeout minutes=90"),
+            "bad_minutes")
+        self.assertEqual(
+            self._err("T | on=voice_join | action=timeout minutes=0"),
+            "bad_minutes")
+        self.assertEqual(
+            self._err("T | on=voice_join | action=timeout minutes=-5"),
+            "bad_minutes")
+
+    def test_reward_amount_range_names_amount(self):
+        self.assertEqual(
+            self._err("X | on=voice_join | action=grant_xp amount=1001"),
+            "bad_amount")
+        self.assertEqual(
+            self._err("X | on=voice_join | action=grant_xp amount=-5"),
+            "bad_amount")
+        self.assertEqual(
+            self._err("P | on=voice_join | action=grant_coins amount=10001"),
+            "bad_amount")
+        self.assertEqual(
+            self._err("P | on=voice_join | action=grant_coins coins=5"),
+            "bad_amount")
+
+    def test_bad_emoji_names_emoji(self):
+        self.assertEqual(
+            self._err("R | on=voice_join | action=add_reaction emoji=abc"),
+            "bad_emoji")
+
+    def test_in_range_params_still_parse(self):
+        from Commands.flows import parse_add_rest
+        for text in (
+            "T | on=voice_join | action=timeout minutes=60",
+            "X | on=voice_join | action=grant_xp amount=1000",
+            "P | on=voice_join | action=grant_coins amount=10000",
+            "R | on=voice_join | action=add_reaction emoji=👍",
+        ):
+            data, err = parse_add_rest(text, guild_id="3001")
+            self.assertEqual(err, "", text)
+            self.assertIsNotNone(data, text)
+
+
+class TestLocaleTruthRound2(unittest.TestCase):
+    """Help/allowlist/subcommand lists must tell the Phase-2 truth in
+    every shipped locale; new reason keys must ship (never raw)."""
+
+    def _flows(self, lang):
+        with open(os.path.join(PROJECT_ROOT, "locales", f"{lang}.json"),
+                  encoding="utf-8") as fh:
+            return json.load(fh)["flows"]
+
+    def test_keys_ship_in_all_locales(self):
+        for lang in ("tr", "en", "de", "fr", "es"):
+            flows = self._flows(lang)
+            for key in ("bad_amount", "bad_emoji", "kill_switch_hint",
+                        "reaction_hint"):
+                self.assertIn(key, flows, f"{lang}:{key}")
+                self.assertTrue(flows[key].strip(), f"{lang}:{key}")
+                self.assertFalse(flows[key].startswith("flows."),
+                                 f"{lang}:{key}")
+
+    def test_allowlist_help_and_subcommands_tell_truth(self):
+        for lang in ("tr", "en", "de", "fr", "es"):
+            flows = self._flows(lang)
+            allow = flows["action_not_allowlisted"]
+            self.assertNotIn("Phase-1", allow, lang)
+            self.assertNotIn("Faz-1", allow, lang)
+            for token in ("add_reaction", "set_nickname", "grant_xp",
+                          "grant_coins"):
+                self.assertIn(token, allow, f"{lang}:{token}")
+                self.assertIn(token, flows["help"], f"{lang}:{token}")
+            self.assertIn("f.akıs son", flows["help"], lang)
+            self.assertIn("f.akıs istatistik", flows["help"], lang)
+            self.assertIn("son", flows["unknown_subcommand"], lang)
+            self.assertIn("istatistik", flows["unknown_subcommand"], lang)
+            self.assertIn("set_nickname", flows["bad_template"], lang)
+
+
+class TestSyntheticRuleOwnerSubstitute(unittest.TestCase):
+    """A non-owner manager's own set_nickname/timeout rule must be
+    able to dry-run (preview actor is another member); other rules
+    keep previewing as the author."""
+
+    def _ctx_guild(self):
+        from types import SimpleNamespace as NS
+        author = NS(id=1002, bot=False, display_name="Admin", roles=[])
+        other = NS(id=1003, bot=False, display_name="Uye", roles=[])
+        botm = NS(id=1009, bot=True, display_name="Bot", roles=[])
+        channel = NS(id=2001, name="genel")
+        guild = NS(id=3001, name="Srv", owner_id=9999,
+                   members=[author, other, botm], channels=[channel])
+        guild.get_channel = lambda cid: channel if str(cid) == "2001" else None
+        guild.get_member = lambda mid: author if str(mid) == "1002" else None
+        ctx = NS(guild=guild, author=author, channel=channel)
+        ctx.message = NS(id=555000111222333444)
+        return ctx
+
+    def test_timeout_rule_owner_gets_substitute_actor(self):
+        from Commands.flows import _synthetic_event
+        ctx = self._ctx_guild()
+        record = {
+            "id": "r1", "created_by": "1002", "event_type": "voice_leave",
+            "conditions": [],
+            "actions": [{"kind": "timeout_member", "minutes": 5}],
+        }
+        event = _synthetic_event(record, ctx)
+        self.assertEqual(event["actor_id"], "1003")
+
+    def test_send_rule_still_previews_as_author(self):
+        from Commands.flows import _synthetic_event
+        ctx = self._ctx_guild()
+        record = {
+            "id": "r2", "created_by": "1002", "event_type": "voice_join",
+            "conditions": [],
+            "actions": [{"kind": "send_message", "template": "hi"}],
+        }
+        event = _synthetic_event(record, ctx)
+        self.assertEqual(event["actor_id"], "1002")
+
+
+class TestDryRunHints(unittest.TestCase):
+    """akis_test appends guidance for kill-switch denials and for
+    add_reaction previews (persona2 friction F1/F5)."""
+
+    def _run_test(self, actions, env):
+        from types import SimpleNamespace as NS
+        from unittest.mock import patch
+        from Commands.flows import Flows
+
+        def perms(**kw):
+            flags = {k: False for k in (
+                "administrator", "manage_guild", "manage_roles",
+                "kick_members", "ban_members", "mention_everyone",
+                "moderate_members", "send_messages", "view_channel",
+                "manage_nicknames", "add_reactions")}
+            flags.update(kw)
+            return NS(**flags)
+
+        role = NS(id=4003, name="Uye", position=1, permissions=perms())
+        channel = NS(id=2002, name="duyurular")
+        author = NS(id=1002, bot=False, display_name="Admin", roles=[],
+                    top_role=NS(position=10),
+                    guild_permissions=perms(manage_guild=True))
+        guild = NS(
+            id=3001, name="Srv", owner_id=9999, roles=[role],
+            channels=[channel], members=[author],
+            me=NS(top_role=NS(position=20),
+                  guild_permissions=perms(
+                      manage_roles=True, send_messages=True,
+                      view_channel=True, moderate_members=True,
+                      manage_nicknames=True, add_reactions=True)))
+        guild.get_role = lambda rid: role if str(rid) == "4003" else None
+        guild.get_channel = lambda cid: channel if str(cid) == "2002" else None
+        guild.get_member = lambda mid: author if str(mid) == "1002" else None
+
+        record = {
+            "id": "r1", "name": "T1", "state": "draft", "version": "v1",
+            "event_type": "voice_join", "conditions": [],
+            "actions": actions, "created_by": "1002", "tier": "L1",
+            "owner_role_ids_snapshot": [],
+        }
+
+        class DB:
+            async def get_flow_rule_by_name(self, guild_id, name):
+                return dict(record) if name == "T1" else None
+
+            async def get_flow_rules(self, guild_id, states=None):
+                return [dict(record)]
+
+            async def record_flow_execution(self, guild_id, row):
+                return None
+
+            async def count_flow_dry_runs(self, guild_id, rule_id, version):
+                return 0
+
+            async def update_flow_rule(self, guild_id, rule_id, rec):
+                return True
+
+        db = DB()
+        sent = []
+        ctx = NS(guild=guild, author=author, bot=NS(db=db), channel=channel)
+
+        async def _send(content=None, **kwargs):
+            sent.append(content)
+
+        ctx.send = _send
+        cog = Flows(NS(db=db))
+
+        async def _go():
+            await cog.akis_test.callback(cog, ctx, name="T1")
+
+        with patch.dict(os.environ, env):
+            run(_go())
+        return sent
+
+    def test_kill_switch_hint_appended(self):
+        sent = self._run_test(
+            [{"kind": "send_message", "template": "hi {user}"}],
+            {"FLOW_ENABLED": ""})
+        joined = "\n".join(s for s in sent if s)
+        with open(os.path.join(PROJECT_ROOT, "locales", "tr.json"),
+                  encoding="utf-8") as fh:
+            hint = json.load(fh)["flows"]["kill_switch_hint"]
+        self.assertIn(hint, joined)
+
+    def test_reaction_hint_appended(self):
+        sent = self._run_test(
+            [{"kind": "add_reaction", "emoji": "👍"}],
+            {"FLOW_ENABLED": "1"})
+        joined = "\n".join(s for s in sent if s)
+        with open(os.path.join(PROJECT_ROOT, "locales", "tr.json"),
+                  encoding="utf-8") as fh:
+            hint = json.load(fh)["flows"]["reaction_hint"]
+        self.assertIn(hint, joined)
 
 
 if __name__ == "__main__":

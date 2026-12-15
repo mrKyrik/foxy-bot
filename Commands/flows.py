@@ -233,7 +233,11 @@ def _parse_action_segment(segment, *, guild_id=None, guild=None):
         return {"kind": kind, "role_id": role_id}, ""
     if kind in ("timeout", "timeout_member"):
         minutes = _safe_int(options.get("minutes", ""))
-        if minutes is None:
+        # Range checked here (not only in validate_rule) so the admin
+        # gets the arg-specific bad_minutes sentence instead of the
+        # generic bad_action_params rejection (blind audit round 2).
+        if minutes is None or minutes < 1 \
+                or minutes > flow_core.TIMEOUT_MAX_MINUTES:
             return None, "bad_minutes"
         return {"kind": "timeout_member", "minutes": minutes}, ""
     if kind in ("untimeout", "untimeout_member"):
@@ -241,7 +245,9 @@ def _parse_action_segment(segment, *, guild_id=None, guild=None):
         return {"kind": "untimeout_member"}, ""
     if kind in ("add_reaction", "reaction", "react"):
         emoji = (options.get("emoji") or "").strip()
-        if not emoji:
+        # Same validity rule as core validation, checked at parse time
+        # so the rejection names the emoji argument (bad_emoji).
+        if not emoji or not flow_core._valid_emoji(emoji):
             return None, "bad_emoji"
         action = {"kind": "add_reaction", "emoji": emoji}
         channel_id = _extract_id(options.get("channel"), guild) if options.get("channel") else None
@@ -255,12 +261,16 @@ def _parse_action_segment(segment, *, guild_id=None, guild=None):
         return {"kind": "set_nickname", "template": str(template).strip()}, ""
     if kind in ("grant_xp", "xp"):
         amount = _safe_int(options.get("amount", ""))
-        if amount is None:
+        # Range mirrors the core per-fire cap so the rejection names
+        # the amount argument (bad_amount) instead of the generic
+        # bad_action_params code.
+        if amount is None or amount < 1 or amount > flow_core.XP_MAX_PER_FIRE:
             return None, "bad_amount"
         return {"kind": "grant_xp", "amount": amount}, ""
     if kind in ("grant_coins", "coins"):
         amount = _safe_int(options.get("amount", ""))
-        if amount is None:
+        if amount is None or amount < 1 \
+                or amount > flow_core.COINS_MAX_PER_FIRE:
             return None, "bad_amount"
         return {"kind": "grant_coins", "amount": amount}, ""
     return None, "action_not_allowlisted"
@@ -281,23 +291,34 @@ def _perm_flags(permissions) -> set:
     return flags
 
 
-def _synthetic_member(ctx):
+def _synthetic_member(ctx, exclude_id=None):
     """Actor shape for a dry-run: the author, or another ordinary member
     when the author is the guild owner (grant/timeout rules deny the
     guild-owner target, so an owner-authored rule could never record a
     successful dry-run against themselves and could never enable).
     The permission ceiling still evaluates the rule owner separately.
+
+    ``exclude_id`` (FLOW-UX-PERSONA2): when the author is the rule
+    owner, substitute another member as well — set_nickname/timeout
+    deny the rule-owner target, so a non-owner manager's own rule
+    could never record a successful dry-run against themselves
+    either. The substitute is a preview actor only; no Discord
+    mutation happens in a dry-run.
     """
     guild = getattr(ctx, "guild", None)
     member = getattr(ctx, "author", None)
     if member is None or guild is None:
         return member
-    if str(getattr(member, "id", "")) != str(getattr(guild, "owner_id", "")):
+    member_id = str(getattr(member, "id", ""))
+    if member_id != str(getattr(guild, "owner_id", "")) \
+            and not (exclude_id and member_id == str(exclude_id)):
         return member
     for candidate in getattr(guild, "members", None) or ():
         if getattr(candidate, "bot", False):
             continue
         if str(getattr(candidate, "id", "")) == str(guild.owner_id):
+            continue
+        if exclude_id and str(getattr(candidate, "id", "")) == str(exclude_id):
             continue
         return candidate
     return member
@@ -1076,6 +1097,17 @@ class Flows(commands.Cog):
             previews.append(line)
         if not previews:
             previews.append(t("flows.test_no_match", loc))
+        # Blind-audit round 2: two outcomes need a next step spelled
+        # out, or the admin loops (test says denied, enable says
+        # not_tested). A kill-switch denial is a bot-owner env switch,
+        # not a rule defect; an add_reaction preview borrows the test
+        # command's message while live fires need a real one.
+        if any(d.get("reason") in flow_core.KILL_SWITCH_REASONS
+               for d in decisions):
+            previews.append(t("flows.kill_switch_hint", loc))
+        if any((d.get("action") or {}).get("kind") == "add_reaction"
+               for d in decisions):
+            previews.append(t("flows.reaction_hint", loc))
         await ctx.send("\n".join(previews)[:4000])
 
     @akis.command(name="enable", aliases=("ac", "etkinlestir"))
@@ -1606,7 +1638,15 @@ def _synthetic_event(record, ctx):
     ``{duration}`` renders empty exactly as it would for a switch).
     """
     guild = ctx.guild
-    member = _synthetic_member(ctx)
+    # Rule-owner substitution only for actions that deny the
+    # rule-owner target (blind audit round 2); other dry-runs keep
+    # previewing as the author exactly as before.
+    _needs_substitute = any(
+        (a or {}).get("kind") in ("set_nickname", "timeout_member",
+                                  "untimeout_member")
+        for a in record.get("actions") or ())
+    member = _synthetic_member(
+        ctx, exclude_id=record.get("created_by") if _needs_substitute else None)
     level_value = 15
     old_level = 14
     channel = _event_channel(ctx)

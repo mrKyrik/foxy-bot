@@ -2044,15 +2044,19 @@
     "welcome_ping": "¡Bienvenido {mention}! Te preparé un pequeño recorrido 🧭"
   },
   "flows": {
-    "action_not_allowlisted": "That action is not in the Phase-1 allowlist (send_message, grant_role, revoke_role, timeout).",
+    "action_not_allowlisted": "Esa acción no está en la lista permitida (send_message, grant_role, revoke_role, timeout, untimeout, add_reaction, set_nickname, grant_xp, grant_coins).",
     "added_ok": "Flow **{name}** created as a draft (tier {tier}). Run `f.akıs test {name}` for a dry-run, then `f.akıs enable {name}`.",
     "bad_channel": "Invalid channel. Use a channel mention or id.",
     "bad_cooldown": "Cooldown must be a whole number between 0 and 86400 seconds.",
+    "bad_amount": "amount debe ser un entero en rango (grant_xp: 1-1000, grant_coins: 1-10000).",
+    "bad_emoji": "add_reaction necesita emoji=<un emoji unicode o una mención de emoji personalizado>.",
+    "kill_switch_hint": "Los flujos están desactivados actualmente por un kill switch (nivel del propietario del bot): nada se activará hasta que el propietario vuelva a habilitarlos (FLOW_ENABLED).",
+    "reaction_hint": "add_reaction reacciona al mensaje que lo activa; los eventos integrados no llevan mensaje, así que los disparos reales aparecerán como missing_message_ref en `f.akıs son` hasta que exista un evento con mensaje.",
     "bad_level": "min_level must be a whole number.",
     "bad_minutes": "timeout needs minutes=<1-60>.",
     "bad_name": "Rule name is missing or too long (max 64 characters).",
     "bad_role": "Invalid role. Use a role mention or id (not @everyone).",
-    "bad_template": "A template text is required after text=.",
+    "bad_template": "Se requiere un texto de plantilla después de text= (send_message y set_nickname toman su texto ahí).",
     "cycle_rejected": "Rejected: this rule would create a loop: {cycle}",
     "db_unavailable": "Flow storage is unavailable right now; nothing was changed.",
     "deleted_ok": "Flow **{name}** deleted.",
@@ -2061,7 +2065,7 @@
     "enable_denied": "Aún no se puede activar ({reason}). Revisa la regla con `f.akıs test <name>`, corrige la causa y vuelve a activarla.",
     "enabled_ok": "Flow **{name}** enabled.",
     "guild_only": "Logic flows can only be managed inside a server.",
-    "help": "Flujos lógicos: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` crea un borrador (máx. 50 por servidor, 3 acciones, 3 condiciones); `f.akıs test <name>` ejecuta una prueba; `f.akıs enable <name>` activa; `f.akıs disable <name>` desactiva; `f.akıs liste` lista; `f.akıs sil <name>` elimina. Eventos: level_up, voice_join, voice_leave, member_join. Condiciones: min_level=, has_role=, lacks_role=, channel_is=, cooldown=. Acciones: send_message channel= text= (variables: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (el propietario necesita Moderar miembros; una vez por hora por usuario como máximo). Un flujo nunca puede hacer más de lo que tú + el bot podríais hacer ahora mismo; los roles deben estar por debajo de los tuyos y de los del bot.",
+    "help": "Flujos lógicos: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` crea un borrador (máx. 50 por servidor, 3 acciones, 3 condiciones); `f.akıs test <name>` ejecuta una prueba; `f.akıs enable <name>` activa; `f.akıs disable <name>` desactiva; `f.akıs liste` lista; `f.akıs sil <name>` elimina. Eventos: level_up, voice_join, voice_leave, member_join. Condiciones: min_level=, has_role=, lacks_role=, channel_is=, cooldown=. Acciones: send_message channel= text= (variables: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (el propietario necesita Moderar miembros; una vez por hora por usuario como máximo), add_reaction emoji= (reacciona al mensaje que lo activa; necesita un evento con mensaje), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Ejecuciones recientes/contadores: `f.akıs son [N] [regla]`, `f.akıs istatistik [regla]`. Un flujo nunca puede hacer más de lo que tú + el bot podríais hacer ahora mismo; los roles deben estar por debajo de los tuyos y de los del bot.",
     "invalid_rule": "Rule rejected ({reason}).",
     "list_empty": "No flow rules in this server yet.",
     "list_line": "**{name}** — {event} (state: {state}, tier: {tier})",
@@ -2087,7 +2091,7 @@
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Dry-run matched nothing (conditions not met for the synthetic event).",
     "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=.",
-    "unknown_subcommand": "Subcomando de flujo desconocido **{name}**. Usa ekle, liste, sil, test, enable o disable."
+    "unknown_subcommand": "Subcomando de flujo desconocido **{name}**. Usa ekle, liste, sil, test, enable, disable, son o istatistik."
   },
   "forms": {
     "admin_settings": {
