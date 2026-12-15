@@ -289,6 +289,7 @@ export default {
   'flows.preset_param_cooldown': 'Cooldown (seconds)',
   'flows.preset_param_default': 'Default if left empty: {default}',
   'flows.preset_env_gate_off': 'The feature behind this preset is turned off by a bot-owner switch ({switch}). You can still create the draft, but it cannot be tested or enabled until the bot owner turns the switch on.',
+  'flows.preset_env_gate_badge': 'Feature off: {switch}',
   'flows.error_catalog_load': 'The flow catalog could not be loaded; showing the built-in fallback. Some options may be out of date.',
   'flows.error_status_load': 'The flow status could not be loaded; the counts above may be out of date.',
   'flows.error_presets_load': 'The preset templates could not be loaded.',
