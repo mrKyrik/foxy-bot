@@ -5052,6 +5052,74 @@ async def update_suggestion_settings(guild_id: str, req: SuggestionSettingsUpdat
     return await get_suggestion_settings(guild_id, {})
 
 
+# Join verification (Discord: f.setup -> Join Verification, JoinVerifySetupView).
+# Same stored row the setup panel writes (join_gate_settings via
+# core.join_gate fetch/save helpers), so a save here is visible in Discord
+# and vice versa. Save semantics mirror the Discord panel exactly:
+# verify_enabled follows channel presence; hold is one of the panel presets.
+JOIN_VERIFY_HOLD_PRESETS = (3600, 21600, 86400, 259200, 0)
+
+
+class JoinVerificationUpdate(BaseModel):
+    channel_id: Optional[str] = None
+    verified_role_id: Optional[str] = None
+    hold_seconds: Optional[int] = None
+
+
+def _valid_role_or_none(value, field: str):
+    if value is None or str(value).strip() == "":
+        return None
+    text = str(value).strip()
+    mention = re.fullmatch(r"<@&([0-9]+)>", text)
+    if mention:
+        return mention.group(1)
+    if not text.isdigit():
+        raise HTTPException(status_code=400, detail=f"Invalid {field} (a role id, or empty to clear).")
+    return text
+
+
+def _join_verification_payload(guild_id: str, settings) -> dict:
+    return {
+        "guild_id": str(guild_id),
+        "enabled": bool(getattr(settings, "verify_enabled", False)) if settings else False,
+        "channel_id": (str(settings.verify_channel_id) if settings and settings.verify_channel_id else None),
+        "verified_role_id": (str(settings.verified_role_id) if settings and settings.verified_role_id else None),
+        "hold_seconds": int(getattr(settings, "verify_hold_seconds", 86400) or 0) if settings else 86400,
+    }
+
+
+@app.get("/api/settings/join-verification/{guild_id}")
+async def get_join_verification_settings(guild_id: str, _: dict = Depends(verify_guild_access)):
+    from core.join_gate import fetch_join_gate_settings
+
+    await _ensure_shared_db_pool()
+    settings = await fetch_join_gate_settings(shared_db, str(guild_id))
+    return _join_verification_payload(guild_id, settings)
+
+
+@app.post("/api/settings/join-verification/{guild_id}")
+async def update_join_verification_settings(guild_id: str, req: JoinVerificationUpdate, _: dict = Depends(verify_write_access)):
+    from core.join_gate import JoinGateSettings, fetch_join_gate_settings, save_join_gate_settings
+
+    if req.hold_seconds is not None and int(req.hold_seconds) not in JOIN_VERIFY_HOLD_PRESETS:
+        raise HTTPException(status_code=400, detail="invalid_hold_seconds")
+    await _ensure_shared_db_pool()
+    settings = await fetch_join_gate_settings(shared_db, str(guild_id))
+    if settings is None:
+        settings = JoinGateSettings(guild_id=str(guild_id))
+    if req.channel_id is not None:
+        settings.verify_channel_id = _valid_channel_or_none(guild_id, req.channel_id, "channel_id")
+    if req.verified_role_id is not None:
+        settings.verified_role_id = _valid_role_or_none(req.verified_role_id, "verified_role_id")
+    if req.hold_seconds is not None:
+        settings.verify_hold_seconds = int(req.hold_seconds)
+    # Discord panel: enabled follows the gate channel, nothing else.
+    settings.verify_enabled = settings.verify_channel_id is not None
+    if not await save_join_gate_settings(shared_db, str(guild_id), settings):
+        raise HTTPException(status_code=500, detail="Join verification settings could not be saved.")
+    return _join_verification_payload(guild_id, settings)
+
+
 class WelcomeSettingsUpdate(BaseModel):
     enabled: Optional[bool] = None
     channel_id: Optional[str] = None
