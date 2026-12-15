@@ -25,9 +25,10 @@ const MainLayout = ({ setAuthToken }) => {
 
   return (
     <div className="dashboard-layout">
+      <a className="skip-link visually-hidden" href="#main-content">{t('common.skip_to_content')}</a>
       <MainSidebar setAuthToken={setAuthToken} isOpen={navOpen} onClose={closeNav} drawerRef={drawerRef} />
       {navOpen && <div className="sidebar-backdrop" onClick={closeNav} aria-hidden="true" />}
-      <main className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>
+      <main id="main-content" tabIndex={-1} className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="mobile-topbar">
           <button
             type="button"

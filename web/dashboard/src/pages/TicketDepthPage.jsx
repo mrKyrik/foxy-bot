@@ -87,10 +87,11 @@ const TicketDepthPage = () => {
   const buttonStyle = { padding: '10px 18px', borderRadius: '8px', border: 'none', background: '#5865F2', color: '#ffffff', cursor: 'pointer' };
   const cardStyle = { background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '20px', marginBottom: '24px' };
 
-  if (loading) return <div style={{ padding: '24px' }}><p>{t('common.loading')}</p></div>;
+  if (loading) return <div style={{ padding: '24px' }}><h1 className="visually-hidden">{t('pages.ticketdepth.title')}</h1><p>{t('common.loading')}</p></div>;
 
   return (
     <div style={{ padding: '24px' }}>
+      <h1 className="visually-hidden">{t('pages.ticketdepth.title')}</h1>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <Ticket size={22} /> {t('pages.ticketdepth.title')}
       </h2>

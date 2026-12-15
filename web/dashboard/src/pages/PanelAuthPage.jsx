@@ -292,7 +292,7 @@ const PanelAuthPage = () => {
 
   if (loading) {
     return (
-      <div style={{ padding: '32px', color: 'var(--text-secondary)' }}>{t('common.loading')}</div>
+      <div style={{ padding: '32px', color: 'var(--text-secondary)' }}><h1 className="visually-hidden">{t('pages.panelauth.title')}</h1>{t('common.loading')}</div>
     );
   }
 
@@ -306,6 +306,7 @@ const PanelAuthPage = () => {
           style={{ padding: '48px', textAlign: 'center', borderRadius: '16px', maxWidth: '400px' }}
         >
           <AlertTriangle size={64} style={{ color: 'var(--accent-red)', marginBottom: '24px', opacity: 0.8 }} />
+          <h1 className="visually-hidden">{t('pages.panelauth.title')}</h1>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>{t('pages.panelauth.data_load_failed_title')}</h2>
           <p style={{ color: 'var(--text-secondary)' }}>{loadError}</p>
         </motion.div>
@@ -323,6 +324,7 @@ const PanelAuthPage = () => {
           style={{ padding: '48px', textAlign: 'center', borderRadius: '16px', maxWidth: '400px' }}
         >
           <AlertTriangle size={64} style={{ color: 'var(--accent-red)', marginBottom: '24px', opacity: 0.8 }} />
+          <h1 className="visually-hidden">{t('pages.panelauth.title')}</h1>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>{t('pages.panelauth.access_denied_title')}</h2>
           <p style={{ color: 'var(--text-secondary)' }}>{error}</p>
         </motion.div>
@@ -343,6 +345,7 @@ const PanelAuthPage = () => {
           style={{ padding: '48px', textAlign: 'center', borderRadius: '16px', maxWidth: '480px' }}
         >
           <Shield size={64} style={{ color: 'var(--accent-orange)', marginBottom: '24px', opacity: 0.8 }} />
+          <h1 className="visually-hidden">{t('pages.panelauth.title')}</h1>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>{t('panel_auth.title')}</h2>
           <p style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '12px' }}>
             {t('panel_auth.your_level', { level: guildPermission })}
