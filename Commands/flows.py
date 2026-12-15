@@ -1342,12 +1342,32 @@ class Flows(commands.Cog):
                 elif event_type == "voice_leave":
                     tracker.voice_leave(guild.id, actor_id)
             totals = tracker.snapshot(guild.id, actor_id, include_live=True)
-            event["voice_minutes"] = totals["voice_minutes"]
-            event["stream_minutes"] = totals["stream_minutes"]
+            # Dry-run parity (persona-p4): a synthetic event built by
+            # ``_synthetic_event`` already carries the rule's own
+            # voice/stream threshold in ``voice_minutes`` /
+            # ``stream_minutes``. Overwriting it with the (usually
+            # zero) tracker snapshot would make every voice-time
+            # dry-run fail its own condition, blocking the prescribed
+            # create -> test -> enable order. On dry-run, preserve
+            # that synthetic value (max with the live snapshot);
+            # the tracker itself is never mutated by a dry-run.
+            # Fail-closed semantics are unchanged for live events:
+            # they always take the tracker totals, and a synthetic
+            # value only appears when ``_synthetic_event`` set it.
+            if dry_run:
+                event["voice_minutes"] = int(max(
+                    float(event.get("voice_minutes") or 0),
+                    totals["voice_minutes"]))
+                event["stream_minutes"] = int(max(
+                    float(event.get("stream_minutes") or 0),
+                    totals["stream_minutes"]))
+            else:
+                event["voice_minutes"] = totals["voice_minutes"]
+                event["stream_minutes"] = totals["stream_minutes"]
             values = event.get("values")
             if isinstance(values, dict):
-                values.setdefault("voice_minutes", totals["voice_minutes"])
-                values.setdefault("stream_minutes", totals["stream_minutes"])
+                values.setdefault("voice_minutes", event["voice_minutes"])
+                values.setdefault("stream_minutes", event["stream_minutes"])
         except Exception:
             log.exception("flows: voice-time tracking failed; event continues")
 
