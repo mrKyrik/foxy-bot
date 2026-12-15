@@ -1142,6 +1142,21 @@ WELCOME_VOICE_DEFAULT_TEXT = {
     "es": "¡Bienvenido {user}!",
     "fr": "Bienvenue {user} !",
 }
+# Burst-alert / voice-vip (flow6-presets2): expansion only. The
+# underlying kinds (msg_burst / voice_minutes_at_least / send_embed)
+# already exist on this base and stay env-gated default OFF at fire
+# time (burst_conditions_enabled / voice_time_conditions_enabled);
+# expanding a preset never flips those gates.
+BURST_ALERT_DEFAULT_TITLE = "Message burst alert"
+BURST_ALERT_DEFAULT_TEXT = {
+    "en": "{user} sent a burst of messages in {channel}",
+    "tr": "{user}, {channel} kanalında art arda çok mesaj gönderdi!",
+    "de": "{user} hat in {channel} eine Nachrichtenflut gesendet!",
+    "es": "¡{user} envió una ráfaga de mensajes en {channel}!",
+    "fr": "{user} a envoyé une rafale de messages dans {channel} !",
+}
+BURST_ALERT_DEFAULT_COLOR = "red"
+VOICE_VIP_DEFAULT_MINUTES = 300
 PRESET_COOLDOWN_MAX_SECONDS = 86400
 
 _PRESET_USER_MENTION_RE = re.compile(r"^<@!?([0-9]+)>$")
@@ -1200,15 +1215,37 @@ PRESET_REGISTRY = {
             "template": "text", "channel_id": "channel",
         },
     },
+    "burst-alert": {
+        "event_type": "message_created",
+        "params": ("channel", "count", "window", "title", "text",
+                   "color", "cooldown"),
+        "required_params": ("channel",),
+        "aliases": {
+            "channel_id": "channel", "log_channel": "channel",
+            "template": "text", "description": "text",
+            "window_seconds": "window",
+        },
+    },
+    "voice-vip": {
+        "event_type": "voice_leave",
+        "params": ("role", "minutes", "cooldown"),
+        "required_params": ("role",),
+        "aliases": {
+            "role_id": "role", "grant_role": "role",
+            "voice_minutes": "minutes", "min_minutes": "minutes",
+        },
+    },
 }
 # Compatibility alias for callers expecting the shorter name.
 PRESETS = PRESET_REGISTRY
 
 # Reasons expand_preset may return: every one is an existing
 # flows.<reason> locale key in all five locales (or "ok").
+# "bad_color" joins for burst-alert's send_embed colour (existing
+# flows.bad_color key in tr/en/de/es/fr).
 PRESET_REASONS = frozenset({
     "ok", "unknown_option", "bad_actor", "bad_channel", "bad_role",
-    "bad_level", "bad_cooldown", "bad_template",
+    "bad_level", "bad_cooldown", "bad_template", "bad_color",
     "bad_emoji", "bad_condition", "invalid_rule",
 })
 
@@ -1328,6 +1365,8 @@ def expand_preset(name, params=None, *, locale="en", rule_name=None,
         expand_preset("selam-reaction", {"channel": "2002"})
         expand_preset("level-swap", {"revoke_role": "4003", "grant_role": "4004"})
         expand_preset("welcome-voice", {"channel": "2002"})
+        expand_preset("burst-alert", {"channel": "2002"})
+        expand_preset("voice-vip", {"role": "4004"})
 
     Any preset may also take ``cooldown`` (0..86400 seconds); when
     supplied it is carried as ``cooldown_seconds`` on the returned
@@ -1476,6 +1515,64 @@ def expand_preset(name, params=None, *, locale="en", rule_name=None,
                 return None, "bad_channel"
             action["channel_id"] = channel_id
         actions = [action]
+    elif preset_name == "burst-alert":
+        channel_id = _preset_id(
+            normalised_params.get("channel"), _PRESET_CHANNEL_MENTION_RE)
+        if not channel_id:
+            return None, "bad_channel"
+        count = BURST_DEFAULT_COUNT
+        if "count" in normalised_params:
+            count = _preset_int(normalised_params["count"])
+            if count is None or not (1 <= count <= BURST_MAX_COUNT):
+                return None, "bad_condition"
+        window = BURST_DEFAULT_WINDOW_SECONDS
+        if "window" in normalised_params:
+            window = _preset_int(normalised_params["window"])
+            if window is None or not (1 <= window <= BURST_MAX_WINDOW_SECONDS):
+                return None, "bad_condition"
+        title = normalised_params.get("title", BURST_ALERT_DEFAULT_TITLE)
+        if isinstance(title, str):
+            title = title.strip()
+        if (not isinstance(title, str) or not title
+                or len(title) > EMBED_TITLE_MAX_CHARS
+                or _COMMA_ACTION_RE.search(title)):
+            return None, "bad_template"
+        title_ok, _title_reason = validate_template(
+            title, max_chars=EMBED_TITLE_MAX_CHARS)
+        if not title_ok:
+            return None, "bad_template"
+        text = normalised_params.get(
+            "text", BURST_ALERT_DEFAULT_TEXT[loc])
+        if isinstance(text, str):
+            text = text.strip()
+        if not _preset_text_ok(text):
+            return None, "bad_template"
+        color = normalised_params.get("color", BURST_ALERT_DEFAULT_COLOR)
+        if parse_embed_color(color) is None:
+            return None, "bad_color"
+        conditions = [{
+            "kind": BURST_CANONICAL_KIND, "count": count,
+            "window_seconds": window,
+        }]
+        actions = [{
+            "kind": "send_embed", "title": title, "template": text,
+            "color": color, "channel_id": channel_id,
+        }]
+    elif preset_name == "voice-vip":
+        minutes = VOICE_VIP_DEFAULT_MINUTES
+        if "minutes" in normalised_params:
+            minutes = _preset_int(normalised_params["minutes"])
+            if (minutes is None or minutes < 1
+                    or minutes > VOICE_MINUTES_MAX):
+                return None, "bad_condition"
+        role_id = _preset_id(
+            normalised_params.get("role"), _PRESET_ROLE_MENTION_RE)
+        if not role_id:
+            return None, "bad_role"
+        conditions = [{
+            "kind": "voice_minutes_at_least", "minutes": minutes,
+        }]
+        actions = [{"kind": "grant_role", "role_id": role_id}]
     else:  # registry grew without an expansion branch: fail closed
         return None, "unknown_option"
 

@@ -654,7 +654,8 @@ def expand_flow_preset(name, preset, params=None, *, guild_id=None, guild=None):
                 return None, "bad_channel"
             resolved[key] = channel_id
     for key in ("revoke_role", "grant_role", "revoke_role_id",
-                "grant_role_id", "revoke", "grant", "old_role", "new_role"):
+                "grant_role_id", "revoke", "grant", "old_role", "new_role",
+                "role", "role_id"):
         if resolved.get(key):
             role_id = _extract_role_id(resolved[key], guild)
             if not role_id or str(role_id) == str(guild_id or ""):
