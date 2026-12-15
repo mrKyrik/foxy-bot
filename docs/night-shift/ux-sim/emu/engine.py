@@ -1234,8 +1234,53 @@ def _fake_message(session: Session, outputs, content, *, channel_id=None,
     return msg
 
 
+async def _dispatch_messages_on_message(session: Session, outputs, msg):
+    """Run the real ``Messages.on_message`` cog listener for one chat act.
+
+    Harness seam (FLOW5-EMU-MESSAGE, persona-p3 BLOCKED-HARNESS): the
+    emulator's command path (``_run_real_dispatch``) reproduces only
+    ``main.on_message``'s body (ban check + get_context/invoke), so
+    cog ``on_message`` listeners never ran for emu chat acts and
+    ``message_created`` flow rules (emitted only by
+    ``Events/messages.py`` ``Messages.on_message``) were dead live in
+    the emulator. This calls that real listener directly — the full
+    ``bot.dispatch("message", ...)`` path is deliberately NOT used:
+    it would also run ``main.on_message`` with the stock Context
+    class (losing EmuContext capture) and double-process commands.
+
+    Semantics stay in the product listener, untouched: guild-only,
+    bot-author skip, and the ``FLOW_CONTENT_TRIGGERS_ENABLED``
+    feature gate all live there (and again in ``emit_flow_event``),
+    so a DM act, a bot-authored message, or the feature env off is a
+    silent no-op here exactly as live. Capture must already be
+    installed by the caller (both call sites run under
+    ``_install_capture``), so flow ``send_message`` actions land in
+    the act outputs like any other send. The listener itself never
+    raises into the host (its own try/except logs); a failure here
+    is swallowed for the same reason discord.py isolates listener
+    tasks — the remaining act (command processing) still runs.
+    """
+    bot = _HANDLE.bot
+    if bot is None:
+        return
+    try:
+        cog = bot.get_cog("Messages")
+    except Exception:
+        cog = None
+    callback = getattr(cog, "on_message", None) if cog is not None else None
+    if callback is None:
+        return
+    try:
+        result = callback(msg)
+        if inspect.isawaitable(result):
+            await result
+    except Exception:
+        pass
+
+
 async def _run_real_dispatch(session: Session, outputs, content: str,
-                               *, reference=None, mentions=None):
+                               *, reference=None, mentions=None,
+                               notify_messages_listener: bool = False):
     """Gercek yol: main.on_message -> bot.process_commands (get_context+invoke).
 
     Check zinciri, grup/alt-komut yonlendirmesi ve discord.py converter'lari
@@ -1270,6 +1315,14 @@ async def _run_real_dispatch(session: Session, outputs, content: str,
         # main.on_message govdesi (ban kontrolu + process_commands), tek
         # farkla: get_context yakalayici Context sinifiyla cagrilir
         # (process_commands = get_context + invoke; bkz. fakes.EmuContext).
+        # FLOW5-EMU-MESSAGE: real chat acts (message/mention, not the
+        # synthetic slash path) also run the Messages cog listener,
+        # exactly as discord.py dispatch would alongside
+        # main.on_message. Fired before the ban check: the ban gate
+        # lives only in main.on_message, and the listener's own
+        # guild/bot/feature guards decide whether it emits.
+        if notify_messages_listener:
+            await _dispatch_messages_on_message(session, outputs, msg)
         banned_fn = getattr(_HANDLE.main, "_is_bot_banned", None)
         if banned_fn is not None and await banned_fn(_HANDLE.bot, session.member.id):
             return True
@@ -1368,7 +1421,8 @@ def _reply_reference(reply_to):
 
 async def _dispatch_and_render(session: Session, outputs, content: str,
                                  *, reference=None, mentions=None,
-                                 silent_note=None):
+                                 silent_note=None,
+                                 notify_messages_listener: bool = False):
     """Real dispatch + output rendering shared by message/slash/mention."""
     body = content[2:].strip() if content.startswith("f.") else content.strip()
     name = body.split()[0].lower() if body.split() else ""
@@ -1378,7 +1432,8 @@ async def _dispatch_and_render(session: Session, outputs, content: str,
     escaped = None
     try:
         await _run_real_dispatch(session, outputs, content,
-                                 reference=reference, mentions=mentions)
+                                 reference=reference, mentions=mentions,
+                                 notify_messages_listener=notify_messages_listener)
     except Exception as exc:
         # Dispatch oncesi kacis (hibrit/sarmal hatasi): urunun merkezi hata
         # yolu yine de denenir; hata gizlenmez, ozete tipiyle yazilir.
@@ -1450,6 +1505,29 @@ async def _handle_message_inner(session: Session, content: str, *,
         if callable(_record_inbound):
             _record_inbound(content, session.member,
                             created_at=session._clock)
+        # FLOW5-EMU-MESSAGE: a plain chat act is still a real gateway
+        # message — Messages.on_message listeners (message_created
+        # flow emission) must fire even though no command dispatches.
+        # The listener's own guards keep DM acts and the
+        # feature-off default silent, so this is a no-op unless a
+        # content rule is live. Flow sends render into STATE like
+        # any other captured output.
+        plain_outputs: list = []
+        plain_msg = _fake_message(
+            session, plain_outputs, content,
+            channel_id=getattr(session, "_active_channel_id", None))
+        _before = set(asyncio.all_tasks())
+        patched = _install_capture(session, plain_outputs)
+        try:
+            await _dispatch_messages_on_message(
+                session, plain_outputs, plain_msg)
+            await _drain_dispatched(_before)
+        finally:
+            _restore_capture(*patched)
+        if plain_outputs:
+            summaries = _outputs_to_messages(session, plain_outputs)
+            return ("duz mesaj (bot yaniti yok); "
+                    "on_message listener: " + "; ".join(summaries))
         return "duz mesaj (bot yaniti yok)"
 
     msg = _user_message(session, content)
@@ -1465,7 +1543,7 @@ async def _handle_message_inner(session: Session, content: str, *,
     return await _dispatch_and_render(
         session, outputs, content,
         reference=_reply_reference(reply_to), mentions=mentions,
-        silent_note=silent_note)
+        silent_note=silent_note, notify_messages_listener=True)
 
 
 async def _handle_slash(session: Session, payload: dict):
@@ -1511,7 +1589,8 @@ async def _handle_mention(session: Session, payload: dict):
     summary = await _dispatch_and_render(
         session, [], full, mentions=[bot_member] if bot_member else None,
         silent_note=("bot mention with no command word: "
-                     "no prefix matched, nothing dispatched"))
+                     "no prefix matched, nothing dispatched"),
+        notify_messages_listener=True)
     return f"mention act ({full}): {summary}"
 
 
