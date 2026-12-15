@@ -7,7 +7,7 @@ import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
 # ⚙️ Server Settings & Log Switches
 
-The Web Dashboard's **Settings (`SettingsPage.jsx`)** module lets server administrators configure the bot prefix, log channels, and more than 30 independent event switches with a single click.
+The Web Dashboard's **Settings (`SettingsPage.jsx`)** module lets server administrators configure the bot prefix, log channels, and more than 30 independent event switches with a single click. It also carries the join-verification, auto-role, leveling, AutoMod, and giveaway sections documented below.
 
 ---
 
@@ -77,6 +77,23 @@ await bot.db.execute(
     val, str(guild_id)
 )
 ```
+
+---
+
+## 🧩 Additional Settings Sections
+
+Beyond the log switches above, the **Settings** page now carries dedicated sections for joined-member gating, leveling, moderation filters, and giveaways. Each section reads and writes the same storage used in Discord, so a change made in the panel is immediately visible — and manageable — with the matching Discord command.
+
+| Section | What it controls | Same setting in Discord |
+|:---|:---|:---|
+| **Join Verification** | Gate (verification) channel, verified role, and hold time before unverified members are removed (1h / 6h / 24h / 3d / never). Leaving the channel empty turns verification off. | `f.setup` → Join Verification |
+| **Join Auto-Role** | The single role every new member receives on join; empty = off. Bots never receive it. | `f.setup` → Role Menu (the same saved role) |
+| **Level Rewards** | Role granted when a member reaches a level (levels 1–100, one role per level row). | `level reward_add` / `reward_remove` / `reward_list` |
+| **Leveling Settings** | Level-up announcement channel, min/max XP per message (defaults 15–25), XP-ignored channels, and per-role XP multipliers. | `level channel_set` / `xp_rate_set` / `ignore_add` / `multiplier_add` |
+| **AutoMod** | Spam, mention-spam, caps, duplicate, link/invite, profanity, and zalgo filters — each with threshold, time window, and punishment (delete / warn / timeout / kick) — plus a link allowlist, AutoMod log channel, and an ignorable (allowlist) role. Channel/role exemptions and punishment ladders stay Discord-only. | `/automod`, `f.setup` |
+| **Giveaways** | Read-only list of active giveaways (channel, end time, winner count) plus the last 20 past giveaways with their winners. | `/giveaway list` (start/end/reroll happen in Discord) |
+
+> **Note:** The role-menu hint on the Join Auto-Role section points at the Discord role-menu panel on purpose — both surfaces save the *same* per-server auto-role row, so there is never a second, divergent auto-role to reconcile.
 
 ---
 
