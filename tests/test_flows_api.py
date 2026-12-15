@@ -477,6 +477,129 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
                 self.assertIn(reason, res.json().get("detail", ""))
         self.assertEqual(await self.shared.count_flow_rules(GUILD_ID), 0)
 
+    # -- FLOW-PHASE4 boolean groups + new leaf kinds (web model) -------
+    # INTEGRATION DEPENDENCY: core.flows on night/flow5-integration4 has
+    # no boolean groups and none of msg_burst / voice+stream minutes /
+    # actor_is (sibling branches night/flow6-burst, night/flow6-voicetime,
+    # night/flow6-actoris; design b89407c9 §2.1/§4.2/§6.2). The web
+    # model accepts the shapes and _flow_rule_payload passes them to
+    # the same core validate_rule the create endpoint uses; the API
+    # tests below assert a clean round-trip when core accepts and the
+    # stable core rejection (nothing stored) while it does not.
+
+    def test_flow_condition_payload_nested_and_phase4_leaves(self):
+        from pydantic import ValidationError
+
+        body = {
+            "name": "phase4",
+            "event_type": "message_created",
+            "conditions": [
+                {"op": "OR", "children": [
+                    {"kind": "content_contains", "literal": "selam"},
+                    {"kind": "msg_burst", "count": 20, "window_seconds": 180},
+                ]},
+                {"op": "not", "children": [
+                    {"kind": "actor_lacks_role", "role_id": ROLE_ID}]},
+                {"kind": "voice_minutes_at_least", "voice_minutes": 60},
+                {"kind": "stream_minutes_at_least", "minutes": 120},
+                {"kind": "actor_is", "actor_id": USER_ID},
+            ],
+            "actions": [{"kind": "send_message", "template": "hi"}],
+        }
+        payload = api_main._flow_rule_payload(
+            api_main.FlowRuleCreate(**body))
+        self.assertEqual(payload["conditions"], [
+            {"op": "or", "children": [
+                {"kind": "content_contains", "literal": "selam"},
+                {"kind": "msg_burst", "count": 20, "window_seconds": 180},
+            ]},
+            {"op": "not", "children": [
+                {"kind": "actor_lacks_role", "role_id": ROLE_ID}]},
+            # voice_minutes alias normalises onto core's minutes param.
+            {"kind": "voice_minutes_at_least", "minutes": 60},
+            {"kind": "stream_minutes_at_least", "minutes": 120},
+            {"kind": "actor_is", "actor_id": USER_ID},
+        ])
+
+        def _bad(conditions):
+            return api_main.FlowRuleCreate(
+                event_type="level_up", conditions=conditions,
+                actions=[{"kind": "send_message", "template": "hi"}])
+
+        level_leaf = {"kind": "level_at_least", "level": 1}
+        for bad in (
+            [{"op": "not", "children": [level_leaf, level_leaf]}],
+            [{"op": "xor", "children": [level_leaf]}],
+            [{"op": "or", "children": []}],
+            [{"op": "or", "children": [{"op": "or", "children": [
+                {"op": "or", "children": [level_leaf]}]}]}],
+            [{"level": 3}],
+            [{"kind": "level_at_least", "level": 1,
+              "children": [level_leaf]}],
+            [{"op": "or", "kind": "level_at_least",
+              "children": [level_leaf]}],
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValidationError):
+                    _bad(bad)
+
+    async def test_create_boolean_and_phase4_leaves_roundtrip_or_deferred(self):
+        send = [{"kind": "send_message", "template": "hi {user}"}]
+        bodies = [
+            # Nested boolean over shipped leaves (design §2.1 example).
+            {"name": "bool-or", "event_type": "message_created",
+             "conditions": [{"op": "or", "children": [
+                 {"kind": "content_contains", "literal": "selam"},
+                 {"kind": "channel_is", "channel_id": CHANNEL_ID}]}],
+             "actions": send},
+            {"name": "burst", "event_type": "message_created",
+             "conditions": [{"kind": "msg_burst", "count": 20,
+                             "window_seconds": 180}],
+             "actions": send},
+            {"name": "voice", "event_type": "voice_leave",
+             "conditions": [{"kind": "voice_minutes_at_least",
+                             "voice_minutes": 60}],
+             "actions": send},
+            {"name": "stream", "event_type": "voice_leave",
+             "conditions": [{"kind": "stream_minutes_at_least",
+                             "stream_minutes": 30}],
+             "actions": send},
+            {"name": "actor", "event_type": "member_join",
+             "conditions": [{"kind": "actor_is", "actor_id": USER_ID}],
+             "actions": send},
+        ]
+        for body in bodies:
+            with self.subTest(name=body["name"]):
+                req = api_main.FlowRuleCreate(**body)
+                ok, reason, normalised = flow_core.validate_rule(
+                    api_main._flow_rule_payload(req))
+                res = await self._create(body=body)
+                if ok:
+                    self.assertEqual(res.status_code, 200, res.text)
+                    stored = await self.shared.get_flow_rule(
+                        GUILD_ID, res.json()["rule"]["id"])
+                    self.assertEqual(stored["conditions"],
+                                     normalised["conditions"])
+                else:
+                    # Deferred on this base: core has no such kind/group
+                    # yet, so the endpoint surfaces its stable reason
+                    # and stores nothing (never a web-invented shape).
+                    self.assertEqual(res.status_code, 400, res.text)
+                    self.assertIn(reason, res.json().get("detail", ""))
+                    self.assertEqual(
+                        await self.shared.count_flow_rules(GUILD_ID), 0)
+
+    async def test_create_over_deep_boolean_group_422(self):
+        leaf = {"kind": "level_at_least", "level": 1}
+        deep = {"op": "or", "children": [{"op": "or", "children": [
+            {"op": "or", "children": [leaf]}]}]}
+        res = await self._create(body={
+            "name": "deep", "event_type": "level_up",
+            "conditions": [deep],
+            "actions": [{"kind": "send_message", "template": "hi"}]})
+        self.assertEqual(res.status_code, 422, res.text)
+        self.assertEqual(await self.shared.count_flow_rules(GUILD_ID), 0)
+
     async def test_create_at_guild_cap_400(self):
         for i in range(flow_core.MAX_RULES_PER_GUILD):
             await self._seed(_seeded_rule(rule_id=f"seed{i:03d}"))
