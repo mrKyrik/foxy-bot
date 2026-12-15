@@ -2048,7 +2048,7 @@
     "kill_switch_hint": "Akışlar şu anda bir kill switch ile kapalı (bot sahibi düzeyi): bot sahibi akışları yeniden açana (FLOW_ENABLED) kadar hiçbir şey çalışmaz.",
     "reaction_hint": "add_reaction, tetikleyen mesaja tepki verir; yerleşik olaylar mesaj taşımaz, bu yüzden canlı çalıştırmalar bir mesaj taşıyan olay eklenene kadar `f.akıs son` içinde missing_message_ref olarak görünür.",
     "bad_level": "min_level tam sayı olmalı.",
-    "bad_event": "Bu olay geçerli değil. on=level_up, on=voice_join, on=voice_leave , on=member_join veya on=message_created kullanın.",
+    "bad_event": "Bu olay geçerli değil. on=level_up, on=voice_join, on=voice_leave, on=member_join veya on=message_created kullanın.",
     "comma_action": "Birden fazla eylem virgülle değil `|` ile ayrılmalı — örn. `| action=send_message text=merhaba | action=grant_xp amount=10`.",
     "bad_minutes": "timeout için minutes=<1-60> gerekir.",
     "bad_name": "Kural adı eksik veya çok uzun (en fazla 64 karakter).",

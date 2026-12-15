@@ -453,10 +453,13 @@ class TestAkisEkleWrappers(unittest.TestCase):
         self.assertEqual(len(cog.bot.db.rules), 0)
 
     def test_validate_failure_sends_invalid_rule(self):
+        # Parser integration: a bad event now sends the localized
+        # bad_event sentence (naming the valid events), not the
+        # generic invalid_rule(reason) code line.
         cog, ctx, sent = cog_and_ctx(FakeDB())
         run(cog.akis_ekle.callback(
             cog, ctx, rest="X | on=bogus_event | action=send_message text=hi"))
-        self.assertIn(TR["invalid_rule"].format(reason="bad_event"), sent_text(sent))
+        self.assertIn(TR["bad_event"], sent_text(sent))
         self.assertEqual(len(cog.bot.db.rules), 0)
 
     def test_rule_cap_when_count_at_max_and_on_count_error(self):
@@ -653,11 +656,17 @@ class TestAkisEnableLocked(unittest.TestCase):
         self.assertEqual(db.rules["rule-1"]["state"], "testing")
 
     def test_enable_ceiling_denied_owner_snapshot_lost(self):
+        # RT3-01/base semantics: the bot stamps the owner's LIVE
+        # snapshot before the ceiling loop, so a stale stored
+        # snapshot ([777777], a role nobody holds) is replaced —
+        # not subset-checked. Enable proceeds with the fresh
+        # snapshot persisted (see grant_role snapshot test below).
         rule = make_rule(owner_role_ids_snapshot=["777777"])
         cog, ctx, sent, db = self._setup(rule, dry_runs=1)
         run(cog.akis_enable.callback(cog, ctx, rest="L15"))
-        self.assertIn(
-            TR["enable_denied"].format(reason="ceiling_owner_lost"), sent_text(sent))
+        self.assertEqual(db.rules["rule-1"]["state"], "enabled")
+        self.assertEqual(
+            db.rules["rule-1"]["owner_role_ids_snapshot"], [ROLE_ID])
 
     def test_enable_success_grant_role_snapshots_owner(self):
         cog, ctx, sent, db = self._setup(make_rule(), dry_runs=1)
@@ -676,10 +685,16 @@ class TestAkisEnableLocked(unittest.TestCase):
         self.assertEqual(db.rules["rule-1"]["state"], "enabled")
 
     def test_enable_success_timeout_rule(self):
+        # M-12: an L2 timeout cannot be self-enabled by its author.
+        # The guild owner (enabler != author MANAGER_ID) enabling
+        # the manager-authored rule is the valid success shape.
         rule = make_rule(
             name="BYE", event_type="voice_leave", conditions=[],
             actions=[{"kind": "timeout_member", "minutes": 30}], tier="L2")
         cog, ctx, sent, db = self._setup(rule, dry_runs=1)
+        ctx.author = SimpleNamespace(
+            id=GUILD_OWNER_ID, bot=False, display_name="GuildOwner",
+            roles=[], guild_permissions=perms(manage_guild=True))
         run(cog.akis_enable.callback(cog, ctx, rest="BYE"))
         self.assertEqual(db.rules["rule-1"]["state"], "enabled")
 
