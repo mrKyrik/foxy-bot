@@ -2,7 +2,8 @@
 
 Scope (design FLOW-PHASE3-DESIGN §3, minimal v1): structured argv
 validation (injection / string interpolation rejected), a registry
-with exactly ONE read-only adapter (``rep_count``; slowmode is OUT),
+with one read-only adapter (``rep_count``; the mutating slowmode
+leaf joined in FLOW11 — see test_flows_p3_slowmode_invoke.py),
 four-gate fire-time evaluation (code+guild allowlist, owner-as-invoker
 fail-closed, snapshot ceiling, bot permission, panic flag), owner-
 scoped per-(guild, owner) cooldown, depth accounting, invoke audit
@@ -120,23 +121,26 @@ def decide(event, rules, ctx=None, **kwargs):
 # ---------------------------------------------------------------------------
 
 class TestRegistryShape(unittest.TestCase):
-    def test_exactly_one_read_only_adapter(self):
-        self.assertEqual(set(fc.INVOKE_REGISTRY), {"rep_count"})
+    def test_read_only_adapter_plus_slowmode_leaf(self):
+        # FLOW11: the second leaf (slowmode, the only mutating
+        # adapter) joined rep_count; see
+        # tests/test_flows_p3_slowmode_invoke.py for its pins.
+        self.assertEqual(set(fc.INVOKE_REGISTRY), {"rep_count", "slowmode"})
         entry = fc.INVOKE_REGISTRY["rep_count"]
         self.assertFalse(entry["mutating"])
         self.assertEqual(entry["actor_binding"], "subject_read_only")
         self.assertEqual(entry["emitted_events"], ())
         self.assertEqual(entry["cooldown_seconds"], 5)
 
-    def test_slowmode_is_out_of_v1(self):
-        self.assertNotIn("slowmode", fc.INVOKE_REGISTRY)
-        ok, reason, _ = fc.validate_rule({
+    def test_slowmode_is_registered_with_bounded_seconds(self):
+        self.assertIn("slowmode", fc.INVOKE_REGISTRY)
+        ok, reason, norm = fc.validate_rule({
             "event_type": "member_join",
             "actions": [{"kind": "invoke_command", "flow_command_key": "slowmode",
                          "flow_args": {"seconds": 30}}],
         })
-        self.assertFalse(ok)
-        self.assertEqual(reason, "invoke_not_allowlisted")
+        self.assertTrue(ok, reason)
+        self.assertEqual(norm["actions"][0]["flow_args"]["seconds"], 30)
 
     def test_invoke_is_l2_and_dry_run_required(self):
         self.assertEqual(fc.ACTION_TIERS["invoke_command"], "L2")
