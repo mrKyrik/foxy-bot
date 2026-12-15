@@ -703,11 +703,18 @@ class TestParserAttacks(unittest.TestCase):
                 f"X | on=level_up | action=grant_role role={bad}",
                 guild_id=GUILD_ID)
             self.assertIsNone(data, bad)
-        # Timeout minutes beyond the cap are rejected by validation.
-        data, _err = parse_add_rest(
+        # Timeout minutes beyond the cap are rejected: at parse time
+        # with the arg-specific bad_minutes (persona2), and by core
+        # validation (bad_action_params) for programmatic rules.
+        data, err = parse_add_rest(
             "X | on=voice_leave | action=timeout minutes=9999",
             guild_id=GUILD_ID)
-        ok, reason, _ = fc.validate_rule(data)
+        self.assertIsNone(data)
+        self.assertEqual(err, "bad_minutes")
+        ok, reason, _ = fc.validate_rule({
+            "name": "X", "event_type": "voice_leave", "conditions": [],
+            "actions": [{"kind": "timeout_member", "minutes": 9999}],
+        })
         self.assertEqual((ok, reason), (False, "bad_action_params"))
 
 

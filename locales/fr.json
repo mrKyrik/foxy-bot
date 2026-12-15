@@ -2044,15 +2044,19 @@
     "welcome_ping": "Bienvenue {mention} ! Je t’ai préparé une petite visite 🧭"
   },
   "flows": {
-    "action_not_allowlisted": "Cette action n'est pas dans la liste autorisée Phase 1 (send_message, grant_role, revoke_role, timeout).",
+    "action_not_allowlisted": "Cette action n'est pas dans la liste autorisée (send_message, grant_role, revoke_role, timeout, untimeout, add_reaction, set_nickname, grant_xp, grant_coins).",
     "added_ok": "Flux **{name}** créé en brouillon (niveau {tier}). Lancez `f.akıs test {name}` pour un essai, puis `f.akıs enable {name}`.",
     "bad_channel": "Salon invalide. Utilisez une mention de salon ou un identifiant.",
     "bad_cooldown": "Le délai doit être un entier entre 0 et 86400 secondes.",
+    "bad_amount": "amount doit être un entier dans la plage (grant_xp : 1-1000, grant_coins : 1-10000).",
+    "bad_emoji": "add_reaction requiert emoji=<un emoji unicode ou une mention d'emoji personnalisé>.",
+    "kill_switch_hint": "Les flux sont actuellement désactivés par un kill switch (niveau propriétaire du bot) : rien ne se déclenchera tant que le propriétaire du bot n'aura pas réactivé les flux (FLOW_ENABLED).",
+    "reaction_hint": "add_reaction réagit au message déclencheur ; les événements intégrés ne transportent aucun message, les déclenchements réels apparaîtront donc comme missing_message_ref dans `f.akıs son` jusqu'à ce qu'un événement avec message existe.",
     "bad_level": "min_level doit être un entier.",
     "bad_minutes": "timeout requiert minutes=<1-60>.",
     "bad_name": "Nom de règle manquant ou trop long (64 caractères max).",
     "bad_role": "Rôle invalide. Utilisez une mention de rôle ou un identifiant (pas @everyone).",
-    "bad_template": "Un texte de modèle est requis après text=.",
+    "bad_template": "Un texte de modèle est requis après text= (send_message et set_nickname y prennent leur texte).",
     "cycle_rejected": "Rejeté : cette règle créerait une boucle : {cycle}",
     "db_unavailable": "Le stockage des flux est indisponible ; rien n'a été modifié.",
     "deleted_ok": "Flux **{name}** supprimé.",
@@ -2061,7 +2065,7 @@
     "enable_denied": "Activation impossible pour l'instant ({reason}). Vérifiez la règle avec `f.akıs test <name>`, corrigez la cause, puis réactivez-la.",
     "enabled_ok": "Flux **{name}** activé.",
     "guild_only": "Les flux logiques ne se gèrent qu'au sein d'un serveur.",
-    "help": "Flux logiques : `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` crée un brouillon (50 max par serveur, 3 actions, 3 conditions) ; `f.akıs test <name>` lance un essai ; `f.akıs enable <name>` active ; `f.akıs disable <name>` désactive ; `f.akıs liste` liste ; `f.akıs sil <name>` supprime. Événements : level_up, voice_join, voice_leave, member_join. Conditions : min_level=, has_role=, lacks_role=, channel_is=, cooldown=. Actions : send_message channel= text= (variables : {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (le propriétaire doit avoir Modérer les membres ; une fois par heure et par utilisateur max). Un flux ne peut jamais faire plus que ce que toi + le bot pouvez faire maintenant ; les rôles doivent être sous les tiens et sous ceux du bot.",
+    "help": "Flux logiques : `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` crée un brouillon (50 max par serveur, 3 actions, 3 conditions) ; `f.akıs test <name>` lance un essai ; `f.akıs enable <name>` active ; `f.akıs disable <name>` désactive ; `f.akıs liste` liste ; `f.akıs sil <name>` supprime. Événements : level_up, voice_join, voice_leave, member_join. Conditions : min_level=, has_role=, lacks_role=, channel_is=, cooldown=. Actions : send_message channel= text= (variables : {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (le propriétaire doit avoir Modérer les membres ; une fois par heure et par utilisateur max), add_reaction emoji= (réagit au message déclencheur ; nécessite un événement avec message), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Exécutions récentes/compteurs : `f.akıs son [N] [règle]`, `f.akıs istatistik [règle]`. Un flux ne peut jamais faire plus que ce que toi + le bot pouvez faire maintenant ; les rôles doivent être sous les tiens et sous ceux du bot.",
     "invalid_rule": "Règle rejetée ({reason}).",
     "list_empty": "Aucune règle de flux sur ce serveur pour l'instant.",
     "list_line": "**{name}** — {event} (état : {state}, niveau : {tier})",
@@ -2087,7 +2091,7 @@
     "test_line": "• {kind} : {outcome} ({reason})",
     "test_no_match": "L'essai n'a rien déclenché (conditions non remplies pour l'événement synthétique).",
     "unknown_option": "Segment d'option inconnu. Utilisez on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= ou action=.",
-    "unknown_subcommand": "Sous-commande de flux inconnue **{name}**. Utilisez ekle, liste, sil, test, enable ou disable."
+    "unknown_subcommand": "Sous-commande de flux inconnue **{name}**. Utilisez ekle, liste, sil, test, enable, disable, son ou istatistik."
   },
   "forms": {
     "admin_settings": {
