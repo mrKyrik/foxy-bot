@@ -903,6 +903,49 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["count"], 7)
 
+    async def test_presets_defaults_and_env_gate_fields(self):
+        # Additive fields: params_schema[param].default mirrors the
+        # expansion defaults (localized text stays a per-locale dict),
+        # and env_gate names the default-off bot-owner switch for the
+        # burst/voice-time presets (None for the rest).
+        with self._env(FLOW_BURST_CONDITIONS_ENABLED="",
+                       FLOW_VOICE_TIME_CONDITIONS_ENABLED=""):
+            res = await self.client.get(
+                f"/api/flows/presets?guild_id={GUILD_ID}",
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 200)
+            by_name = {p["name"]: p for p in res.json()["presets"]}
+        burst = by_name["burst-alert"]
+        self.assertEqual(burst["env_gate"], {
+            "switch": "FLOW_BURST_CONDITIONS_ENABLED", "enabled": False})
+        schema = burst["params_schema"]
+        self.assertEqual(schema["count"]["default"], 20)
+        self.assertEqual(schema["window"]["default"], 180)
+        self.assertEqual(schema["title"]["default"],
+                         "Message burst alert")
+        self.assertEqual(schema["color"]["default"], "red")
+        self.assertIsInstance(schema["text"]["default"], dict)
+        self.assertIn("en", schema["text"]["default"])
+        self.assertIsNone(schema["channel"]["default"])
+        self.assertIsNone(schema["cooldown"]["default"])
+        voice = by_name["voice-vip"]
+        self.assertEqual(voice["env_gate"], {
+            "switch": "FLOW_VOICE_TIME_CONDITIONS_ENABLED",
+            "enabled": False})
+        self.assertEqual(voice["params_schema"]["minutes"]["default"], 300)
+        watch = by_name["person-watch"]
+        self.assertIsNone(watch["env_gate"])
+        self.assertIsInstance(watch["params_schema"]["text"]["default"], dict)
+
+        with self._env(FLOW_BURST_CONDITIONS_ENABLED="1",
+                       FLOW_VOICE_TIME_CONDITIONS_ENABLED="1"):
+            res = await self.client.get(
+                f"/api/flows/presets?guild_id={GUILD_ID}",
+                headers=_owner_headers())
+            by_name = {p["name"]: p for p in res.json()["presets"]}
+        self.assertTrue(by_name["burst-alert"]["env_gate"]["enabled"])
+        self.assertTrue(by_name["voice-vip"]["env_gate"]["enabled"])
+
     async def test_preset_create_valid_lands_draft_with_computed_tier(self):
         # Preset quick-create through the EXISTING create endpoint:
         # no event_type/actions in the body — the server expands

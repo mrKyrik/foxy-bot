@@ -16,6 +16,8 @@ export default {
   'settings.welcome.enabled': 'Message de bienvenue activé',
   'settings.welcome.channel': 'Salon de bienvenue',
   'settings.welcome.auto_channel': 'Automatique (salon système / premier salon adapté)',
+  'settings.welcome.channel_hint': 'Astuce : vous pouvez aussi taper ici un nom de salon, #nom, une mention <#id> ou un identifiant de salon — ou choisir dans la liste ci-dessus.',
+  'settings.welcome.channel_unresolved': 'Aucun salon ne correspond à « {value} ». Choisissez un salon dans la liste ou saisissez un identifiant de salon valide ou une mention <#id>.',
   'settings.welcome.message': 'Message de bienvenue',
   'settings.welcome.message_placeholder': 'Laissez vide pour le texte de bienvenue par défaut.',
   'settings.welcome.message_hint': 'Astuce : utilisez {member}, {guild} et {mention} entre accolades — ils sont remplacés par le nouveau membre, ce serveur et la mention du membre. Désactiver supprime le réglage de bienvenue enregistré.',

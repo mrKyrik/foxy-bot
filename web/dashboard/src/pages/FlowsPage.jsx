@@ -448,6 +448,19 @@ const FlowsPage = () => {
     const localized = t(key);
     return localized && localized !== key ? localized : param;
   };
+  // Optional-param default from the API params_schema (server expansion
+  // applies it when left blank). Localized text defaults arrive as a
+  // per-locale dict; pick this panel's locale, fall back to English.
+  const presetParamDefault = (preset, param) => {
+    const raw = preset?.params_schema?.[param]?.default;
+    if (raw === null || raw === undefined || raw === '') return '';
+    if (typeof raw === 'object') {
+      const loc = String(locale || '').slice(0, 2);
+      const v = raw[loc] ?? raw.en ?? '';
+      return v ? String(v) : '';
+    }
+    return String(raw);
+  };
   const openPresetCreate = (preset) => {
     const values = {};
     (preset.params || []).forEach((p) => { values[p] = ''; });
@@ -511,8 +524,10 @@ const FlowsPage = () => {
   const presetParamInput = (param) => {
     const value = presetCreate.values[param] ?? '';
     const setValue = (v) => setPresetCreate((s) => ({ ...s, values: { ...s.values, [param]: v } }));
+    const defaultText = presetParamDefault(presetCreate.preset, param);
+    const defaultPlaceholder = defaultText ? t('flows.preset_param_default', { default: defaultText }) : param;
     const snowflakeInput = (
-      <input style={inputStyle} type="text" inputMode="numeric" value={value} placeholder={param} onChange={(e) => setValue(e.target.value)} aria-label={presetParamLabel(param)} />
+      <input style={inputStyle} type="text" inputMode="numeric" value={value} placeholder={defaultPlaceholder} onChange={(e) => setValue(e.target.value)} aria-label={presetParamLabel(param)} />
     );
     if (param === 'user' && members.length > 0) {
       return (
@@ -548,7 +563,7 @@ const FlowsPage = () => {
       );
     }
     if (PRESET_NUMERIC_PARAMS.includes(param)) {
-      return <input style={inputStyle} type="number" min="0" value={value} onChange={(e) => setValue(e.target.value)} aria-label={presetParamLabel(param)} />;
+      return <input style={inputStyle} type="number" min="0" value={value} placeholder={defaultPlaceholder} onChange={(e) => setValue(e.target.value)} aria-label={presetParamLabel(param)} />;
     }
     return snowflakeInput;
   };
@@ -1019,6 +1034,11 @@ const FlowsPage = () => {
               <form onSubmit={submitPresetCreate} style={{ display: 'grid', gap: '12px' }}>
                 <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{presetDescription(presetCreate.preset)}</p>
                 <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{t('flows.preset_create_draft_note')}</p>
+                {presetCreate.preset.env_gate && !presetCreate.preset.env_gate.enabled && (
+                  <div style={{ border: '1px solid #fde68a', background: 'rgba(217, 119, 6, 0.08)', borderRadius: '10px', padding: '10px 12px', color: '#92400e', fontSize: '13px' }} role="alert">
+                    {t('flows.preset_env_gate_off', { switch: presetCreate.preset.env_gate.switch })}
+                  </div>
+                )}
                 {presetCreate.error && <div style={{ color: '#dc2626' }} role="alert">{presetCreate.error}</div>}
                 <label style={{ display: 'grid', gap: '6px', fontSize: '13px' }}>
                   {t('flows.preset_create_name_label')}
@@ -1026,10 +1046,14 @@ const FlowsPage = () => {
                 </label>
                 {(presetCreate.preset.params || []).map((param) => {
                   const required = (presetCreate.preset.required_params || []).includes(param);
+                  const defaultText = presetParamDefault(presetCreate.preset, param);
                   return (
                     <label key={param} style={{ display: 'grid', gap: '6px', fontSize: '13px' }}>
                       <span>{presetParamLabel(param)}{required ? ' *' : ''} <code>({param})</code></span>
                       {presetParamInput(param)}
+                      {defaultText && (
+                        <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{t('flows.preset_param_default', { default: defaultText })}</span>
+                      )}
                     </label>
                   );
                 })}
