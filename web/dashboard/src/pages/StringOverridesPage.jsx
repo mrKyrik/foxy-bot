@@ -4,6 +4,7 @@ import { GuildContext } from '../GuildContext';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 // GAP G16: per-guild overrides for the curated welcome/onboarding
 // strings (core/string_overrides.OVERRIDABLE_KEYS). Blank text falls
@@ -11,6 +12,7 @@ import { getRequestError } from '../utils/apiError';
 // Discord via Welcome -> Custom texts.
 const StringOverridesPage = () => {
   const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { t } = useLocale();
   const canWrite = guildPermission === 'owner' || guildPermission === 'write';
   const [keys, setKeys] = useState([]);
   const [drafts, setDrafts] = useState({});
@@ -29,10 +31,10 @@ const StringOverridesPage = () => {
       setDrafts(initial);
       setLoadError('');
     } catch (error) {
-      setLoadError(getRequestError(error, 'Özel metinler yüklenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(error, t('pages.stringovr.load_error')));
     }
     setLoading(false);
-  }, [activeGuildId]);
+  }, [activeGuildId, t]);
 
   useEffect(() => {
     if (activeGuildId) {
@@ -49,7 +51,7 @@ const StringOverridesPage = () => {
       setSavedKey(key);
       await fetchData();
     } catch (error) {
-      setSaveError(getRequestError(error, 'Özel metin kaydedilemedi. Lütfen tekrar deneyin.'));
+      setSaveError(getRequestError(error, t('pages.stringovr.save_error')));
     }
   };
 
@@ -59,7 +61,7 @@ const StringOverridesPage = () => {
       await axios.delete(`${API_BASE_URL}/string-overrides/${activeGuildId}/${key}`);
       await fetchData();
     } catch (error) {
-      setSaveError(getRequestError(error, 'Özel metin sıfırlanamadı. Lütfen tekrar deneyin.'));
+      setSaveError(getRequestError(error, t('pages.stringovr.reset_error')));
     }
   };
 
@@ -70,27 +72,26 @@ const StringOverridesPage = () => {
   return (
     <div style={{ padding: '24px' }}>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <Type size={22} /> Özel Metinler
+        <Type size={22} /> {t('pages.stringovr.title')}
       </h2>
       <p style={{ color: 'var(--text-muted)' }}>
-        Karşılama ve tanıtım metinlerini sunucunuza özel değiştirin. Boş bırakılan metin varsayılan dile döner.
-        Aynı ayarları Discord içinde <code>Welcome -&gt; Custom texts</code> adımından da yapabilirsiniz.
+        {t('pages.stringovr.intro_before')}<code>Welcome -&gt; Custom texts</code>{t('pages.stringovr.intro_after')}
       </p>
 
       {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
       {saveError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{saveError}</div>}
 
       {loading ? (
-        <p>Yükleniyor...</p>
+        <p>{t('common.loading')}</p>
       ) : keys.length === 0 ? (
-        <p style={{ color: 'var(--text-muted)' }}>Bu sunucu için düzenlenebilir özel metin yok.</p>
+        <p style={{ color: 'var(--text-muted)' }}>{t('pages.stringovr.empty')}</p>
       ) : (
         <div style={{ display: 'grid', gap: '16px', maxWidth: '760px' }}>
           {keys.map((entry) => (
             <div key={entry.key} style={{ background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <strong><code>{entry.key}</code></strong>
-                {savedKey === entry.key && <span style={{ color: '#16a34a', fontSize: '13px' }}>Kaydedildi</span>}
+                {savedKey === entry.key && <span style={{ color: '#16a34a', fontSize: '13px' }}>{t('common.saved')}</span>}
               </div>
               <textarea
                 style={{ ...inputStyle, marginTop: '10px', resize: 'vertical' }}
@@ -98,13 +99,13 @@ const StringOverridesPage = () => {
                 value={drafts[entry.key] || ''}
                 disabled={!canWrite}
                 onChange={(e) => setDrafts({ ...drafts, [entry.key]: e.target.value })}
-                placeholder="(varsayılan metin)"
+                placeholder={t('pages.stringovr.default_placeholder')}
               />
               {canWrite && (
                 <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-                  <button style={buttonStyle} onClick={() => handleSave(entry.key)}>Kaydet</button>
-                  <button style={ghostStyle} onClick={() => handleDelete(entry.key)} title="Özel metni sil, varsayılana dön">
-                    <Trash2 size={14} /> Sıfırla
+                  <button style={buttonStyle} onClick={() => handleSave(entry.key)}>{t('common.save')}</button>
+                  <button style={ghostStyle} onClick={() => handleDelete(entry.key)} title={t('pages.stringovr.reset_title')}>
+                    <Trash2 size={14} /> {t('pages.stringovr.reset')}
                   </button>
                 </div>
               )}
@@ -112,7 +113,7 @@ const StringOverridesPage = () => {
           ))}
         </div>
       )}
-      {!canWrite && <p style={{ color: 'var(--text-muted)', marginTop: '12px' }}>Metinleri değiştirmek için yazma yetkiniz olmalı.</p>}
+      {!canWrite && <p style={{ color: 'var(--text-muted)', marginTop: '12px' }}>{t('pages.stringovr.no_write')}</p>}
     </div>
   );
 };
