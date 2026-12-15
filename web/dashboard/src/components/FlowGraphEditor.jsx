@@ -3,6 +3,12 @@ import { Workflow, Plus, Trash2, Play, Lock, FlaskConical, Save, X, Link2 } from
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
+import {
+  PARAM_KEYS, NUMERIC_PARAM_KEYS, embedColorsOf,
+  isBoolOpKind, isBoolOpNode, creatableConditionKinds, defaultParams,
+  CONDITION_LABEL_KEYS, ACTION_LABEL_KEYS, PARAM_LABEL_KEYS,
+} from './flowCatalog';
 
 // Visual flow editor (FLOW-WEB-N8N-UI). The API stays the authority:
 // this component only edits a graph document and sends it through the
@@ -15,24 +21,8 @@ const FLOW_OPTS = { skipForbiddenLogout: true };
 const NODE_W = 230;
 const NODE_H = 68;
 
-// Param keys per kind, mirroring core.flows.GRAPH_PARAM_KEYS. Kept in
-// sync deliberately: an unknown key must never be invented here, and
-// params the inspector does not render are preserved untouched.
-const PARAM_KEYS = {
-  level_at_least: ['level'],
-  channel_is: ['channel_id'],
-  actor_has_role: ['role_id'],
-  actor_lacks_role: ['role_id'],
-  send_message: ['template', 'channel_id'],
-  grant_role: ['role_id'],
-  revoke_role: ['role_id'],
-  timeout_member: ['minutes'],
-  untimeout_member: [],
-  set_nickname: ['template'],
-  add_reaction: ['emoji', 'channel_id'],
-  grant_xp: ['amount'],
-  grant_coins: ['amount'],
-};
+// Param keys / defaults / Phase-4 palette live in ./flowCatalog (the
+// catalog-driven contract header there explains the degrade rule).
 const ACTION_LABELS = {
   send_message: 'Mesaj gönder', grant_role: 'Rol ver', revoke_role: 'Rolü al',
   timeout_member: 'Süre aşımı (timeout)', untimeout_member: 'Timeoutu kaldır',
@@ -50,19 +40,6 @@ const EVENT_LABELS = {
 const TYPE_COLORS = { trigger: '#2563eb', condition: '#d97706', action: '#16a34a' };
 const TYPE_LABELS = { trigger: 'Tetikleyici', condition: 'Koşul', action: 'Eylem' };
 
-const defaultParams = (kind) => {
-  switch (kind) {
-    case 'level_at_least': return { level: 15 };
-    case 'timeout_member': return { minutes: 10 };
-    case 'grant_xp': case 'grant_coins': return { amount: 10 };
-    case 'send_message': case 'set_nickname': return { template: '' };
-    case 'add_reaction': return { emoji: '' };
-    case 'actor_has_role': case 'actor_lacks_role':
-    case 'grant_role': case 'revoke_role': return { role_id: '' };
-    case 'channel_is': return { channel_id: '' };
-    default: return {};
-  }
-};
 const blankGraph = () => ({
   nodes: [
     { id: 'trigger', type: 'trigger', kind: 'level_up', params: {}, position: { x: 20, y: 180 } },
@@ -73,14 +50,16 @@ const blankGraph = () => ({
 // Payload hygiene only (never widening): drop empty channel_id (the
 // "event channel" default) so the API's allowlist sees rule-shaped
 // params. Everything else is sent as-is for the server to judge.
-const cleanParams = (params) => {
+const cleanParams = (params, kind) => {
   const out = {};
   for (const [k, v] of Object.entries(params || {})) {
     if (v === undefined) continue;
-    if (k === 'channel_id' && (v === '' || v === null)) continue;
+    // send_embed has no event-channel default: an empty channel_id is
+    // sent as-is so the API surfaces its reason instead of guessing.
+    if (k === 'channel_id' && kind !== 'send_embed' && (v === '' || v === null)) continue;
     // Numeric params travel as numbers (validate_rule coerces too, but
     // the stored graph should carry the rule-shaped value).
-    if ((k === 'level' || k === 'minutes' || k === 'amount') && v !== '') {
+    if (NUMERIC_PARAM_KEYS.has(k) && v !== '') {
       const n = parseInt(v, 10);
       out[k] = Number.isNaN(n) ? v : n;
       continue;
@@ -91,13 +70,14 @@ const cleanParams = (params) => {
 };
 const cleanGraph = (nodes, edges) => ({
   nodes: nodes.map((n) => ({
-    id: n.id, type: n.type, kind: n.kind, params: cleanParams(n.params),
+    id: n.id, type: n.type, kind: n.kind, params: cleanParams(n.params, n.kind),
     position: { x: Math.round(n.position?.x || 0), y: Math.round(n.position?.y || 0) },
   })),
   edges: edges.map((e) => ({ from: e.from, to: e.to })),
 });
 
-const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, killSwitchGlobal, guildSuspended, initialRuleId, onRuleChange, onAfterChange }) => {
+const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [], locked, killSwitchGlobal, guildSuspended, initialRuleId, onRuleChange, onAfterChange }) => {
+  const { t } = useLocale();
   const [ruleId, setRuleId] = useState(initialRuleId || null);
   const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
@@ -162,8 +142,15 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
 
   const mutateGraph = (nextNodes, nextEdges) => { setNodes(nextNodes); setEdges(nextEdges); markDirty(); };
 
+  const advertisedKinds = (type) => (type === 'condition'
+    ? creatableConditionKinds(catalog)
+    : type === 'action' ? (catalog?.actions || []).map((a) => a.kind) : (catalog?.events || []));
   const addNode = (type, kind) => {
     setError(''); setMessage('');
+    if (isBoolOpKind(kind)) { setError(t('flows.graph_editor.bool_read_only')); return; }
+    if (type !== 'trigger' && !advertisedKinds(type).includes(kind)) {
+      setError(t('flows.graph_editor.kind_unavailable')); return;
+    }
     if (type === 'trigger') {
       const existing = nodes.find((n) => n.type === 'trigger');
       if (existing) { setSelectedId(existing.id); return; }
@@ -202,6 +189,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
   };
 
   const removeNode = (id) => {
+    if (isBoolOpNode(nodeById(id))) { setError(t('flows.graph_editor.bool_read_only')); return; }
     const nextNodes = nodes.filter((n) => n.id !== id);
     const incoming = edges.find((e) => e.to === id);
     const outgoing = edges.find((e) => e.from === id);
@@ -220,9 +208,15 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
     const node = nodeById(id); if (!node) return;
     patchNode(id, { params: { ...node.params, ...patch } });
   };
-  const changeKind = (node, kind) => patchNode(node.id, { kind, params: defaultParams(kind) });
+  const changeKind = (node, kind) => {
+    if (isBoolOpNode(node) || isBoolOpKind(kind)) { setError(t('flows.graph_editor.bool_read_only')); return; }
+    patchNode(node.id, { kind, params: defaultParams(kind) });
+  };
 
   const onHandleClick = (nodeId, side) => {
+    if (isBoolOpNode(nodeById(nodeId)) || isBoolOpNode(nodeById(connectFrom))) {
+      setError(t('flows.graph_editor.bool_read_only')); setConnectFrom(null); return;
+    }
     if (side === 'out') { setConnectFrom(connectFrom === nodeId ? null : nodeId); return; }
     if (connectFrom && connectFrom !== nodeId) {
       setEdges((es) => (es.some((e) => e.from === connectFrom && e.to === nodeId)
@@ -357,15 +351,49 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
   const inputStyle = { width: '100%', padding: '9px 11px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' };
   const smallBtn = { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 11px', borderRadius: '8px', border: '1px solid var(--panel-border)', background: '#ffffff', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px' };
 
+  const conditionLabel = (k) => (CONDITION_LABEL_KEYS[k] ? t(CONDITION_LABEL_KEYS[k]) : (CONDITION_LABELS[k] || k));
+  const actionLabel = (k) => (ACTION_LABEL_KEYS[k] ? t(ACTION_LABEL_KEYS[k]) : (ACTION_LABELS[k] || k));
+  const boolOpOf = (node) => (!node ? null : (isBoolOpKind(node.kind) ? node.kind : (isBoolOpKind(node.params?.op) ? node.params.op : null)));
+  const boolChildren = (node) => (Array.isArray(node.params?.children) ? node.params.children : []);
+  // Flat child summary for the grouped read-only view (D4): kind only,
+  // never a nested editable tree.
+  const childSummary = (c) => {
+    if (!c || typeof c !== 'object') return String(c ?? '—');
+    if (isBoolOpKind(c.op)) return `${boolOpLabel(c.op)} (${(c.children || []).length})`;
+    return conditionLabel(c.kind);
+  };
+  const boolOpLabel = (op) => (!(op in CONDITION_LABEL_KEYS) ? op : t(CONDITION_LABEL_KEYS[op]));
   const nodeLabel = (node) => {
     if (node.type === 'trigger') return EVENT_LABELS[node.kind] || node.kind;
-    if (node.type === 'condition') return CONDITION_LABELS[node.kind] || node.kind;
-    return `${ACTION_LABELS[node.kind] || node.kind}${tierOfKind(node.kind) ? ` [${tierOfKind(node.kind)}]` : ''}`;
+    if (node.type === 'condition') {
+      const op = boolOpOf(node);
+      if (op) return `${boolOpLabel(op)} · ${boolChildren(node).length}`;
+      return conditionLabel(node.kind);
+    }
+    return `${actionLabel(node.kind)}${tierOfKind(node.kind) ? ` [${tierOfKind(node.kind)}]` : ''}`;
   };
+  const paramLabel = (key) => (PARAM_LABEL_KEYS[key] ? t(PARAM_LABEL_KEYS[key])
+    : ({ level: 'Seviye eşiği', minutes: 'Süre (dk)', amount: 'Miktar', template: 'Metin', emoji: 'Emoji', role_id: 'Rol', channel_id: 'Kanal' }[key] || key));
 
   const renderParamField = (node, key) => {
     const value = node.params?.[key];
-    const label = { level: 'Seviye eşiği', minutes: 'Süre (dk)', amount: 'Miktar', template: 'Metin', emoji: 'Emoji', role_id: 'Rol', channel_id: 'Kanal' }[key] || key;
+    const label = paramLabel(key);
+    if (key === 'actor_id') return (
+      <span style={{ display: 'grid', gap: '6px' }}>
+        {members.length > 0 && (
+          <select style={inputStyle} value={(members.some((m) => String(m.id) === String(value || '')) ? value : '')} onChange={(e) => patchParams(node.id, { actor_id: e.target.value })} aria-label={label}>
+            <option value="">{t('flows.graph_editor.actor_pick')}</option>
+            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+        )}
+        <input style={inputStyle} type="text" inputMode="numeric" pattern="[0-9]*" value={value ?? ''} placeholder={t('flows.graph_editor.actor_snowflake_placeholder')} onChange={(e) => patchParams(node.id, { actor_id: e.target.value.replace(/[^0-9]/g, '') })} aria-label={label} />
+      </span>
+    );
+    if (key === 'color' && node.kind === 'send_embed') return (
+      <select style={inputStyle} value={value || 'red'} onChange={(e) => patchParams(node.id, { color: e.target.value })} aria-label={label}>
+        {embedColorsOf(catalog).map((c) => <option key={c} value={c}>{c}</option>)}
+      </select>
+    );
     if (key === 'role_id') return (
       <select style={inputStyle} value={value || ''} onChange={(e) => patchParams(node.id, { role_id: e.target.value })} aria-label={label}>
         <option value="">Rol seçin…</option>
@@ -378,10 +406,10 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
         {channels.map((ch) => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
       </select>
     );
-    if (key === 'template') return (
-      <textarea style={inputStyle} rows={3} maxLength={catalog.limits?.max_template_chars || 2000} value={value || ''} onChange={(e) => patchParams(node.id, { template: e.target.value })} aria-label={label} placeholder="En fazla 2000 karakter" />
+    if (key === 'template' || key === 'text') return (
+      <textarea style={inputStyle} rows={3} maxLength={catalog.limits?.max_template_chars || 2000} value={value || ''} onChange={(e) => patchParams(node.id, { [key]: e.target.value })} aria-label={label} placeholder="En fazla 2000 karakter" />
     );
-    const numeric = key === 'level' || key === 'minutes' || key === 'amount';
+    const numeric = NUMERIC_PARAM_KEYS.has(key);
     return <input style={inputStyle} type={numeric ? 'number' : 'text'} min={numeric ? 0 : undefined} value={value ?? ''} onChange={(e) => patchParams(node.id, { [key]: numeric ? e.target.value : e.target.value })} aria-label={label} />;
   };
 
@@ -421,14 +449,14 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
             </div>
             <div style={{ display: 'grid', gap: '6px' }}>
               <strong style={{ fontSize: '12px', color: TYPE_COLORS.condition }}>Koşul (en fazla {catalog.limits?.max_conditions_per_rule ?? 3})</strong>
-              {(catalog.condition_kinds || []).map((k) => (
-                <button key={k} type="button" onClick={() => addNode('condition', k)} style={smallBtn}><Plus size={13} /> {CONDITION_LABELS[k] || k}</button>
+              {creatableConditionKinds(catalog).map((k) => (
+                <button key={k} type="button" onClick={() => addNode('condition', k)} style={smallBtn}><Plus size={13} /> {conditionLabel(k)}</button>
               ))}
             </div>
             <div style={{ display: 'grid', gap: '6px' }}>
               <strong style={{ fontSize: '12px', color: TYPE_COLORS.action }}>Eylem (en fazla {catalog.limits?.max_actions_per_rule ?? 3})</strong>
               {(catalog.actions || []).map((a) => (
-                <button key={a.kind} type="button" onClick={() => addNode('action', a.kind)} style={smallBtn}><Plus size={13} /> {ACTION_LABELS[a.kind] || a.kind} <span style={{ color: 'var(--text-muted)' }}>({a.tier})</span></button>
+                <button key={a.kind} type="button" onClick={() => addNode('action', a.kind)} style={smallBtn}><Plus size={13} /> {actionLabel(a.kind)} <span style={{ color: 'var(--text-muted)' }}>({a.tier})</span></button>
               ))}
             </div>
           </div>
@@ -463,7 +491,14 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
                   }}
                 >
                   <div style={{ fontSize: '11px', fontWeight: 700, color: TYPE_COLORS[node.type] }}>{TYPE_LABELS[node.type]} · {node.id}</div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, wordBreak: 'break-word' }}>{nodeLabel(node)}</div>
+                  <div style={{ fontSize: '13px', fontWeight: 600, wordBreak: 'break-word' }}>{nodeLabel(node)}
+                    {boolOpOf(node) && <span style={{ marginLeft: '6px', background: '#7c3aed', color: '#fff', borderRadius: '999px', padding: '1px 8px', fontSize: '11px', fontWeight: 700 }}>{boolOpOf(node).toUpperCase()}</span>}
+                  </div>
+                  {boolOpOf(node) && (
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px', wordBreak: 'break-word' }}>
+                      {boolChildren(node).map((c, ci) => <span key={ci}>{ci > 0 ? ' · ' : ''}{childSummary(c)}</span>)}
+                    </div>
+                  )}
                   <button type="button" aria-label={`Girdi tutamacı ${node.id}`} title="Girdi tutamacı: bağlantı kaynağı seçiliyken tıklayın" onClick={(e) => { e.stopPropagation(); onHandleClick(node.id, 'in'); }}
                     style={{ position: 'absolute', left: -11, top: '50%', transform: 'translateY(-50%)', width: 20, height: 20, borderRadius: '50%', border: '2px solid #64748b', background: '#ffffff', cursor: 'pointer', padding: 0 }} />
                   <button type="button" aria-label={`Çıktı tutamacı ${node.id}`} title="Çıktı tutamacı: tıklayın, sonra hedef düğümün girdi tutamacına tıklayın" onClick={(e) => { e.stopPropagation(); onHandleClick(node.id, 'out'); }}
@@ -521,7 +556,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
                 ? <p style={{ color: 'var(--text-muted)' }}>Koşullar karşılanmadı; eylem üretilmedi.</p>
                 : (dryResult.decisions || []).map((d, i) => (
                   <p key={i} style={{ margin: '4px 0', fontSize: '13px' }}>
-                    <strong>{ACTION_LABELS[d.action_kind] || d.action_kind || '—'}</strong> [{d.action_tier || '—'}] → {d.outcome || '—'}{d.reason ? ` (${d.reason})` : ''}{d.rendered ? `: “${d.rendered}”` : ''}
+                    <strong>{d.action_kind ? actionLabel(d.action_kind) : '—'}</strong> [{d.action_tier || '—'}] → {d.outcome || '—'}{d.reason ? ` (${d.reason})` : ''}{d.rendered ? `: “${d.rendered}”` : ''}
                   </p>
                 ))}
             </div>
@@ -536,37 +571,62 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
             <>
               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{TYPE_LABELS[selected.type]} · <code>{selected.id}</code></span>
               <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>Tür
-                <select style={inputStyle} value={selected.kind} onChange={(e) => changeKind(selected, e.target.value)} aria-label="Düğüm türü">
-                  {(selected.type === 'trigger' ? (catalog.events || []) : selected.type === 'condition' ? (catalog.condition_kinds || []) : (catalog.actions || []).map((a) => a.kind)).map((k) => (
-                    <option key={k} value={k}>{(selected.type === 'trigger' ? EVENT_LABELS : selected.type === 'condition' ? CONDITION_LABELS : ACTION_LABELS)[k] || k}</option>
+                <select style={inputStyle} disabled={!!boolOpOf(selected)} value={selected.kind} onChange={(e) => changeKind(selected, e.target.value)} aria-label="Düğüm türü">
+                  {(selected.type === 'trigger' ? (catalog.events || []) : selected.type === 'condition' ? creatableConditionKinds(catalog) : (catalog.actions || []).map((a) => a.kind)).map((k) => (
+                    <option key={k} value={k}>{selected.type === 'trigger' ? (EVENT_LABELS[k] || k) : selected.type === 'condition' ? conditionLabel(k) : actionLabel(k)}</option>
                   ))}
+                  {selected.kind && !boolOpOf(selected) && !advertisedKinds(selected.type).includes(selected.kind) && (
+                    <option value={selected.kind} disabled>{selected.type === 'condition' ? conditionLabel(selected.kind) : selected.type === 'action' ? actionLabel(selected.kind) : (EVENT_LABELS[selected.kind] || selected.kind)} — {t('flows.graph_editor.kind_unavailable')}</option>
+                  )}
                 </select>
               </label>
-              {(PARAM_KEYS[selected.kind] || []).map((key) => (
+              {selected.type === 'condition' && !boolOpOf(selected) && !advertisedKinds('condition').includes(selected.kind) && (
+                <p style={{ margin: 0, color: '#b45309', fontSize: '12px' }} role="note">{t('flows.graph_editor.kind_unavailable')}</p>
+              )}
+              {boolOpOf(selected) && (
+                <div style={{ display: 'grid', gap: '6px' }} role="note">
+                  <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }}>
+                    <span style={{ background: '#7c3aed', color: '#fff', borderRadius: '999px', padding: '1px 8px', fontSize: '11px', fontWeight: 700 }}>{boolOpOf(selected).toUpperCase()}</span>{' '}
+                    {t('flows.graph_editor.bool_read_only')}
+                  </p>
+                  <strong style={{ fontSize: '12px' }}>{t('flows.graph_editor.bool_children')}</strong>
+                  {boolChildren(selected).map((c, ci) => (
+                    <span key={ci} style={{ fontSize: '12px', border: '1px solid var(--panel-border)', borderRadius: '8px', padding: '4px 8px' }}>{childSummary(c)}</span>
+                  ))}
+                </div>
+              )}
+              {(selected.kind === 'voice_minutes_at_least' || selected.kind === 'stream_minutes_at_least')
+                && nodes.find((n) => n.type === 'trigger')?.kind !== 'voice_leave' && (
+                <p style={{ margin: 0, color: '#b45309', fontSize: '12px' }} role="note">{t('flows.graph_editor.voice_leave_only_hint')}</p>
+              )}
+              {selected.kind === 'send_embed' && (
+                <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }} role="note">{t('flows.graph_editor.embed_channel_hint')}</p>
+              )}
+              {!boolOpOf(selected) && (PARAM_KEYS[selected.kind] || []).map((key) => (
                 <label key={key} style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
-                  {{ level: 'Seviye eşiği', minutes: 'Süre (dk)', amount: 'Miktar', template: 'Metin', emoji: 'Emoji', role_id: 'Rol', channel_id: 'Kanal' }[key] || key}
+                  {paramLabel(key)}
                   {renderParamField(selected, key)}
                 </label>
               ))}
               {/* Any params already stored on the node stay editable and
                   are never dropped by the inspector (lossless round-trip). */}
-              {Object.keys(selected.params || {}).filter((k) => !(PARAM_KEYS[selected.kind] || []).includes(k)).map((key) => (
+              {!boolOpOf(selected) && Object.keys(selected.params || {}).filter((k) => !(PARAM_KEYS[selected.kind] || []).includes(k)).map((key) => (
                 <label key={key} style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>{key}
                   {renderParamField(selected, key)}
                 </label>
               ))}
-              {selected.kind === 'send_message' && (
+              {(selected.kind === 'send_message' || selected.kind === 'send_embed') && (
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Değişkenler:</span>
                   {(catalog.template_vars || []).map((v) => (
-                    <button key={v} type="button" style={{ ...smallBtn, padding: '2px 8px', fontSize: '12px' }} onClick={() => patchParams(selected.id, { template: `${selected.params?.template || ''}{${v}}` })} title="Metne ekle"><code>{`{${v}}`}</code></button>
+                    <button key={v} type="button" style={{ ...smallBtn, padding: '2px 8px', fontSize: '12px' }} onClick={() => { const f = selected.kind === 'send_embed' ? 'text' : 'template'; patchParams(selected.id, { [f]: `${selected.params?.[f] || ''}{${v}}` }); }} title="Metne ekle"><code>{`{${v}}`}</code></button>
                   ))}
                 </div>
               )}
               {selected.type === 'action' && tierOfKind(selected.kind) === 'L2' && (
                 <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }}>Bu eylem cezalandırıcıdır (L2): önizleme sonrası etkinleştirilir; uzun bir bekleme (örn. 3600 sn) önerilir.</p>
               )}
-              <button type="button" onClick={() => removeNode(selected.id)} style={{ ...smallBtn, color: '#dc2626', borderColor: '#fecaca', justifyContent: 'center' }}>
+              <button type="button" disabled={!!boolOpOf(selected)} title={boolOpOf(selected) ? t('flows.graph_editor.bool_read_only') : undefined} onClick={() => removeNode(selected.id)} style={{ ...smallBtn, color: '#dc2626', borderColor: '#fecaca', justifyContent: 'center', opacity: boolOpOf(selected) ? 0.5 : 1 }}>
                 <Trash2 size={14} /> Düğümü sil
               </button>
             </>
