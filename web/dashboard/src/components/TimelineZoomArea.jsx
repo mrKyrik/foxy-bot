@@ -27,16 +27,13 @@ const TimelineZoomArea = ({ children, viewWindow, setViewWindow, globalRange }) 
     setDragCurrent(x);
   };
 
-  const handleMouseUp = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
-    
+  const finalizeDrag = (from, to) => {
     // Ignore accidental clicks
-    if (Math.abs(dragStart - dragCurrent) < 10) return; 
+    if (Math.abs(from - to) < 10) return;
 
     const rect = containerRef.current.getBoundingClientRect();
-    const minX = Math.min(dragStart, dragCurrent);
-    const maxX = Math.max(dragStart, dragCurrent);
+    const minX = Math.min(from, to);
+    const maxX = Math.max(from, to);
 
     const pctStart = minX / rect.width;
     const pctEnd = maxX / rect.width;
@@ -46,6 +43,43 @@ const TimelineZoomArea = ({ children, viewWindow, setViewWindow, globalRange }) 
     const newZ1 = viewWindow[0] + (pctEnd * currentSpan);
 
     setViewWindow([newZ0, newZ1]);
+  };
+
+  const handleMouseUp = () => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    finalizeDrag(dragStart, dragCurrent);
+  };
+
+  // Touch alternative to right-drag zoom: a horizontal touch drag selects
+  // the zoom range (touchAction pan-y keeps vertical page scroll working).
+  // Mouse paths above stay untouched (pointer handlers gate on touch).
+  const handlePointerDown = (e) => {
+    if (e.pointerType !== 'touch' || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    setDragStart(x);
+    setDragCurrent(x);
+    setIsDragging(true);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
+  };
+
+  const handlePointerMove = (e) => {
+    if (e.pointerType !== 'touch' || !isDragging || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    let x = e.clientX - rect.left;
+    x = Math.max(0, Math.min(x, rect.width));
+    setDragCurrent(x);
+  };
+
+  const handlePointerUp = (e) => {
+    if (e.pointerType !== 'touch') return;
+    handleMouseUp();
+  };
+
+  const handlePointerCancel = (e) => {
+    if (e.pointerType !== 'touch') return;
+    setIsDragging(false);
   };
 
   const handleDoubleClick = () => {
@@ -61,6 +95,10 @@ const TimelineZoomArea = ({ children, viewWindow, setViewWindow, globalRange }) 
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
       onContextMenu={handleContextMenu}
       onDoubleClick={handleDoubleClick}
       style={{ 
@@ -71,7 +109,8 @@ const TimelineZoomArea = ({ children, viewWindow, setViewWindow, globalRange }) 
           display: 'flex',
           flexDirection: 'column',
           flex: 1,
-          minHeight: 0
+          minHeight: 0,
+          touchAction: 'pan-y'
       }}
     >
       {children}
