@@ -137,8 +137,10 @@ class TestValidation(unittest.TestCase):
             "event_type": "voice_join",
             "actions": [{"kind": "invoke_command", "command": "say meow"}],
         })
+        # FLOW-P3 3C: invoke_command exists now, but a bare command
+        # string is never argv — the closed registry key is required.
         self.assertFalse(ok)
-        self.assertEqual(reason, "action_not_allowlisted")
+        self.assertEqual(reason, "invoke_not_allowlisted")
 
     def test_caps_on_actions_and_conditions(self):
         ok, reason, _ = fc.validate_rule({
@@ -667,11 +669,13 @@ class TestManagementSurface(unittest.TestCase):
         self.assertEqual(err, "")
         self.assertEqual(data["actions"][0]["kind"], "timeout_member")
 
-    def test_parse_rejects_invoke_and_bad_role(self):
+    def test_parse_rejects_unregistered_invoke_and_bad_role(self):
+        # FLOW-P3 3C: invoke grammar exists (key=<registry key>), but a
+        # free-text `say=` segment is not argv and still rejects.
         data, err = parse_add_rest(
             "X | on=voice_join | action=invoke_command say=meow", guild_id=GUILD_ID)
         self.assertIsNone(data)
-        self.assertEqual(err, "action_not_allowlisted")
+        self.assertEqual(err, "bad_invoke")
         data, err = parse_add_rest(
             "X | on=level_up | action=grant_role role=@everyone", guild_id=GUILD_ID)
         self.assertIsNone(data)
@@ -719,12 +723,15 @@ class TestStoreHooksLocales(unittest.TestCase):
             run(db._ensure_flow_tables())
         finally:
             logging.disable(logging.NOTSET)
-        self.assertEqual(len(ddls), 7)  # 5 tables + 2 FLOW-LOAD indexes
+        self.assertEqual(len(ddls), 9)  # 6 tables + 1 ALTER + 2 FLOW-LOAD indexes
         self.assertTrue(any("CREATE TABLE flow_rules" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_executions" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_reward_ledger" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_rule_graphs" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_guard_state" in d for d in ddls))
+        # FLOW-P3 3C: per-guild invoke grants table + audit column ALTER.
+        self.assertTrue(any("CREATE TABLE flow_command_allowlist" in d for d in ddls))
+        self.assertTrue(any("ALTER TABLE flow_executions ADD (flow_command_key" in d for d in ddls))
         self.assertTrue(any("CREATE INDEX ix_flow_exec_g_c" in d for d in ddls))
         self.assertTrue(any("CREATE INDEX ix_flow_rules_g_s" in d for d in ddls))
 

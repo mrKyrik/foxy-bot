@@ -2566,6 +2566,9 @@ class FlowActionIn(BaseModel):
     channel_id: Optional[str] = None
     role_id: Optional[str] = None
     minutes: Optional[int] = None
+    # FLOW-P3 3C invoke argv (validated by core.flows.validate_rule).
+    flow_command_key: Optional[str] = None
+    flow_args: Optional[Dict[str, Any]] = None
 
 
 class FlowConditionIn(BaseModel):
@@ -2653,6 +2656,8 @@ def _flow_switches(guild_id) -> dict:
         "flow_enabled": not global_off,
         "kill_switch_global": global_off,
         "guild_suspended": _flow_guild_suspended(guild_id),
+        # FLOW-P3 3C per-feature switch (default off in core.flows).
+        "invoke_enabled": not flow_core.invoke_kill_switch_active(),
     }
 
 
@@ -2673,6 +2678,8 @@ def _flow_rule_payload(req: FlowRuleCreate) -> dict:
                 ("kind", a.kind), ("template", a.template),
                 ("channel_id", a.channel_id), ("role_id", a.role_id),
                 ("minutes", a.minutes),
+                ("flow_command_key", a.flow_command_key),
+                ("flow_args", a.flow_args),
             ) if v is not None}
             for a in (req.actions or [])
         ],

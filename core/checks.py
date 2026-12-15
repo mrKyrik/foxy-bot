@@ -103,46 +103,46 @@ async def migrate_permission_keys(db) -> int:
     return applied
 
 
-async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default_access: str) -> bool:
-    """
-    Core Kumiho permission check.
+async def evaluate_kumiho_permissions_for_principal(db, *, user_id, guild_id=None,
+                                                    guild_owner_id=None,
+                                                    is_administrator=False,
+                                                    user_role_ids=(),
+                                                    cmd_name: str,
+                                                    default_access: str = "public") -> bool:
+    """Principal-facts entry point for ``evaluate_kumiho_permissions``.
 
-    Looks up the per-guild row in ``command_permissions`` first; when no
-    custom row (role restriction or disable) exists, falls back to
-    ``default_access`` ("public" or "owner").
+    FLOW-P3 slice 3C prerequisite (design §3.4): the flow invoke path
+    has no ctx/interaction, so it evaluates the rule owner as a plain
+    principal. Semantics are identical to the ctx/interaction wrapper
+    below (which now delegates here): bot-owner bypass, guild-owner
+    bypass, DB ``command_permissions`` row (disabled -> deny, role list
+    -> must hold one), Administrator passes defaults, fail-closed on
+    DB error. ``db`` is any object with an async ``fetchone`` (the bot
+    DB); a missing DB fails closed for non-bypassed principals.
     """
     cmd_name = canonical_permission_key(cmd_name)
-    if isinstance(interaction_or_ctx, discord.Interaction):
-        user = interaction_or_ctx.user
-        guild = interaction_or_ctx.guild
-        bot = interaction_or_ctx.client
-    else:
-        user = interaction_or_ctx.author
-        guild = interaction_or_ctx.guild
-        bot = interaction_or_ctx.bot
+    bot_owners = [o.strip() for o in OWNER_IDS_RAW.split(",") if o.strip()]
 
     # DM usage is always allowed for public commands
-    if not guild:
-        if default_access == "owner":
-            bot_owners = [o.strip() for o in OWNER_IDS_RAW.split(",") if o.strip()]
-            if str(user.id) not in bot_owners:
-                raise CommandNotAllowed(key="errors.admin_or_special_role_required_dm")
+    if guild_id is None:
+        if default_access == "owner" and str(user_id) not in bot_owners:
+            raise CommandNotAllowed(key="errors.admin_or_special_role_required_dm")
         return True
 
     # The bot owner (super admin) always bypasses
-    bot_owners = [o.strip() for o in OWNER_IDS_RAW.split(",") if o.strip()]
-    if str(user.id) in bot_owners:
+    if str(user_id) in bot_owners:
         return True
 
     # The guild owner always bypasses
-    if user.id == guild.owner_id:
+    if guild_owner_id is not None and str(user_id) == str(guild_owner_id):
         return True
 
-    is_admin = user.guild_permissions.administrator
+    if db is None:
+        raise CommandNotAllowed(key="errors.permission_verify_failed")
 
     # 1) Database check (Web UI / Discord sync)
     try:
-        row = await bot.db.fetchone("SELECT is_enabled, allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", str(guild.id), cmd_name)
+        row = await db.fetchone("SELECT is_enabled, allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", str(guild_id), cmd_name)
 
         if row is None:
             # Legacy fallback: a row written under the pre-rename key (e.g.
@@ -151,7 +151,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
             # renames it. One extra probe, only for renamed keys.
             legacy_key = _PERMISSION_KEY_REVERSE.get(cmd_name)
             if legacy_key is not None:
-                row = await bot.db.fetchone("SELECT is_enabled, allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", str(guild.id), legacy_key)
+                row = await db.fetchone("SELECT is_enabled, allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", str(guild_id), legacy_key)
 
         if row:
             is_enabled = row[0]
@@ -166,12 +166,12 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
                     if not isinstance(allowed_roles, list):
                         allowed_roles = []
                 except json.JSONDecodeError:
-                    log.error(f"Invalid JSON format: {allowed_roles_str} (Command: {cmd_name}, Guild: {guild.id})")
+                    log.error(f"Invalid JSON format: {allowed_roles_str} (Command: {cmd_name}, Guild: {guild_id})")
                     raise CommandNotAllowed(key="errors.permission_read_failed")
 
                 if allowed_roles:
-                    user_role_ids = [str(r.id) for r in user.roles]
-                    has_role = any(r in user_role_ids for r in allowed_roles)
+                    held_role_ids = [str(r) for r in (user_role_ids or ())]
+                    has_role = any(r in held_role_ids for r in allowed_roles)
                     if not has_role:
                         raise CommandNotAllowed(key="errors.special_role_required")
                     return True # Role holder: definitely allowed
@@ -185,7 +185,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
 
     # Administrators pass every default permission (reached only when no
     # special role gate hit them and is_enabled != 0)
-    if is_admin:
+    if is_administrator:
         return True
 
     # 2) Fallback (default access state)
@@ -196,6 +196,37 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
 
     # public: open to everyone
     return True
+
+
+async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default_access: str) -> bool:
+    """
+    Core Kumiho permission check.
+
+    Looks up the per-guild row in ``command_permissions`` first; when no
+    custom row (role restriction or disable) exists, falls back to
+    ``default_access`` ("public" or "owner"). Delegates to the
+    principal-facts entry point above (FLOW-P3 §3.4 prerequisite).
+    """
+    if isinstance(interaction_or_ctx, discord.Interaction):
+        user = interaction_or_ctx.user
+        guild = interaction_or_ctx.guild
+        bot = interaction_or_ctx.client
+    else:
+        user = interaction_or_ctx.author
+        guild = interaction_or_ctx.guild
+        bot = interaction_or_ctx.bot
+
+    if guild is None:
+        return await evaluate_kumiho_permissions_for_principal(
+            None, user_id=user.id, guild_id=None,
+            cmd_name=cmd_name, default_access=default_access)
+    return await evaluate_kumiho_permissions_for_principal(
+        getattr(bot, "db", None), user_id=user.id, guild_id=guild.id,
+        guild_owner_id=guild.owner_id,
+        is_administrator=bool(user.guild_permissions.administrator),
+        user_role_ids=[str(r.id) for r in getattr(user, "roles", ()) or ()],
+        cmd_name=cmd_name, default_access=default_access)
+
 
 def _permission_key(command) -> str:
     """Normalize the permission key to the root command.
