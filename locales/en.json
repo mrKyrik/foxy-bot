@@ -2065,8 +2065,19 @@
     "enable_denied": "Cannot enable yet ({reason}). Run `f.akıs test <name>` to check the rule, fix the cause, then enable again.",
     "enabled_ok": "Flow **{name}** enabled.",
     "guild_only": "Logic flows can only be managed inside a server.",
-    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft (max 50/server, 3 actions, 3 conditions); `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs disable <name>` disables; `f.akıs liste` lists; `f.akıs sil <name>` deletes. Events: level_up, voice_join, voice_leave, member_join, message_created. Conditions: min_level=, has_role=, lacks_role=, channel_is=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown=. Actions: send_message channel= text= (vars: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (owner needs Moderate Members; max once per hour per user), add_reaction emoji= (reacts to the triggering message; needs a message-carrying event), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Recent runs/counters: `f.akıs son [N] [rule]`, `f.akıs istatistik [rule]`. A flow can never do more than you + the bot could do right now; roles must be below yours and the bot's.",
+    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft (max 50/server, 3 actions, 3 conditions); `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs disable <name>` disables; `f.akıs liste` lists; `f.akıs sil <name>` deletes. Events: level_up, voice_join, voice_leave, member_join, message_created. Conditions: min_level=, has_role=, lacks_role=, channel_is=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown=. Actions: send_message channel= text= (vars: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (owner needs Moderate Members; max once per hour per user), add_reaction emoji= (reacts to the triggering message; needs a message-carrying event), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Recent runs/counters: `f.akıs son [N] [rule]`, `f.akıs istatistik [rule]`. A flow can never do more than you + the bot could do right now; roles must be below yours and the bot's. Invoke grants: `f.akıs invoke grant <key>` (server owner only), `f.akıs invoke list`, `f.akıs invoke revoke <key>`.",
     "invalid_rule": "Rule rejected ({reason}).",
+    "invoke_already_granted": "**{cmd}** is already granted for this server.",
+    "invoke_granted_ok": "**{cmd}** granted for this server. Rules using it still need the usual dry-run/enable gates (invoke stays L2).",
+    "invoke_help": "Invoke grants: `f.akıs invoke grant <key>` (server owner only), `f.akıs invoke list`, `f.akıs invoke revoke <key>`. Registered keys: {keys}.",
+    "invoke_list_empty": "No invoke grants in this server yet.",
+    "invoke_list_line": "**{cmd}** — granted by {by} at {at}",
+    "invoke_list_title": "Invoke grants",
+    "invoke_missing_key": "A flow command key is required, e.g. `f.akıs invoke grant rep_count`.",
+    "invoke_not_granted": "No grant for **{cmd}** in this server.",
+    "invoke_owner_only": "Only the server owner can grant an invoke command. Ask the server owner to run `f.akıs invoke grant {cmd}`.",
+    "invoke_revoked_ok": "**{cmd}** revoked for this server. Rules using it will now be denied (invoke_guild_denied).",
+    "invoke_unknown_key": "**{cmd}** is not a registered invoke command. Registered keys: {keys}.",
     "list_empty": "No flow rules in this server yet.",
     "list_line": "**{name}** — {event} (state: {state}, tier: {tier})",
     "list_title": "Logic flows",
@@ -2091,7 +2102,7 @@
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Dry-run matched nothing (conditions not met for the synthetic event).",
     "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=.",
-    "unknown_subcommand": "Unknown flow subcommand **{name}**. Use ekle, liste, sil, test, enable, disable, son or istatistik."
+    "unknown_subcommand": "Unknown flow subcommand **{name}**. Use ekle, liste, sil, test, enable, disable, son or istatistik or invoke."
   },
   "forms": {
     "admin_settings": {
