@@ -11,6 +11,11 @@ import {
   leafParamSummary, conditionPaletteEntries, actionPaletteEntries,
   isBoolOpKind, isBoolOpNode,
   creatableConditionKinds, embedColorsOf, presetDraftGraph,
+  MAX_BOOL_LEAF_COUNT, MAX_BOOL_GROUP_DEPTH,
+  boolEntryOp, boolEntryChildren, boolEntryLeafCount, boolEntryDepth,
+  totalConditionLeafCount, makeLeafEntry, canSwitchBoolOp, switchBoolOp,
+  addBoolChild, removeBoolChild, toggleNotEntry, wrapLeafAsNot,
+  unwrapNotEntry, validateBoolEntry, cleanBoolEntry,
 } from './flowCatalog.js';
 
 // Phase-3 editor catalog definitions must mirror the backend graph
@@ -339,4 +344,145 @@ test('presetDraftGraph: unknown registry names degrade to a bare trigger', () =>
   assert.deepEqual(g.graph.nodes.map((n) => n.kind), ['member_join']);
   assert.deepEqual(g.graph.edges, []);
   assert.equal(presetDraftGraph(null).graph.nodes[0].kind, 'level_up');
+});
+
+// -- Boolean group editing helpers (flow11-booledit) -------------------
+// Mirrors core.flows _validate_bool_group: or >= 2 children, not == 1,
+// <= 3 leaves total, depth <= 2. There is no backend "and" group op
+// (the top-level chain is the AND), so helpers must never emit one.
+
+const leaf = (kind, params = {}) => ({ kind, ...params });
+const orGroup = (...children) => ({ op: 'or', children });
+const notGroup = (child) => ({ op: 'not', children: [child] });
+
+test('bool edit: switch op legality (not == 1 child, or >= 2)', () => {
+  const or2 = orGroup(leaf('level_at_least', { level: 5 }), leaf('channel_is', { channel_id: '42' }));
+  assert.equal(canSwitchBoolOp(or2, 'or'), true);
+  assert.equal(canSwitchBoolOp(or2, 'not'), false);
+  assert.equal(switchBoolOp(or2, 'not'), null);
+  assert.deepEqual(switchBoolOp(or2, 'or'), or2);
+  const not1 = notGroup(leaf('level_at_least', { level: 5 }));
+  assert.equal(canSwitchBoolOp(not1, 'not'), true);
+  assert.equal(canSwitchBoolOp(not1, 'or'), false);
+  assert.equal(switchBoolOp(not1, 'or'), null);
+  // No "and" op exists on the backend; it must never be switchable/emitted.
+  assert.equal(canSwitchBoolOp(or2, 'and'), false);
+  assert.equal(switchBoolOp(or2, 'and'), null);
+  assert.equal(switchBoolOp(leaf('level_at_least', { level: 1 }), 'or'), null);
+  // Immutability: original untouched.
+  assert.equal(or2.op, 'or');
+  assert.equal(or2.children.length, 2);
+});
+
+test('bool edit: add/remove child with arity and leaf-cap enforcement', () => {
+  const or2 = orGroup(leaf('level_at_least', { level: 5 }), leaf('level_at_least', { level: 9 }));
+  const added = addBoolChild(or2, makeLeafEntry('channel_is'), 2);
+  assert.equal(added.children.length, 3);
+  assert.deepEqual(added.children[2], { kind: 'channel_is', channel_id: '' });
+  assert.equal(or2.children.length, 2); // input untouched
+  // Cap: whole-rule total already at 3 -> refused.
+  assert.equal(addBoolChild(or2, makeLeafEntry('channel_is'), 3), null);
+  assert.equal(addBoolChild(or2, makeLeafEntry('channel_is'), MAX_BOOL_LEAF_COUNT), null);
+  // not groups never grow.
+  assert.equal(addBoolChild(notGroup(leaf('level_at_least', { level: 1 })), makeLeafEntry('actor_is'), 1), null);
+  // Removal keeps or >= 2; not children cannot be removed.
+  const or3 = orGroup(leaf('level_at_least', { level: 1 }), leaf('level_at_least', { level: 2 }), leaf('level_at_least', { level: 3 }));
+  assert.equal(removeBoolChild(or3, 1).children.length, 2);
+  assert.equal(removeBoolChild(or2, 0), null);
+  assert.equal(removeBoolChild(notGroup(leaf('level_at_least', { level: 1 })), 0), null);
+  assert.equal(removeBoolChild(or3, 9), null);
+  assert.equal(removeBoolChild(or3, -1), null);
+  assert.equal(or3.children.length, 3);
+});
+
+test('bool edit: toggle NOT wraps/unwraps a single leaf, depth <= 2 enforced', () => {
+  const lf = leaf('level_at_least', { level: 7 });
+  assert.deepEqual(toggleNotEntry(lf), { op: 'not', children: [lf] });
+  assert.deepEqual(toggleNotEntry(notGroup(lf)), lf);
+  assert.deepEqual(unwrapNotEntry(notGroup(lf)), lf);
+  assert.equal(unwrapNotEntry(orGroup(lf, lf)), null);
+  assert.deepEqual(wrapLeafAsNot(lf), { op: 'not', children: [lf] });
+  assert.equal(wrapLeafAsNot(notGroup(lf)), null);
+  // Legacy negated-leaf alias unwraps by dropping the flag.
+  assert.deepEqual(toggleNotEntry({ kind: 'level_at_least', level: 7, not: true }),
+    { kind: 'level_at_least', level: 7 });
+  // OR groups cannot be NOT-toggled.
+  assert.equal(toggleNotEntry(orGroup(lf, lf)), null);
+  // Depth: leaf inside a depth-1 group may wrap (becomes depth 2);
+  // a leaf already at depth 2 may not.
+  assert.ok(toggleNotEntry(lf, 1));
+  assert.deepEqual(toggleNotEntry(lf, MAX_BOOL_GROUP_DEPTH), null);
+  assert.equal(wrapLeafAsNot(lf, 2), null);
+  // Adding a depth-2 subgroup into a depth-2 or group would exceed
+  // depth (3); a wrapped leaf (depth 2 total) is still fine there.
+  const deepOr = orGroup(notGroup(lf), leaf('actor_is', { actor_id: '1' }));
+  assert.equal(boolEntryDepth(deepOr), 2);
+  assert.ok(addBoolChild(deepOr, wrapLeafAsNot(leaf('channel_is', { channel_id: '3' })), 2));
+  assert.equal(addBoolChild(deepOr, orGroup(notGroup(lf), leaf('channel_is', { channel_id: '3' })), 2), null);
+  // ...but a plain leaf at depth 2 is fine.
+  assert.ok(addBoolChild(deepOr, leaf('channel_is', { channel_id: '3' }), 2));
+});
+
+test('bool edit: leaf counts, depth, whole-graph total, validate codes', () => {
+  const lf = leaf('level_at_least', { level: 1 });
+  assert.equal(boolEntryLeafCount(lf), 1);
+  assert.equal(boolEntryLeafCount(orGroup(lf, notGroup(lf))), 2);
+  assert.equal(boolEntryDepth(lf), 0);
+  assert.equal(boolEntryDepth(notGroup(lf)), 1);
+  assert.equal(boolEntryDepth(orGroup(notGroup(lf), lf)), 2);
+  assert.equal(boolEntryDepth(orGroup(orGroup(notGroup(lf), lf), lf)), 3);
+  assert.equal(boolEntryOp({ op: 'or', children: [] }), 'or');
+  assert.equal(boolEntryOp({ any_of: [] }), 'or');
+  assert.equal(boolEntryOp(lf), null);
+  assert.deepEqual(boolEntryChildren(notGroup(lf)), [lf]);
+
+  const nodes = [
+    { id: 'trigger', type: 'trigger', kind: 'level_up', params: {} },
+    { id: 'c1', type: 'condition', kind: 'level_at_least', params: { level: 1 } },
+    { id: 'c2', type: 'condition', kind: 'or', params: { op: 'or', children: [lf, leaf('actor_is', { actor_id: '9' })] } },
+    { id: 'a1', type: 'action', kind: 'send_message', params: { template: 'hi' } },
+  ];
+  assert.equal(totalConditionLeafCount(nodes), 3);
+
+  assert.deepEqual(validateBoolEntry(orGroup(lf, lf)), { ok: true, code: 'ok' });
+  assert.deepEqual(validateBoolEntry(notGroup(lf)), { ok: true, code: 'ok' });
+  assert.equal(validateBoolEntry({ op: 'not', children: [lf, lf] }).code, 'not_child_count');
+  assert.equal(validateBoolEntry({ op: 'or', children: [lf] }).code, 'or_child_count');
+  assert.equal(validateBoolEntry(orGroup(orGroup(notGroup(lf), lf), lf)).code, 'too_deep');
+  assert.equal(validateBoolEntry(orGroup(lf, lf, lf, lf)).code, 'too_many_leaves');
+  assert.equal(validateBoolEntry(orGroup(lf, lf), 4).code, 'too_many_leaves');
+  assert.equal(validateBoolEntry(lf).code, 'bad_op');
+  assert.equal(MAX_BOOL_LEAF_COUNT, 3);
+  assert.equal(MAX_BOOL_GROUP_DEPTH, 2);
+});
+
+test('bool edit: round-trip shape + cleanParams recursion (validate_graph -> validate_rule)', () => {
+  // A group edited through the helpers, cleaned for save, must be
+  // exactly the {op, children:[{kind, ...params}]} shape the backend
+  // _graph_clean_bool_entry accepts and validate_rule re-validates.
+  const edited = addBoolChild(
+    orGroup(leaf('level_at_least', { level: '5' }), leaf('channel_is', { channel_id: '' })),
+    toggleNotEntry(leaf('msg_burst', { count: '20', window_seconds: '180' })),
+    2,
+  );
+  assert.ok(edited);
+  const cleaned = cleanParams({ op: edited.op, children: edited.children }, 'or');
+  assert.deepEqual(cleaned, {
+    op: 'or',
+    children: [
+      { kind: 'level_at_least', level: 5 },
+      { kind: 'channel_is' },
+      { op: 'not', children: [{ kind: 'msg_burst', count: 20, window_seconds: 180 }] },
+    ],
+  });
+  // Graph-shaped leaf (params nested) also normalises to rule shape.
+  assert.deepEqual(
+    cleanBoolEntry({ type: 'condition', kind: 'level_at_least', params: { level: '3' } }),
+    { kind: 'level_at_least', level: 3 },
+  );
+  // Switching a 2-child or to not is refused before it can be saved.
+  assert.equal(switchBoolOp(edited, 'not'), null);
+  // PARAM_KEYS for the group kinds stay the backend allowlist.
+  assert.deepEqual(PARAM_KEYS.or, ['op', 'children']);
+  assert.deepEqual(PARAM_KEYS.not, ['op', 'children']);
 });
