@@ -718,10 +718,11 @@ class TestStoreHooksLocales(unittest.TestCase):
             run(db._ensure_flow_tables())
         finally:
             logging.disable(logging.NOTSET)
-        self.assertEqual(len(ddls), 6)  # 4 tables + 2 FLOW-LOAD indexes
+        self.assertEqual(len(ddls), 7)  # 5 tables + 2 FLOW-LOAD indexes
         self.assertTrue(any("CREATE TABLE flow_rules" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_executions" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_reward_ledger" in d for d in ddls))
+        self.assertTrue(any("CREATE TABLE flow_rule_graphs" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_guard_state" in d for d in ddls))
         self.assertTrue(any("CREATE INDEX ix_flow_exec_g_c" in d for d in ddls))
         self.assertTrue(any("CREATE INDEX ix_flow_rules_g_s" in d for d in ddls))

@@ -90,6 +90,7 @@ const FlowsPage = () => {
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState('');
   const [dryRunResult, setDryRunResult] = useState(null);
+  const [graphByRule, setGraphByRule] = useState({});
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({
     name: '', event_type: 'level_up', cooldown_seconds: 0,
@@ -195,6 +196,32 @@ const FlowsPage = () => {
     return `${label}${tier ? ` [${tier}]` : ''}`;
   };
   const ruleNameOf = (ruleId) => rules.find((r) => String(r.id) === String(ruleId))?.name || String(ruleId || '—').slice(0, 8);
+
+  // Node-graph view (FLOW-WEB-N8N-API): read-only chain rendering of the
+  // API graph — the rule stays the source of truth, this never edits.
+  const NODE_TYPE_COLORS = { trigger: '#2563eb', condition: '#d97706', action: '#16a34a' };
+  const graphNodeLabel = (node) => {
+    const entry = { kind: node.kind, ...(node.params || {}) };
+    if (node.type === 'trigger') return EVENT_LABELS[node.kind] || node.kind;
+    if (node.type === 'condition') return summarizeCondition(entry);
+    return summarizeAction(entry);
+  };
+
+  const toggleGraph = async (rule) => {
+    if (graphByRule[rule.id]) {
+      setGraphByRule((g) => { const next = { ...g }; delete next[rule.id]; return next; });
+      return;
+    }
+    setBusyId(rule.id); setActionError('');
+    try {
+      const res = await axios.get(`${API_BASE_URL}/flows/${activeGuildId}/${rule.id}/graph`, FLOW_OPTS);
+      setGraphByRule((g) => ({ ...g, [rule.id]: res.data }));
+    } catch (error) {
+      if (error?.response?.status === 403) { setAccessDenied(true); }
+      else { setActionError(getRequestError(error, 'Düğüm grafı yüklenemedi. Lütfen tekrar deneyin.')); }
+    }
+    setBusyId('');
+  };
 
   const buildPayload = () => {
     const conditions = formData.conditions.map((c) => {
@@ -455,6 +482,28 @@ const FlowsPage = () => {
                   <p style={{ margin: 0, fontSize: '12px', color: '#b45309', display: 'flex', gap: '6px', alignItems: 'center' }}>
                     <Lock size={13} /> {switches.kill_switch_global ? t('flows.locked_kill_switch') : t('flows.locked_suspended')}
                   </p>
+                )}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button disabled={busyId === rule.id} onClick={() => toggleGraph(rule)} style={smallBtn} title="Düğüm grafını göster/gizle">
+                    <Workflow size={14} /> {graphByRule[rule.id] ? 'Grafı Gizle' : 'Düğüm Grafı'}
+                  </button>
+                </div>
+                {graphByRule[rule.id] && (
+                  <div style={{ display: 'grid', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'stretch', overflowX: 'auto', paddingBottom: '4px' }}>
+                      {(graphByRule[rule.id].graph?.nodes || []).map((node, i, arr) => (
+                        <span key={node.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                          <span style={{ border: `2px solid ${NODE_TYPE_COLORS[node.type] || '#64748b'}`, borderRadius: '8px', padding: '6px 10px', fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap', background: 'var(--card-bg, #ffffff)' }}>
+                            {graphNodeLabel(node)}
+                          </span>
+                          {i < arr.length - 1 && <span aria-hidden="true" style={{ color: 'var(--text-muted)', fontWeight: 700 }}>→</span>}
+                        </span>
+                      ))}
+                    </div>
+                    <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '11px' }}>
+                      Kaynak: {graphByRule[rule.id].source === 'stored' ? 'kayıtlı graf' : 'kuraldan üretilmiş yerleşim'} · düzenlenebilir graf API üzerinden yazılır; bu görünüm değiştiremez.
+                    </p>
+                  </div>
                 )}
                 {canWrite && (
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>

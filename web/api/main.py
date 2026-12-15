@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException, Request, Depends, UploadFile, File, 
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import aiohttp
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import time
 import uuid
 import io
@@ -2591,6 +2591,40 @@ class FlowEnableReq(BaseModel):
     l0_bypass: bool = False
 
 
+class FlowGraphNodeIn(BaseModel):
+    id: str
+    type: str
+    kind: str
+    params: Dict[str, Any] = {}
+    position: Optional[Dict[str, Any]] = None
+
+
+class FlowGraphEdgeIn(BaseModel):
+    from_: str = Field(alias="from")
+    to: str
+
+    model_config = {"populate_by_name": True}
+
+
+class FlowGraphIn(BaseModel):
+    nodes: List[FlowGraphNodeIn]
+    edges: List[FlowGraphEdgeIn] = []
+    name: Optional[str] = None
+    cooldown_seconds: Optional[int] = None
+
+    model_config = {"populate_by_name": True}
+
+
+class FlowGraphDryRunReq(BaseModel):
+    graph: Optional[FlowGraphIn] = None
+    actor_id: Optional[str] = None
+    channel_id: Optional[str] = None
+    level: Optional[int] = None
+    old_level: Optional[int] = None
+    actor_role_ids: Optional[List[str]] = None
+    values: Optional[Dict[str, Any]] = None
+
+
 def _flow_core():
     from core import flows as flow_core
 
@@ -2811,6 +2845,71 @@ async def _flow_audit_decisions(guild_id, record, event, decisions):
                              decision.get("rule_id"))
 
 
+def _flow_graph_dict(req) -> dict:
+    """Shape a request graph body for ``core.flows.validate_graph``."""
+    nodes = []
+    for node in req.nodes or ():
+        entry = {"id": node.id, "type": node.type, "kind": node.kind,
+                 "params": dict(node.params or {})}
+        if node.position is not None:
+            entry["position"] = dict(node.position)
+        nodes.append(entry)
+    return {"nodes": nodes,
+            "edges": [{"from": e.from_, "to": e.to} for e in (req.edges or ())]}
+
+
+def _flow_canonical_graph(chain) -> dict:
+    """Rebuild the storable graph from a validated chain (positions filled)."""
+    nodes = [{"id": n["id"], "type": n["type"], "kind": n["kind"],
+              "params": dict(n["params"]), "position": dict(n["position"])}
+             for n in chain]
+    return {"nodes": nodes,
+            "edges": [{"from": a["id"], "to": b["id"]}
+                      for a, b in zip(nodes, nodes[1:])]}
+
+
+async def _flow_stored_graph(guild_id, rule_id):
+    getter = getattr(shared_db, "get_flow_graph", None)
+    if getter is None:
+        return None
+    try:
+        stored = await getter(str(guild_id), str(rule_id))
+    except Exception:
+        logger.exception("flows api: stored graph read failed (rule=%s)", rule_id)
+        return None
+    return stored if isinstance(stored, dict) else None
+
+
+async def _flow_store_graph(guild_id, rule_id, graph) -> bool:
+    setter = getattr(shared_db, "put_flow_graph", None)
+    if setter is None:
+        logger.warning("flows api: DB has no put_flow_graph; graph not stored")
+        return False
+    try:
+        await setter(str(guild_id), str(rule_id), graph)
+        return True
+    except Exception:
+        logger.exception("flows api: graph store failed (rule=%s)", rule_id)
+        return False
+
+
+def _flow_graph_for_record(record, stored):
+    """Stored graph when it still converts to this exact rule version.
+
+    A stored graph that no longer matches (rule edited through the
+    plain PUT endpoint, corrupt JSON, older caps) is never served as
+    truth — the generated graph from the rule is, because the rule
+    row is the execution source of truth.
+    """
+    flow_core = _flow_core()
+    if stored:
+        ok, _reason, normalised = flow_core.graph_to_rule(
+            stored, name=record.get("name") or "")
+        if ok and flow_core.rule_version(normalised) == str(record.get("version") or ""):
+            return stored, "stored"
+    return flow_core.rule_to_graph(record), "generated"
+
+
 @app.get("/api/flows/{guild_id}/catalog")
 async def get_flow_catalog(guild_id: str, _: dict = Depends(verify_guild_access)):
     flow_core = _flow_core()
@@ -2827,6 +2926,8 @@ async def get_flow_catalog(guild_id: str, _: dict = Depends(verify_guild_access)
             "max_conditions_per_rule": flow_core.MAX_CONDITIONS_PER_RULE,
             "max_template_chars": flow_core.MAX_TEMPLATE_CHARS,
             "timeout_max_minutes": flow_core.TIMEOUT_MAX_MINUTES,
+            "max_graph_nodes": flow_core.MAX_GRAPH_NODES,
+            "max_graph_conditions": flow_core.GRAPH_MAX_CONDITIONS,
         },
         **_flow_switches(guild_id),
     }
@@ -3080,6 +3181,212 @@ async def disable_flow_rule(guild_id: str, rule_id: str,
     await shared_db.update_flow_rule(str(guild_id), str(rule_id), updated)
     return {"status": "success",
             "rule": await _flow_rule_view(guild_id, updated)}
+
+
+@app.get("/api/flows/{guild_id}/{rule_id}/graph")
+async def get_flow_graph(guild_id: str, rule_id: str,
+                         _: dict = Depends(verify_guild_access)):
+    """Node graph for one rule: stored layout when it still converts
+    to the rule's current content version, else a generated layout
+    from the rule (the rule row stays the source of truth)."""
+    await _ensure_shared_db_pool()
+    record = await _flow_load_rule(guild_id, rule_id)
+    stored = await _flow_stored_graph(guild_id, rule_id)
+    graph, source = _flow_graph_for_record(record, stored)
+    return {"status": "success", "rule_id": str(rule_id), "source": source,
+            "graph": graph, **_flow_switches(guild_id)}
+
+
+@app.put("/api/flows/{guild_id}/{rule_id}/graph")
+async def put_flow_graph(guild_id: str, rule_id: str, req: FlowGraphIn,
+                         payload: dict = Depends(verify_write_access)):
+    """Validate + store a graph and apply its converted rule content.
+
+    Same write gate and lifecycle as the plain rule PUT: conversion
+    runs validate_rule + the static cycle check, the rule owner and
+    snapshot are untouched (dashboard edits never widen the §4.1
+    ceiling), and editing an enabled rule returns it to testing. The
+    canonical (positions-filled) graph is stored alongside the rule.
+    """
+    flow_core = _flow_core()
+    await _ensure_shared_db_pool()
+    existing = await _flow_load_rule(guild_id, rule_id)
+    name = req.name if req.name is not None else (existing.get("name") or "")
+    graph_dict = _flow_graph_dict(req)
+    ok, reason, normalised = flow_core.graph_to_rule(graph_dict, name=name)
+    if not ok:
+        raise HTTPException(status_code=400,
+                            detail=f"Invalid graph ({reason}).")
+    _ok, _reason, chain = flow_core.validate_graph(graph_dict)
+    candidate = dict(existing)
+    candidate.update({
+        "name": normalised["name"],
+        "event_type": normalised["event_type"],
+        "conditions": normalised["conditions"],
+        "actions": normalised["actions"],
+        "cooldown_seconds": (
+            max(0, min(86400, int(req.cooldown_seconds)))
+            if req.cooldown_seconds is not None
+            else int(existing.get("cooldown_seconds") or 0)),
+    })
+    candidate["tier"] = flow_core.rule_tier(candidate)
+    candidate["version"] = flow_core.rule_version(candidate)
+    candidate["state"] = flow_core.edited_rule_state(existing, candidate["version"])
+    siblings = [r for r in await shared_db.get_flow_rules(str(guild_id))
+                if str(r.get("id")) != str(rule_id)]
+    cycle = flow_core.find_cycle(siblings + [candidate])
+    if cycle:
+        raise HTTPException(status_code=400,
+                            detail="Rule rejected: cycle detected "
+                                   f"({' -> '.join(str(c) for c in cycle)}).")
+    await shared_db.update_flow_rule(str(guild_id), str(rule_id), candidate)
+    canonical = _flow_canonical_graph(chain)
+    stored_ok = await _flow_store_graph(guild_id, rule_id, canonical)
+    graph, source = _flow_graph_for_record(
+        candidate, canonical if stored_ok else None)
+    return {"status": "success", "source": source, "graph": graph,
+            "rule": await _flow_rule_view(guild_id, candidate)}
+
+
+@app.post("/api/flows/{guild_id}/graph/convert")
+async def convert_flow_graph(guild_id: str, req: FlowGraphIn,
+                             payload: dict = Depends(verify_write_access)):
+    """Convert a graph into a new DRAFT rule (graph->rule).
+
+    Runs the same validate_rule + cycle + per-guild cap path as rule
+    creation; the new rule starts as a draft and still needs a dry-run
+    before enable, exactly like a bot-created rule.
+    """
+    flow_core = _flow_core()
+    graph_dict = _flow_graph_dict(req)
+    ok, reason, normalised = flow_core.graph_to_rule(
+        graph_dict, name=req.name or "")
+    if not ok:
+        raise HTTPException(status_code=400,
+                            detail=f"Invalid graph ({reason}).")
+    _ok, _reason, chain = flow_core.validate_graph(graph_dict)
+    await _ensure_shared_db_pool()
+    existing_count = await shared_db.count_flow_rules(str(guild_id))
+    if existing_count >= flow_core.MAX_RULES_PER_GUILD:
+        raise HTTPException(status_code=400, detail="Rule cap reached for this server.")
+    record = {
+        "id": uuid.uuid4().hex[:32],
+        "name": normalised["name"],
+        "event_type": normalised["event_type"],
+        "conditions": normalised["conditions"],
+        "actions": normalised["actions"],
+        "state": "draft",
+        "created_by": str(payload.get("user_id") or "") or None,
+        "owner_role_ids_snapshot": [],
+        "tier": "",
+        "version": "",
+        "cooldown_seconds": max(
+            0, min(86400, int(req.cooldown_seconds or 0))),
+    }
+    record["tier"] = flow_core.rule_tier(record)
+    record["version"] = flow_core.rule_version(record)
+    siblings = await shared_db.get_flow_rules(str(guild_id))
+    cycle = flow_core.find_cycle(siblings + [record])
+    if cycle:
+        raise HTTPException(status_code=400,
+                            detail="Rule rejected: cycle detected "
+                                   f"({' -> '.join(str(c) for c in cycle)}).")
+    await shared_db.create_flow_rule(str(guild_id), record)
+    canonical = _flow_canonical_graph(chain)
+    stored_ok = await _flow_store_graph(guild_id, record["id"], canonical)
+    graph, source = _flow_graph_for_record(
+        record, canonical if stored_ok else None)
+    return {"status": "success", "source": source, "graph": graph,
+            "rule": await _flow_rule_view(guild_id, record)}
+
+
+@app.post("/api/flows/{guild_id}/{rule_id}/graph/dry-run")
+async def dry_run_flow_graph(guild_id: str, rule_id: str,
+                             req: Optional[FlowGraphDryRunReq] = None,
+                             payload: dict = Depends(verify_write_access)):
+    """Dry-run a graph (supplied, else the stored/generated one).
+
+    Converts in-memory only — nothing is persisted except the usual
+    dry-run audit rows, bound to the CANDIDATE content version. So a
+    graph dry-run credits the enable gate exactly when the same graph
+    is later PUT (identical version hash), and never credits a
+    different stored rule. Kill switches flow into the dispatcher;
+    ceiling_verified stays false (no gateway here; §4.1 recheck at
+    fire time by the bot).
+    """
+    flow_core = _flow_core()
+    req = req or FlowGraphDryRunReq()
+    await _ensure_shared_db_pool()
+    record = await _flow_load_rule(guild_id, rule_id)
+    candidate = dict(record)
+    graph_applied = False
+    if req.graph is not None:
+        graph_dict = _flow_graph_dict(req.graph)
+        ok, reason, normalised = flow_core.graph_to_rule(
+            graph_dict, name=record.get("name") or "")
+        if not ok:
+            raise HTTPException(status_code=400,
+                                detail=f"Invalid graph ({reason}).")
+        candidate.update({
+            "event_type": normalised["event_type"],
+            "conditions": normalised["conditions"],
+            "actions": normalised["actions"],
+        })
+        candidate["tier"] = flow_core.rule_tier(candidate)
+        candidate["version"] = flow_core.rule_version(candidate)
+        graph_applied = candidate["version"] != (record.get("version") or "")
+    fixture = FlowDryRunReq(
+        actor_id=req.actor_id, channel_id=req.channel_id, level=req.level,
+        old_level=req.old_level, actor_role_ids=req.actor_role_ids,
+        values=req.values)
+    switches = _flow_switches(guild_id)
+    event = _flow_synthetic_event(candidate, guild_id, payload.get("user_id"), fixture)
+    eval_record = dict(candidate)
+    if eval_record.get("state") == "draft":
+        eval_record["state"] = "testing"
+    preview_ctx = _flow_preview_ctx(candidate)
+
+    def ctx_for(rule, action, ev):
+        return preview_ctx
+
+    decisions, _visited = flow_core.dispatch_decisions(
+        event, [eval_record], ctx_for=ctx_for,
+        limiter=flow_core.FlowLimiter(), dry_run=True,
+        global_off=switches["kill_switch_global"],
+        guild_suspended=switches["guild_suspended"],
+        panic_locked=False, daily_count=0,
+    )
+    await _flow_audit_decisions(guild_id, candidate, event, decisions)
+    # Promote only when the candidate IS the stored content (same
+    # version): a preview of unsaved graph edits must not change the
+    # stored rule's state.
+    if (record.get("state") == "draft"
+            and candidate.get("version") == (record.get("version") or "")
+            and any(d.get("outcome") == "dry_run" for d in decisions)):
+        promoted = dict(record)
+        promoted["state"] = "testing"
+        await shared_db.update_flow_rule(str(guild_id), str(rule_id), promoted)
+        record = promoted
+    view_decisions = [{
+        "rule_id": d.get("rule_id"),
+        "action_kind": (d.get("action") or {}).get("kind"),
+        "action_tier": flow_core.ACTION_TIERS.get((d.get("action") or {}).get("kind") or ""),
+        "outcome": d.get("outcome"),
+        "reason": d.get("reason"),
+        "dry_run": bool(d.get("dry_run")),
+        "rendered": d.get("rendered"),
+    } for d in decisions]
+    return {
+        "status": "success",
+        "dry_run": True,
+        "ceiling_verified": False,
+        "graph_applied": graph_applied,
+        "candidate_version": candidate.get("version") or "",
+        "kill_switch_global": switches["kill_switch_global"],
+        "guild_suspended": switches["guild_suspended"],
+        "decisions": view_decisions,
+        "rule": await _flow_rule_view(guild_id, record),
+    }
 
 
 @app.post("/api/forms/{guild_id}/{form_id}/summon")
