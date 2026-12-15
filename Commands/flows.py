@@ -1938,7 +1938,12 @@ class Flows(commands.Cog):
         if any((d.get("action") or {}).get("kind") == "add_reaction"
                for d in decisions):
             previews.append(t("flows.reaction_hint", loc))
-        await ctx.send("\n".join(previews)[:4000])
+        await ctx.send(
+            "\n".join(previews)[:4000],
+            allowed_mentions=discord.AllowedMentions(
+                everyone=False, users=False, roles=False
+            ),
+        )
 
     @akis.command(name="enable", aliases=("ac", "etkinlestir"))
     async def akis_enable(self, ctx, *, rest=""):
