@@ -974,9 +974,11 @@ class Flows(commands.Cog):
                     await self._persist_fired_stamps(guild, hop_event, decisions)
                     daily_count += sum(
                         1 for d in decisions if d.get("outcome") == "executed")
-                # M-2: fresh rule copies loaded at execution time (once per
-                # rule per hop — the FLOW-LOAD read bound still holds),
-                # against which each queued decision is bound before it runs.
+                # M-2/RT3 §19: each queued decision is bound against a
+                # rule copy re-read from the DB immediately before it
+                # runs (per action — ``_bind_executed_rule`` never
+                # trusts ``fresh_cache`` as a hit), so a mid-fire
+                # disable/edit refuses the remaining actions.
                 fresh_cache = {}
                 for decision in decisions:
                     capture_before = len(pending_hops)
@@ -1197,13 +1199,18 @@ class Flows(commands.Cog):
         Returns ``(fresh_rule, None)`` when execution may proceed, or
         ``(None, (outcome, reason, suspend_rule))`` when the queued
         decision must not apply. The fresh copy is re-read from the
-        DB (once per rule per event via ``fresh_cache`` — the
-        FLOW-LOAD bound) and must still be ``enabled``, still hash
-        to the dispatched ``rule_version``, and still contain the
-        dispatched action; any drift refuses the stale decision
-        (audited by the caller) instead of executing it. Backends
-        without a ``get_flow_rule`` getter cannot supply a fresher
-        copy and keep the dispatch copy (legacy fakes only).
+        DB on EVERY call (per action, RT3 §19): a cross-process
+        (web) disable/edit landing between action 1 and action 2 of
+        the same fire must refuse action 2, so no per-event cache may
+        serve a stale copy here. ``fresh_cache`` is accepted for
+        signature compatibility with existing callers and updated with
+        the latest read, but is never trusted as a hit. The fresh copy
+        must still be ``enabled``, still hash to the dispatched
+        ``rule_version``, and still contain the dispatched action; any
+        drift refuses the stale decision (audited by the caller)
+        instead of executing it. Backends without a ``get_flow_rule``
+        getter cannot supply a fresher copy and keep the dispatch
+        copy (legacy fakes only).
         """
         if not rule_id or dispatch_rule is None:
             return None, ("denied_ceiling", "rule_unavailable", False)
@@ -1213,12 +1220,9 @@ class Flows(commands.Cog):
         if getter is None:
             fresh = dispatch_rule
         else:
-            if fresh_cache is not None and key in fresh_cache:
-                fresh = fresh_cache[key]
-            else:
-                fresh = await self._load_rule(guild.id, rule_id)
-                if fresh_cache is not None:
-                    fresh_cache[key] = fresh
+            fresh = await self._load_rule(guild.id, rule_id)
+            if fresh_cache is not None:
+                fresh_cache[key] = fresh
         if fresh is None:
             return None, ("denied_ceiling", "rule_unavailable", False)
         if fresh.get("state") != flow_core.LIVE_STATE:

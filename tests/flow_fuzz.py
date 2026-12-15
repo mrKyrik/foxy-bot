@@ -1359,9 +1359,12 @@ async def run_m_write_amp(seed=7):
     """DB-op counts per event for healthy fires and denial floods.
 
     Bounds asserted by the suite (post-fix): no breaker upsert for an
-    unchanged (healthy) snapshot, at most one ``get_flow_rule`` read per
-    event regardless of decision count, at most one breaker upsert per
-    (rule, event) under a multi-action denial.
+    unchanged (healthy) snapshot, at most one ``get_flow_rule``
+    re-read per executed decision (RT3 §19: the executed-rule binding
+    re-reads before every action so a mid-fire disable refuses the
+    remaining actions — this supersedes the old per-event bound), at
+    most one breaker upsert per (rule, event) under a multi-action
+    denial.
     """
     env = _mg_setup(seed, [0], rules_per_guild=0)
     rng, db, cog = env["rng"], env["db"], env["cog"]

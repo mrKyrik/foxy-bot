@@ -74,8 +74,11 @@ class TestWriteAmplification:
         # One audit row per executed decision (10 events, 1 action each).
         assert healthy.get("record_flow_execution", 0) == 10, healthy
         triple_exec = stats["triple_execute_1_event"]
-        # Three decisions in one event: at most one rule re-load.
-        assert triple_exec.get("get_flow_rule", 0) <= 1, triple_exec
+        # RT3 §19: the executed-rule binding re-reads the rule before
+        # EVERY action (a mid-fire web disable must refuse action 2),
+        # so the bound is at most one rule re-load per executed
+        # decision — not one per event. Triple fire = 3 decisions.
+        assert triple_exec.get("get_flow_rule", 0) <= 3, triple_exec
         triple_denial = stats["triple_denial_1_event"]
         assert stats["triple_denial_decisions"] == 3
         # Three denied decisions for one rule in one event coalesce to a
