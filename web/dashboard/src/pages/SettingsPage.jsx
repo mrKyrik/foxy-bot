@@ -235,6 +235,12 @@ const SettingsPage = () => {
   const [autoRoleSaving, setAutoRoleSaving] = useState(false);
   const [autoRoleSuccess, setAutoRoleSuccess] = useState("");
   const [autoRoleError, setAutoRoleError] = useState("");
+  // Active giveaways block: read-only mirror of Discord's `/giveaway
+  // list` (Data/giveaways.json active entries). Start/end/reroll need
+  // the bot, so there is deliberately no save/cancel action here.
+  const [giveaways, setGiveaways] = useState([]);
+  const [giveawaysLoaded, setGiveawaysLoaded] = useState(false);
+  const [giveawayError, setGiveawayError] = useState("");
 
   // Leveling role rewards: draft rows edited locally, saved as one
   // PUT replace-all (same level_rewards table the bot grants from).
@@ -263,6 +269,9 @@ const SettingsPage = () => {
     setJoinVerifySaved(null);
     setAutoRoleLoaded(false);
     setAutoRoleSaved(null);
+    setGiveaways([]);
+    setGiveawaysLoaded(false);
+    setGiveawayError("");
     setLevelRewardsLoaded(false);
     setLevelRewardError("");
 
@@ -343,6 +352,13 @@ const SettingsPage = () => {
         setAutoRoleLoaded(true);
       })
       .catch(err => setAutoRoleError(getRequestError(err, t('settings.auto_role.load_failed'))));
+
+    const fetchGiveaways = axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}`)
+      .then(res => {
+        setGiveaways(Array.isArray(res.data.active) ? res.data.active : []);
+        setGiveawaysLoaded(true);
+      })
+      .catch(err => setGiveawayError(getRequestError(err, t('settings.giveaways.load_failed'))));
 
     Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchJoinVerification, fetchAutoRole])
     const fetchLevelRewards = axios.get(`${API_BASE_URL}/level-rewards/${activeGuildId}`)
@@ -1075,6 +1091,42 @@ const SettingsPage = () => {
             </button>
           </>
         )}
+      </div>
+
+      {/* ── Active giveaways (read-only; independent of category) ── */}
+      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+          {t('settings.giveaways.title')}
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+          {t('settings.giveaways.desc')}
+        </p>
+
+        {!giveawaysLoaded ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {loading ? t('common.loading') : (giveawayError || t('settings.giveaways.not_loaded'))}
+          </div>
+        ) : giveaways.length === 0 ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {t('settings.giveaways.empty')}
+          </div>
+        ) : (
+          giveaways.map((gw) => {
+            const chan = availableChannels.find(c => String(c.id) === String(gw.channel_id));
+            const endsAt = gw.end_time ? new Date(gw.end_time * 1000).toLocaleString() : '—';
+            return (
+              <div key={gw.message_id} style={{ padding: '10px 14px', border: '1px solid var(--panel-border)', borderRadius: '10px', marginBottom: '10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                <strong style={{ color: 'var(--text-primary)' }}>🎉 {gw.prize}</strong>
+                {' • '}{t('settings.giveaways.channel')}: {chan ? chan.name : `#${gw.channel_id}`}
+                {' • '}{t('settings.giveaways.ends_at')}: {endsAt}
+                {' • '}{t('settings.giveaways.winners')}: {gw.winners_count}
+              </div>
+            );
+          })
+        )}
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
+          {t('settings.giveaways.hint')}
+        </p>
       </div>
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden', gap: '24px' }}>
