@@ -245,6 +245,7 @@ const FormManagementPage = () => {
                       onMouseEnter={e => e.currentTarget.style.color = 'var(--accent-blue)'}
                       onMouseLeave={e => e.currentTarget.style.color = 'var(--text-secondary)'}
                       title={t('pages.formmgmt.edit_settings_title')}
+                      aria-label={t('pages.formmgmt.edit_settings_title')}
                     >
                       <Settings size={18} />
                     </button>
@@ -275,6 +276,7 @@ const FormManagementPage = () => {
                     onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.25)'}
                     onMouseLeave={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.15)'}
                     title={t('pages.formmgmt.delete_form_title')}
+                    aria-label={t('pages.formmgmt.delete_form_title')}
                   >
                     <Trash2 size={16} />
                   </button>
@@ -291,7 +293,7 @@ const FormManagementPage = () => {
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ background: 'var(--panel-bg)', width: '600px', maxWidth: '90%', borderRadius: '16px', border: '1px solid var(--panel-border)', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
             <div style={{ padding: '24px', borderBottom: '1px solid var(--panel-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 style={{ fontSize: '1.4rem', color: 'var(--text-primary)' }}>{isEditing ? t('pages.formmgmt.edit_form_heading') : t('pages.formmgmt.create_form')}</h2>
-              <button onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+              <button onClick={() => setIsModalOpen(false)} aria-label={t('common.close_aria')} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}>
                 <X size={24} />
               </button>
             </div>
@@ -304,18 +306,18 @@ const FormManagementPage = () => {
               )}
               <div style={{ display: 'flex', gap: '16px' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.form_id_label')}</label>
-                  <input type="text" required disabled={isEditing} value={formData.form_id} onChange={e => setFormData({...formData, form_id: e.target.value.replace(/[^a-zA-Z0-9_-]/g, '')})} placeholder={t('pages.formmgmt.form_id_placeholder')} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: isEditing ? 'var(--text-muted)' : 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} />
+                  <label htmlFor="formmgmt-form-id" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.form_id_label')}</label>
+                  <input id="formmgmt-form-id" type="text" required disabled={isEditing} value={formData.form_id} onChange={e => setFormData({...formData, form_id: e.target.value.replace(/[^a-zA-Z0-9_-]/g, '')})} placeholder={t('pages.formmgmt.form_id_placeholder')} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: isEditing ? 'var(--text-muted)' : 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} />
                 </div>
                 <div style={{ flex: 2 }}>
-                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.title_label')}</label>
-                  <input type="text" required value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} placeholder={t('pages.formmgmt.title_placeholder')} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} />
+                  <label htmlFor="formmgmt-title" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.title_label')}</label>
+                  <input id="formmgmt-title" type="text" required value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} placeholder={t('pages.formmgmt.title_placeholder')} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.form_type_label')}</label>
-                <select value={formData.form_type} onChange={e => setFormData({...formData, form_type: parseInt(e.target.value), roles: []})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
+                <label htmlFor="formmgmt-type" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.form_type_label')}</label>
+                <select id="formmgmt-type" value={formData.form_type} onChange={e => setFormData({...formData, form_type: parseInt(e.target.value), roles: []})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
                   <option value={1}>{t('pages.formmgmt.form_type_option_normal')}</option>
                   <option value={2}>{t('pages.formmgmt.form_type_option_role')}</option>
                   <option value={4}>{t('pages.formmgmt.form_type_option_auto')}</option>
@@ -323,10 +325,10 @@ const FormManagementPage = () => {
               </div>
 
               <div>
-                <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>
+                <label htmlFor="formmgmt-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>
                   {t('pages.formmgmt.result_log_channel_label')} <span style={{color: 'var(--text-muted)'}}>{t('pages.formmgmt.result_log_channel_hint')}</span>
                 </label>
-                <select required value={formData.channel_id} onChange={e => setFormData({...formData, channel_id: e.target.value})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
+                <select id="formmgmt-channel" required value={formData.channel_id} onChange={e => setFormData({...formData, channel_id: e.target.value})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
                   <option value="">{t('pages.formmgmt.select_channel')}</option>
                   <option value="0">{t('pages.formmgmt.no_log_option')}</option>
                   {channels.map(c => <option key={c.channel_id} value={c.channel_id}># {c.channel_name}</option>)}
@@ -335,8 +337,8 @@ const FormManagementPage = () => {
 
               {formData.form_type === 4 && (
                 <div>
-                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.publish_channel_label')}</label>
-                  <select required value={formData.action_target} onChange={e => setFormData({...formData, action_target: e.target.value})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none', marginBottom: '12px' }}>
+                  <label htmlFor="formmgmt-publish-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.publish_channel_label')}</label>
+                  <select id="formmgmt-publish-channel" required value={formData.action_target} onChange={e => setFormData({...formData, action_target: e.target.value})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none', marginBottom: '12px' }}>
                     <option value="">{t('pages.formmgmt.select_channel')}</option>
                     {channels.map(c => <option key={c.channel_id} value={c.channel_id}># {c.channel_name}</option>)}
                   </select>
@@ -358,12 +360,12 @@ const FormManagementPage = () => {
                   <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.selectable_roles_label')}</label>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxHeight: '120px', overflowY: 'auto', padding: '8px', background: '#ffffff', borderRadius: '8px', border: '1px solid var(--panel-border)' }}>
                     {roles.map(r => (
-                      <div key={r.id} onClick={() => handleRoleToggle(r.id)} style={{ padding: '6px 12px', background: formData.roles.includes(r.id) ? 'var(--accent-blue)' : 'rgba(17,21,8,0.05)', color: formData.roles.includes(r.id) ? '#fff' : 'var(--text-secondary)', borderRadius: '16px', fontSize: '0.8rem', cursor: 'pointer', border: `1px solid ${formData.roles.includes(r.id) ? 'transparent' : 'rgba(17,21,8,0.1)'}` }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                           <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: r.color || '#99aab5' }} />
+                      <button type="button" key={r.id} aria-pressed={formData.roles.includes(r.id)} onClick={() => handleRoleToggle(r.id)} style={{ padding: '6px 12px', fontFamily: 'inherit', background: formData.roles.includes(r.id) ? 'var(--accent-blue)' : 'rgba(17,21,8,0.05)', color: formData.roles.includes(r.id) ? '#fff' : 'var(--text-secondary)', borderRadius: '16px', fontSize: '0.8rem', cursor: 'pointer', border: `1px solid ${formData.roles.includes(r.id) ? 'transparent' : 'rgba(17,21,8,0.1)'}` }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                           <span style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: r.color || '#99aab5' }} />
                            {r.name}
-                        </div>
-                      </div>
+                        </span>
+                      </button>
                     ))}
                   </div>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontSize: '0.85rem', cursor: 'pointer', marginTop: '12px' }}>
@@ -390,7 +392,9 @@ const FormManagementPage = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {formData.questions.map((q, index) => (
                     <div key={index} style={{ display: 'flex', gap: '8px' }}>
-                      <input 
+                      <input
+                        id={`formmgmt-question-${index}`}
+                        aria-label={t('pages.formmgmt.question_placeholder', { number: index + 1 })}
                         type="text" 
                         required 
                         value={q} 
@@ -399,7 +403,7 @@ const FormManagementPage = () => {
                         style={{ flex: 1, padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} 
                       />
                       {formData.questions.length > 1 && (
-                        <button type="button" onClick={() => removeQuestion(index)} style={{ padding: '10px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--accent-red)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', cursor: 'pointer' }}>
+                        <button type="button" aria-label={t('pages.formmgmt.remove_question_aria', { number: index + 1 })} onClick={() => removeQuestion(index)} style={{ padding: '10px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--accent-red)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', cursor: 'pointer' }}>
                           <Trash2 size={16} />
                         </button>
                       )}
@@ -433,8 +437,8 @@ const FormManagementPage = () => {
             </p>
             
             <div style={{ marginBottom: '24px' }}>
-              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.summon_channel_label')}</label>
-              <select value={summonChannel} onChange={e => setSummonChannel(e.target.value)} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
+              <label htmlFor="formmgmt-summon-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.summon_channel_label')}</label>
+              <select id="formmgmt-summon-channel" value={summonChannel} onChange={e => setSummonChannel(e.target.value)} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
                 <option value="">{t('pages.formmgmt.select_channel')}</option>
                 {channels.map(c => <option key={c.channel_id} value={c.channel_id}># {c.channel_name}</option>)}
               </select>

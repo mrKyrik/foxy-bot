@@ -180,7 +180,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       animation: 'slideInRight 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
     }}>
       {/* Kapanış Butonu */}
-      <button onClick={onClose} style={{
+      <button onClick={onClose} aria-label={t('common.close_aria')} style={{
         position: 'absolute', top: '16px', right: '16px', background: 'rgba(17,21,8,0.1)',
         border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex',
         alignItems: 'center', justifyContent: 'center', color: 'var(--text-primary)', cursor: 'pointer', transition: 'all 0.2s'
@@ -285,6 +285,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
                       onClick={() => handleDeleteNote(n.id)}
                       style={{ position: 'absolute', top: '8px', right: '8px', background: 'transparent', border: 'none', color: 'var(--accent-red)', cursor: 'pointer', padding: '4px' }}
                       title={t('logs.userlook.delete_note_title')}
+                      aria-label={t('logs.userlook.delete_note_title')}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -295,14 +296,15 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
           </div>
 
           <form onSubmit={handleAddNote} style={{ display: 'flex', gap: '8px' }}>
-            <input 
+            <input
+              aria-label={t('logs.userlook.new_note_placeholder')}
               type="text" 
               value={newNote} 
               onChange={(e) => setNewNote(e.target.value)} 
               placeholder={t('logs.userlook.new_note_placeholder')} 
               style={{ flex: 1, background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', padding: '10px 12px', borderRadius: '8px', fontSize: '0.9rem', outline: 'none' }} 
             />
-            <button type="submit" style={{ background: 'var(--accent-blue)', border: 'none', color: '#fff', padding: '0 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <button type="submit" aria-label={t('logs.userlook.send_note_aria')} style={{ background: 'var(--accent-blue)', border: 'none', color: '#fff', padding: '0 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Send size={16} />
             </button>
           </form>

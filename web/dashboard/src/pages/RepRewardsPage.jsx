@@ -97,7 +97,7 @@ const RepRewardsPage = () => {
             <div key={reward.min_rep} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '12px 16px' }}>
               <span><strong>{t('pages.reprewards.rep_count', { minRep: reward.min_rep })}</strong> → {roleName(reward.role_id)}</span>
               {canWrite && (
-                <button onClick={() => handleDelete(reward.min_rep)} title={t('pages.reprewards.delete_title')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}>
+                <button onClick={() => handleDelete(reward.min_rep)} title={t('pages.reprewards.delete_title')} aria-label={t('pages.reprewards.delete_title')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}>
                   <Trash2 size={18} />
                 </button>
               )}
