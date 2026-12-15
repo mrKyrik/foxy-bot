@@ -62,7 +62,7 @@ def ceiling_ctx(**overrides):
         "owner_is_guild_owner": False,
         "owner_top_position": 10,
         "owner_role_ids": {ROLE_ID},
-        "snapshot_owner_role_ids": set(),
+        "snapshot_owner_role_ids": {ROLE_ID},
         "owner_permissions": {"manage_roles", "moderate_members"},
         "bot_top_position": 20,
         "bot_permissions": {"manage_roles", "moderate_members",

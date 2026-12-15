@@ -1978,21 +1978,30 @@ class Flows(commands.Cog):
             await ctx.send(t("flows.cycle_rejected", loc, cycle=" -> ".join(str(c) for c in cycle)))
             return
         record = dict(record)
-        if bypass and record.get("tier") == "L0":
-            record["_l0_bypass"] = True
-        # M-12: L2 (timeout/untimeout) enable needs a second-admin
-        # approval — the enabler (this command's author, already
-        # manager-gated above) must differ from the rule author and
-        # the approval is bound to the current content hash. Minted
-        # here for this single enable attempt; audited on success.
+        # RT3-04: the bypass is an explicit caller argument, never a
+        # flag inside the (tamperable) rule dict.
+        record.pop("_l0_bypass", None)
+        bypass_ok = bool(bypass and flow_core.rule_tier(record) == "L0")
+        # M-12: L2 enable needs a second-admin approval — the enabler
+        # (this command's author, already manager-gated above) must
+        # differ from the rule author and the approval is bound to
+        # the current content hash. Minted here for this single
+        # enable attempt; audited on success.
         enabler_id = str(getattr(ctx.author, "id", "") or "")
         approval = flow_core.make_l2_approval(record, enabler_id)
         allowed, reason = flow_core.can_enable(
             record, dry_runs_for_version=dry_runs,
-            enabler_id=enabler_id, approval=approval)
+            enabler_id=enabler_id, approval=approval,
+            allow_l0_bypass=bypass_ok)
         if not allowed:
             await ctx.send(t("flows.enable_denied", loc, reason=reason))
             return
+        # Stamp the fresh owner snapshot BEFORE the ceiling loop so
+        # the loop subset-checks the snapshot that will be persisted
+        # (RT3-01: an unstamped/empty snapshot must not pass vacuously
+        # at enable, then be stamped after the loop).
+        owner = ctx.guild.get_member(int(record["created_by"])) if str(record.get("created_by") or "").isdigit() else None
+        record["owner_role_ids_snapshot"] = [str(r.id) for r in (owner.roles if owner else ())]
         # Enable-time ceiling pre-check (RES-1 R4): a rule whose owner
         # currently lacks authority for any action must not go live;
         # the same ceiling is re-checked at every fire. Panic state
@@ -2020,8 +2029,6 @@ class Flows(commands.Cog):
             if denial:
                 await ctx.send(t("flows.enable_denied", loc, reason=denial))
                 return
-        owner = ctx.guild.get_member(int(record["created_by"])) if str(record.get("created_by") or "").isdigit() else None
-        record["owner_role_ids_snapshot"] = [str(r.id) for r in (owner.roles if owner else ())]
         record["state"] = "enabled"
         record.pop("_l0_bypass", None)
         try:
