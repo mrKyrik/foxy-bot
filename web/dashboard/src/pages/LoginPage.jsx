@@ -4,13 +4,15 @@ import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { motion } from 'framer-motion';
 import DitherFox from '../components/DitherFox';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 import './Login.css';
 
 const LoginPage = () => {
+  const { t } = useLocale();
   const [stats, setStats] = useState({ total_guilds: 0, total_users: 0 });
   const [statsError, setStatsError] = useState(false);
 
-  // PKCE için code verifier ve challenge üret
+  // Generate the PKCE code verifier and challenge
   const generateCodeVerifier = () => {
     const array = new Uint8Array(32);
     crypto.getRandomValues(array);
@@ -46,14 +48,14 @@ const LoginPage = () => {
 
   const handleLogin = async () => {
     try {
-      // PKCE parametreleri üret
+      // Generate PKCE parameters
       const codeVerifier = generateCodeVerifier();
       const codeChallenge = await generateCodeChallenge(codeVerifier);
       
-      // State parametresi (CSRF koruması)
+      // State parameter (CSRF protection)
       const state = crypto.randomUUID();
       
-      // Code verifier ve state'i sessionStorage'a kaydet
+      // Store code verifier and state in sessionStorage
       sessionStorage.setItem('pkce_verifier', codeVerifier);
       sessionStorage.setItem('oauth_state', state);
       
@@ -65,7 +67,7 @@ const LoginPage = () => {
       window.location.href = DISCORD_OAUTH_URL;
     } catch (err) {
       console.error("Login error:", err);
-      alert(getRequestError(err, 'Giriş başlatılamadı. Lütfen tekrar deneyin.'));
+      alert(getRequestError(err, t('common.login_start_failed')));
     }
   };
 
@@ -75,7 +77,7 @@ const LoginPage = () => {
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M19 12H5M12 19l-7-7 7-7"/>
         </svg>
-        Ana Sayfaya Dön
+        {t('common.back_to_home')}
       </a>
 
       <div className="login-tails" aria-hidden="true">
@@ -88,41 +90,42 @@ const LoginPage = () => {
         transition={{ duration: 0.45, ease: 'easeOut' }}
         className="login-content"
       >
-        <div className="kicker" style={{ marginBottom: '14px' }}>Discord Yönetim Paneli</div>
+        <div className="kicker" style={{ marginBottom: '14px' }}>{t('common.login_kicker')}</div>
         <h1 className="login-title">Kumiho<span className="login-title-dot">.</span></h1>
         <p className="login-subtitle">
-          Sunucunuzun gece defteri. Loglar, komutlar ve formlar —
-          hepsi tek, sakin bir panelde.
+          {t('common.login_subtitle')}
         </p>
 
         <button onClick={handleLogin} className="discord-login-btn">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.33-.35-.76-.53-1.09a.09.09 0 0 0-.07-.03c-1.5.26-2.93.71-4.27 1.33a.08.08 0 0 0-.05.05C1.86 10.74.83 16.08 1.13 21.36a.07.07 0 0 0 .03.05c1.8 1.32 3.53 2.12 5.24 2.65a.09.09 0 0 1 .09.01c.11.09.23.18.34.26a.09.09 0 0 1-.01.15c-.52.31-1.08.58-1.66.8a.09.09 0 0 0-.04.12c.35.61.73 1.18 1.14 1.74a.09.09 0 0 0 .1.03c1.71-.53 3.44-1.33 5.24-2.65a.07.07 0 0 0 .03-.05c.36-6.01-.98-11.23-3.6-15.98a.08.08 0 0 0-.05-.05ZM8.5 16.5c-1.12 0-2.03-.99-2.03-2.2s.9-2.2 2.03-2.2c1.13 0 2.04.99 2.03 2.2 0 1.21-.9 2.2-2.03 2.2Zm7 0c-1.12 0-2.03-.99-2.03-2.2s.9-2.2 2.03-2.2c1.13 0 2.04.99 2.03 2.2 0 1.21-.9 2.2-2.03 2.2Z"/>
           </svg>
-          Discord ile Giriş Yap
+          {t('common.login_with_discord')}
         </button>
 
-        <div className="login-ledger" aria-label="Toplam değerler">
+        <div className="login-ledger" aria-label={t('common.login_totals_aria')}>
           <div className="login-ledger-row">
-            <span className="login-ledger-label">Toplam Sunucu</span>
+            <span className="login-ledger-label">{t('common.total_servers')}</span>
             <span className="login-ledger-value">{statsError ? '—' : (stats.total_guilds || 0)}</span>
           </div>
           <div className="login-ledger-row">
-            <span className="login-ledger-label">Toplam Kullanıcı</span>
+            <span className="login-ledger-label">{t('common.total_users')}</span>
             <span className="login-ledger-value">{statsError ? '—' : (stats.total_users || 0)}</span>
           </div>
         </div>
         {statsError && (
-          <p className="terms-text">İstatistikler şu an yüklenemiyor.</p>
+          <p className="terms-text">{t('common.stats_unavailable')}</p>
         )}
 
         <p className="terms-text">
-          Giriş yaparak <a href="https://discord.com/terms" target="_blank" rel="noopener noreferrer" className="terms-link">Discord Hizmet Şartları</a> ve{' '}
-          <a href="https://discord.com/privacy" target="_blank" rel="noopener noreferrer" className="terms-link">Gizlilik Politikası</a>'nı kabul etmiş olursunuz.
+          {t('common.login_terms_before')}{' '}
+          <a href="https://discord.com/terms" target="_blank" rel="noopener noreferrer" className="terms-link">{t('common.login_terms_of_service')}</a>{' '}
+          {t('common.login_terms_and')}{' '}
+          <a href="https://discord.com/privacy" target="_blank" rel="noopener noreferrer" className="terms-link">{t('common.login_privacy_policy')}</a>{t('common.login_terms_after')}
         </p>
       </motion.main>
 
-      <div className="login-foot-note" aria-hidden="true">dokuz kuyruk · tek defter</div>
+      <div className="login-foot-note" aria-hidden="true">{t('common.login_foot_note')}</div>
     </div>
   );
 };

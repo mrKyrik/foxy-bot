@@ -17,6 +17,12 @@ import flowsEn from './locales/en/flows.js';
 import flowsDe from './locales/de/flows.js';
 import flowsFr from './locales/fr/flows.js';
 import flowsEs from './locales/es/flows.js';
+import commonEs from './locales/es/common.js';
+import overviewTr from './locales/tr/overview.js';
+import overviewEn from './locales/en/overview.js';
+import overviewDe from './locales/de/overview.js';
+import overviewFr from './locales/fr/overview.js';
+import overviewEs from './locales/es/overview.js';
 
 test('normalizeLocale: bolge kodu ve buyuk harf indirgenir', () => {
   assert.equal(normalizeLocale('tr-TR'), 'tr');
@@ -91,6 +97,7 @@ test('locale parity: identical key sets across tr/en/de/fr (common + settings)',
   const commons = { tr: commonTr, en: commonEn, de: commonDe, fr: commonFr };
   const settings = { tr: settingsTr, en: settingsEn, de: settingsDe, fr: settingsFr };
   const flows = { tr: flowsTr, en: flowsEn, de: flowsDe, fr: flowsFr };
+  const overviews = { tr: overviewTr, en: overviewEn, de: overviewDe, fr: overviewFr };
   const sorted = (o) => Object.keys(o).sort();
   assert.deepEqual(sorted(commons.en), sorted(commons.tr));
   assert.deepEqual(sorted(commons.de), sorted(commons.tr));
@@ -101,7 +108,10 @@ test('locale parity: identical key sets across tr/en/de/fr (common + settings)',
   assert.deepEqual(sorted(flows.en), sorted(flows.tr));
   assert.deepEqual(sorted(flows.de), sorted(flows.tr));
   assert.deepEqual(sorted(flows.fr), sorted(flows.tr));
-  for (const dict of [...Object.values(commons), ...Object.values(settings), ...Object.values(flows)]) {
+  assert.deepEqual(sorted(overviews.en), sorted(overviews.tr));
+  assert.deepEqual(sorted(overviews.de), sorted(overviews.tr));
+  assert.deepEqual(sorted(overviews.fr), sorted(overviews.tr));
+  for (const dict of [...Object.values(commons), ...Object.values(settings), ...Object.values(flows), ...Object.values(overviews)]) {
     for (const [k, v] of Object.entries(dict)) {
       assert.equal(typeof v, 'string', `${k} must be a string`);
       assert.ok(v.trim().length > 0, `${k} must not be empty`);
@@ -144,4 +154,43 @@ test('flows.graph_editor Phase-3 keys exist in all five locales', () => {
       assert.ok(dict[k].trim().length > 0, `${k} must not be empty`);
     }
   }
+});
+
+test('overview + common additions parity: identical key sets across tr/en/de/fr/es', () => {
+  const pickParams = (v) => [...String(v).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  const dicts = [overviewTr, overviewEn, overviewDe, overviewFr, overviewEs];
+  const baseKeys = Object.keys(overviewTr).sort();
+  assert.ok(baseKeys.length > 0, 'overview keys exist');
+  for (const d of dicts) assert.deepEqual(Object.keys(d).sort(), baseKeys);
+  for (const k of baseKeys) {
+    assert.deepEqual(pickParams(overviewEn[k]), pickParams(overviewTr[k]), `${k} placeholders en`);
+    assert.deepEqual(pickParams(overviewDe[k]), pickParams(overviewTr[k]), `${k} placeholders de`);
+    assert.deepEqual(pickParams(overviewFr[k]), pickParams(overviewTr[k]), `${k} placeholders fr`);
+    assert.deepEqual(pickParams(overviewEs[k]), pickParams(overviewTr[k]), `${k} placeholders es`);
+  }
+  // es/common.js carries only the new common additions; older keys fall back to en via t().
+  const additions = [
+    'common.refresh', 'common.back_to_home', 'common.login_kicker', 'common.login_subtitle',
+    'common.login_with_discord', 'common.login_totals_aria', 'common.total_servers',
+    'common.total_users', 'common.stats_unavailable', 'common.login_terms_before',
+    'common.login_terms_of_service', 'common.login_terms_and', 'common.login_privacy_policy',
+    'common.login_terms_after', 'common.login_foot_note', 'common.login_start_failed',
+    'common.callback_no_code', 'common.callback_state_mismatch', 'common.callback_no_token',
+    'common.login_failed', 'common.login_failed_title', 'common.back_to_login',
+    'common.connecting_with_discord',
+  ];
+  for (const k of additions) {
+    assert.equal(typeof commonTr[k], 'string', `${k} tr`);
+    assert.equal(typeof commonEn[k], 'string', `${k} en`);
+    assert.equal(typeof commonDe[k], 'string', `${k} de`);
+    assert.equal(typeof commonFr[k], 'string', `${k} fr`);
+    assert.equal(typeof commonEs[k], 'string', `${k} es`);
+    assert.ok(commonEs[k].trim().length > 0, `${k} es not empty`);
+    assert.deepEqual(pickParams(commonEs[k]), pickParams(commonTr[k]), `${k} placeholders es`);
+  }
+  for (const loc of SUPPORTED_LOCALES) {
+    setLocale(loc);
+    for (const k of [...baseKeys, ...additions]) assert.notEqual(t(k), k, `${loc}: ${k}`);
+  }
+  resetLocale();
 });
