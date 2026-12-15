@@ -16,17 +16,32 @@ roles only.
 """
 from __future__ import annotations
 
+import inspect
+import json
 import logging
 import re
 import uuid
+from pathlib import Path
 
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from core.i18n import t
 from core.role_menus import compute_toggle, partition_menu_roles, role_ineligible_reason
+from core.utils import role_menu_web_publish_enabled
 
 log = logging.getLogger(__name__)
+
+# Bot-mediated web publish queue (FLOW_ROLE_MENU_WEB_PUBLISH_ENABLED,
+# default OFF): the web API writes one immutable file per publish
+# request under REQUESTS_DIR (req-<ts_ms>-<rand>.json, via same-dir
+# temp write + os.replace) and this cog's 10-second loop drains them
+# through publish_role_menu. Record shape: {guild_id, channel_id,
+# role_ids, mode, action: "publish", requested_by, requested_at}.
+REQUESTS_DIR = Path("Data/role_menu_requests")
+WEB_PUBLISH_MAX_ROLES = 25
+WEB_BUTTONS_MAX_ROLES = 5
+WEB_PUBLISH_MODES = ("select", "buttons")
 
 
 async def _resolve_loc(bot, interaction) -> str:
@@ -316,11 +331,209 @@ async def publish_role_menu(bot, guild, channel, roles, mode="select", created_b
     return menu_id, message
 
 
+def _web_int_or_none(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        try:
+            return int(value.strip())
+        except ValueError:
+            return None
+    return None
+
+
+def _load_role_menu_publish_request_items():
+    """Snapshot the web publish queue as ``(path, record)`` pairs.
+
+    Per-request files are immutable once the API's atomic rename lands
+    them, so reading one can never observe a torn write; files that
+    fail to parse (or parse to a non-dict) come back as ``(path, None)``
+    so the drainer unlinks them instead of letting one corrupt file
+    poison every later tick. Temp files from in-flight API writes
+    (``.tmp-*``) never match the ``req-*.json`` glob.
+    """
+    items = []
+    try:
+        paths = sorted(REQUESTS_DIR.glob("req-*.json"))
+    except OSError:
+        paths = []
+    for path in paths:
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            log.warning("dropping unreadable role menu publish request file %s: %s", path, e)
+            items.append((path, None))
+            continue
+        items.append((path, record if isinstance(record, dict) else None))
+    return items
+
+
+def _clear_drained_role_menu_publish_requests(paths) -> None:
+    """Unlink exactly the per-request files this tick read.
+
+    A request the API queues during this tick lands as a new filename
+    that was not in the snapshot, so it is never unlinked here and is
+    drained by a later tick.
+    """
+    for path in paths:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as e:
+            log.warning("could not unlink drained role menu publish request %s: %s", path, e)
+
+
 class RoleMenus(commands.Cog):
     """Persistent role-menu interactions plus the join auto-role."""
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
+
+    async def cog_load(self) -> None:
+        # Started here (not __init__) because some callers construct the
+        # cog outside a running event loop; add_cog awaits cog_load.
+        if not self.drain_role_menu_publish_requests.is_running():
+            self.drain_role_menu_publish_requests.start()
+
+    async def cog_unload(self) -> None:
+        self.drain_role_menu_publish_requests.cancel()
+
+    @tasks.loop(seconds=10.0)
+    async def drain_role_menu_publish_requests(self) -> None:
+        await self.bot.wait_until_ready()
+        await self._drain_role_menu_web_publish_requests()
+
+    async def _drain_role_menu_web_publish_requests(self) -> list:
+        """Publish role menus queued via the web panel (gate OFF = no-op).
+
+        Snapshots the queue, publishes each resolvable request through
+        ``publish_role_menu``, then unlinks exactly the files read.
+        Malformed/corrupt requests and unresolvable guild/channel
+        targets are logged and dropped so one stale request cannot
+        poison every later tick.
+        """
+        if not role_menu_web_publish_enabled():
+            return []
+        items = _load_role_menu_publish_request_items()
+        if not items:
+            return []
+        published = []
+        for _path, req in items:
+            if not isinstance(req, dict):
+                continue
+            if str(req.get("action") or "publish") != "publish":
+                continue
+            try:
+                result = await self._publish_one_web_role_menu_request(req)
+            except Exception:
+                log.exception(
+                    "web role menu publish failed (guild_id=%s, channel_id=%s)",
+                    req.get("guild_id"), req.get("channel_id"),
+                )
+                result = None
+            if result is not None:
+                published.append(result)
+        _clear_drained_role_menu_publish_requests([path for path, _req in items])
+        return published
+
+    async def _publish_one_web_role_menu_request(self, req: dict):
+        """Validate one web publish request and call ``publish_role_menu``.
+
+        Role eligibility is re-validated here (a role's permissions can
+        change after the web request was queued): only roles that
+        currently exist in the guild and pass ``partition_menu_roles``
+        are passed on. Returns the ``publish_role_menu`` result on
+        success, ``None`` when the request is malformed or its
+        guild/channel cannot be resolved (the caller still drops it).
+        """
+        guild_id = _web_int_or_none(req.get("guild_id"))
+        channel_id = _web_int_or_none(req.get("channel_id"))
+        mode = str(req.get("mode") or "select").strip().lower()
+        raw_role_ids = req.get("role_ids")
+        if (
+            not guild_id or guild_id <= 0
+            or not channel_id or channel_id <= 0
+            or mode not in WEB_PUBLISH_MODES
+            or not isinstance(raw_role_ids, list)
+            or not (1 <= len(raw_role_ids) <= WEB_PUBLISH_MAX_ROLES)
+        ):
+            log.warning("dropping malformed web role menu publish request: %r", req)
+            return None
+        role_ids = []
+        seen = set()
+        for raw in raw_role_ids:
+            role_id = _web_int_or_none(raw)
+            if not role_id or role_id <= 0 or role_id == guild_id or role_id in seen:
+                log.warning("dropping web role menu publish request with invalid role id: %r", req)
+                return None
+            seen.add(role_id)
+            role_ids.append(role_id)
+
+        get_guild = getattr(self.bot, "get_guild", None)
+        guild = get_guild(guild_id) if get_guild else None
+        if guild is None:
+            log.warning("dropping web role menu publish for unknown guild_id=%s", guild_id)
+            return None
+
+        channel = None
+        get_channel = getattr(guild, "get_channel", None)
+        if get_channel is not None:
+            channel = get_channel(channel_id)
+        if channel is None:
+            fetch_channel = getattr(self.bot, "fetch_channel", None)
+            if fetch_channel is not None:
+                try:
+                    fetched = fetch_channel(channel_id)
+                    channel = await fetched if inspect.isawaitable(fetched) else fetched
+                except Exception:
+                    channel = None
+            # A fetched channel from another guild must never be posted to.
+            chan_guild = getattr(channel, "guild", None) if channel else None
+            if chan_guild is not None and getattr(chan_guild, "id", None) != guild_id:
+                channel = None
+        if channel is None or not hasattr(channel, "send"):
+            log.warning(
+                "dropping web role menu publish for unknown channel_id=%s in guild_id=%s",
+                channel_id, guild_id,
+            )
+            return None
+
+        roles = []
+        get_role = getattr(guild, "get_role", None)
+        for role_id in role_ids:
+            role = get_role(role_id) if get_role is not None else None
+            if role is not None:
+                roles.append(role)
+        eligible, rejected = partition_menu_roles(roles, _bot_top_position(guild))
+        if rejected:
+            log.warning(
+                "web role menu publish dropped ineligible roles guild_id=%s reasons=%s",
+                guild_id, [reason for _role, reason in rejected],
+            )
+        if not eligible:
+            log.warning("dropping web role menu publish with no eligible roles guild_id=%s", guild_id)
+            return None
+        if mode == "buttons" and len(eligible) > WEB_BUTTONS_MAX_ROLES:
+            log.warning(
+                "dropping web role menu publish: buttons mode allows at most %s roles guild_id=%s",
+                WEB_BUTTONS_MAX_ROLES, guild_id,
+            )
+            return None
+
+        created_by = _web_int_or_none(req.get("requested_by"))
+        member = None
+        get_member = getattr(guild, "get_member", None)
+        if get_member is not None and created_by:
+            member = get_member(created_by)
+        try:
+            loc = await _resolve_loc(self.bot, _AutoRoleInteraction(member, guild))
+        except Exception:
+            loc = "en"
+        return await publish_role_menu(
+            self.bot, guild, channel, eligible,
+            mode=mode, created_by=created_by, loc=loc,
+        )
 
     async def apply_auto_role(self, member) -> bool:
         """Grant the guild's configured join auto-role to ``member``.
