@@ -6313,3 +6313,45 @@ this log.
 - Tests: new tests/test_flows_fix_sec_core.py (20 tests, one named
   pin per finding). Flow suites all green; full pytest -q: 2984
   passed, 9 skipped. compileall clean. No push.
+## FIX-SEC-COG (t_4b197491) — step 0: merge main + plan
+
+- `git merge main` first (local main c8fa16b, no conflicts). Findings M-2/M-9/M-10/M-11/M-13 read in FLOW-SECURITY-REVIEW.md §3 rows + §5 FIX-4/5/7/8 (+ FIX-1 M-13 note). Scope: Commands/flows.py + new tests/test_flows_sec_cog.py only; core/flows.py untouched.
+- Impact double-pass: emission funnel emit_flow_event->build_event->handle_event; dispatcher core dispatch_decisions (origin suppression, decision shape without version — binding token computed via core rule_version); executor _apply_decision/_execution_recheck/_execute under per-guild lock; FLOW-LOAD pin (<=1 get_flow_rule/event) constrains the M-2 fresh load to once per rule per event.
+
+## FIX-SEC-COG — step 1: M-13 seed guard
+
+- `_seed_guard_state`: actor/breaker keys marked seeded/loaded only after a successful DB read (ok-flag, None-returning backends still count as success); transient failure leaves keys unmarked and logs "retrying on next event".
+- Regression: test_m13_transient_seed_failure_retried_on_next_event + test_m13_successful_seed_reads_once_per_process.
+
+## FIX-SEC-COG — step 2: M-11 origin tagging + suppressed visibility
+
+- `build_event`: `bot_initiated=True` -> origin "flow" even on a user member (bot flag no longer masks flow-caused events); plain bot member stays "bot", user stays "user". Core layer-1 suppression unchanged.
+- Suppressed visibility: per-guild `suppressed_bot_origin_counts`/`_last` always incremented on dispatch suppression (_apply_decision), empty-rules bot drops, and in-flight drops; decision-less in-flight drops also leave a sampled audit row (first, then every 100th, sub-counted). Dispatch suppressions keep exactly one decision audit row (fuzz rows==decisions invariant preserved).
+- Regression: test_m11_* (3 tests: flow-origin tagging end-to-end, bot/user control, counter+sampled-audit counts).
+
+## FIX-SEC-COG — step 3: M-9 suspend persistence
+
+- `_suspend_rule`: memory-held first (`_memory_suspended`), released only on successful persist; failure logs an error and posts a rate-limited mod-log/owner notice (`suspend_persist_failed:<why>`, reusing the breaker notice locale — no new keys). Ceiling suspensions now post the notice too (§4.1.2).
+- `_write_suspended`: fresh-loads the rule and merges only `state` (M-2 lost-update companion); getter-present-but-gone fails closed instead of resurrecting a stale record.
+- Dispatcher consultation: `_handle_event_inner` filters memory-suspended rules out of every live dispatch and retries the write per event; `_execution_recheck` refuses with `suspend_unpersisted` as backstop. Enable/disable/delete success discards the memory entry.
+- Regression: test_m9_* (3 tests: failure held+surfaced+retried-to-success, fresh-merge preserves concurrent rename, ceiling notice).
+
+## FIX-SEC-COG — step 4: M-2 executor binding
+
+- `_bind_executed_rule`: at execution time (under the guild lock held by handle_event) the rule is re-read fresh (once per rule per event via a fresh cache — FLOW-LOAD <=1 read pin preserved) and the queued decision applies only if the fresh copy is still `enabled`, its computed `rule_version` equals the dispatched copy, and it still contains the dispatched action. Drift refuses with an audited `denied_ceiling` (`rule_not_enabled` / `stale_decision` / `rule_unavailable`); ceiling recheck then runs against the fresh copy. Getter-less backends keep the dispatch copy (legacy fakes).
+- Mutating commands (`sil`, `enable`, `disable`) now run under the per-guild lock via thin locked wrappers (`_akis_*_locked`), so bot-path mutations cannot interleave with dispatch+execution. Note: web writers bypass the cog lock — the fresh-load binding is what covers that path.
+- Residual (noted, not fixed): a mutation landing between two actions of a multi-action rule within one event is seen from the next event (fresh copy is per-event).
+- Regression: test_m2_* (5 tests: disable/edit/delete mid-queue via a post-dispatch stamp hook, unchanged control, command-lock delay).
+
+## FIX-SEC-COG — step 5: M-10 429 backoff
+
+- `_execute`: `discord.HTTPException` split out — status 429 starts a bounded per-(guild, rule) backoff honoring `Retry-After` (cap 300s), exponential from 1s without one; other HTTP errors keep count-and-fail (breaker unchanged). 429s still count one error-breaker strike on the firing that hit them.
+- `_apply_decision`: while a rule is in backoff its next actions are held as audited `discord_error`/`discord_429_backoff` rows — no Discord call, no tight-loop retry, no double breaker counting. Success clears the streak.
+- Regression: test_m10_* (Retry-After honored + immediate retry blocked + resume after expiry, exponential/cap unit, 403 control).
+
+## FIX-SEC-COG — step 6: final verification
+
+- Impact double-pass close-out: no external `_apply_decision` callers (grep); emission hosts (leveling/members/voice) funnel through `emit_flow_event` unchanged except the M-11 origin tag for `bot_initiated=True` events, which now correctly suppress as flow-origin. `_suspend_rule` return value is additive (existing callers ignore it).
+- Scope: only `Commands/flows.py` + `tests/test_flows_sec_cog.py` + this walkthrough. `core/flows.py` untouched (no core change needed). No locale changes (all new notices reuse the existing breaker notice key; reasons are audit codes, not user text).
+- Verification: `C:/Python314/python.exe -m pytest -q` = **2980 passed, 9 skipped, 0 failed** (709 subtests); `compileall` clean on Commands/flows.py + the new test file. Baseline at merge: 2894 passed / 8 skipped (suite grew via main merges + 16 new pins here).
+- Manager notes (out of scope, not fixed here): (1) M-2 residual — a mutation between two actions of one multi-action rule within a single event is seen from the next event (fresh copy is per-event, preserving the FLOW-LOAD read bound). (2) M-13 row also mentions `_persist_*` log-only failures: breaker persist already retries via signature invalidation; actor-stamp persist loss only matters across restart and is still log-only. (3) Web-path rule writers bypass the cog guild lock by design; the M-2 fresh-load binding covers execution against them.
