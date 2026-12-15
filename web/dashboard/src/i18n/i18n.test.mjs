@@ -16,16 +16,18 @@ import flowsTr from './locales/tr/flows.js';
 import flowsEn from './locales/en/flows.js';
 import flowsDe from './locales/de/flows.js';
 import flowsFr from './locales/fr/flows.js';
+import flowsEs from './locales/es/flows.js';
 
 test('normalizeLocale: bolge kodu ve buyuk harf indirgenir', () => {
   assert.equal(normalizeLocale('tr-TR'), 'tr');
   assert.equal(normalizeLocale('EN_us'), 'en');
   assert.equal(normalizeLocale(' de '), 'de');
   assert.equal(normalizeLocale('fr-FR'), 'fr');
+  assert.equal(normalizeLocale('es'), 'es');
+  assert.equal(normalizeLocale('es-ES'), 'es');
 });
 
 test('normalizeLocale: desteklenmeyen/bos -> null (zincirde sonraki halka)', () => {
-  assert.equal(normalizeLocale('es'), null);
   assert.equal(normalizeLocale(''), null);
   assert.equal(normalizeLocale(null), null);
   assert.equal(normalizeLocale(undefined), null);
@@ -35,7 +37,8 @@ test('detectLocale zinciri: stored > navigator > en', () => {
   assert.equal(detectLocale({ stored: 'de', navigatorLanguage: 'tr-TR' }), 'de');
   assert.equal(detectLocale({ stored: 'xx', navigatorLanguage: 'tr-TR' }), 'tr');
   assert.equal(detectLocale({ stored: null, navigatorLanguage: 'fr-FR' }), 'fr');
-  assert.equal(detectLocale({ stored: null, navigatorLanguage: 'es-ES' }), 'en');
+  assert.equal(detectLocale({ stored: null, navigatorLanguage: 'es-ES' }), 'es');
+  assert.equal(detectLocale({ stored: null, navigatorLanguage: 'xx-YY' }), 'en');
   assert.equal(detectLocale({}), 'en');
 });
 
@@ -104,4 +107,12 @@ test('locale parity: identical key sets across tr/en/de/fr (common + settings)',
       assert.ok(v.trim().length > 0, `${k} must not be empty`);
     }
   }
+});
+
+test('flows.graph_editor parity: identical key sets across tr/en/de/fr/es', () => {
+  const pick = (o) => Object.keys(o).filter((k) => k.startsWith('flows.graph_editor.')).sort();
+  const dicts = [flowsTr, flowsEn, flowsDe, flowsFr, flowsEs];
+  const baseKeys = pick(flowsTr);
+  assert.ok(baseKeys.length > 0, 'graph_editor keys exist');
+  for (const d of dicts) assert.deepEqual(pick(d), baseKeys);
 });

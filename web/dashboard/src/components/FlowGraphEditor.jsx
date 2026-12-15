@@ -3,6 +3,7 @@ import { Workflow, Plus, Trash2, Play, Lock, FlaskConical, Save, X, Link2 } from
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 // Visual flow editor (FLOW-WEB-N8N-UI). The API stays the authority:
 // this component only edits a graph document and sends it through the
@@ -33,22 +34,46 @@ const PARAM_KEYS = {
   grant_xp: ['amount'],
   grant_coins: ['amount'],
 };
-const ACTION_LABELS = {
-  send_message: 'Mesaj gönder', grant_role: 'Rol ver', revoke_role: 'Rolü al',
-  timeout_member: 'Süre aşımı (timeout)', untimeout_member: 'Timeoutu kaldır',
-  add_reaction: 'Tepki ekle', set_nickname: 'Takma ad ayarla',
-  grant_xp: 'XP ver', grant_coins: 'Para ver',
+// i18n keys for node-kind labels; resolved through useLocale().t inside
+// the component so labels follow the active dashboard locale.
+const ACTION_LABEL_KEYS = {
+  send_message: 'flows.graph_editor.action_send_message',
+  grant_role: 'flows.graph_editor.action_grant_role',
+  revoke_role: 'flows.graph_editor.action_revoke_role',
+  timeout_member: 'flows.graph_editor.action_timeout_member',
+  untimeout_member: 'flows.graph_editor.action_untimeout_member',
+  add_reaction: 'flows.graph_editor.action_add_reaction',
+  set_nickname: 'flows.graph_editor.action_set_nickname',
+  grant_xp: 'flows.graph_editor.action_grant_xp',
+  grant_coins: 'flows.graph_editor.action_grant_coins',
 };
-const CONDITION_LABELS = {
-  level_at_least: 'Seviye en az', actor_has_role: 'Kişide şu rol var',
-  actor_lacks_role: 'Kişide şu rol yok', channel_is: 'Kanal şudur',
+const CONDITION_LABEL_KEYS = {
+  level_at_least: 'flows.graph_editor.condition_level_at_least',
+  actor_has_role: 'flows.graph_editor.condition_actor_has_role',
+  actor_lacks_role: 'flows.graph_editor.condition_actor_lacks_role',
+  channel_is: 'flows.graph_editor.condition_channel_is',
 };
-const EVENT_LABELS = {
-  level_up: 'Seviye atlama', voice_join: 'Sese katılma',
-  voice_leave: 'Sesten ayrılma', member_join: 'Sunucuya katılma',
+const EVENT_LABEL_KEYS = {
+  level_up: 'flows.graph_editor.event_level_up',
+  voice_join: 'flows.graph_editor.event_voice_join',
+  voice_leave: 'flows.graph_editor.event_voice_leave',
+  member_join: 'flows.graph_editor.event_member_join',
+};
+const PARAM_LABEL_KEYS = {
+  level: 'flows.graph_editor.param_level',
+  minutes: 'flows.graph_editor.param_minutes',
+  amount: 'flows.graph_editor.param_amount',
+  template: 'flows.graph_editor.param_template',
+  emoji: 'flows.graph_editor.param_emoji',
+  role_id: 'flows.graph_editor.param_role',
+  channel_id: 'flows.graph_editor.param_channel',
 };
 const TYPE_COLORS = { trigger: '#2563eb', condition: '#d97706', action: '#16a34a' };
-const TYPE_LABELS = { trigger: 'Tetikleyici', condition: 'Koşul', action: 'Eylem' };
+const TYPE_LABEL_KEYS = {
+  trigger: 'flows.graph_editor.type_trigger',
+  condition: 'flows.graph_editor.type_condition',
+  action: 'flows.graph_editor.type_action',
+};
 
 const defaultParams = (kind) => {
   switch (kind) {
@@ -113,6 +138,14 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
   const [dryResult, setDryResult] = useState(null);
   const dragRef = useRef(null);
   const idCounter = useRef(1);
+  const { t } = useLocale();
+  const typeLabel = (type) => (TYPE_LABEL_KEYS[type] ? t(TYPE_LABEL_KEYS[type]) : type);
+  const eventLabel = (kind) => (EVENT_LABEL_KEYS[kind] ? t(EVENT_LABEL_KEYS[kind]) : kind);
+  const conditionLabel = (kind) => (CONDITION_LABEL_KEYS[kind] ? t(CONDITION_LABEL_KEYS[kind]) : kind);
+  const actionLabel = (kind) => (ACTION_LABEL_KEYS[kind] ? t(ACTION_LABEL_KEYS[kind]) : kind);
+  const kindLabelForType = (type, kind) => (type === 'trigger' ? eventLabel(kind)
+    : type === 'condition' ? conditionLabel(kind) : actionLabel(kind));
+  const paramLabel = (key) => (PARAM_LABEL_KEYS[key] ? t(PARAM_LABEL_KEYS[key]) : key);
 
   const rule = (rules || []).find((r) => String(r.id) === String(ruleId)) || null;
 
@@ -134,10 +167,10 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
       setSelectedId((g.nodes || [])[0]?.id || null);
       setConnectFrom(null); setDirty(false);
     } catch (e) {
-      setError(getRequestError(e, 'Düğüm grafı yüklenemedi. Lütfen tekrar deneyin.'));
+      setError(getRequestError(e, t('flows.graph_editor.error_load_graph')));
     }
     setBusy('');
-  }, [guildId, rules]);
+  }, [guildId, rules, t]);
 
   useEffect(() => {
     if (initialRuleId) { setRuleId(initialRuleId); loadRule(initialRuleId); }
@@ -227,7 +260,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
     if (connectFrom && connectFrom !== nodeId) {
       setEdges((es) => (es.some((e) => e.from === connectFrom && e.to === nodeId)
         ? es : [...es, { from: connectFrom, to: nodeId }]));
-      markDirty(); setMessage(`Bağlantı kuruldu: ${connectFrom} → ${nodeId}`);
+      markDirty(); setMessage(t('flows.graph_editor.connection_created', { from: connectFrom, to: nodeId }));
     }
     setConnectFrom(null);
   };
@@ -281,24 +314,24 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
       const newId = res.data.rule?.id || ruleId;
       if (newId) { setRuleId(String(newId)); onRuleChange?.(String(newId)); }
       setDirty(false);
-      setMessage(ruleId ? 'Graf kaydedildi (kural içeriği güncellendi). Etkin bir kural testte durumuna döner.' : 'Yeni akış taslak olarak kaydedildi. Etkinleştirmeden önce önizleme çalıştırın.');
+      setMessage(ruleId ? t('flows.graph_editor.saved_existing') : t('flows.graph_editor.saved_new'));
       await onAfterChange?.();
     } catch (e) {
       // API validation reasons are shown verbatim (e.g. "Invalid graph (branching).").
-      setError(getRequestError(e, 'Graf kaydedilemedi. Lütfen tekrar deneyin.'));
+      setError(getRequestError(e, t('flows.graph_editor.error_save')));
     }
     setBusy('');
   };
 
   const dryRun = async () => {
-    if (!ruleId) { setError('Önizleme için önce grafı kaydedin (taslak), sonra önizlemeyi çalıştırın.'); return; }
+    if (!ruleId) { setError(t('flows.graph_editor.error_dry_run_save_first')); return; }
     setBusy('dry'); setError(''); setMessage('');
     try {
       const res = await axios.post(`${API_BASE_URL}/flows/${guildId}/${ruleId}/graph/dry-run`, { graph: cleanGraph(nodes, edges) }, FLOW_OPTS);
       setDryResult(res.data);
       await onAfterChange?.();
     } catch (e) {
-      setError(getRequestError(e, 'Önizleme çalıştırılamadı. Lütfen tekrar deneyin.'));
+      setError(getRequestError(e, t('flows.graph_editor.error_dry_run')));
     }
     setBusy('');
   };
@@ -309,26 +342,26 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
     return (t === 'L2' || acc === 'L2') ? 'L2' : (t === 'L1' || acc === 'L1' ? 'L1' : (t || acc));
   }, '');
 
-  const enableBlockedReason = !ruleId ? 'Önce kaydedin.'
-    : dirty ? 'Kaydedilmemiş değişiklikler var; etkinleştirme için önce kaydedin.'
-    : locked ? (killSwitchGlobal ? 'Global kill switch kapalıyken kural etkinleştirilemez (FLOW_ENABLED).' : 'Sunucu askıdayken kural etkinleştirilemez.')
-    : (rule && rule.tier !== 'L0' && !(rule.dry_run_count > 0)) ? 'Rol/timeout içeren kurallar etkinleştirmeden önce önizleme (dry-run) gerektirir.'
+  const enableBlockedReason = !ruleId ? t('flows.graph_editor.enable_blocked_save_first')
+    : dirty ? t('flows.graph_editor.enable_blocked_dirty')
+    : locked ? (killSwitchGlobal ? t('flows.graph_editor.enable_blocked_kill_switch') : t('flows.graph_editor.enable_blocked_suspended'))
+    : (rule && rule.tier !== 'L0' && !(rule.dry_run_count > 0)) ? t('flows.graph_editor.enable_blocked_dry_run')
     : '';
 
   const postEnable = async (l0Bypass) => {
     setBusy('enable'); setError('');
     try {
       await axios.post(`${API_BASE_URL}/flows/${guildId}/${ruleId}/enable`, l0Bypass ? { l0_bypass: true } : {}, FLOW_OPTS);
-      setMessage('Kural etkinleştirildi.');
+      setMessage(t('flows.graph_editor.rule_enabled'));
       await onAfterChange?.();
     } catch (e) {
-      setError(getRequestError(e, 'Akış etkinleştirilemedi. Lütfen tekrar deneyin.'));
+      setError(getRequestError(e, t('flows.graph_editor.error_enable')));
     }
     setBusy('');
   };
   const handleEnable = async () => {
     if (rule?.tier === 'L0' && !(rule.dry_run_count > 0)) {
-      if (!window.confirm(`"${rule.name || name}" henüz test çalıştırması yapmadı. Test etmeden etkinleştirilsin mi? Bu seçim denetim kaydına yazılır.`)) return;
+      if (!window.confirm(t('flows.graph_editor.confirm_enable_bypass', { name: rule.name || name }))) return;
       await postEnable(true); return;
     }
     await postEnable(false);
@@ -337,9 +370,9 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
     setBusy('enable'); setError('');
     try {
       await axios.post(`${API_BASE_URL}/flows/${guildId}/${ruleId}/disable`, {}, FLOW_OPTS);
-      setMessage('Kural devre dışı bırakıldı.');
+      setMessage(t('flows.graph_editor.rule_disabled'));
       await onAfterChange?.();
-    } catch (e) { setError(getRequestError(e, 'Akış devre dışı bırakılamadı. Lütfen tekrar deneyin.')); }
+    } catch (e) { setError(getRequestError(e, t('flows.graph_editor.error_disable'))); }
     setBusy('');
   };
 
@@ -358,28 +391,27 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
   const smallBtn = { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 11px', borderRadius: '8px', border: '1px solid var(--panel-border)', background: '#ffffff', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px' };
 
   const nodeLabel = (node) => {
-    if (node.type === 'trigger') return EVENT_LABELS[node.kind] || node.kind;
-    if (node.type === 'condition') return CONDITION_LABELS[node.kind] || node.kind;
-    return `${ACTION_LABELS[node.kind] || node.kind}${tierOfKind(node.kind) ? ` [${tierOfKind(node.kind)}]` : ''}`;
+    const base = kindLabelForType(node.type, node.kind);
+    return node.type === 'action' && tierOfKind(node.kind) ? `${base} [${tierOfKind(node.kind)}]` : base;
   };
 
   const renderParamField = (node, key) => {
     const value = node.params?.[key];
-    const label = { level: 'Seviye eşiği', minutes: 'Süre (dk)', amount: 'Miktar', template: 'Metin', emoji: 'Emoji', role_id: 'Rol', channel_id: 'Kanal' }[key] || key;
+    const label = paramLabel(key);
     if (key === 'role_id') return (
       <select style={inputStyle} value={value || ''} onChange={(e) => patchParams(node.id, { role_id: e.target.value })} aria-label={label}>
-        <option value="">Rol seçin…</option>
+        <option value="">{t('flows.graph_editor.param_role_select')}</option>
         {roles.map((r) => <option key={r.id} value={r.id}>@{r.name}</option>)}
       </select>
     );
     if (key === 'channel_id') return (
       <select style={inputStyle} value={value || ''} onChange={(e) => patchParams(node.id, { channel_id: e.target.value })} aria-label={label}>
-        <option value="">Kanal: olayın kanalı</option>
+        <option value="">{t('flows.graph_editor.param_channel_event')}</option>
         {channels.map((ch) => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
       </select>
     );
     if (key === 'template') return (
-      <textarea style={inputStyle} rows={3} maxLength={catalog.limits?.max_template_chars || 2000} value={value || ''} onChange={(e) => patchParams(node.id, { template: e.target.value })} aria-label={label} placeholder="En fazla 2000 karakter" />
+      <textarea style={inputStyle} rows={3} maxLength={catalog.limits?.max_template_chars || 2000} value={value || ''} onChange={(e) => patchParams(node.id, { template: e.target.value })} aria-label={label} placeholder={t('flows.graph_editor.template_placeholder', { max: catalog.limits?.max_template_chars || 2000 })} />
     );
     const numeric = key === 'level' || key === 'minutes' || key === 'amount';
     return <input style={inputStyle} type={numeric ? 'number' : 'text'} min={numeric ? 0 : undefined} value={value ?? ''} onChange={(e) => patchParams(node.id, { [key]: numeric ? e.target.value : e.target.value })} aria-label={label} />;
@@ -390,51 +422,51 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
   return (
     <div style={{ display: 'grid', gap: '14px' }}>
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <select style={{ ...inputStyle, maxWidth: '300px' }} value={ruleId || ''} onChange={(e) => switchRule(e.target.value)} aria-label="Düzenlenecek kural">
-          <option value="">Yeni akış (taslak)</option>
+        <select style={{ ...inputStyle, maxWidth: '300px' }} value={ruleId || ''} onChange={(e) => switchRule(e.target.value)} aria-label={t('flows.graph_editor.rule_select_aria')}>
+          <option value="">{t('flows.graph_editor.new_flow_draft')}</option>
           {(rules || []).map((r) => <option key={r.id} value={r.id}>{r.name || r.id} — {r.state}</option>)}
         </select>
-        <input style={{ ...inputStyle, maxWidth: '280px' }} placeholder="Kural adı" value={name} onChange={(e) => { setName(e.target.value); markDirty(); }} aria-label="Kural adı" />
-        <input style={{ ...inputStyle, maxWidth: '150px' }} type="number" min="0" max="86400" placeholder="Bekleme (sn)" value={cooldown} onChange={(e) => { setCooldown(e.target.value); markDirty(); }} aria-label="Bekleme saniye" />
-        {graphTier && <span style={{ background: '#475569', color: '#fff', borderRadius: '999px', padding: '2px 10px', fontSize: '12px', fontWeight: 600 }}>Katman {graphTier}</span>}
-        {dirty && <span style={{ color: '#b45309', fontSize: '13px' }}>Kaydedilmemiş değişiklikler</span>}
-        {source && <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>Kaynak: {source === 'stored' ? 'kayıtlı graf' : 'kuraldan üretilmiş yerleşim'}</span>}
+        <input style={{ ...inputStyle, maxWidth: '280px' }} placeholder={t('flows.graph_editor.rule_name')} value={name} onChange={(e) => { setName(e.target.value); markDirty(); }} aria-label={t('flows.graph_editor.rule_name')} />
+        <input style={{ ...inputStyle, maxWidth: '150px' }} type="number" min="0" max="86400" placeholder={t('flows.graph_editor.cooldown_placeholder')} value={cooldown} onChange={(e) => { setCooldown(e.target.value); markDirty(); }} aria-label={t('flows.graph_editor.cooldown_aria')} />
+        {graphTier && <span style={{ background: '#475569', color: '#fff', borderRadius: '999px', padding: '2px 10px', fontSize: '12px', fontWeight: 600 }}>{t('flows.graph_editor.tier_badge', { tier: graphTier })}</span>}
+        {dirty && <span style={{ color: '#b45309', fontSize: '13px' }}>{t('flows.graph_editor.unsaved_changes')}</span>}
+        {source && <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{source === 'stored' ? t('flows.graph_editor.source_stored') : t('flows.graph_editor.source_generated')}</span>}
       </div>
 
       {locked && (
         <p style={{ margin: 0, fontSize: '13px', color: '#b45309', display: 'flex', gap: '6px', alignItems: 'center' }} role="alert">
-          <Lock size={14} /> {killSwitchGlobal ? 'Global kill switch kapalı: graf kaydedilebilir ancak kural etkinleştirilemez ve çalışmaz.' : 'Bu sunucu askıda: graf kaydedilebilir ancak kural etkinleştirilemez ve çalışmaz.'}
+          <Lock size={14} /> {killSwitchGlobal ? t('flows.graph_editor.locked_kill_switch') : t('flows.graph_editor.locked_suspended')}
         </p>
       )}
       {error && <div style={{ color: '#dc2626' }} role="alert">{error}</div>}
       {message && <div style={{ color: '#16a34a', fontSize: '13px' }} role="status">{message}</div>}
-      {connectFrom && <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}><Link2 size={14} /> Bağlantı kaynağı seçildi: {connectFrom}. Şimdi bir düğümün sol (girdi) tutamacına tıklayın ya da vazgeçmek için kaynağa tekrar tıklayın.</p>}
+      {connectFrom && <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}><Link2 size={14} /> {t('flows.graph_editor.connect_from_hint', { id: connectFrom })}</p>}
 
       <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <div style={{ display: 'grid', gap: '14px', flex: '1 1 640px', minWidth: 0 }}>
-          <div aria-label="Düğüm paleti" style={{ border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '12px', display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
+          <div aria-label={t('flows.graph_editor.palette_aria')} style={{ border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '12px', display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
             <div style={{ display: 'grid', gap: '6px' }}>
-              <strong style={{ fontSize: '12px', color: TYPE_COLORS.trigger }}>Tetikleyici</strong>
+              <strong style={{ fontSize: '12px', color: TYPE_COLORS.trigger }}>{t('flows.graph_editor.type_trigger')}</strong>
               {(catalog.events || []).map((ev) => (
-                <button key={ev} type="button" onClick={() => addNode('trigger', ev)} style={smallBtn} title="Paletten ekle (klavye ile kullanılabilir)"><Plus size={13} /> {EVENT_LABELS[ev] || ev}</button>
+                <button key={ev} type="button" onClick={() => addNode('trigger', ev)} style={smallBtn} title={t('flows.graph_editor.add_from_palette_title')}><Plus size={13} /> {eventLabel(ev)}</button>
               ))}
             </div>
             <div style={{ display: 'grid', gap: '6px' }}>
-              <strong style={{ fontSize: '12px', color: TYPE_COLORS.condition }}>Koşul (en fazla {catalog.limits?.max_conditions_per_rule ?? 3})</strong>
+              <strong style={{ fontSize: '12px', color: TYPE_COLORS.condition }}>{t('flows.graph_editor.conditions_heading', { max: catalog.limits?.max_conditions_per_rule ?? 3 })}</strong>
               {(catalog.condition_kinds || []).map((k) => (
-                <button key={k} type="button" onClick={() => addNode('condition', k)} style={smallBtn}><Plus size={13} /> {CONDITION_LABELS[k] || k}</button>
+                <button key={k} type="button" onClick={() => addNode('condition', k)} style={smallBtn}><Plus size={13} /> {conditionLabel(k)}</button>
               ))}
             </div>
             <div style={{ display: 'grid', gap: '6px' }}>
-              <strong style={{ fontSize: '12px', color: TYPE_COLORS.action }}>Eylem (en fazla {catalog.limits?.max_actions_per_rule ?? 3})</strong>
+              <strong style={{ fontSize: '12px', color: TYPE_COLORS.action }}>{t('flows.graph_editor.actions_heading', { max: catalog.limits?.max_actions_per_rule ?? 3 })}</strong>
               {(catalog.actions || []).map((a) => (
-                <button key={a.kind} type="button" onClick={() => addNode('action', a.kind)} style={smallBtn}><Plus size={13} /> {ACTION_LABELS[a.kind] || a.kind} <span style={{ color: 'var(--text-muted)' }}>({a.tier})</span></button>
+                <button key={a.kind} type="button" onClick={() => addNode('action', a.kind)} style={smallBtn}><Plus size={13} /> {actionLabel(a.kind)} <span style={{ color: 'var(--text-muted)' }}>({a.tier})</span></button>
               ))}
             </div>
           </div>
 
           <div style={{ border: '1px solid var(--panel-border)', borderRadius: '12px', background: 'var(--card-bg, #ffffff)', overflow: 'auto' }}>
-            <div ref={canvasInnerRef} style={{ position: 'relative', width: CANVAS_W, height: CANVAS_H }} role="application" aria-label="Akış düğüm tuvali. Düğümler fare ile sürüklenebilir veya odaklayıp ok tuşlarıyla taşınabilir; palet düğmeleri klavye ile düğüm ekler.">
+            <div ref={canvasInnerRef} style={{ position: 'relative', width: CANVAS_W, height: CANVAS_H }} role="application" aria-label={t('flows.graph_editor.canvas_aria')}>
               <svg width={CANVAS_W} height={CANVAS_H} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
                 {edges.map((e, i) => {
                   const a = nodeById(e.from); const b = nodeById(e.to);
@@ -451,7 +483,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
                   key={node.id}
                   tabIndex={0}
                   role="button"
-                  aria-label={`${TYPE_LABELS[node.type]} düğümü: ${nodeLabel(node)}. Ok tuşlarıyla taşıyın, Delete ile silin.`}
+                  aria-label={t('flows.graph_editor.node_aria', { type: typeLabel(node.type), label: nodeLabel(node) })}
                   onPointerDown={(e) => onNodePointerDown(e, node)}
                   onKeyDown={(e) => onNodeKeyDown(e, node)}
                   onFocus={() => setSelectedId(node.id)}
@@ -462,25 +494,25 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
                     boxShadow: selectedId === node.id ? '0 0 0 2px rgba(88,101,242,0.35)' : 'none',
                   }}
                 >
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: TYPE_COLORS[node.type] }}>{TYPE_LABELS[node.type]} · {node.id}</div>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: TYPE_COLORS[node.type] }}>{typeLabel(node.type)} · {node.id}</div>
                   <div style={{ fontSize: '13px', fontWeight: 600, wordBreak: 'break-word' }}>{nodeLabel(node)}</div>
-                  <button type="button" aria-label={`Girdi tutamacı ${node.id}`} title="Girdi tutamacı: bağlantı kaynağı seçiliyken tıklayın" onClick={(e) => { e.stopPropagation(); onHandleClick(node.id, 'in'); }}
+                  <button type="button" aria-label={t('flows.graph_editor.input_handle_aria', { id: node.id })} title={t('flows.graph_editor.input_handle_title')} onClick={(e) => { e.stopPropagation(); onHandleClick(node.id, 'in'); }}
                     style={{ position: 'absolute', left: -11, top: '50%', transform: 'translateY(-50%)', width: 20, height: 20, borderRadius: '50%', border: '2px solid #64748b', background: '#ffffff', cursor: 'pointer', padding: 0 }} />
-                  <button type="button" aria-label={`Çıktı tutamacı ${node.id}`} title="Çıktı tutamacı: tıklayın, sonra hedef düğümün girdi tutamacına tıklayın" onClick={(e) => { e.stopPropagation(); onHandleClick(node.id, 'out'); }}
+                  <button type="button" aria-label={t('flows.graph_editor.output_handle_aria', { id: node.id })} title={t('flows.graph_editor.output_handle_title')} onClick={(e) => { e.stopPropagation(); onHandleClick(node.id, 'out'); }}
                     style={{ position: 'absolute', right: -11, top: '50%', transform: 'translateY(-50%)', width: 20, height: 20, borderRadius: '50%', border: `2px solid ${connectFrom === node.id ? '#5865F2' : '#64748b'}`, background: connectFrom === node.id ? '#5865F2' : '#ffffff', cursor: 'pointer', padding: 0 }} />
                 </div>
               ))}
-              {nodes.length === 0 && <p style={{ padding: '20px', color: 'var(--text-muted)' }}>Tuval boş. Paletten bir tetikleyici ve en az bir eylem ekleyin.</p>}
+              {nodes.length === 0 && <p style={{ padding: '20px', color: 'var(--text-muted)' }}>{t('flows.graph_editor.canvas_empty')}</p>}
             </div>
           </div>
 
           {edges.length > 0 && (
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }} aria-label="Bağlantılar">
-              <strong style={{ fontSize: '13px' }}>Bağlantılar:</strong>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }} aria-label={t('flows.graph_editor.connections_aria')}>
+              <strong style={{ fontSize: '13px' }}>{t('flows.graph_editor.connections_label')}</strong>
               {edges.map((e, i) => (
                 <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', border: '1px solid var(--panel-border)', borderRadius: '999px', padding: '2px 6px 2px 10px', fontSize: '12px' }}>
                   {e.from} → {e.to}
-                  <button type="button" onClick={() => { setEdges(edges.filter((_, idx) => idx !== i)); markDirty(); }} style={{ ...smallBtn, padding: '1px 5px', fontSize: '11px' }} aria-label={`Bağlantıyı kaldır ${e.from} -> ${e.to}`} title="Bağlantıyı kaldır"><X size={11} /></button>
+                  <button type="button" onClick={() => { setEdges(edges.filter((_, idx) => idx !== i)); markDirty(); }} style={{ ...smallBtn, padding: '1px 5px', fontSize: '11px' }} aria-label={t('flows.graph_editor.remove_connection_aria', { from: e.from, to: e.to })} title={t('flows.graph_editor.remove_connection_title')}><X size={11} /></button>
                 </span>
               ))}
             </div>
@@ -488,63 +520,62 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
 
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <button type="button" disabled={busy === 'save' || busy === 'load'} onClick={saveGraph} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 18px', borderRadius: '8px', border: 'none', background: '#5865F2', color: '#ffffff', cursor: 'pointer' }}>
-              <Save size={16} /> {ruleId ? 'Grafı Kaydet' : 'Taslak Olarak Kaydet'}
+              <Save size={16} /> {ruleId ? t('flows.graph_editor.save_graph') : t('flows.graph_editor.save_draft')}
             </button>
-            <button type="button" disabled={busy === 'dry' || !ruleId} onClick={dryRun} style={smallBtn} title={!ruleId ? 'Önce kaydedin' : 'Kaydedilmemiş grafı önizleyin; kayıtlı sürüm değişmez'}>
-              <FlaskConical size={15} /> Önizle (Dry-run)
+            <button type="button" disabled={busy === 'dry' || !ruleId} onClick={dryRun} style={smallBtn} title={!ruleId ? t('flows.graph_editor.preview_title_save_first') : t('flows.graph_editor.preview_title')}>
+              <FlaskConical size={15} /> {t('flows.graph_editor.preview_button')}
             </button>
             {ruleId && rule?.state === 'enabled' ? (
-              <button type="button" disabled={busy === 'enable'} onClick={handleDisable} style={{ ...smallBtn, borderColor: '#dc2626', color: '#dc2626' }}><Lock size={14} /> Devre Dışı Bırak</button>
+              <button type="button" disabled={busy === 'enable'} onClick={handleDisable} style={{ ...smallBtn, borderColor: '#dc2626', color: '#dc2626' }}><Lock size={14} /> {t('flows.graph_editor.disable_button')}</button>
             ) : (
               <>
-                <button type="button" disabled={busy === 'enable' || !!enableBlockedReason || !ruleId} onClick={handleEnable} style={smallBtn} title={enableBlockedReason || 'Kuralı etkinleştir'}>
-                  <Play size={14} /> Etkinleştir
+                <button type="button" disabled={busy === 'enable' || !!enableBlockedReason || !ruleId} onClick={handleEnable} style={smallBtn} title={enableBlockedReason || t('flows.graph_editor.enable_title')}>
+                  <Play size={14} /> {t('flows.graph_editor.enable_button')}
                 </button>
                 {enableBlockedReason && ruleId && <span style={{ color: 'var(--text-muted)', fontSize: '12px', display: 'inline-flex', gap: '5px', alignItems: 'center' }}><Lock size={13} /> {enableBlockedReason}</span>}
               </>
             )}
           </div>
           <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }}>
-            Önizleme kaydedilmemiş grafı değerlendirir; etkinleştirme kredisi ancak aynı graf kaydedildikten sonra geçerli olur.
-            Yetki tavanı (bot ∩ sahip ∩ anlık görüntü) önizlemede doğrulanmaz — bot canlıda yeniden denetler. Sunucu doğrulaması her kayıtta yeniden çalışır; hata nedeni aynen gösterilir.
+{t('flows.graph_editor.footer_note')}
           </p>
 
           {dryResult && (
             <div style={{ border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '14px' }} role="status">
-              <strong style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><FlaskConical size={17} /> Önizleme sonucu</strong>
+              <strong style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><FlaskConical size={17} /> {t('flows.graph_editor.dry_result_title')}</strong>
               <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
-                Hiçbir eylem uygulanmadı. ceiling_verified: {String(dryResult.ceiling_verified)} · graph_applied: {String(dryResult.graph_applied)}
-                {dryResult.kill_switch_global ? ' · Global kill switch kararları engelledi.' : ''}
-                {dryResult.guild_suspended ? ' · Sunucu askıda olduğu için kararlar engellendi.' : ''}
+                {t('flows.graph_editor.dry_result_line', { ceiling: String(dryResult.ceiling_verified), applied: String(dryResult.graph_applied) })}
+                {dryResult.kill_switch_global ? t('flows.graph_editor.dry_blocked_kill_switch') : ''}
+                {dryResult.guild_suspended ? t('flows.graph_editor.dry_blocked_suspended') : ''}
               </p>
               {(dryResult.decisions || []).length === 0
-                ? <p style={{ color: 'var(--text-muted)' }}>Koşullar karşılanmadı; eylem üretilmedi.</p>
+                ? <p style={{ color: 'var(--text-muted)' }}>{t('flows.graph_editor.dry_no_conditions')}</p>
                 : (dryResult.decisions || []).map((d, i) => (
                   <p key={i} style={{ margin: '4px 0', fontSize: '13px' }}>
-                    <strong>{ACTION_LABELS[d.action_kind] || d.action_kind || '—'}</strong> [{d.action_tier || '—'}] → {d.outcome || '—'}{d.reason ? ` (${d.reason})` : ''}{d.rendered ? `: “${d.rendered}”` : ''}
+                    <strong>{actionLabel(d.action_kind) || '—'}</strong> [{d.action_tier || '—'}] → {d.outcome || '—'}{d.reason ? ` (${d.reason})` : ''}{d.rendered ? `: “${d.rendered}”` : ''}
                   </p>
                 ))}
             </div>
           )}
         </div>
 
-        <aside aria-label="Düğüm denetçisi" style={{ flex: '1 1 280px', maxWidth: '360px', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '14px', display: 'grid', gap: '10px', background: 'var(--card-bg, #ffffff)' }}>
-          <strong style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><Workflow size={17} /> Denetçi</strong>
+        <aside aria-label={t('flows.graph_editor.inspector_aria')} style={{ flex: '1 1 280px', maxWidth: '360px', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '14px', display: 'grid', gap: '10px', background: 'var(--card-bg, #ffffff)' }}>
+          <strong style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><Workflow size={17} /> {t('flows.graph_editor.inspector_title')}</strong>
           {!selected ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Parametreleri düzenlemek için bir düğüm seçin. Düğümler klavyeyle odaklanabilir, ok tuşlarıyla taşınabilir ve Delete ile silinebilir.</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{t('flows.graph_editor.inspector_empty')}</p>
           ) : (
             <>
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{TYPE_LABELS[selected.type]} · <code>{selected.id}</code></span>
-              <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>Tür
-                <select style={inputStyle} value={selected.kind} onChange={(e) => changeKind(selected, e.target.value)} aria-label="Düğüm türü">
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{typeLabel(selected.type)} · <code>{selected.id}</code></span>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>{t('flows.graph_editor.kind_label')}
+                <select style={inputStyle} value={selected.kind} onChange={(e) => changeKind(selected, e.target.value)} aria-label={t('flows.graph_editor.node_kind_aria')}>
                   {(selected.type === 'trigger' ? (catalog.events || []) : selected.type === 'condition' ? (catalog.condition_kinds || []) : (catalog.actions || []).map((a) => a.kind)).map((k) => (
-                    <option key={k} value={k}>{(selected.type === 'trigger' ? EVENT_LABELS : selected.type === 'condition' ? CONDITION_LABELS : ACTION_LABELS)[k] || k}</option>
+                    <option key={k} value={k}>{kindLabelForType(selected.type, k)}</option>
                   ))}
                 </select>
               </label>
               {(PARAM_KEYS[selected.kind] || []).map((key) => (
                 <label key={key} style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
-                  {{ level: 'Seviye eşiği', minutes: 'Süre (dk)', amount: 'Miktar', template: 'Metin', emoji: 'Emoji', role_id: 'Rol', channel_id: 'Kanal' }[key] || key}
+                  {paramLabel(key)}
                   {renderParamField(selected, key)}
                 </label>
               ))}
@@ -557,17 +588,17 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
               ))}
               {selected.kind === 'send_message' && (
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Değişkenler:</span>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('flows.graph_editor.variables_label')}</span>
                   {(catalog.template_vars || []).map((v) => (
-                    <button key={v} type="button" style={{ ...smallBtn, padding: '2px 8px', fontSize: '12px' }} onClick={() => patchParams(selected.id, { template: `${selected.params?.template || ''}{${v}}` })} title="Metne ekle"><code>{`{${v}}`}</code></button>
+                    <button key={v} type="button" style={{ ...smallBtn, padding: '2px 8px', fontSize: '12px' }} onClick={() => patchParams(selected.id, { template: `${selected.params?.template || ''}{${v}}` })} title={t('flows.graph_editor.insert_var_title')}><code>{`{${v}}`}</code></button>
                   ))}
                 </div>
               )}
               {selected.type === 'action' && tierOfKind(selected.kind) === 'L2' && (
-                <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }}>Bu eylem cezalandırıcıdır (L2): önizleme sonrası etkinleştirilir; uzun bir bekleme (örn. 3600 sn) önerilir.</p>
+                <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }}>{t('flows.graph_editor.l2_note')}</p>
               )}
               <button type="button" onClick={() => removeNode(selected.id)} style={{ ...smallBtn, color: '#dc2626', borderColor: '#fecaca', justifyContent: 'center' }}>
-                <Trash2 size={14} /> Düğümü sil
+                <Trash2 size={14} /> {t('flows.graph_editor.delete_node')}
               </button>
             </>
           )}

@@ -16,17 +16,19 @@ import flowsTr from './locales/tr/flows.js';
 import flowsEn from './locales/en/flows.js';
 import flowsDe from './locales/de/flows.js';
 import flowsFr from './locales/fr/flows.js';
+import flowsEs from './locales/es/flows.js';
 
-export const SUPPORTED_LOCALES = ['tr', 'en', 'de', 'fr'];
+export const SUPPORTED_LOCALES = ['tr', 'en', 'de', 'fr', 'es'];
 export const DEFAULT_LOCALE = 'en';
 export const LANGUAGE_STORAGE_KEY = 'kumiho_ui_lang';
-export const LANGUAGE_NAMES = { tr: 'Türkçe', en: 'English', de: 'Deutsch', fr: 'Français' };
+export const LANGUAGE_NAMES = { tr: 'Türkçe', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español' };
 
 const DICTS = {
   tr: { ...commonTr, ...settingsTr, ...flowsTr },
   en: { ...commonEn, ...settingsEn, ...flowsEn },
   de: { ...commonDe, ...settingsDe, ...flowsDe },
   fr: { ...commonFr, ...settingsFr, ...flowsFr },
+  es: { ...flowsEs },
 };
 
 /** 'tr-TR' -> 'tr', 'EN_us' -> 'en'; desteklenmeyen/bos -> null (zincirde sonraki halka). */
