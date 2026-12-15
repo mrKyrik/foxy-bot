@@ -408,6 +408,260 @@ def _validate_condition(raw) -> tuple:
     return {"kind": kind, "role_id": str(raw.get("role_id"))}, "ok"
 
 
+# ---------------------------------------------------------------------------
+# Node-graph representation (FLOW-WEB-N8N-API): an n8n-style editing/view
+# representation of a rule. The rule dict stays the execution source of
+# truth; a graph converts losslessly to a rule payload ONLY when it is a
+# single linear chain trigger -> conditions* -> actions+ (the exact
+# shape a rule can express). Anything branching, cyclic, disconnected,
+# or carrying params a rule cannot express is rejected, never dropped
+# silently. Every converted payload still goes through validate_rule
+# above, so allowlists/caps/template safety apply unchanged.
+# ---------------------------------------------------------------------------
+
+# Research §6.1 caps: max 5 conditions, max 3 actions (+ 1 trigger).
+# The graph cap is a transport bound; validate_rule enforces the
+# tighter in-code MAX_CONDITIONS_PER_RULE on conversion, so the graph
+# path can never widen the rule path.
+GRAPH_MAX_CONDITIONS = 5
+MAX_GRAPH_NODES = 1 + GRAPH_MAX_CONDITIONS + MAX_ACTIONS_PER_RULE
+GRAPH_GENERATED_STEP_X = 280
+_GRAPH_NODE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+_GRAPH_NODE_TYPES = ("trigger", "condition", "action")
+# Param keys a rule dict can carry per kind. A key outside this set has
+# no rule equivalent -- rejecting it is what makes conversion lossless
+# (validate_rule would otherwise ignore unknown keys silently).
+GRAPH_PARAM_KEYS = {
+    "level_at_least": frozenset({"level"}),
+    "channel_is": frozenset({"channel_id"}),
+    "actor_has_role": frozenset({"role_id"}),
+    "actor_lacks_role": frozenset({"role_id"}),
+    "send_message": frozenset({"template", "channel_id"}),
+    "grant_role": frozenset({"role_id"}),
+    "revoke_role": frozenset({"role_id"}),
+    "timeout_member": frozenset({"minutes"}),
+    "untimeout_member": frozenset(),
+    "set_nickname": frozenset({"template"}),
+    "add_reaction": frozenset({"emoji", "channel_id"}),
+    "grant_xp": frozenset({"amount"}),
+    "grant_coins": frozenset({"amount"}),
+}
+_GRAPH_STAGE = {"trigger": 0, "condition": 1, "action": 2}
+
+
+def _graph_params(entry) -> dict:
+    """Rule-dict entry (condition/action) -> graph node params."""
+    return {k: v for k, v in entry.items() if k != "kind" and v is not None}
+
+
+def rule_to_graph(record) -> dict:
+    """Render a validated rule record as a node graph.
+
+    Ids are deterministic (``trigger``, ``condition1``..., ``action1``...)
+    and positions form a generated left-to-right layout, so a rule with
+    no stored graph still views sensibly in a builder. Params mirror
+    the rule exactly (minus ``kind``, which becomes the node kind), so
+    ``graph_to_rule(rule_to_graph(r))`` round-trips through
+    ``validate_rule`` unchanged.
+    """
+    nodes = [{
+        "id": "trigger", "type": "trigger",
+        "kind": str(record.get("event_type") or ""), "params": {},
+        "position": {"x": 0, "y": 0},
+    }]
+    edges = []
+    previous = "trigger"
+    for index, condition in enumerate(record.get("conditions") or (), 1):
+        node_id = f"condition{index}"
+        nodes.append({
+            "id": node_id, "type": "condition",
+            "kind": condition.get("kind") or "",
+            "params": _graph_params(condition),
+            "position": {"x": GRAPH_GENERATED_STEP_X * (index), "y": 0},
+        })
+        edges.append({"from": previous, "to": node_id})
+        previous = node_id
+    for index, action in enumerate(
+            record.get("actions") or (), 1):
+        node_id = f"action{index}"
+        nodes.append({
+            "id": node_id, "type": "action",
+            "kind": action.get("kind") or "",
+            "params": _graph_params(action),
+            "position": {
+                "x": GRAPH_GENERATED_STEP_X * (len(record.get("conditions") or ()) + index),
+                "y": 0,
+            },
+        })
+        edges.append({"from": previous, "to": node_id})
+        previous = node_id
+    return {"nodes": nodes, "edges": edges}
+
+
+def _graph_position(raw, index):
+    """Normalise one node position; missing -> generated layout slot."""
+    if raw is None:
+        return {"x": GRAPH_GENERATED_STEP_X * index, "y": 0}
+    if not isinstance(raw, dict) or set(raw) - {"x", "y"}:
+        return None
+    if "x" not in raw or "y" not in raw:
+        return None
+    for value in (raw["x"], raw["y"]):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        if value != value or value in (float("inf"), float("-inf")):
+            return None
+        if abs(value) > 1_000_000:
+            return None
+    return {"x": raw["x"], "y": raw["y"]}
+
+
+def validate_graph(graph) -> tuple:
+    """Validate a graph dict; return ``(ok, reason, ordered_nodes)``.
+
+    On success ``ordered_nodes`` is the chain-ordered node list with
+    positions filled in (generated layout where absent) and ``None``
+    params dropped. Reasons are stable strings: ``bad_shape``,
+    ``bad_node_id``, ``duplicate_node_id``, ``bad_node_type``,
+    ``trigger_count``, ``bad_trigger_kind``, ``bad_condition_kind``,
+    ``bad_action_kind``, ``bad_params``, ``bad_position``,
+    ``too_many_nodes``, ``too_many_conditions``, ``too_many_actions``,
+    ``no_actions``, ``dangling_edge``, ``self_loop``, ``duplicate_edge``,
+    ``branching``, ``cycle``, ``disconnected``, ``bad_edge_order``.
+    Param *values* are not type-checked here -- ``validate_rule``
+    owns that on conversion.
+    """
+    if not isinstance(graph, dict) or set(graph) - {"nodes", "edges"}:
+        return False, "bad_shape", None
+    raw_nodes = graph.get("nodes")
+    raw_edges = graph.get("edges")
+    if not isinstance(raw_nodes, list) or not isinstance(raw_edges, list):
+        return False, "bad_shape", None
+    if len(raw_nodes) > MAX_GRAPH_NODES:
+        return False, "too_many_nodes", None
+
+    nodes: dict = {}
+    ordered_input = []
+    for index, raw in enumerate(raw_nodes):
+        if not isinstance(raw, dict) or set(raw) - {"id", "type", "kind", "params", "position"}:
+            return False, "bad_shape", None
+        node_id = raw.get("id")
+        if not isinstance(node_id, str) or not _GRAPH_NODE_ID_RE.match(node_id):
+            return False, "bad_node_id", None
+        if node_id in nodes:
+            return False, "duplicate_node_id", None
+        node_type = raw.get("type")
+        if node_type not in _GRAPH_NODE_TYPES:
+            return False, "bad_node_type", None
+        kind = str(raw.get("kind") or "").strip()
+        if node_type == "trigger" and kind not in EVENTS:
+            return False, "bad_trigger_kind", None
+        if node_type == "condition" and kind not in CONDITION_KINDS:
+            return False, "bad_condition_kind", None
+        if node_type == "action" and kind not in ACTIONS:
+            return False, "bad_action_kind", None
+        params = raw.get("params") or {}
+        if not isinstance(params, dict):
+            return False, "bad_params", None
+        if node_type == "trigger" and params:
+            return False, "bad_params", None
+        allowed = GRAPH_PARAM_KEYS.get(kind, frozenset())
+        if set(params) - allowed:
+            return False, "bad_params", None
+        clean_params = {}
+        for key, value in params.items():
+            if value is None:
+                if key == "channel_id":
+                    continue
+                return False, "bad_params", None
+            if isinstance(value, (dict, list, tuple, set)):
+                return False, "bad_params", None
+            clean_params[key] = value
+        position = _graph_position(raw.get("position"), index)
+        if position is None:
+            return False, "bad_position", None
+        node = {"id": node_id, "type": node_type, "kind": kind,
+                "params": clean_params, "position": position}
+        nodes[node_id] = node
+        ordered_input.append(node)
+
+    triggers = [n for n in ordered_input if n["type"] == "trigger"]
+    if len(triggers) != 1:
+        return False, "trigger_count", None
+    conditions = [n for n in ordered_input if n["type"] == "condition"]
+    actions = [n for n in ordered_input if n["type"] == "action"]
+    if len(conditions) > GRAPH_MAX_CONDITIONS:
+        return False, "too_many_conditions", None
+    if not actions:
+        return False, "no_actions", None
+    if len(actions) > MAX_ACTIONS_PER_RULE:
+        return False, "too_many_actions", None
+
+    outgoing = {}
+    incoming = {}
+    seen_edges = set()
+    for raw in raw_edges:
+        if not isinstance(raw, dict) or set(raw) != {"from", "to"}:
+            return False, "bad_shape", None
+        source, target = raw["from"], raw["to"]
+        if source not in nodes or target not in nodes:
+            return False, "dangling_edge", None
+        if source == target:
+            return False, "self_loop", None
+        if (source, target) in seen_edges:
+            return False, "duplicate_edge", None
+        seen_edges.add((source, target))
+        if source in outgoing or target in incoming:
+            return False, "branching", None
+        outgoing[source] = target
+        incoming[target] = source
+
+    # Walk the single chain from the trigger: revisits mean a cycle,
+    # leftover nodes mean a disconnected component.
+    chain = []
+    visited = set()
+    current = triggers[0]["id"]
+    while current is not None:
+        if current in visited:
+            return False, "cycle", None
+        visited.add(current)
+        chain.append(nodes[current])
+        current = outgoing.get(current)
+    if len(visited) != len(nodes):
+        return False, "disconnected", None
+    stages = [_GRAPH_STAGE[n["type"]] for n in chain]
+    if stages != sorted(stages) or stages[0] != 0:
+        return False, "bad_edge_order", None
+    return True, "ok", chain
+
+
+def graph_to_rule(graph, name="") -> tuple:
+    """Convert a validated graph to a rule payload via validate_rule.
+
+    Returns ``(ok, reason, normalised_or_None)`` where the normalised
+    dict is exactly what ``validate_rule`` returns for the equivalent
+    hand-written rule (``name``/``event_type``/``conditions``/``actions``).
+    Graph-validation failures keep their graph reasons; rule-level
+    failures (caps, templates, snowflakes) keep validate_rule's.
+    """
+    ok, reason, chain = validate_graph(graph)
+    if not ok:
+        return False, reason, None
+    payload = {
+        "name": name,
+        "event_type": chain[0]["kind"],
+        "conditions": [
+            {"kind": n["kind"], **n["params"]}
+            for n in chain if n["type"] == "condition"
+        ],
+        "actions": [
+            {"kind": n["kind"], **n["params"]}
+            for n in chain if n["type"] == "action"
+        ],
+    }
+    return validate_rule(payload)
+
+
 def validate_template(template) -> tuple:
     """Save-time template check: closed variables only (RES-1 §4.6.1)."""
     if not isinstance(template, str) or not template.strip():
