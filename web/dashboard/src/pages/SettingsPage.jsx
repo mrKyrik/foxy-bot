@@ -225,6 +225,15 @@ const SettingsPage = () => {
   const [joinVerifySaving, setJoinVerifySaving] = useState(false);
   const [joinVerifySuccess, setJoinVerifySuccess] = useState("");
   const [joinVerifyError, setJoinVerifyError] = useState("");
+  // Join auto-role block: same saved-vs-editable pattern as Join
+  // Verification. One role per guild (guild_auto_role storage, the same
+  // row the Discord role-menu panel saves); empty = off.
+  const [autoRoleSaved, setAutoRoleSaved] = useState(null);
+  const [autoRoleId, setAutoRoleId] = useState("");
+  const [autoRoleLoaded, setAutoRoleLoaded] = useState(false);
+  const [autoRoleSaving, setAutoRoleSaving] = useState(false);
+  const [autoRoleSuccess, setAutoRoleSuccess] = useState("");
+  const [autoRoleError, setAutoRoleError] = useState("");
 
   // Discord Channels for Manual Private Voice Setup
   const [discordCats, setDiscordCats] = useState([]);
@@ -243,6 +252,8 @@ const SettingsPage = () => {
     setWelcomeSaved(null);
     setJoinVerifyLoaded(false);
     setJoinVerifySaved(null);
+    setAutoRoleLoaded(false);
+    setAutoRoleSaved(null);
 
     if (!activeGuildId) { setLoading(false); return; }
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
@@ -311,7 +322,18 @@ const SettingsPage = () => {
       })
       .catch(err => setJoinVerifyError(getRequestError(err, t('settings.join_verify.load_failed'))));
 
-    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchJoinVerification])
+    const fetchAutoRole = axios.get(`${API_BASE_URL}/settings/auto-role/${activeGuildId}`)
+      .then(res => {
+        const saved = {
+          role_id: res.data.role_id || "",
+        };
+        setAutoRoleSaved(saved);
+        setAutoRoleId(saved.role_id);
+        setAutoRoleLoaded(true);
+      })
+      .catch(err => setAutoRoleError(getRequestError(err, t('settings.auto_role.load_failed'))));
+
+    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchJoinVerification, fetchAutoRole])
       .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))))
       .finally(() => setLoading(false));
   }, [activeGuildId, t]);
@@ -492,6 +514,28 @@ const SettingsPage = () => {
     }
   };
 
+  const handleAutoRoleSave = async () => {
+    setAutoRoleSaving(true);
+    setAutoRoleSuccess("");
+    setAutoRoleError("");
+    try {
+      const res = await axios.put(`${API_BASE_URL}/settings/auto-role/${activeGuildId}`, {
+        role_id: autoRoleId || null,
+      });
+      const saved = {
+        role_id: res.data.role_id || "",
+      };
+      setAutoRoleSaved(saved);
+      setAutoRoleId(saved.role_id);
+      setAutoRoleSuccess(t('settings.auto_role.saved'));
+    } catch (err) {
+      console.error(err);
+      setAutoRoleError(getRequestError(err, t('settings.auto_role.save_failed')));
+    } finally {
+      setAutoRoleSaving(false);
+    }
+  };
+
   const toggleSetting = async (settingName) => {
     const current  = settings[settingName] || 'off';
     const newState = current === 'on' ? 'off' : 'on';
@@ -547,6 +591,11 @@ const SettingsPage = () => {
     joinVerifyHoldSeconds !== (joinVerifySaved.hold_seconds || "86400")
   );
   const canSaveJoinVerify = joinVerifyLoaded && !isReadOnlyJoinVerify && joinVerifyDirty && !joinVerifySaving;
+  const isReadOnlyAutoRole = guildPermission !== 'write' && guildPermission !== 'owner';
+  const autoRoleDirty = autoRoleLoaded && !!autoRoleSaved && (
+    autoRoleId !== (autoRoleSaved.role_id || "")
+  );
+  const canSaveAutoRole = autoRoleLoaded && !isReadOnlyAutoRole && autoRoleDirty && !autoRoleSaving;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -877,6 +926,81 @@ const SettingsPage = () => {
               }}
             >
               {joinVerifySaving ? t('common.loading') : t('settings.join_verify.save')}
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* ── Join auto-role (independent of category, always visible) ── */}
+      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+          {t('settings.auto_role.title')}
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+          {t('settings.auto_role.desc')}
+        </p>
+
+        {!autoRoleLoaded ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {loading ? t('common.loading') : t('settings.auto_role.not_loaded')}
+          </div>
+        ) : (
+          <>
+            <label htmlFor="settings-auto-role-role" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.auto_role.role')}
+            </label>
+            <select
+              id="settings-auto-role-role"
+              value={autoRoleId}
+              disabled={isReadOnlyAutoRole}
+              onChange={(e) => { setAutoRoleId(e.target.value); setAutoRoleSuccess(""); setAutoRoleError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '16px' }}
+            >
+              <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.auto_role.role_none')}</option>
+              {autoRoleId && !discordRoles.some(role => String(role.id) === autoRoleId) && (
+                <option key={autoRoleId} value={autoRoleId} style={{ background: 'var(--bg-color)' }}>
+                  {autoRoleId}
+                </option>
+              )}
+              {discordRoles.map(role => (
+                <option key={role.id} value={role.id} style={{ background: 'var(--bg-color)' }}>
+                  {role.name}
+                </option>
+              ))}
+            </select>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+              {t('settings.auto_role.hint')}
+            </p>
+
+            {isReadOnlyAutoRole && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.auto_role.read_only')}
+              </div>
+            )}
+            {!isReadOnlyAutoRole && !autoRoleDirty && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.auto_role.save_hint')}
+              </div>
+            )}
+            {autoRoleSuccess && (
+              <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {autoRoleSuccess}
+              </div>
+            )}
+            {autoRoleError && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {autoRoleError}
+              </div>
+            )}
+            <button
+              onClick={handleAutoRoleSave}
+              disabled={!canSaveAutoRole}
+              style={{
+                padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
+                border: 'none', borderRadius: '8px', cursor: canSaveAutoRole ? 'pointer' : 'not-allowed', opacity: canSaveAutoRole ? 1 : 0.6,
+              }}
+            >
+              {autoRoleSaving ? t('common.loading') : t('settings.auto_role.save')}
             </button>
           </>
         )}
