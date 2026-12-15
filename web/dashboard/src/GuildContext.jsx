@@ -2,6 +2,7 @@ import { createContext, useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from './config';
 import { getRequestError } from './utils/apiError';
+import { t } from './i18n/i18n.js';
 
 // eslint-disable-next-line react-refresh/only-export-components -- Fast Refresh ipucu; context/sabitler bilerek ayni dosyada
 export const GuildContext = createContext();
@@ -46,7 +47,7 @@ export const GuildProvider = ({ children }) => {
         }
       } catch (error) {
         console.error("Guilds could not be fetched:", error);
-        showLoadError('guilds', getRequestError(error, 'Sunucu listesi yüklenemedi. Lütfen tekrar deneyin.'));
+        showLoadError('guilds', getRequestError(error, t('common.guilds_load_error')));
       } finally {
         setGuildsLoading(false);
       }
@@ -66,7 +67,7 @@ export const GuildProvider = ({ children }) => {
         .catch(err => {
           console.error("Error fetching permission:", err);
           setGuildPermission('read');
-          showLoadError('permission', getRequestError(err, 'Yetki bilgisi yüklenemedi. Lütfen tekrar deneyin.'));
+          showLoadError('permission', getRequestError(err, t('common.permission_load_error')));
         })
         .finally(() => setGuildPermissionLoading(false));
     } else {

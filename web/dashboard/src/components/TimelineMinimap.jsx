@@ -1,6 +1,8 @@
 import { useState, useRef } from 'react';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
+  const { t } = useLocale();
   const containerRef = useRef(null);
   const [isDraggingPan, setIsDraggingPan] = useState(false);
   const [isDraggingLeft, setIsDraggingLeft] = useState(false);
@@ -99,7 +101,7 @@ const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
     <div style={{ padding: '16px 20px', background: '#e9f2d2', borderTop: '1px solid rgba(17,21,8,0.1)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
         <span>{formatTime(gMin)}</span>
-        <span>Maksimum Aralık</span>
+        <span>{t('logs.timeline.max_range')}</span>
         <span>{formatTime(gMax)}</span>
       </div>
 

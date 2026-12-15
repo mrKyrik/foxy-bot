@@ -1,14 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
 import { Clock } from 'lucide-react';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const PRESETS = [
-  { label: 'Son 1 Saat', hours: 1 },
-  { label: 'Son 24 Saat', hours: 24 },
-  { label: 'Son 7 Gün', hours: 24 * 7 },
-  { label: 'Son 30 Gün', hours: 24 * 30 },
+  { labelKey: 'logs.timepicker.preset_1h', hours: 1 },
+  { labelKey: 'logs.timepicker.preset_24h', hours: 24 },
+  { labelKey: 'logs.timepicker.preset_7d', hours: 24 * 7 },
+  { labelKey: 'logs.timepicker.preset_30d', hours: 24 * 30 },
 ];
 
 const GlobalTimePicker = ({ setFetchRange }) => {
+  const { t } = useLocale();
   const [mode, setMode] = useState('preset'); // 'preset' or 'custom'
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
@@ -39,7 +41,7 @@ const GlobalTimePicker = ({ setFetchRange }) => {
     const start = new Date(customStart).getTime();
     const end = new Date(customEnd).getTime();
     if (start >= end) {
-      alert("Bitiş zamanı başlangıçtan büyük olmalıdır.");
+      alert(t('logs.timepicker.end_after_start_alert'));
       return;
     }
     setFetchRange({ start, end, isLive: false });
@@ -72,7 +74,7 @@ const GlobalTimePicker = ({ setFetchRange }) => {
         }}
       >
         <Clock size={18} />
-        {mode === 'preset' ? 'Zaman Aralığı' : 'Özel Tarih'}
+        {mode === 'preset' ? t('logs.timepicker.range_label') : t('logs.timepicker.custom_label')}
       </button>
 
       {isOpen && (
@@ -86,7 +88,7 @@ const GlobalTimePicker = ({ setFetchRange }) => {
         }}>
           
           <div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '8px', textTransform: 'uppercase' }}>Hızlı Seçim</div>
+            <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '8px', textTransform: 'uppercase' }}>{t('logs.timepicker.quick_select')}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               {PRESETS.map(p => (
                 <button 
@@ -99,17 +101,17 @@ const GlobalTimePicker = ({ setFetchRange }) => {
                     flex: '1 1 calc(50% - 8px)'
                   }}
                 >
-                  {p.label}
+                  {t(p.labelKey)}
                 </button>
               ))}
             </div>
           </div>
 
           <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
-            <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '8px', textTransform: 'uppercase' }}>Özel Aralık</div>
+            <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '8px', textTransform: 'uppercase' }}>{t('logs.timepicker.custom_range')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '4px' }}>Başlangıç</label>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '4px' }}>{t('logs.timepicker.start')}</label>
                 <input 
                   type="datetime-local" 
                   value={customStart}
@@ -118,7 +120,7 @@ const GlobalTimePicker = ({ setFetchRange }) => {
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '4px' }}>Bitiş</label>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '4px' }}>{t('logs.timepicker.end')}</label>
                 <input 
                   type="datetime-local" 
                   value={customEnd}
@@ -134,7 +136,7 @@ const GlobalTimePicker = ({ setFetchRange }) => {
                   fontWeight: 'bold', cursor: 'pointer', marginTop: '8px'
                 }}
               >
-                Uygula
+                {t('logs.timepicker.apply')}
               </button>
             </div>
           </div>

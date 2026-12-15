@@ -66,4 +66,9 @@ export default {
   'common.login_failed_title': 'Login Failed',
   'common.back_to_login': 'Back to Login Page',
   'common.connecting_with_discord': 'Connecting with Discord...',
+  "common.generic_error": "An error occurred. Please try again.",
+  "common.guilds_load_error": "Server list could not be loaded. Please try again.",
+  "common.permission_load_error": "Permission information could not be loaded. Please try again.",
+  "common.tagline_title": "Kumiho · night ledger",
+  "common.tagline_subtitle": "the server is calm, the fox is awake.",
 };
