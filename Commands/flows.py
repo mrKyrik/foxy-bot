@@ -2692,6 +2692,27 @@ class Flows(commands.Cog):
         if existing_count >= flow_core.MAX_RULES_PER_GUILD:
             await ctx.send(t("flows.rule_cap", loc))
             return
+        # MOD-DEADLOCK (persona-p4): stamp the creator's live roles
+        # at CREATE, from the same guild.get_member facts the enable
+        # path restamps from (author == creator here, so ctx.author
+        # is the fallback member object when the guild cache misses).
+        # The dry-run ceiling fail-closes RT3-01 kinds (send/reaction/
+        # xp/coins) on an empty snapshot for non-guild-owner creators,
+        # so an unstamped create could never reach testing/enable.
+        # This is author-side facts only: enable restamps fresh and
+        # the ceiling re-evaluates live roles/perms at enable + fire.
+        _creator_member = None
+        _get_member = getattr(ctx.guild, "get_member", None)
+        if callable(_get_member):
+            try:
+                _creator_member = _get_member(int(ctx.author.id))
+            except Exception:
+                _creator_member = None
+        if _creator_member is None:
+            _creator_member = ctx.author
+        owner_role_ids_snapshot = [
+            str(getattr(r, "id", r))
+            for r in (getattr(_creator_member, "roles", None) or ())]
         record = {
             "id": uuid.uuid4().hex[:32],
             # M-8: guild_id is part of rule_version; stamp it at
@@ -2703,7 +2724,7 @@ class Flows(commands.Cog):
             "actions": normalised["actions"],
             "state": "draft",
             "created_by": str(ctx.author.id),
-            "owner_role_ids_snapshot": [],
+            "owner_role_ids_snapshot": owner_role_ids_snapshot,
             "tier": "",
             "version": "",
             "cooldown_seconds": int(data.get("cooldown_seconds") or 0),
