@@ -243,6 +243,21 @@ const SettingsPage = () => {
   const [levelRewardSaving, setLevelRewardSaving] = useState(false);
   const [levelRewardSuccess, setLevelRewardSuccess] = useState("");
   const [levelRewardError, setLevelRewardError] = useState("");
+
+  // Leveling settings (same seviye category, above the rewards block):
+  // announcement channel, per-message XP range, ignored channels and
+  // role multipliers. One PUT replace-all over level_settings /
+  // level_ignores / level_multipliers (the tables the Discord writers
+  // maintain); empty XP fields mean the cog defaults (15/25).
+  const [levelChannelId, setLevelChannelId] = useState("");
+  const [levelMinXp, setLevelMinXp] = useState("");
+  const [levelMaxXp, setLevelMaxXp] = useState("");
+  const [levelIgnoredIds, setLevelIgnoredIds] = useState([]);
+  const [levelMultipliers, setLevelMultipliers] = useState([]);
+  const [levelSettingsLoaded, setLevelSettingsLoaded] = useState(false);
+  const [levelSettingsSaving, setLevelSettingsSaving] = useState(false);
+  const [levelSettingsSuccess, setLevelSettingsSuccess] = useState("");
+  const [levelSettingsError, setLevelSettingsError] = useState("");
   
   // Discord Channels for Manual Private Voice Setup
   const [discordCats, setDiscordCats] = useState([]);
@@ -265,6 +280,8 @@ const SettingsPage = () => {
     setAutoRoleSaved(null);
     setLevelRewardsLoaded(false);
     setLevelRewardError("");
+    setLevelSettingsLoaded(false);
+    setLevelSettingsError("");
 
     if (!activeGuildId) { setLoading(false); return; }
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
@@ -352,7 +369,18 @@ const SettingsPage = () => {
       })
       .catch(err => setLevelRewardError(getRequestError(err, t('settings.levelrewards.load_failed'))));
 
-    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchLevelRewards])
+    const fetchLevelSettings = axios.get(`${API_BASE_URL}/level-settings/${activeGuildId}`)
+      .then(res => {
+        setLevelChannelId(res.data.channel_id || "");
+        setLevelMinXp(res.data.min_xp === null || res.data.min_xp === undefined ? "" : String(res.data.min_xp));
+        setLevelMaxXp(res.data.max_xp === null || res.data.max_xp === undefined ? "" : String(res.data.max_xp));
+        setLevelIgnoredIds((res.data.ignored_channel_ids || []).map(String));
+        setLevelMultipliers((res.data.multipliers || []).map(m => ({ role_id: String(m.role_id), multiplayer: String(m.multiplier) })));
+        setLevelSettingsLoaded(true);
+      })
+      .catch(err => setLevelSettingsError(getRequestError(err, t('settings.levelsettings.load_failed'))));
+
+    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchLevelRewards, fetchLevelSettings])
       .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))))
       .finally(() => setLoading(false));
   }, [activeGuildId, t]);
@@ -605,6 +633,97 @@ const SettingsPage = () => {
     }
   };
 
+  const handleLevelIgnoredChange = (index, value) => {
+    setLevelIgnoredIds(prev => prev.map((id, i) => (i === index ? value : id)));
+    setLevelSettingsSuccess("");
+  };
+
+  const handleAddLevelIgnored = () => {
+    setLevelIgnoredIds(prev => [...prev, ""]);
+    setLevelSettingsSuccess("");
+  };
+
+  const handleRemoveLevelIgnored = (index) => {
+    setLevelIgnoredIds(prev => prev.filter((_, i) => i !== index));
+    setLevelSettingsSuccess("");
+  };
+
+  const handleLevelMultiplierRowChange = (index, field, value) => {
+    setLevelMultipliers(prev => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
+    setLevelSettingsSuccess("");
+  };
+
+  const handleAddLevelMultiplier = () => {
+    setLevelMultipliers(prev => [...prev, { role_id: "", multiplier: "" }]);
+    setLevelSettingsSuccess("");
+  };
+
+  const handleRemoveLevelMultiplier = (index) => {
+    setLevelMultipliers(prev => prev.filter((_, i) => i !== index));
+    setLevelSettingsSuccess("");
+  };
+
+  const handleLevelSettingsSave = async () => {
+    setLevelSettingsSuccess("");
+    setLevelSettingsError("");
+    const parseXp = (raw) => {
+      if (String(raw).trim() === "") return null;
+      const n = parseInt(raw, 10);
+      if (!Number.isInteger(n) || n < 0 || String(raw).trim() !== String(n)) return undefined;
+      return n;
+    };
+    const minXp = parseXp(levelMinXp);
+    const maxXp = parseXp(levelMaxXp);
+    if (minXp === undefined || maxXp === undefined) {
+      setLevelSettingsError(t('settings.levelsettings.xp_range'));
+      return;
+    }
+    if ((maxXp ?? 25) < (minXp ?? 15)) {
+      setLevelSettingsError(t('settings.levelsettings.xp_range'));
+      return;
+    }
+    const seenRoles = new Set();
+    const multipliers = [];
+    for (const row of levelMultipliers) {
+      if (!row.role_id) {
+        setLevelSettingsError(t('settings.levelsettings.mult_role_missing'));
+        return;
+      }
+      if (seenRoles.has(String(row.role_id))) {
+        setLevelSettingsError(t('settings.levelsettings.mult_duplicate', { role: row.role_id }));
+        return;
+      }
+      seenRoles.add(String(row.role_id));
+      const multiplier = Number(row.multiplier);
+      if (!Number.isFinite(multiplier) || multiplier <= 0) {
+        setLevelSettingsError(t('settings.levelsettings.mult_invalid'));
+        return;
+      }
+      multipliers.push({ role_id: String(row.role_id), multiplier });
+    }
+    setLevelSettingsSaving(true);
+    try {
+      const res = await axios.put(`${API_BASE_URL}/level-settings/${activeGuildId}`, {
+        channel_id: levelChannelId || null,
+        min_xp: minXp,
+        max_xp: maxXp,
+        ignored_channel_ids: levelIgnoredIds.filter(Boolean).map(String),
+        multipliers,
+      });
+      setLevelChannelId(res.data.channel_id || "");
+      setLevelMinXp(res.data.min_xp === null || res.data.min_xp === undefined ? "" : String(res.data.min_xp));
+      setLevelMaxXp(res.data.max_xp === null || res.data.max_xp === undefined ? "" : String(res.data.max_xp));
+      setLevelIgnoredIds((res.data.ignored_channel_ids || []).map(String));
+      setLevelMultipliers((res.data.multipliers || multipliers).map(m => ({ role_id: String(m.role_id), multiplier: String(m.multiplier) })));
+      setLevelSettingsSuccess(t('settings.levelsettings.saved'));
+    } catch (err) {
+      console.error(err);
+      setLevelSettingsError(getRequestError(err, t('settings.levelsettings.save_failed')));
+    } finally {
+      setLevelSettingsSaving(false);
+    }
+  };
+
   const toggleSetting = async (settingName) => {
     const current  = settings[settingName] || 'off';
     const newState = current === 'on' ? 'off' : 'on';
@@ -667,6 +786,8 @@ const SettingsPage = () => {
   const canSaveAutoRole = autoRoleLoaded && !isReadOnlyAutoRole && autoRoleDirty && !autoRoleSaving;
   const isReadOnlyLevelRewards = guildPermission !== 'write' && guildPermission !== 'owner';
   const canSaveLevelRewards = levelRewardsLoaded && !isReadOnlyLevelRewards && !levelRewardSaving;
+  const isReadOnlyLevelSettings = guildPermission !== 'write' && guildPermission !== 'owner';
+  const canSaveLevelSettings = levelSettingsLoaded && !isReadOnlyLevelSettings && !levelSettingsSaving;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -1117,6 +1238,181 @@ const SettingsPage = () => {
                 <Trophy size={28} color="var(--color-cyan)" />
                 {t('settings.category.seviye')}
               </h2>
+
+              {/* Leveling settings: channel/XP/ignores/multipliers (PUT replace-all) */}
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+                {t('settings.levelsettings.title')}
+              </h3>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>{t('settings.levelsettings.desc')}</p>
+              {levelSettingsError && (
+                <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '16px' }}>
+                  {levelSettingsError}
+                </div>
+              )}
+              {levelSettingsSuccess && (
+                <div style={{ padding: '12px 16px', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.2)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '16px' }}>
+                  {levelSettingsSuccess}
+                </div>
+              )}
+              {!levelSettingsLoaded ? (
+                <p style={{ color: 'var(--text-muted)', marginBottom: '24px' }}>{loading ? t('common.loading') : t('settings.levelsettings.not_loaded')}</p>
+              ) : (
+                <>
+                  <label htmlFor="levelsettings-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                    {t('settings.levelsettings.channel')}
+                  </label>
+                  <select
+                    id="levelsettings-channel"
+                    value={levelChannelId}
+                    disabled={isReadOnlyLevelSettings}
+                    onChange={e => { setLevelChannelId(e.target.value); setLevelSettingsSuccess(""); }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '16px' }}
+                  >
+                    <option value="">{t('settings.levelsettings.channel_none')}</option>
+                    {levelChannelId && !availableChannels.some(ch => String(ch.channel_id) === String(levelChannelId)) && (
+                      <option value={levelChannelId}>#{levelChannelId}</option>
+                    )}
+                    {availableChannels.map(ch => (
+                      <option key={ch.channel_id} value={ch.channel_id}># {ch.channel_name}</option>
+                    ))}
+                  </select>
+
+                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                    <div style={{ minWidth: '160px', flex: 1 }}>
+                      <label htmlFor="levelsettings-minxp" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                        {t('settings.levelsettings.min_xp')}
+                      </label>
+                      <input
+                        id="levelsettings-minxp" type="number" min="0" step="1"
+                        value={levelMinXp} disabled={isReadOnlyLevelSettings}
+                        onChange={e => { setLevelMinXp(e.target.value); setLevelSettingsSuccess(""); }}
+                        style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
+                      />
+                    </div>
+                    <div style={{ minWidth: '160px', flex: 1 }}>
+                      <label htmlFor="levelsettings-maxxp" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                        {t('settings.levelsettings.max_xp')}
+                      </label>
+                      <input
+                        id="levelsettings-maxxp" type="number" min="0" step="1"
+                        value={levelMaxXp} disabled={isReadOnlyLevelSettings}
+                        onChange={e => { setLevelMaxXp(e.target.value); setLevelSettingsSuccess(""); }}
+                        style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
+                      />
+                    </div>
+                  </div>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>{t('settings.levelsettings.xp_hint')}</p>
+
+                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                    {t('settings.levelsettings.ignored')}
+                  </label>
+                  {levelIgnoredIds.map((channelId, index) => (
+                    <div key={index} style={{ display: 'flex', gap: '12px', alignItems: 'end', flexWrap: 'wrap', marginBottom: '12px' }}>
+                      <div style={{ flex: 1, minWidth: '220px' }}>
+                        <select
+                          aria-label={t('settings.levelsettings.ignored')}
+                          value={channelId} disabled={isReadOnlyLevelSettings}
+                          onChange={e => handleLevelIgnoredChange(index, e.target.value)}
+                          style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
+                        >
+                          <option value="">{t('settings.levelsettings.ignored_select')}</option>
+                          {channelId && !availableChannels.some(ch => String(ch.channel_id) === String(channelId)) && (
+                            <option value={channelId}>#{channelId}</option>
+                          )}
+                          {availableChannels.map(ch => (
+                            <option key={ch.channel_id} value={ch.channel_id}># {ch.channel_name}</option>
+                          ))}
+                        </select>
+                      </div>
+                      {!isReadOnlyLevelSettings && (
+                        <button
+                          type="button" onClick={() => handleRemoveLevelIgnored(index)}
+                          aria-label={t('settings.levelsettings.remove_row')}
+                          style={{ padding: '12px', background: 'rgba(244, 63, 94, 0.1)', color: 'var(--accent-red)', fontWeight: 600, border: '1px solid var(--accent-red)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {!isReadOnlyLevelSettings && (
+                    <button
+                      type="button" onClick={handleAddLevelIgnored}
+                      style={{ padding: '12px 20px', background: 'transparent', color: 'var(--text-primary)', fontWeight: 600, border: '1px solid var(--panel-border)', borderRadius: '8px', cursor: 'pointer', marginBottom: '16px' }}
+                    >
+                      {t('settings.levelsettings.add_ignored')}
+                    </button>
+                  )}
+
+                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                    {t('settings.levelsettings.multipliers')}
+                  </label>
+                  {levelMultipliers.length === 0 && (
+                    <p style={{ color: 'var(--text-muted)', marginBottom: '12px' }}>{t('settings.levelsettings.mult_empty')}</p>
+                  )}
+                  {levelMultipliers.map((row, index) => {
+                    const rowRoles = discordRoles.filter(r => !r.managed);
+                    const knownRole = rowRoles.some(r => String(r.id) === String(row.role_id));
+                    return (
+                      <div key={index} style={{ display: 'flex', gap: '12px', alignItems: 'end', flexWrap: 'wrap', marginBottom: '12px' }}>
+                        <div style={{ flex: 1, minWidth: '220px' }}>
+                          <label htmlFor={`levelsettings-mult-role-${index}`} style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.levelsettings.mult_role')}</label>
+                          <select
+                            id={`levelsettings-mult-role-${index}`}
+                            value={row.role_id} disabled={isReadOnlyLevelSettings}
+                            onChange={e => handleLevelMultiplierRowChange(index, 'role_id', e.target.value)}
+                            style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
+                          >
+                            <option value="">{t('settings.levelrewards.role_select')}</option>
+                            {!knownRole && row.role_id && <option value={row.role_id}>@{row.role_id}</option>}
+                            {rowRoles.map(role => (
+                              <option key={role.id} value={role.id}>@{role.name}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div style={{ minWidth: '140px' }}>
+                          <label htmlFor={`levelsettings-mult-value-${index}`} style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.levelsettings.mult_value')}</label>
+                          <input
+                            id={`levelsettings-mult-value-${index}`} type="number" min="0" step="any"
+                            value={row.multiplier} disabled={isReadOnlyLevelSettings}
+                            onChange={e => handleLevelMultiplierRowChange(index, 'multiplier', e.target.value)}
+                            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
+                          />
+                        </div>
+                        {!isReadOnlyLevelSettings && (
+                          <button
+                            type="button" onClick={() => handleRemoveLevelMultiplier(index)}
+                            aria-label={t('settings.levelsettings.remove_row')}
+                            style={{ padding: '12px', background: 'rgba(244, 63, 94, 0.1)', color: 'var(--accent-red)', fontWeight: 600, border: '1px solid var(--accent-red)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {!isReadOnlyLevelSettings && (
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '24px' }}>
+                      <button
+                        type="button" onClick={handleAddLevelMultiplier}
+                        style={{ padding: '12px 20px', background: 'transparent', color: 'var(--text-primary)', fontWeight: 600, border: '1px solid var(--panel-border)', borderRadius: '8px', cursor: 'pointer' }}
+                      >
+                        {t('settings.levelsettings.add_multiplier')}
+                      </button>
+                      <button
+                        type="button" onClick={handleLevelSettingsSave} disabled={!canSaveLevelSettings}
+                        style={{ padding: '12px 24px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600, border: 'none', borderRadius: '8px', cursor: canSaveLevelSettings ? 'pointer' : 'not-allowed', opacity: canSaveLevelSettings ? 1 : 0.6 }}
+                      >
+                        {levelSettingsSaving ? t('common.saving') : t('settings.levelsettings.save')}
+                      </button>
+                    </div>
+                  )}
+                  {isReadOnlyLevelSettings && (
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '12px' }}>{t('settings.welcome.read_only')}</p>
+                  )}
+                </>
+              )}
+
               <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', lineHeight: 1.6 }}>{t('settings.levelrewards.desc')}</p>
 
               {levelRewardError && (
