@@ -2053,7 +2053,7 @@
     "kill_switch_hint": "Flows sind derzeit per Kill-Switch abgeschaltet (Bot-Besitzer-Ebene): Nichts wird feuern, bis der Bot-Besitzer Flows wieder aktiviert (FLOW_ENABLED).",
     "reaction_hint": "add_reaction reagiert auf die auslösende Nachricht; die eingebauten Ereignisse tragen keine Nachricht, daher erscheinen Live-Fires als missing_message_ref in `f.akıs son`, bis ein nachrichtentragendes Ereignis existiert.",
     "bad_level": "min_level muss eine ganze Zahl sein.",
-    "bad_event": "Dieses Ereignis ist ungültig. Verwenden Sie on=level_up, on=voice_join, on=voice_leave oder on=member_join.",
+    "bad_event": "Dieses Ereignis ist ungültig. Verwenden Sie on=level_up, on=voice_join, on=voice_leave , on=member_join oder on=message_created.",
     "comma_action": "Mehrere Aktionen müssen mit `|` statt mit einem Komma getrennt werden — z. B. `| action=send_message text=hi | action=grant_xp amount=10`.",
     "bad_minutes": "timeout braucht minutes=<1-60>.",
     "bad_name": "Regelname fehlt oder ist zu lang (max. 64 Zeichen).",

@@ -2053,7 +2053,7 @@
     "kill_switch_hint": "Los flujos están desactivados actualmente por un kill switch (nivel del propietario del bot): nada se activará hasta que el propietario vuelva a habilitarlos (FLOW_ENABLED).",
     "reaction_hint": "add_reaction reacciona al mensaje que lo activa; los eventos integrados no llevan mensaje, así que los disparos reales aparecerán como missing_message_ref en `f.akıs son` hasta que exista un evento con mensaje.",
     "bad_level": "min_level must be a whole number.",
-    "bad_event": "Ese evento no es válido. Usa on=level_up, on=voice_join, on=voice_leave o on=member_join.",
+    "bad_event": "Ese evento no es válido. Usa on=level_up, on=voice_join, on=voice_leave , on=member_join o on=message_created.",
     "comma_action": "Varias acciones deben separarse con `|`, no con una coma — ej. `| action=send_message text=hola | action=grant_xp amount=10`.",
     "bad_minutes": "timeout needs minutes=<1-60>.",
     "bad_name": "Rule name is missing or too long (max 64 characters).",

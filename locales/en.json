@@ -2053,7 +2053,7 @@
     "kill_switch_hint": "Flows are currently turned off by a kill switch (bot-owner level): nothing will fire until the bot owner enables flows again (FLOW_ENABLED).",
     "reaction_hint": "add_reaction reacts to the triggering message; the built-in events carry no message, so live fires show up as missing_message_ref in `f.akıs son` until a message-carrying event exists.",
     "bad_level": "min_level must be a whole number.",
-    "bad_event": "That event is not valid. Use on=level_up, on=voice_join, on=voice_leave or on=member_join.",
+    "bad_event": "That event is not valid. Use on=level_up, on=voice_join, on=voice_leave , on=member_join or on=message_created.",
     "comma_action": "Multiple actions must be separated with `|`, not a comma — e.g. `| action=send_message text=hi | action=grant_xp amount=10`.",
     "bad_minutes": "timeout needs minutes=<1-60>.",
     "bad_name": "Rule name is missing or too long (max 64 characters).",
