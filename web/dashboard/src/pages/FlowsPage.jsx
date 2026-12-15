@@ -50,9 +50,12 @@ const STATE_COLORS = {
   disabled: '#475569',
 };
 const FALLBACK_CATALOG = {
-  // Mirrors core.flows Phase-3 vocabularies (message_created trigger,
-  // content_* conditions, invoke_command L2 action); the live catalog
-  // replaces these arrays wholesale once it loads.
+  // Mirrors core.flows vocabularies, but every kind the live catalog
+  // has not confirmed yet is listed as unavailable (disabled-with-
+  // reason in the editor palette) instead of being hidden silently:
+  // the fallback only ever enables the Phase-3 base kinds it knows
+  // the API accepts, and the live catalog replaces this wholesale.
+  is_fallback_catalog: true,
   events: ['level_up', 'voice_join', 'voice_leave', 'member_join', 'message_created'],
   actions: [
     { kind: 'send_message', tier: 'L0' },
@@ -61,8 +64,10 @@ const FALLBACK_CATALOG = {
     { kind: 'timeout_member', tier: 'L2' },
     { kind: 'invoke_command', tier: 'L2' },
   ],
+  actions_unavailable: ['send_embed', 'add_reaction', 'set_nickname', 'grant_xp', 'grant_coins', 'untimeout_member'],
   condition_kinds: ['level_at_least', 'actor_has_role', 'actor_lacks_role', 'channel_is',
     'content_exact', 'content_prefix', 'content_contains', 'content_word'],
+  condition_kinds_unavailable: ['actor_is', 'msg_burst', 'voice_minutes_at_least', 'stream_minutes_at_least'],
   template_vars: ['user', 'user.id', 'user.name', 'server.name', 'channel', 'role', 'level'],
   rule_states: ['draft', 'testing', 'enabled', 'suspended', 'disabled'],
   limits: {
@@ -72,6 +77,14 @@ const FALLBACK_CATALOG = {
     max_template_chars: 2000,
     timeout_max_minutes: 60,
     content_literal_max_chars: 128,
+    slowmode_max_seconds: 3600,
+    burst_max_count: 100,
+    burst_max_window_seconds: 600,
+    voice_minutes_max: 10080,
+    stream_minutes_max: 10080,
+    embed_title_max_chars: 256,
+    embed_description_max_chars: 4096,
+    embed_footer_max_chars: 2048,
   },
 };
 const blankCondition = (kind) => ({ kind: kind || 'level_at_least', level: 15, role_id: '', channel_id: '' });
@@ -161,7 +174,14 @@ const FlowsPage = () => {
         guild_suspended: !!listRes.data.guild_suspended,
       });
       if (catalogRes?.data) {
-        setCatalog({ ...FALLBACK_CATALOG, ...catalogRes.data, limits: { ...FALLBACK_CATALOG.limits, ...(catalogRes.data.limits || {}) } });
+        const mergedCatalog = { ...FALLBACK_CATALOG, ...catalogRes.data, limits: { ...FALLBACK_CATALOG.limits, ...(catalogRes.data.limits || {}) } };
+        // A live catalog supersedes the fallback wholesale: drop the
+        // fallback markers so its unavailable lists stop disabling
+        // kinds the server just advertised.
+        delete mergedCatalog.is_fallback_catalog;
+        delete mergedCatalog.condition_kinds_unavailable;
+        delete mergedCatalog.actions_unavailable;
+        setCatalog(mergedCatalog);
         setSwitches((s) => ({
           flow_enabled: catalogRes.data.flow_enabled !== false ? s.flow_enabled : false,
           kill_switch_global: s.kill_switch_global || !!catalogRes.data.kill_switch_global,
