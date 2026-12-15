@@ -2044,15 +2044,19 @@
     "welcome_ping": "Welcome {mention}! I prepared a small tour for you 🧭"
   },
   "flows": {
-    "action_not_allowlisted": "That action is not in the Phase-1 allowlist (send_message, grant_role, revoke_role, timeout).",
+    "action_not_allowlisted": "That action is not allowlisted (send_message, grant_role, revoke_role, timeout, untimeout, add_reaction, set_nickname, grant_xp, grant_coins).",
     "added_ok": "Flow **{name}** created as a draft (tier {tier}). Run `f.akıs test {name}` for a dry-run, then `f.akıs enable {name}`.",
     "bad_channel": "Invalid channel. Use a channel mention or id.",
     "bad_cooldown": "Cooldown must be a whole number between 0 and 86400 seconds.",
+    "bad_amount": "amount must be a whole number in range (grant_xp: 1-1000, grant_coins: 1-10000).",
+    "bad_emoji": "add_reaction needs emoji=<a unicode emoji or a custom emoji mention>.",
+    "kill_switch_hint": "Flows are currently turned off by a kill switch (bot-owner level): nothing will fire until the bot owner enables flows again (FLOW_ENABLED).",
+    "reaction_hint": "add_reaction reacts to the triggering message; the built-in events carry no message, so live fires show up as missing_message_ref in `f.akıs son` until a message-carrying event exists.",
     "bad_level": "min_level must be a whole number.",
     "bad_minutes": "timeout needs minutes=<1-60>.",
     "bad_name": "Rule name is missing or too long (max 64 characters).",
     "bad_role": "Invalid role. Use a role mention or id (not @everyone).",
-    "bad_template": "A template text is required after text=.",
+    "bad_template": "A template text is required after text= (send_message and set_nickname both take their text there).",
     "cycle_rejected": "Rejected: this rule would create a loop: {cycle}",
     "db_unavailable": "Flow storage is unavailable right now; nothing was changed.",
     "deleted_ok": "Flow **{name}** deleted.",
@@ -2061,7 +2065,7 @@
     "enable_denied": "Cannot enable yet ({reason}). Run `f.akıs test <name>` to check the rule, fix the cause, then enable again.",
     "enabled_ok": "Flow **{name}** enabled.",
     "guild_only": "Logic flows can only be managed inside a server.",
-    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft (max 50/server, 3 actions, 3 conditions); `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs disable <name>` disables; `f.akıs liste` lists; `f.akıs sil <name>` deletes. Events: level_up, voice_join, voice_leave, member_join. Conditions: min_level=, has_role=, lacks_role=, channel_is=, cooldown=. Actions: send_message channel= text= (vars: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (owner needs Moderate Members; max once per hour per user). A flow can never do more than you + the bot could do right now; roles must be below yours and the bot's.",
+    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft (max 50/server, 3 actions, 3 conditions); `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs disable <name>` disables; `f.akıs liste` lists; `f.akıs sil <name>` deletes. Events: level_up, voice_join, voice_leave, member_join. Conditions: min_level=, has_role=, lacks_role=, channel_is=, cooldown=. Actions: send_message channel= text= (vars: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (owner needs Moderate Members; max once per hour per user), add_reaction emoji= (reacts to the triggering message; needs a message-carrying event), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Recent runs/counters: `f.akıs son [N] [rule]`, `f.akıs istatistik [rule]`. A flow can never do more than you + the bot could do right now; roles must be below yours and the bot's.",
     "invalid_rule": "Rule rejected ({reason}).",
     "list_empty": "No flow rules in this server yet.",
     "list_line": "**{name}** — {event} (state: {state}, tier: {tier})",
@@ -2087,7 +2091,7 @@
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Dry-run matched nothing (conditions not met for the synthetic event).",
     "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=.",
-    "unknown_subcommand": "Unknown flow subcommand **{name}**. Use ekle, liste, sil, test, enable or disable."
+    "unknown_subcommand": "Unknown flow subcommand **{name}**. Use ekle, liste, sil, test, enable, disable, son or istatistik."
   },
   "forms": {
     "admin_settings": {
