@@ -6,6 +6,7 @@ import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 const FormManagementPage = () => {
   const { t } = useLocale();
@@ -20,6 +21,8 @@ const FormManagementPage = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [formError, setFormError] = useState("");
   const [isSummonModalOpen, setIsSummonModalOpen] = useState(false);
+  const editDialogRef = useModalDialog(isModalOpen, () => setIsModalOpen(false));
+  const summonDialogRef = useModalDialog(isSummonModalOpen, () => setIsSummonModalOpen(false));
   const [activeForm, setActiveForm] = useState(null);
   
   const [formData, setFormData] = useState({
@@ -288,7 +291,7 @@ const FormManagementPage = () => {
       {/* --- FORM CREATE MODAL --- */}
       {isModalOpen && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ background: 'var(--panel-bg)', width: '600px', maxWidth: '90%', borderRadius: '16px', border: '1px solid var(--panel-border)', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
+          <motion.div ref={editDialogRef} role="dialog" aria-modal="true" aria-label={isEditing ? t('pages.formmgmt.edit_form_heading') : t('pages.formmgmt.create_form')} tabIndex={-1} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ background: 'var(--panel-bg)', width: '600px', maxWidth: '90%', borderRadius: '16px', border: '1px solid var(--panel-border)', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
             <div style={{ padding: '24px', borderBottom: '1px solid var(--panel-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 style={{ fontSize: '1.4rem', color: 'var(--text-primary)' }}>{isEditing ? t('pages.formmgmt.edit_form_heading') : t('pages.formmgmt.create_form')}</h2>
               <button onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}>
@@ -424,7 +427,7 @@ const FormManagementPage = () => {
       {/* --- SUMMON MODAL --- */}
       {isSummonModalOpen && activeForm && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass-panel" style={{ width: '400px', maxWidth: '90%', padding: '24px', borderRadius: '16px' }}>
+          <motion.div ref={summonDialogRef} role="dialog" aria-modal="true" aria-label={t('pages.formmgmt.send_to_discord_title')} tabIndex={-1} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass-panel" style={{ width: '400px', maxWidth: '90%', padding: '24px', borderRadius: '16px' }}>
             <h2 style={{ margin: '0 0 16px 0', fontSize: '1.25rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Send size={20} color="var(--color-cyan)" /> {t('pages.formmgmt.send_to_discord_title')}
             </h2>

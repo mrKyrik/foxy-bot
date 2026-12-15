@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useRef } from "react";
+import { useState, useEffect, useContext, useRef, useId } from "react";
 import { Shield, Plus, Trash2, User, Users, AlertTriangle, ChevronDown, Check, Search } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
@@ -13,6 +13,8 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
   const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const listboxId = useId();
   const wrapperRef = useRef(null);
 
   useEffect(() => {
@@ -32,9 +34,27 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
 
   const selectedItem = items.find((i) => i.id === value);
 
+  const selectItem = (item) => { onChange(item.id); setIsOpen(false); setQuery(""); setActiveIndex(-1); };
+  const onSearchKeyDown = (e) => {
+    if (e.key === 'Escape') { setIsOpen(false); setActiveIndex(-1); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!filteredItems.length) return;
+      setActiveIndex((i) => e.key === 'ArrowDown' ? (i + 1) % filteredItems.length : (i <= 0 ? filteredItems.length - 1 : i - 1));
+    } else if (e.key === 'Enter' && activeIndex >= 0 && filteredItems[activeIndex]) {
+      e.preventDefault(); selectItem(filteredItems[activeIndex]);
+    }
+  };
+
   return (
     <div ref={wrapperRef} style={{ position: 'relative', width: '100%' }}>
       <div
+        role="combobox"
+        aria-expanded={isOpen}
+        aria-controls={listboxId}
+        aria-haspopup="listbox"
+        tabIndex={0}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); setIsOpen(true); } else if (e.key === 'Escape') setIsOpen(false); }}
         onClick={() => setIsOpen(!isOpen)}
         style={{
           width: '100%',
@@ -80,28 +100,33 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
               <Search size={16} style={{ color: 'var(--text-secondary)', marginRight: '8px' }} />
               <input
                 type="text"
+                role="combobox"
+                aria-expanded={isOpen}
+                aria-controls={listboxId}
+                aria-activedescendant={activeIndex >= 0 && filteredItems[activeIndex] ? `${listboxId}-${filteredItems[activeIndex].id}` : undefined}
+                aria-autocomplete="list"
                 autoFocus
                 placeholder={t('pages.panelauth.search_placeholder')}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={onSearchKeyDown}
+                onChange={(e) => { setQuery(e.target.value); setActiveIndex(-1); }}
                 style={{ width: '100%', background: 'transparent', border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: '0.9rem' }}
               />
             </div>
-            <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+            <div role="listbox" id={listboxId} style={{ maxHeight: '200px', overflowY: 'auto' }}>
               {filteredItems.length === 0 ? (
                 <div style={{ padding: '12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>{t('pages.panelauth.no_results')}</div>
               ) : (
-                filteredItems.map((item) => (
+                filteredItems.map((item, idx) => (
                   <div
                     key={item.id}
-                    onClick={() => {
-                      onChange(item.id);
-                      setIsOpen(false);
-                      setQuery("");
-                    }}
-                    style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', borderBottom: '1px solid rgba(17,21,8,0.02)' }}
+                    role="option"
+                    id={`${listboxId}-${item.id}`}
+                    aria-selected={idx === activeIndex}
+                    onClick={() => selectItem(item)}
+                    style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', borderBottom: '1px solid rgba(17,21,8,0.02)', background: idx === activeIndex ? 'rgba(17,21,8,0.08)' : 'transparent' }}
                     onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.05)'}
-                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                    onMouseLeave={(e) => e.currentTarget.style.background = idx === activeIndex ? 'rgba(17,21,8,0.08)' : 'transparent'}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                       {type === "user" ? (

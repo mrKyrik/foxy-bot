@@ -125,6 +125,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   const [dirty, setDirty] = useState(!!initialDraftGraph?.graph);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [lastDeleted, setLastDeleted] = useState(null);
   const [busy, setBusy] = useState('');
   const [dryResult, setDryResult] = useState(null);
   const dragRef = useRef(null);
@@ -194,7 +195,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     ? creatableConditionKinds(catalog)
     : type === 'action' ? (catalog?.actions || []).map((a) => a.kind) : (catalog?.events || []));
   const addNode = (type, kind) => {
-    setError(''); setMessage('');
+    setError(''); setMessage(''); setLastDeleted(null);
     if (isBoolOpKind(kind)) { setError(t('flows.graph_editor.bool_read_only')); return; }
     if (type !== 'trigger' && !advertisedKinds(type).includes(kind)) {
       setError(t('flows.graph_editor.kind_unavailable')); return;
@@ -238,6 +239,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
 
   const removeNode = (id) => {
     if (isBoolOpNode(nodeById(id))) { setError(t('flows.graph_editor.bool_read_only')); return; }
+    setLastDeleted({ nodes, edges, selectedId });
     const nextNodes = nodes.filter((n) => n.id !== id);
     const incoming = edges.find((e) => e.to === id);
     const outgoing = edges.find((e) => e.from === id);
@@ -246,6 +248,15 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     mutateGraph(nextNodes, nextEdges);
     if (selectedId === id) setSelectedId(null);
     if (connectFrom === id) setConnectFrom(null);
+    setMessage(t('flows.graph_editor.node_deleted', { id }));
+  };
+
+  const undoDeleteNode = () => {
+    if (!lastDeleted) return;
+    setNodes(lastDeleted.nodes); setEdges(lastDeleted.edges);
+    setSelectedId(lastDeleted.selectedId);
+    setLastDeleted(null);
+    setMessage(t('flows.graph_editor.node_restored'));
   };
 
   const patchNode = (id, patch) => {
@@ -304,6 +315,8 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
       e.preventDefault();
       const [dx, dy] = deltas[e.key];
       patchNode(node.id, { position: { x: Math.max(0, (node.position?.x || 0) + dx), y: Math.max(0, (node.position?.y || 0) + dy) } });
+    } else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+      e.preventDefault(); undoDeleteNode();
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault(); removeNode(node.id);
     }
@@ -542,7 +555,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
         </p>
       )}
       {error && <div style={{ color: '#dc2626' }} role="alert">{error}</div>}
-      {message && <div style={{ color: '#16a34a', fontSize: '13px' }} role="status">{message}</div>}
+      {message && <div style={{ color: '#16a34a', fontSize: '13px', display: 'flex', gap: '8px', alignItems: 'center' }} role="status"><span>{message}</span>{lastDeleted && <button type="button" onClick={undoDeleteNode} style={{ ...smallBtn, padding: '2px 10px', fontSize: '12px' }}>{t('flows.graph_editor.undo_delete')}</button>}</div>}
       {connectFrom && <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}><Link2 size={14} /> {t('flows.graph_editor.connect_from_hint', { id: connectFrom })}</p>}
 
       <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
@@ -590,7 +603,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                 <div
                   key={node.id}
                   tabIndex={0}
-                  role="button"
+                  role="group"
                   aria-label={t('flows.graph_editor.node_aria', { type: typeLabel(node.type), label: nodeLabel(node) })}
                   onPointerDown={(e) => onNodePointerDown(e, node)}
                   onKeyDown={(e) => onNodeKeyDown(e, node)}
