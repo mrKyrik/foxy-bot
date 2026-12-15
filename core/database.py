@@ -106,6 +106,27 @@ log = logging.getLogger(__name__)
 
 WALLET_DIR = os.getenv("KUMIHO_WALLET_DIR") or os.path.join(os.path.dirname(__file__), "wallet")
 
+FLOW_EXECUTION_RETENTION_DEFAULT_DAYS = 90
+
+
+def flow_execution_retention_days(env=None) -> int:
+    """Retention window (days) for the flow_executions audit table.
+
+    ``FLOW_EXECUTION_RETENTION_DAYS``: unset/invalid -> 90 (house
+    default); ``0`` or negative -> 0, meaning retention is off
+    (unlimited). Resolved per call so operators/tests can change it
+    without reimporting; the only caller is the startup prune in
+    ``Database.init``.
+    """
+    env = os.environ if env is None else env
+    raw = env.get("FLOW_EXECUTION_RETENTION_DAYS")
+    if raw is None or str(raw).strip() == "":
+        return FLOW_EXECUTION_RETENTION_DEFAULT_DAYS
+    try:
+        return max(0, int(str(raw).strip()))
+    except (TypeError, ValueError):
+        return FLOW_EXECUTION_RETENTION_DEFAULT_DAYS
+
 TABLE_PRIMARY_KEYS = {
     "private_voice_hubs": ["guild_id"],
     "custom_forms": ["guild_id", "form_id"],
@@ -367,6 +388,23 @@ class Database:
                 await self._ensure_ticket_g9r_tables()
                 await self._ensure_custom_command_tables()
                 await self._ensure_flow_tables()
+                # FLOW12-EXEC-RETAIN: bounded retention for the
+                # append-only flow_executions audit table (sole
+                # delete path). Runs here, in the startup
+                # ensure_schema series with the other _ensure_*
+                # calls -- request-path inits (ensure_schema=False)
+                # never prune. Never raises: a failed prune must
+                # not block startup (house _ensure contract).
+                # FLOW_EXECUTION_RETENTION_DAYS=0 disables it.
+                try:
+                    _pruned = await self.prune_old_flow_executions()
+                    if _pruned:
+                        log.info(
+                            "flow_executions retention prune deleted %d old row(s).",
+                            _pruned,
+                        )
+                except Exception as e:
+                    log.error("flow_executions retention prune failed: %s", e)
                 await self._ensure_intent_metric_tables()
                 await self._ensure_guild_string_overrides()
                 await self._ensure_analytics_tables()
@@ -2570,7 +2608,9 @@ class Database:
         missing table must not block startup (flows stay inert until
         the tables exist). Conditions/actions are stored as validated
         JSON text (``core/flows.py``); the audit table is append-only
-        by convention: no accessor updates or deletes its rows.
+        by convention: no accessor updates its rows, and the sole
+        delete path is the bounded retention prune run at startup
+        from ``Database.init``.
         """
         ddls = (
             (
@@ -2964,7 +3004,8 @@ class Database:
             return 0
 
     async def record_flow_execution(self, guild_id, row) -> None:
-        """Append one audit row (append-only; never updated/deleted)."""
+        """Append one audit row (append-only apart from the startup
+        retention prune; never updated)."""
         await self.execute(
             "INSERT INTO flow_executions (execution_id, guild_id, rule_id, "
             "rule_version, trace_id, depth, trigger_type, trigger_actor_id, "
@@ -2993,11 +3034,48 @@ class Database:
             str(row["target_name"])[:256] if row.get("target_name") else None,
         )
 
+    async def prune_old_flow_executions(self, days=None, guild_id=None) -> int:
+        """Delete flow_executions rows older than the retention window.
+
+        Bounded retention for the append-only audit table (its sole
+        delete path): rows with ``created_at`` older than ``days``
+        are removed. ``days`` defaults to
+        ``FLOW_EXECUTION_RETENTION_DAYS`` (90) resolved per call;
+        ``<= 0`` disables the prune (0 deleted, nothing touched) and
+        an unparseable explicit ``days`` deletes nothing.
+        ``guild_id`` scopes the delete to one guild; omitting it
+        prunes globally (the startup call from ``Database.init``).
+        The window SQL copies ``sum_flow_rewards``'
+        NUMTODSINTERVAL dialect. Returns the deleted row count;
+        DB errors propagate (the startup caller logs, never raises).
+        """
+        if days is None:
+            days = flow_execution_retention_days()
+        try:
+            days = int(days)
+        except (TypeError, ValueError):
+            return 0
+        if days <= 0:
+            return 0
+        window = "created_at < SYSTIMESTAMP - NUMTODSINTERVAL(?, 'DAY')"
+        if guild_id:
+            result = await self.execute(
+                f"DELETE FROM flow_executions WHERE guild_id = ? AND {window}",
+                str(guild_id), days,
+            )
+        else:
+            result = await self.execute(
+                f"DELETE FROM flow_executions WHERE {window}", days,
+            )
+        deleted = getattr(result, "rowcount", 0) or 0
+        return int(deleted) if deleted > 0 else 0
+
     async def get_flow_executions(self, guild_id, limit=50, rule_id=None) -> list:
         """Return newest-first flow audit rows for one guild (bounded).
 
         Read-only accessor for the dashboard audit list (WEB-FLOW-API):
-        the table stays append-only — no update/delete path exists.
+        no accessor updates rows; old rows are removed only by the
+        startup retention prune (``prune_old_flow_executions``).
         ``LIMIT ?`` is translated to FETCH FIRST for Oracle by
         ``_translate_query`` and stays native on SQLite.
         """
