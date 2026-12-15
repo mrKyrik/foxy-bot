@@ -32,6 +32,7 @@ from discord.ext import commands  # noqa: E402
 import core.onboarding as ob  # noqa: E402
 import main  # noqa: E402
 from Commands.flows import Flows, _suggest_flow_subcommand  # noqa: E402
+import Commands.flows as _flows_module  # noqa: E402
 from core.i18n import t  # noqa: E402
 
 LOCALES = ("tr", "en", "de", "fr", "es")
@@ -104,16 +105,37 @@ class TestHelpFlowsPlural(unittest.TestCase):
         async def _go():
             bot = commands.Bot(
                 command_prefix="f.", intents=discord.Intents.default())
-            await bot.load_extension("Commands.flows")
             store = []
-            help_cmd = main.MyHelp()
-            help_cmd._locale = AsyncMock(return_value="tr")
-            ctx = SimpleNamespace(
-                bot=bot, clean_prefix="f.", prefix="f.",
-                author=SimpleNamespace(id=1), guild=None, command=None)
-            help_cmd.context = ctx
-            help_cmd.get_destination = lambda: _CaptureDest(store)
-            await help_cmd.command_callback(ctx, command="flows")
+            try:
+                await bot.load_extension("Commands.flows")
+                help_cmd = main.MyHelp()
+                help_cmd._locale = AsyncMock(return_value="tr")
+                ctx = SimpleNamespace(
+                    bot=bot, clean_prefix="f.", prefix="f.",
+                    author=SimpleNamespace(id=1), guild=None, command=None)
+                help_cmd.context = ctx
+                help_cmd.get_destination = lambda: _CaptureDest(store)
+                await help_cmd.command_callback(ctx, command="flows")
+            finally:
+                # load_extension re-execs Commands.flows into a fresh
+                # module object and replaces sys.modules["Commands.flows"]
+                # (its ContextVars/classes are new objects); unload pops
+                # the entry without restoring the original. Restore the
+                # import-time module so later tests that bound Flows /
+                # _FLOW_IN_FLIGHT at import keep toggling/reading the
+                # same objects the cog under test uses — otherwise a
+                # runtime `from Commands.flows import _FLOW_IN_FLIGHT`
+                # grabs the fresh ContextVar, the in-flight guard is
+                # missed, and the nested dispatch deadlocks on the
+                # guild lock already held.
+                try:
+                    await bot.unload_extension("Commands.flows")
+                except Exception:
+                    pass
+                if _flows_module is not None:
+                    sys.modules["Commands.flows"] = _flows_module
+                else:
+                    sys.modules.pop("Commands.flows", None)
             return store
 
         store = run(_go())
