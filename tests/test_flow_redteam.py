@@ -706,11 +706,13 @@ class TestRaceAttacks(CogCase):
 
 class TestParserAttacks(unittest.TestCase):
     def test_parser_rejects_invoke_and_spoofed_targets(self):
+        # FLOW-P3 3C: the invoke grammar needs a registry key=; a bare
+        # say= segment is free text, never argv, and still rejects.
         data, err = parse_add_rest(
             "X | on=voice_join | action=invoke_command say=meow",
             guild_id=GUILD_ID)
         self.assertIsNone(data)
-        self.assertEqual(err, "action_not_allowlisted")
+        self.assertEqual(err, "bad_invoke")
         for bad in ("@everyone", "<@everyone>", "here"):
             data, err = parse_add_rest(
                 f"X | on=level_up | action=grant_role role={bad}",

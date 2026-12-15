@@ -433,7 +433,9 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
             ({**VALID_L1_BODY, "event_type": "message_create"}, "bad_event"),
             ({**VALID_L1_BODY,
               "actions": [{"kind": "invoke_command", "command": "ban x"}]},
-             "action_not_allowlisted"),
+             # FLOW-P3 3C: a command string is never argv; the closed
+             # registry key (flow_command_key) is required instead.
+             "invoke_not_allowlisted"),
             ({**VALID_L0_BODY,
               "actions": [{"kind": "send_message", "channel_id": CHANNEL_ID,
                            "template": "hi {user.password}"}]},
