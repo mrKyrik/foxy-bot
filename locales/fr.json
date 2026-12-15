@@ -2053,7 +2053,7 @@
     "kill_switch_hint": "Les flux sont actuellement désactivés par un kill switch (niveau propriétaire du bot) : rien ne se déclenchera tant que le propriétaire du bot n'aura pas réactivé les flux (FLOW_ENABLED).",
     "reaction_hint": "add_reaction réagit au message déclencheur ; les événements intégrés ne transportent aucun message, les déclenchements réels apparaîtront donc comme missing_message_ref dans `f.akıs son` jusqu'à ce qu'un événement avec message existe.",
     "bad_level": "min_level doit être un entier.",
-    "bad_event": "Cet événement n'est pas valide. Utilisez on=level_up, on=voice_join, on=voice_leave ou on=member_join.",
+    "bad_event": "Cet événement n'est pas valide. Utilisez on=level_up, on=voice_join, on=voice_leave , on=member_join ou on=message_created.",
     "comma_action": "Plusieurs actions doivent être séparées par `|`, pas par une virgule — ex. `| action=send_message text=salut | action=grant_xp amount=10`.",
     "bad_minutes": "timeout requiert minutes=<1-60>.",
     "bad_name": "Nom de règle manquant ou trop long (64 caractères max).",
