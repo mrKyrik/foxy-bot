@@ -113,6 +113,15 @@ _RATE_LIMIT_BACKOFF_BASE = 1.0
 _RATE_LIMIT_BACKOFF_CAP = 300.0
 
 
+# sec-int6 F-2: bounds mirroring BURST_TRACKER_MAX_ACTORS (4096-way
+# LRU in MessageBurstTracker below). At most this many (guild, user)
+# pairs are retained per dict; the least-recently-used pair is evicted
+# on insert, so completed totals / open segments can never grow
+# monotonically until restart.
+VOICE_TRACKER_MAX_PAIRS = 4096
+VOICE_TIME_TRACKER_MAX_PAIRS = VOICE_TRACKER_MAX_PAIRS
+
+
 class VoiceTimeTracker:
     """In-memory cumulative voice/stream presence totals (FLOW6 v1).
 
@@ -141,12 +150,31 @@ class VoiceTimeTracker:
     backwards clock reads clamp to zero — never negative totals.
     """
 
-    def __init__(self, clock=None):
+    def __init__(self, clock=None, *, max_pairs=VOICE_TRACKER_MAX_PAIRS):
         self._clock = clock or time.monotonic
-        self._voice_start = {}
-        self._stream_start = {}
-        self._voice_seconds = {}
-        self._stream_seconds = {}
+        self.max_pairs = max(1, int(max_pairs))
+        self._voice_start = collections.OrderedDict()
+        self._stream_start = collections.OrderedDict()
+        self._voice_seconds = collections.OrderedDict()
+        self._stream_seconds = collections.OrderedDict()
+
+    def _evict_for_insert(self, mapping, key):
+        """Evict oldest entries until ``key`` fits within the cap."""
+        if key in mapping:
+            return
+        cap = max(1, int(getattr(self, "max_pairs",
+                                 VOICE_TRACKER_MAX_PAIRS) or 1))
+        while len(mapping) >= cap:
+            try:
+                mapping.popitem(last=False)
+            except TypeError:  # plain dict fallback (test-built trackers)
+                mapping.pop(next(iter(mapping)))
+
+    @staticmethod
+    def _touch(mapping, key):
+        move = getattr(mapping, "move_to_end", None)
+        if move is not None and key in mapping:
+            move(key)
 
     @staticmethod
     def _key(guild_id, user_id):
@@ -156,7 +184,12 @@ class VoiceTimeTracker:
         return float(self._clock() if now is None else now)
 
     def _open(self, starts, guild_id, user_id, now=None):
-        starts.setdefault(self._key(guild_id, user_id), self._now(now))
+        key = self._key(guild_id, user_id)
+        if key in starts:
+            self._touch(starts, key)
+            return
+        self._evict_for_insert(starts, key)
+        starts[key] = self._now(now)
 
     def _close(self, starts, totals, guild_id, user_id, now=None):
         key = self._key(guild_id, user_id)
@@ -165,7 +198,9 @@ class VoiceTimeTracker:
             return
         delta = self._now(now) - float(start)
         if delta > 0:
+            self._evict_for_insert(totals, key)
             totals[key] = totals.get(key, 0.0) + delta
+            self._touch(totals, key)
 
     def voice_join(self, guild_id, user_id, now=None):
         self._open(self._voice_start, guild_id, user_id, now)
@@ -195,6 +230,10 @@ class VoiceTimeTracker:
         has been closed yet. Unknown pairs read as zeros.
         """
         key = self._key(guild_id, user_id)
+        # LRU recency: an actively-read pair must not be evicted first.
+        for mapping in (self._voice_start, self._voice_seconds,
+                        self._stream_start, self._stream_seconds):
+            self._touch(mapping, key)
         moment = self._now(now) if include_live else None
 
         def total_seconds(starts, totals):
