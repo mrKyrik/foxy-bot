@@ -32,6 +32,13 @@ for _p in (REPO_ROOT, UXSIM_DIR, EMU_DIR):
 
 os.environ.setdefault("TOKEN", "emu-local-not-a-real-token")
 os.environ.setdefault("JWT_SECRET", "emu-local-not-a-real-secret-0123456789abcd")
+# The emulator simulates a deployment where the bot owner has enabled
+# logic flows (FLOW-UX-PERSONA2): without this, core.flows'
+# global_kill_switch_active() defaults every flow test to
+# denied_ceiling (kill_switch_global) and the whole Phase-2 lifecycle
+# is unobservable in the sandbox. The kill-switch-off state stays
+# covered by unit tests that patch the env explicitly.
+os.environ.setdefault("FLOW_ENABLED", "1")
 
 import fixtures as fx  # noqa: E402  (sibling harness fakes)
 from fakes import FakeDMChannel, FakeInteraction, FakeMessage, EmuContext, InboundMessage, _TypingCM, capture_send, make_capture_send  # noqa: E402
