@@ -54,6 +54,13 @@ const cleanParams = (params, kind) => {
   const out = {};
   for (const [k, v] of Object.entries(params || {})) {
     if (v === undefined) continue;
+    // send_embed description travels as `template` (backend
+    // GRAPH_PARAM_KEYS allowlist); migrate any legacy `text` key from
+    // drafts saved under the old name, template wins if both present.
+    if (k === 'text' && kind === 'send_embed') {
+      if ((params || {}).template === undefined) out.template = v;
+      continue;
+    }
     // send_embed has no event-channel default: an empty channel_id is
     // sent as-is so the API surfaces its reason instead of guessing.
     if (k === 'channel_id' && kind !== 'send_embed' && (v === '' || v === null)) continue;
@@ -372,12 +379,17 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     }
     return `${actionLabel(node.kind)}${tierOfKind(node.kind) ? ` [${tierOfKind(node.kind)}]` : ''}`;
   };
-  const paramLabel = (key) => (PARAM_LABEL_KEYS[key] ? t(PARAM_LABEL_KEYS[key])
-    : ({ level: 'Seviye eşiği', minutes: 'Süre (dk)', amount: 'Miktar', template: 'Metin', emoji: 'Emoji', role_id: 'Rol', channel_id: 'Kanal' }[key] || key));
+  const paramLabel = (key, kind) => {
+    // send_embed's description param is keyed `template` (backend
+    // allowlist) but keeps its description label.
+    if (key === 'template' && kind === 'send_embed') return t('flows.graph_editor.param_text');
+    return PARAM_LABEL_KEYS[key] ? t(PARAM_LABEL_KEYS[key])
+      : ({ level: 'Seviye eşiği', minutes: 'Süre (dk)', amount: 'Miktar', template: 'Metin', emoji: 'Emoji', role_id: 'Rol', channel_id: 'Kanal' }[key] || key);
+  };
 
   const renderParamField = (node, key) => {
     const value = node.params?.[key];
-    const label = paramLabel(key);
+    const label = paramLabel(key, node.kind);
     if (key === 'actor_id') return (
       <span style={{ display: 'grid', gap: '6px' }}>
         {members.length > 0 && (
@@ -406,7 +418,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
         {channels.map((ch) => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
       </select>
     );
-    if (key === 'template' || key === 'text') return (
+    if (key === 'template') return (
       <textarea style={inputStyle} rows={3} maxLength={catalog.limits?.max_template_chars || 2000} value={value || ''} onChange={(e) => patchParams(node.id, { [key]: e.target.value })} aria-label={label} placeholder="En fazla 2000 karakter" />
     );
     const numeric = NUMERIC_PARAM_KEYS.has(key);
@@ -604,7 +616,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
               )}
               {!boolOpOf(selected) && (PARAM_KEYS[selected.kind] || []).map((key) => (
                 <label key={key} style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
-                  {paramLabel(key)}
+                  {paramLabel(key, selected.kind)}
                   {renderParamField(selected, key)}
                 </label>
               ))}
@@ -619,7 +631,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Değişkenler:</span>
                   {(catalog.template_vars || []).map((v) => (
-                    <button key={v} type="button" style={{ ...smallBtn, padding: '2px 8px', fontSize: '12px' }} onClick={() => { const f = selected.kind === 'send_embed' ? 'text' : 'template'; patchParams(selected.id, { [f]: `${selected.params?.[f] || ''}{${v}}` }); }} title="Metne ekle"><code>{`{${v}}`}</code></button>
+                    <button key={v} type="button" style={{ ...smallBtn, padding: '2px 8px', fontSize: '12px' }} onClick={() => patchParams(selected.id, { template: `${selected.params?.template || ''}{${v}}` })} title="Metne ekle"><code>{`{${v}}`}</code></button>
                   ))}
                 </div>
               )}
