@@ -371,6 +371,28 @@ class TestL2ApprovalBotSurface(unittest.TestCase):
         self.assertEqual(approvals[0].get("trigger_actor_id"), SECOND_ID)
         self.assertEqual(approvals[0].get("rule_version"), rule["version"])
 
+    def test_l2_audit_failure_refuses_enable(self):
+        # Sec-delta F-1: the L2 approval audit is fail-closed (RT3-16
+        # pattern). A failed audit write must refuse the enable and
+        # leave the stored rule in testing, never enabled-unaudited.
+        rule = _seeded_bot_rule()
+        db = self._db_with_rule(rule)
+        original = db.record_flow_execution
+
+        async def _failing(guild_id, row):
+            if row.get("reason_code") == "l2_second_admin_approval":
+                raise RuntimeError("audit write failed")
+            return await original(guild_id, row)
+
+        db.record_flow_execution = _failing
+        _guild, _author, second = _bot_guild()
+        sent = self._enable(db, second)
+        self.assertEqual(db.rules[rule["id"]]["state"], "testing", sent)
+        self.assertTrue(any("unavailable" in str(s)
+                            or "kullanılamıyor" in str(s) for s in sent), sent)
+        self.assertFalse(any(a.get("reason_code") ==
+                             "l2_second_admin_approval" for a in db.audit))
+
     def test_l1_enable_by_author_unaffected(self):
         rule = _seeded_bot_rule(
             actions=[{"kind": "grant_role", "role_id": ROLE_ID}])
@@ -461,6 +483,25 @@ class TestL2ApprovalWebSurface(unittest.IsolatedAsyncioTestCase):
                      if r.get("reason_code") == "l2_second_admin_approval"]
         self.assertEqual(len(approvals), 1)
         self.assertEqual(approvals[0].get("trigger_actor_id"), WEB_USER_ID)
+
+    async def test_l2_audit_failure_refuses_enable(self):
+        # Sec-delta F-1: web L2 audit fail-closed like RT3-16 L0
+        # bypass — 503 and the stored rule stays testing.
+        record = await self._seed_l2()
+        original = self.shared.record_flow_execution
+
+        async def _failing(guild_id, row):
+            if row.get("reason_code") == "l2_second_admin_approval":
+                raise RuntimeError("audit write failed")
+            return await original(guild_id, row)
+
+        self.shared.record_flow_execution = _failing
+        res = await self._enable(record, {
+            "l2_approver_id": WEB_USER_ID,
+            "l2_approved_version": record["version"]})
+        self.assertEqual(res.status_code, 503, res.text)
+        stored = await self.shared.get_flow_rule(WEB_GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
 
     async def test_author_self_enable_denied(self):
         record = await self._seed_l2(created_by=WEB_USER_ID)

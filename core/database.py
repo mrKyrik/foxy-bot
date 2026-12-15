@@ -144,6 +144,7 @@ TABLE_PRIMARY_KEYS = {
     "ticket_autoclose_reminders": ["guild_id", "ticket_id"],
     "custom_commands": ["guild_id", "trigger_name"],
     "flow_rules": ["rule_id"],
+    "flow_rule_graphs": ["rule_id"],
     "flow_executions": ["execution_id"],
     "intent_metric_counters": ["metric_kind", "metric_key"],
     "guild_string_overrides": ["guild_id", "string_key"],
