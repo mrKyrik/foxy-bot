@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useId } from 'react';
 import { X, Search, Hash, Tag, FolderTree } from 'lucide-react';
 import UserAvatar from './UserAvatar';
 import { useLocale } from '../i18n/LocaleContext.jsx';
@@ -7,6 +7,8 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
   const { t } = useLocale();
   const [searchTerm, setSearchTerm] = useState('');
   const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const listboxId = useId();
   const containerRef = useRef(null);
 
   const typeOrder = { 'user': 1, 'role': 2, 'category': 3, 'channel': 4 };
@@ -21,6 +23,22 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
     setSelectedTags(prev => [...prev, tag]);
     setSearchTerm('');
     setIsOpen(false);
+    setActiveIndex(-1);
+  };
+
+  const onInputKeyDown = (e) => {
+    if (e.key === 'Escape') { setIsOpen(false); setActiveIndex(-1); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!filteredTags.length) return;
+      setIsOpen(true);
+      setActiveIndex((i) => e.key === 'ArrowDown'
+        ? (i + 1) % filteredTags.length
+        : (i <= 0 ? filteredTags.length - 1 : i - 1));
+    } else if (e.key === 'Enter' && isOpen && activeIndex >= 0 && filteredTags[activeIndex]) {
+      e.preventDefault();
+      handleSelect(filteredTags[activeIndex]);
+    }
   };
 
   const handleRemove = (tagToRemove) => {
@@ -77,11 +95,17 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
       <div style={{ position: 'relative' }}>
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
           <Search size={16} color="#7d8a68" style={{ position: 'absolute', left: '10px' }} />
-          <input 
-            type="text" 
-            placeholder={t('logs.tag_selector.search_placeholder')} 
+          <input
+            type="text"
+            role="combobox"
+            aria-expanded={isOpen && !!searchTerm && filteredTags.length > 0}
+            aria-controls={listboxId}
+            aria-activedescendant={activeIndex >= 0 && filteredTags[activeIndex] ? `${listboxId}-${filteredTags[activeIndex].type}-${filteredTags[activeIndex].id}` : undefined}
+            aria-autocomplete="list"
+            placeholder={t('logs.tag_selector.search_placeholder')}
             value={searchTerm}
-            onChange={(e) => { setSearchTerm(e.target.value); setIsOpen(true); }}
+            onChange={(e) => { setSearchTerm(e.target.value); setIsOpen(true); setActiveIndex(-1); }}
+            onKeyDown={onInputKeyDown}
             onFocus={() => setIsOpen(true)}
             style={{ 
               width: '100%', padding: '10px 10px 10px 32px', borderRadius: '8px', 
@@ -92,7 +116,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
         </div>
 
         {isOpen && searchTerm && filteredTags.length > 0 && (
-          <div style={{ 
+          <div role="listbox" id={listboxId} style={{
             position: 'absolute', bottom: '100%', left: 0, width: '100%', marginBottom: '4px',
             background: '#1f2937', border: '1px solid rgba(17,21,8,0.1)', borderRadius: '8px', 
             maxHeight: '200px', overflowY: 'auto', zIndex: 100, boxShadow: '0 -4px 10px rgba(17,21,8,0.18)'
@@ -100,15 +124,19 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
             {filteredTags.map((t, idx) => {
               const colors = getTagColor(t.type);
               return (
-                <div 
+                <div
                   key={idx}
+                  role="option"
+                  id={`${listboxId}-${t.type}-${t.id}`}
+                  aria-selected={idx === activeIndex}
                   onClick={() => handleSelect(t)}
-                  style={{ 
-                    display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', 
-                    cursor: 'pointer', borderBottom: '1px solid rgba(17,21,8,0.05)'
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px',
+                    cursor: 'pointer', borderBottom: '1px solid rgba(17,21,8,0.05)',
+                    background: idx === activeIndex ? 'rgba(17,21,8,0.12)' : 'transparent'
                   }}
                   onMouseOver={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.1)'}
-                  onMouseOut={(e) => e.currentTarget.style.background = 'transparent'}
+                  onMouseOut={(e) => e.currentTarget.style.background = idx === activeIndex ? 'rgba(17,21,8,0.12)' : 'transparent'}
                 >
                   <div style={{ color: colors.text, display: 'flex', alignItems: 'center' }}>
                     {getIcon(t.type, t.avatar_url, t.id)}
