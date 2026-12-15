@@ -332,6 +332,10 @@ class Flows(commands.Cog):
         # event in the same guild reads counters or fires, so the
         # daily cap and actor stamps can never be raced stale.
         self._guild_locks = {}
+        # FLOW-LOAD: last breaker snapshot actually persisted (or known
+        # absent = all-zero) per (guild, rule) composite key, so healthy
+        # fires whose snapshot did not change cost no DB write.
+        self._breaker_persisted = {}
         # (guild, actor) pairs whose persisted stamps were already
         # seeded into the limiter, and (guild, rule) pairs whose
         # breaker state was already restored, this process.
@@ -543,8 +547,22 @@ class Flows(commands.Cog):
             # persist those stamps now (before execution) so a crash
             # mid-action cannot refund a cooldown (item 4).
             await self._persist_fired_stamps(guild, event, decisions)
+        # FLOW-LOAD: decisions reuse this event's already-loaded rules
+        # (no per-decision get_flow_rule re-read) and breaker snapshots
+        # flush once per dirtied rule at event end, still under the
+        # guild lock. A crash mid-event loses at most this event's
+        # breaker stamps — the same window in which its audit rows are
+        # not yet written; suspensions persist immediately via
+        # update_flow_rule and never depend on this flush.
+        rule_cache = {(str(guild.id), str(r.get("id"))): r
+                      for r in rules if r.get("id") is not None}
+        breaker_dirty = set()
         for decision in decisions:
-            await self._apply_decision(decision, guild, member, channel, event, message=message)
+            await self._apply_decision(decision, guild, member, channel, event, message=message,
+                                       _rule_cache=rule_cache,
+                                       _breaker_dirty=breaker_dirty)
+        for dirty_guild, dirty_rule in breaker_dirty:
+            await self._flush_breaker_persist(dirty_guild, dirty_rule)
         return decisions
 
     async def _reward_context(self, db, guild, rules, event, member):
@@ -594,14 +612,27 @@ class Flows(commands.Cog):
             # Fail closed for punitive actions: unknown lock = locked.
             return True
 
-    async def _apply_decision(self, decision, guild, member, channel, event, message=None):
+    async def _apply_decision(self, decision, guild, member, channel, event, message=None, *, _rule_cache=None, _breaker_dirty=None):
         rule_id = decision.get("rule_id")
         rule = None
         action = decision.get("action") or {}
         outcome = decision.get("outcome")
         reason = decision.get("reason") or ""
         if rule_id:
-            rule = await self._load_rule(guild.id, rule_id)
+            # FLOW-LOAD: reuse this event's loaded rules when the caller
+            # supplied a cache (the execution recheck re-validates
+            # against fresh Discord objects, never rule state, so a
+            # per-event copy cannot stale-date a safety verdict).
+            if _rule_cache is not None:
+                rule = _rule_cache.get((str(guild.id), str(rule_id)))
+            if rule is None:
+                rule = await self._load_rule(guild.id, rule_id)
+                if rule is not None and _rule_cache is not None:
+                    _rule_cache[(str(guild.id), str(rule_id))] = rule
+        # FLOW-LOAD: breaker state is keyed (guild, rule), never rule
+        # alone — a duplicated rule id in another guild must not share
+        # denial/error/target streaks across the guild boundary.
+        breaker_key = _breaker_key(guild.id, rule_id) if rule_id else None
         suspend_after = False
         if outcome == "executed" and not decision.get("dry_run"):
             # Execution-time re-check (FLOW-NIGHT-6 item 2): the
@@ -619,24 +650,24 @@ class Flows(commands.Cog):
                 if not ok:
                     outcome = "discord_error"
                     reason = "discord_error"
-                    if rule_id and self.breakers.record_error(rule_id):
+                    if rule_id and self.breakers.record_error(breaker_key):
                         await self._suspend_rule(guild, rule, "breaker_discord_errors")
                     if rule_id:
-                        await self._persist_breaker(guild.id, rule_id)
+                        await self._persist_breaker(guild.id, rule_id, dirty=_breaker_dirty)
                 elif rule_id:
-                    self.breakers.record_error(rule_id, success=True)
-                    self.breakers.record_target_ok(rule_id)
-                    await self._persist_breaker(guild.id, rule_id)
+                    self.breakers.record_error(breaker_key, success=True)
+                    self.breakers.record_target_ok(breaker_key)
+                    await self._persist_breaker(guild.id, rule_id, dirty=_breaker_dirty)
         if outcome in ("denied_rate", "denied_ceiling", "denied_depth", "denied_loop",
                        "denied_target") \
                 and not decision.get("dry_run"):
             if rule_id:
-                denial_tripped = self.breakers.record_denial(rule_id)
+                denial_tripped = self.breakers.record_denial(breaker_key)
                 # Dangling targets are owner-visible audit denials and
                 # auto-flag the rule after consecutive repeats (item 1).
                 target_tripped = outcome == "denied_target" \
-                    and self.breakers.record_target_missing(rule_id)
-                await self._persist_breaker(guild.id, rule_id)
+                    and self.breakers.record_target_missing(breaker_key)
+                await self._persist_breaker(guild.id, rule_id, dirty=_breaker_dirty)
                 if target_tripped:
                     await self._suspend_rule(guild, rule, "target_missing")
                     outcome = "breaker_trip"
@@ -1255,18 +1286,49 @@ class Flows(commands.Cog):
             self._guild_locks[key] = lock
         return lock
 
-    async def _persist_breaker(self, guild_id, rule_id):
-        """Snapshot one rule's breaker state to the DB (best effort)."""
+    async def _persist_breaker(self, guild_id, rule_id, dirty=None):
+        """Snapshot one rule's breaker state to the DB (best effort).
+
+        FLOW-LOAD: with a ``dirty`` set the caller coalesces writes to
+        one flush per (guild, rule) per event; without one (legacy
+        direct callers) the snapshot flushes immediately. Either way
+        ``_flush_breaker_persist`` skips the write when the snapshot is
+        unchanged since the last persist — notably healthy successes
+        with all-zero streaks cost no DB write at all.
+        """
+        if not rule_id:
+            return
+        if dirty is not None:
+            dirty.add((str(guild_id), str(rule_id)))
+            return
+        await self._flush_breaker_persist(str(guild_id), str(rule_id))
+
+    async def _flush_breaker_persist(self, guild_id, rule_id):
+        """Write one breaker snapshot unless it matches the last persist."""
         db = getattr(self.bot, "db", None)
         upsert = getattr(db, "upsert_flow_breaker_state", None) if db else None
         if upsert is None or not rule_id:
             return
-        snap = self.breakers.snapshot(rule_id)
+        key = _breaker_key(guild_id, rule_id)
+        snap = self.breakers.snapshot(key)
+        sig = (tuple(snap["denial_stamps"]), snap["error_streak"],
+               snap["target_streak"])
+        known = self._breaker_persisted.get(key)
+        if known == sig:
+            return
+        all_zero = not sig[0] and sig[1] == 0 and sig[2] == 0
+        if all_zero and known is None:
+            # Absence in the DB restores as all-zero, so recording the
+            # signature is enough; no row needs to exist.
+            self._breaker_persisted[key] = sig
+            return
         try:
             await upsert(str(guild_id), str(rule_id),
                          snap["denial_stamps"], snap["error_streak"],
                          snap["target_streak"])
+            self._breaker_persisted[key] = sig
         except Exception:
+            self._breaker_persisted.pop(key, None)
             log.exception("flows: breaker persist failed (rule=%s)", rule_id)
 
     async def _persist_fired_stamps(self, guild, event, decisions):
@@ -1334,7 +1396,14 @@ class Flows(commands.Cog):
                     log.exception("flows: breaker state seed failed")
                     states = {}
                 for rule_id, snapshot in (states or {}).items():
-                    self.breakers.restore(rule_id, snapshot)
+                    key = _breaker_key(guild.id, rule_id)
+                    self.breakers.restore(key, snapshot)
+                    # FLOW-LOAD: the restored snapshot is by definition
+                    # already persisted; healthy fires must not rewrite it.
+                    restored = self.breakers.snapshot(key)
+                    self._breaker_persisted[key] = (
+                        tuple(restored["denial_stamps"]),
+                        restored["error_streak"], restored["target_streak"])
 
     async def _modlog_channel(self, guild):
         """Resolved mod-log channel, or None when not configured/found."""
@@ -1573,6 +1642,18 @@ def _target_channel_id(action, event):
     if event.get("channel_id"):
         return str(event["channel_id"])
     return None
+
+
+def _breaker_key(guild_id, rule_id) -> str:
+    """Composite breaker-tracker key (FLOW-LOAD isolation).
+
+    BreakerTracker itself keys by the string it is given; the cog always
+    passes this (guild, rule) composite so denial/error/target streaks
+    can never cross guilds, even if two guilds carry the same rule id.
+    The persisted snapshot format (flow_guard_state rows keyed by
+    guild+rule in the DB layer) is unchanged.
+    """
+    return f"{guild_id}:{rule_id}"
 
 
 def _guild_suspended(guild_id) -> bool:

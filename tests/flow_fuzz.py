@@ -1226,7 +1226,10 @@ async def run_m_breaker_isolation(seed=7):
         b_first = await fire(gid_b, ACTORS[1])
         if not any(d["outcome"] == "executed" for d in b_first):
             violate("guild B blocked by guild A breaker trip", b_first)
-        # B needs its OWN full denial streak before it suspends.
+        # B needs its OWN full denial streak before it suspends. Its
+        # first flood fire (fresh actor) executes; only the following
+        # same-actor fires are denials.
+        await fire(gid_b, ACTORS[2])
         for i in range(fc.DENIAL_BREAKER_COUNT - 1):
             await fire(gid_b, ACTORS[2])
             state_b = (await db.get_flow_rule(gid_b, "dup-rule"))["state"]

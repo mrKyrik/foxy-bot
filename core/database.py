@@ -2592,6 +2592,25 @@ class Database:
                     pass
                 else:
                     log.error("%s table could not be created: %s", table, e)
+        # FLOW-LOAD: the hot read paths filter by guild (daily-cap COUNT
+        # per event, rule loads) over append-only tables; without these
+        # indexes every event pays a growing full scan. Idempotent:
+        # a same-named index raises ORA-00955 on later startups.
+        for index_ddl in (
+            "CREATE INDEX ix_flow_exec_g_c "
+            "ON flow_executions (guild_id, created_at)",
+            "CREATE INDEX ix_flow_rules_g_s "
+            "ON flow_rules (guild_id, state)",
+        ):
+            try:
+                await self.execute(index_ddl)
+                log.info("flow index created by _ensure_flow_tables.")
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("flow index could not be created: %s", e)
 
     async def get_flow_rules(self, guild_id, states=None) -> list:
         """Return flow rule records for one guild (optionally filtered)."""

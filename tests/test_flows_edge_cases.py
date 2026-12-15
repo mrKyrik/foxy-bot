@@ -314,6 +314,11 @@ class FakeFlowDB:
         self.actor_stamps = {}   # (rule_id, actor_id) -> ts
         self.breaker_states = {}  # rule_id -> snapshot dict
         self.on_get_flow_rule = None  # optional sync hook(rule_id)
+        # FLOW-LOAD: decisions reuse the event's loaded rules, so
+        # get_flow_rule no longer fires mid-event. The actor-stamp
+        # persist is the remaining real await between dispatch and the
+        # execution recheck; mid-flight tests flip state there instead.
+        self.on_upsert_actor_stamp = None  # optional sync hook(rule_id)
 
     async def get_flow_rules(self, guild_id, states=None):
         rows = list(self.rules.values())
@@ -345,6 +350,8 @@ class FakeFlowDB:
                 if aid == str(actor_id)}
 
     async def upsert_flow_actor_stamp(self, guild_id, rule_id, actor_id, stamp_ts):
+        if self.on_upsert_actor_stamp is not None:
+            self.on_upsert_actor_stamp(str(rule_id))
         self.actor_stamps[(str(rule_id), str(actor_id))] = float(stamp_ts)
 
     async def get_flow_breaker_states(self, guild_id):
@@ -437,7 +444,7 @@ class TestCogEdgeCases(unittest.TestCase):
         def flip(_rule_id):
             guild.me.guild_permissions.manage_roles = False
 
-        db.on_get_flow_rule = flip
+        db.on_upsert_actor_stamp = flip
         self._handle(cog, make_event(), guild, actor, rules=[rule])
         actor.add_roles.assert_not_awaited()
         self.assertEqual(db.audit[-1]["outcome"], "denied_ceiling")
@@ -454,7 +461,7 @@ class TestCogEdgeCases(unittest.TestCase):
         def flip(_rule_id):
             guild.me.guild_permissions.moderate_members = False
 
-        db.on_get_flow_rule = flip
+        db.on_upsert_actor_stamp = flip
         self._handle(cog, make_event(type="voice_leave", level=0, old_level=0),
                      guild, actor, rules=[rule])
         actor.timeout.assert_not_awaited()
@@ -467,7 +474,7 @@ class TestCogEdgeCases(unittest.TestCase):
         db = FakeFlowDB([rule])
         cog = self._cog(db)
         actor = self._register(guild, fake_actor())
-        db.on_get_flow_rule = lambda _rid: guild.members.pop(str(actor.id), None)
+        db.on_upsert_actor_stamp = lambda _rid: guild.members.pop(str(actor.id), None)
         self._handle(cog, make_event(), guild, actor, rules=[rule])
         actor.add_roles.assert_not_awaited()
         self.assertEqual(db.audit[-1]["outcome"], "denied_target")
@@ -483,7 +490,7 @@ class TestCogEdgeCases(unittest.TestCase):
         def flip(_rule_id):
             os.environ["FLOW_SUSPENDED_GUILDS"] = GUILD_ID
 
-        db.on_get_flow_rule = flip
+        db.on_upsert_actor_stamp = flip
         with patch.dict(os.environ, {"FLOW_SUSPENDED_GUILDS": ""}):
             self._handle(cog, make_event(), guild, actor, rules=[rule])
         actor.add_roles.assert_not_awaited()
