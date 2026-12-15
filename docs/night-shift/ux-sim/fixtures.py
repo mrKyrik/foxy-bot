@@ -427,6 +427,51 @@ class FakeDB:
         stored["guild_id"] = str(guild_id)
         self.flow_executions.append(stored)
 
+    async def get_recent_flow_executions(self, guild_id, limit=10, rule_id=None):
+        # Mirror of core.database.Database.get_recent_flow_executions:
+        # newest first (insertion order reversed; audit rows carry no
+        # created_at here), limit clamped to 1..25 with <=0 meaning the
+        # default 10. Without this the __getattr__ _noop made
+        # `f.akıs son` silently report "no runs" forever in the emu.
+        try:
+            capped = int(limit)
+        except (TypeError, ValueError):
+            capped = 0
+        if capped <= 0:
+            capped = 10
+        capped = max(1, min(25, capped))
+        rows = [
+            dict(a) for a in reversed(self.flow_executions)
+            if str(a.get("guild_id")) == str(guild_id)
+            and (not rule_id or str(a.get("rule_id")) == str(rule_id))
+        ]
+        return rows[:capped]
+
+    async def get_flow_rule_counters(self, guild_id, rule_id=None):
+        # Mirror of Database.get_flow_rule_counters: one grouped row per
+        # (rule_id, outcome, reason_code) with n and last_at, so
+        # core.flows.summarize_execution_rows derives the same counters
+        # in the emu as in production. Without it `f.akıs istatistik`
+        # silently showed zeros over a non-empty audit log.
+        grouped = {}
+        for a in self.flow_executions:
+            if str(a.get("guild_id")) != str(guild_id):
+                continue
+            if rule_id and str(a.get("rule_id")) != str(rule_id):
+                continue
+            key = (str(a.get("rule_id") or ""), str(a.get("outcome") or ""),
+                   str(a.get("reason_code") or ""))
+            entry = grouped.setdefault(key, {
+                "rule_id": key[0], "outcome": key[1],
+                "reason_code": key[2], "n": 0, "last_at": None,
+            })
+            entry["n"] += 1
+            stamp = a.get("created_at")
+            if stamp is not None and (entry["last_at"] is None
+                                      or str(stamp) > str(entry["last_at"])):
+                entry["last_at"] = stamp
+        return list(grouped.values())
+
     def reset(self):
         """Drop every lazily-created table; locale dicts are kept."""
         with self._lock:
