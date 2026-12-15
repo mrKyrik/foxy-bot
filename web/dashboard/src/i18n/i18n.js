@@ -12,6 +12,10 @@ import settingsTr from './locales/tr/settings.js';
 import settingsEn from './locales/en/settings.js';
 import settingsDe from './locales/de/settings.js';
 import settingsFr from './locales/fr/settings.js';
+import flowsTr from './locales/tr/flows.js';
+import flowsEn from './locales/en/flows.js';
+import flowsDe from './locales/de/flows.js';
+import flowsFr from './locales/fr/flows.js';
 
 export const SUPPORTED_LOCALES = ['tr', 'en', 'de', 'fr'];
 export const DEFAULT_LOCALE = 'en';
@@ -19,10 +23,10 @@ export const LANGUAGE_STORAGE_KEY = 'kumiho_ui_lang';
 export const LANGUAGE_NAMES = { tr: 'Türkçe', en: 'English', de: 'Deutsch', fr: 'Français' };
 
 const DICTS = {
-  tr: { ...commonTr, ...settingsTr },
-  en: { ...commonEn, ...settingsEn },
-  de: { ...commonDe, ...settingsDe },
-  fr: { ...commonFr, ...settingsFr },
+  tr: { ...commonTr, ...settingsTr, ...flowsTr },
+  en: { ...commonEn, ...settingsEn, ...flowsEn },
+  de: { ...commonDe, ...settingsDe, ...flowsDe },
+  fr: { ...commonFr, ...settingsFr, ...flowsFr },
 };
 
 /** 'tr-TR' -> 'tr', 'EN_us' -> 'en'; desteklenmeyen/bos -> null (zincirde sonraki halka). */

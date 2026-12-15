@@ -1,6 +1,6 @@
 """Commands/flows.py — logic flows management cog + live executor.
 
-Phase-1 surface (FLOW-IMPL-1): ``f.akıs`` group to create/list/delete
+Phase-1 surface (FLOW-IMPL-1): ``f.flow`` group to create/list/delete
 rules, dry-run them, and enable them; the live dispatcher executes
 allowlisted actions only (send a sanitized message as the bot, grant/
 revoke a bounded role, capped timeout). All security decisions live
@@ -75,7 +75,7 @@ def _extract_id(token, guild=None) -> str:
 
     Name resolution (exact or case-insensitive, optional leading ``@``/``#``)
     runs against the guild's roles/channels when one is supplied, so admins
-    can write ``role=Üye`` / ``channel=duyurular`` instead of only mentions.
+    can write ``role=Member`` / ``channel=announcements`` instead of only mentions.
     Bare digit ids that resolve to a guild role/channel are also accepted
     (the emulator's 4-digit fake ids); otherwise bare ids must look like
     snowflakes (5-32 digits), matching the previous guard.
@@ -117,14 +117,14 @@ def _extract_id(token, guild=None) -> str:
 
 
 def parse_add_rest(rest, *, guild_id=None, guild=None):
-    """Parse ``f.akıs ekle`` arguments into a rule dict for validation.
+    """Parse ``f.flow add`` arguments into a rule dict for validation.
 
     Grammar (``|`` separates segments, options are ``key=value``)::
 
         <name> | on=level_up | min_level=15 | action=grant_role role=@Role
-        <name> | on=voice_join | action=send_message channel=#genel text=merhaba {user}
+        <name> | on=voice_join | action=send_message channel=#general text=hello {user}
         <name> | on=voice_leave | action=timeout minutes=30
-        <name> | on=member_join | has_role=@Rol | action=send_message text=hos geldin {user}
+        <name> | on=member_join | has_role=@Role | action=send_message text=welcome {user}
 
     ``text=`` consumes the rest of its segment (templates may contain
     spaces). Multiple ``action=`` segments build the action list.
@@ -975,7 +975,7 @@ class Flows(commands.Cog):
 
     @akis.command(name="ekle", aliases=("add", "create", "kur"))
     async def akis_ekle(self, ctx, *, rest=""):
-        """Create a draft rule: f.akıs ekle <name> | on=... | action=..."""
+        """Create a draft rule: f.flow add <name> | on=... | action=..."""
         if not await self._require_manager(ctx):
             return
         db = await self._db_or_none(ctx)

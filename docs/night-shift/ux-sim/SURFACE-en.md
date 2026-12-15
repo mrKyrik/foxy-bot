@@ -593,7 +593,7 @@ message sends never ping @everyone/@here or any role/user.
 - Base Group Signature: ```json
 f.[akıs|akis|flow|flows] [rest]```
 - Available Subcommands: `akıs disable` - Disable a flow rule (preserved, never fires).
-`akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
+`akıs ekle` - Create a draft rule: f.flow add <name> | on=... | action=...
 `akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
 `akıs istatistik` - Per-rule counters derived from the audit table (no silent state).
 `akıs liste` - List this guild's flow rules.
@@ -1278,7 +1278,7 @@ message sends never ping @everyone/@here or any role/user.
 - Base Group Signature: ```json
 f.[akıs|akis|flow|flows] [rest]```
 - Available Subcommands: `akıs disable` - Disable a flow rule (preserved, never fires).
-`akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
+`akıs ekle` - Create a draft rule: f.flow add <name> | on=... | action=...
 `akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
 `akıs istatistik` - Per-rule counters derived from the audit table (no silent state).
 `akıs liste` - List this guild's flow rules.
@@ -1303,7 +1303,7 @@ f.akıs [disable|kapat|pasif] [name]```
 
 #### `f.akıs ekle`
 **🔀 akıs ekle 🔀**
-Create a draft rule: f.akıs ekle <name> | on=... | action=...
+Create a draft rule: f.flow add <name> | on=... | action=...
 - Syntax Format: ```
 f.akıs [ekle|add|create|kur] [rest]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
