@@ -10,6 +10,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
   const [activeIndex, setActiveIndex] = useState(-1);
   const listboxId = useId();
   const containerRef = useRef(null);
+  const inputRef = useRef(null);
 
   const typeOrder = { 'user': 1, 'role': 2, 'category': 3, 'channel': 4 };
 
@@ -24,6 +25,9 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
     setSearchTerm('');
     setIsOpen(false);
     setActiveIndex(-1);
+    // Listbox unmounts on select; the input itself stays mounted, but a
+    // mouse click on an option can drop focus to <body> — restore it.
+    inputRef.current?.focus?.();
   };
 
   const onInputKeyDown = (e) => {
@@ -44,6 +48,14 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
   const handleRemove = (tagToRemove) => {
     setSelectedTags(prev => prev.filter(t => !(t.id === tagToRemove.id && t.type === tagToRemove.type)));
   };
+
+  // Keep the active descendant visible in the 200px listbox.
+  const activeTag = activeIndex >= 0 ? filteredTags[activeIndex] : null;
+  useEffect(() => {
+    if (!isOpen || !activeTag) return;
+    document.getElementById(`${listboxId}-${activeTag.type}-${activeTag.id}`)?.scrollIntoView?.({ block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, activeTag?.id, activeTag?.type, listboxId]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -96,8 +108,10 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
           <Search size={16} color="#7d8a68" style={{ position: 'absolute', left: '10px' }} />
           <input
+            ref={inputRef}
             type="text"
             role="combobox"
+            aria-label={t('logs.tag_selector.search_placeholder')}
             aria-expanded={isOpen && !!searchTerm && filteredTags.length > 0}
             aria-controls={listboxId}
             aria-activedescendant={activeIndex >= 0 && filteredTags[activeIndex] ? `${listboxId}-${filteredTags[activeIndex].type}-${filteredTags[activeIndex].id}` : undefined}
