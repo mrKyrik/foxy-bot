@@ -5683,6 +5683,95 @@ async def get_active_giveaways(guild_id: str, include_history: bool = False,
                               include_history=include_history)
 
 
+# Active polls (Discord: `/poll list`, Commands/polls.py).
+# Storage is the bot's Data/polls.json ("active" entries the cog's
+# 10-second loop finalizes on expiry) -- the same file the cog's
+# poll list reads. File-based like giveaways, so mirror that read
+# path: anchored file, guild filter, legacy normalization. Read-only:
+# creating/voting/ending a poll needs the bot (post message, count
+# button votes, edit embed + announce in _finalize_poll), and
+# mutating polls.json from the API would race the bot loop, so there
+# is deliberately no write route and no gate needed for the read.
+def _polls_data_file() -> Path:
+    # The API runs with cwd=web/api while the bot runs from the repo
+    # root, so anchor to this file, not the cwd (like _giveaways_data_file).
+    return Path(__file__).resolve().parents[2] / "Data" / "polls.json"
+
+
+def _load_polls_data() -> dict:
+    from core.utils import json_load
+
+    data = json_load(_polls_data_file())
+    if not isinstance(data, dict):
+        return {}
+    return data
+
+
+def _normalized_poll(record: dict) -> dict:
+    """Shared active-record normalization (legacy records included).
+
+    Voter ids are never exposed: only the per-option counts the cog's
+    compute_counts would produce (out-of-range votes ignored) and
+    their total surface here.
+    """
+    raw_options = record.get("options")
+    if isinstance(raw_options, (list, tuple)):
+        options = [str(o) for o in raw_options]
+    elif raw_options is None:
+        options = []
+    else:
+        options = [str(raw_options)]
+    votes = record.get("votes")
+    counts = [0] * len(options)
+    if isinstance(votes, dict):
+        for value in votes.values():
+            if isinstance(value, int) and not isinstance(value, bool) \
+                    and 0 <= value < len(counts):
+                counts[value] += 1
+    return {
+        "message_id": str(record["message_id"]),
+        "channel_id": str(record["channel_id"]) if record.get("channel_id") else None,
+        "question": str(record.get("question") or ""),
+        "options": options,
+        "vote_counts": counts,
+        "total_votes": sum(counts),
+        "end_time": _float_or_none(record.get("end_time")),
+        "created_at": _float_or_none(record.get("created_at")),
+    }
+
+
+def _is_poll_live(record: dict, now: float) -> bool:
+    """Mirror Commands/polls.py is_poll_live (poll list's read filter)."""
+    if record.get("status", "active") != "active":
+        return False
+    end_time = _float_or_none(record.get("end_time"))
+    return not (end_time is not None and now >= end_time)
+
+
+def _polls_payload(guild_id: str, data: dict, now: float | None = None) -> dict:
+    import time
+
+    if now is None:
+        now = time.time()
+    active = []
+    for record in data.get("active") or []:
+        if not isinstance(record, dict):
+            continue
+        if str(record.get("guild_id")) != str(guild_id) or record.get("message_id") is None:
+            continue
+        if not _is_poll_live(record, now):
+            continue
+        active.append(_normalized_poll(record))
+    active.sort(key=lambda p: (p["end_time"] is None, p["end_time"] or 0))
+    return {"guild_id": str(guild_id), "active": active}
+
+
+@app.get("/api/settings/polls/{guild_id}")
+async def get_active_polls(guild_id: str,
+                           _: dict = Depends(verify_guild_access)):
+    return _polls_payload(guild_id, _load_polls_data())
+
+
 # Bot-mediated web cancel (FLOW_GIVEAWAY_WEB_CANCEL_ENABLED, default
 # OFF, read via the shared core.utils helper so both processes use
 # the same gate). The API never ends a giveaway itself: it writes
