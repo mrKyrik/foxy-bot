@@ -213,6 +213,21 @@ def test_persona_memberships_p1_to_p5(emu):
     assert len({m.id for m in members.values()}) == 5
 
 
+def test_p4_administrator_permissions_expanded_like_live_discord(emu):
+    # S24 (flow3 persona report): the yonetici/p4 template used raw
+    # Permissions(administrator=True); discord.py does not expand that
+    # into individual flags, so manage_guild gates (e.g. Commands/flows.py
+    # flow commands) denied p4 even though live Discord guild_permissions
+    # for an administrator is Permissions.all(). Pin the expansion.
+    import discord
+
+    s = emu.create_session("p4", "en")
+    perms = s.member.guild_permissions
+    assert perms.administrator
+    assert perms.manage_guild
+    assert perms == discord.Permissions.all()
+
+
 def test_p2_setup_panel_opens_real_dispatch(emu):
     # EMU-05 evidence: the founder persona passes the real check chain and opens the panel.
     s = emu.create_session("p2", "tr")
