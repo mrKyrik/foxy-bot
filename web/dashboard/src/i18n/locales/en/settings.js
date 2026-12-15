@@ -16,6 +16,8 @@ export default {
   'settings.welcome.enabled': 'Welcome message enabled',
   'settings.welcome.channel': 'Welcome channel',
   'settings.welcome.auto_channel': 'Automatic (system / first suitable channel)',
+  'settings.welcome.channel_hint': 'Tip: you can also type a channel name, #name, a <#id> mention, or a channel id here — or pick from the list above.',
+  'settings.welcome.channel_unresolved': 'No channel matches “{value}”. Pick a channel from the list, or type a valid channel id or <#id> mention.',
   'settings.welcome.message': 'Welcome message',
   'settings.welcome.message_placeholder': 'Leave empty to use the default welcome text.',
   'settings.welcome.message_hint': 'Tip: use {member}, {guild} and {mention} in braces — they are replaced with the new member, this server and the member mention. Turning the switch off removes the saved welcome setting.',

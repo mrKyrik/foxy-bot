@@ -3672,6 +3672,47 @@ def _flow_graph_for_record(record, stored):
     return flow_core.rule_to_graph(record), "generated"
 
 
+def _flow_preset_param_default(name, param):
+    """Optional-param default the server expansion applies when the
+    param is left blank (core.flows constants are the authority).
+    Localized text defaults stay per-locale dicts; the client picks
+    its locale. None = no visible default (e.g. cooldown off)."""
+    core = _flow_core()
+    defaults = {
+        "person-watch": {"text": core.PERSON_WATCH_DEFAULT_TEXT},
+        "person-speak": {"emoji": core.PERSON_SPEAK_DEFAULT_EMOJI},
+        "selam-reaction": {
+            "emoji": core.SELAM_REACTION_DEFAULT_EMOJI,
+            "content_contains": core.SELAM_REACTION_DEFAULT_LITERAL,
+        },
+        "level-swap": {"min_level": core.LEVEL_SWAP_DEFAULT_LEVEL},
+        "welcome-voice": {"text": core.WELCOME_VOICE_DEFAULT_TEXT},
+        "burst-alert": {
+            "count": core.BURST_DEFAULT_COUNT,
+            "window": core.BURST_DEFAULT_WINDOW_SECONDS,
+            "title": core.BURST_ALERT_DEFAULT_TITLE,
+            "text": core.BURST_ALERT_DEFAULT_TEXT,
+            "color": core.BURST_ALERT_DEFAULT_COLOR,
+        },
+        "voice-vip": {"minutes": core.VOICE_VIP_DEFAULT_MINUTES},
+    }
+    return defaults.get(str(name), {}).get(param)
+
+
+def _flow_preset_env_gate(name):
+    """Bot-owner env gate a preset's condition needs at test/enable
+    time (default off), or None. Draft creation never needs it; the
+    dashboard surfaces it in the quick-create modal upfront."""
+    core = _flow_core()
+    if str(name) == "burst-alert":
+        return {"switch": core.FLOW_SWITCH_BURST_CONDITIONS_ENABLED,
+                "enabled": bool(core.burst_conditions_enabled())}
+    if str(name) == "voice-vip":
+        return {"switch": core.FLOW_SWITCH_VOICE_TIME_CONDITIONS_ENABLED,
+                "enabled": bool(core.voice_time_conditions_enabled())}
+    return None
+
+
 def _flow_preset_view(name, entry) -> dict:
     """One preset row for the dashboard, built from the registry.
 
@@ -3692,8 +3733,11 @@ def _flow_preset_view(name, entry) -> dict:
         "params": params,
         "required_params": required,
         "params_schema": {
-            p: {"required": p in required} for p in params
+            p: {"required": p in required,
+                "default": _flow_preset_param_default(name, p)}
+            for p in params
         },
+        "env_gate": _flow_preset_env_gate(name),
         "aliases": {
             str(k): str(v)
             for k, v in (entry.get("aliases") or {}).items()
@@ -4929,6 +4973,9 @@ def _valid_channel_or_none(guild_id: str, value, field: str):
     if value is None or str(value).strip() == "":
         return None
     text = str(value).strip()
+    mention = re.fullmatch(r"<#([0-9]+)>", text)
+    if mention:
+        return mention.group(1)
     if not text.isdigit():
         raise HTTPException(status_code=400, detail=f"Invalid {field} (a channel id, or empty to clear).")
     return text

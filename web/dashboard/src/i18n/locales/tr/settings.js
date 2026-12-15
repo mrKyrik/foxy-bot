@@ -16,6 +16,8 @@ export default {
   'settings.welcome.enabled': 'Karşılama mesajı açık',
   'settings.welcome.channel': 'Karşılama kanalı',
   'settings.welcome.auto_channel': 'Otomatik (sistem / ilk uygun kanal)',
+  'settings.welcome.channel_hint': 'İpucu: buraya bir kanal adı, #kanal, bir <#id> etiketi veya kanal kimliği de yazabilirsiniz — ya da yukarıdaki listeden seçin.',
+  'settings.welcome.channel_unresolved': '“{value}” ile eşleşen kanal yok. Listeden bir kanal seçin veya geçerli bir kanal kimliği ya da <#id> etiketi yazın.',
   'settings.welcome.message': 'Karşılama mesajı',
   'settings.welcome.message_placeholder': 'Varsayılan karşılama metni için boş bırak.',
   'settings.welcome.message_hint': 'İpucu: {member}, {guild} ve {mention} yer tutucularını süslü parantezle kullan — yeni üye, bu sunucu ve üye etiketiyle değiştirilir. Anahtarı kapatmak kayıtlı karşılama ayarını kaldırır.',
