@@ -6095,3 +6095,4 @@ this log.
 ## FLOW-WEB-N8N-API (t_52fef281) — step 5: verification
 
 - Full suite first run: 2940 passed, 1 failed — `test_ensure_flow_tables_idempotent_and_never_raises` pinned the old DDL count (4); updated to 5 with an explicit `flow_rule_graphs` CREATE assertion (the table set legitimately grew). `tests/test_flows_impl1.py` then green (49 passed); full suite re-run below.
+- Full suite re-run: **2941 passed, 8 skipped, 709 subtests passed, 0 failed**. Dashboard `npm run build` green (step 4). No push.
