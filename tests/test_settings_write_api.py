@@ -22,6 +22,7 @@ The live DB is not touched.
 """
 
 import os
+import re
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -97,6 +98,18 @@ class _FakeCursor:
             self._kind = "log_settings"  # GET channel row (main.py:1546)
         else:
             self._kind = "write"  # INSERT/UPDATE/ALTER/DELETE
+            # Apply toggle/channel UPDATEs to the in-memory rows so a
+            # POST -> GET round-trip is observable (flow10 log toggles).
+            if "insert or ignore into db_log_settings" in lowered and self._db.db_settings_row is None:
+                self._db.db_settings_row = {}
+            elif "insert or ignore into log_settings" in lowered and self._db.log_settings_row is None:
+                self._db.log_settings_row = {}
+            m = re.search(r"update (db_log_settings|log_settings) set (\w+) = \?", lowered)
+            if m and params:
+                row = (self._db.db_settings_row if m.group(1) == "db_log_settings"
+                       else self._db.log_settings_row)
+                if isinstance(row, dict):
+                    row[m.group(2)] = params[0]
 
     async def fetchone(self):
         if self._kind == "user_perm" and self._db.user_permission is not None:
@@ -403,6 +416,53 @@ class TestSettingsWriteAPI(unittest.IsolatedAsyncioTestCase):
         updates = [params for sql, params in db.executed
                    if _norm(sql).startswith("update")]
         self.assertEqual(updates, [(0, GUILD_ID), (0, GUILD_ID)])
+
+    async def test_member_update_log_toggles_round_trip(self):
+        """flow10 discord-only toggles: POST off -> GET 'off', POST on -> GET 'on'.
+
+        Columns exist on log_settings/db_log_settings (core.database
+        MEMBER_UPDATE_LOG_TOGGLE_COLUMNS) and the API allowlist carries
+        them (TOGGLE_COLUMNS); this pins the round-trip for each.
+        """
+        from core.database import MEMBER_UPDATE_LOG_TOGGLE_COLUMNS
+
+        toggles = ("member_nick_on", "member_avatar_on", "thread_state_on")
+        for tk in toggles:
+            self.assertIn(tk, TOGGLE_COLUMNS)
+            self.assertIn(tk, MEMBER_UPDATE_LOG_TOGGLE_COLUMNS)
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            for tk in toggles:
+                with self.subTest(toggle=tk, state="off"):
+                    res = await self.client.post(
+                        f"/api/settings/{GUILD_ID}",
+                        json={"setting_name": tk, "state": "off"},
+                        headers=_owner_headers())
+                    self.assertEqual(res.status_code, 200)
+                    self.assertEqual(res.json(), {"status": "success",
+                                                  "setting": tk, "state": "off"})
+                    self.assertEqual((db.db_settings_row or {})[tk], 0)
+                    self.assertEqual((db.log_settings_row or {})[tk], 0)
+            res = await self.client.get(
+                f"/api/settings/{GUILD_ID}", headers=_owner_headers())
+            self.assertEqual(res.status_code, 200)
+            for tk in toggles:
+                self.assertEqual(res.json()["settings"][tk], "off")
+            for tk in toggles:
+                with self.subTest(toggle=tk, state="on"):
+                    res = await self.client.post(
+                        f"/api/settings/{GUILD_ID}",
+                        json={"setting_name": tk, "state": "on"},
+                        headers=_owner_headers())
+                    self.assertEqual(res.status_code, 200)
+                    self.assertEqual((db.db_settings_row or {})[tk], 1)
+                    self.assertEqual((db.log_settings_row or {})[tk], 1)
+            res = await self.client.get(
+                f"/api/settings/{GUILD_ID}", headers=_owner_headers())
+            self.assertEqual(res.status_code, 200)
+            for tk in toggles:
+                self.assertEqual(res.json()["settings"][tk], "on")
 
     async def test_post_toggle_state_is_case_insensitive_for_on(self):
         """val = 1 if state.lower() == 'on' else 0 (main.py:1679); the response returns the raw state."""

@@ -50,7 +50,7 @@ AUTO_SYNC_SLASH_COMMANDS = os.getenv("AUTO_SYNC_SLASH_COMMANDS", "1").strip().lo
 # ---------------------------------------------------------------------------
 from core.logger import setup_logging
 from core.database import Database
-from core.onboarding import INVITE_URL
+from core.onboarding import INVITE_URL, PANEL_URL
 from core.i18n import SUPPORTED_LOCALES, has_key, normalize_locale
 from core.i18n import t as _t
 from core.i18n_store import resolve_locale as _store_resolve_locale
@@ -85,6 +85,7 @@ _HELP_CATEGORY_KEYS = {
     "Destek ve İletişim": "help.category_destek",
     "Eğlence ve Araçlar": "help.category_eglence_araclar",
     "Özel Ses Odaları": "help.category_ozel_ses",
+    "Otomasyon ve Akışlar": "help.category_otomasyon_akis",
 }
 
 
@@ -352,6 +353,14 @@ class HelpPagesView(discord.ui.View):
                 url=INVITE_URL,
             )
         )
+        self.add_item(
+            discord.ui.Button(
+                label=_t("panel.button", self.locale),
+                emoji="🌐",
+                style=discord.ButtonStyle.link,
+                url=PANEL_URL,
+            )
+        )
 
     def update_buttons(self):
         total_pages = len(self.current_embeds)
@@ -586,6 +595,22 @@ class MyHelp(commands.DefaultHelpCommand):
     async def command_callback(self, ctx, *, command=None):
         if command:
             parts = command.split()
+            # Double-prefix strip: `f.help f.flow` / `/help /flow` must
+            # resolve like `f.help flow` (persona S2) — drop a leading
+            # clean_prefix / "f." / "/" from the first token only.
+            if parts:
+                _first = parts[0]
+                _prefixes = []
+                _cp = getattr(ctx, "clean_prefix", None) if ctx is not None else None
+                if _cp:
+                    _prefixes.append(str(_cp).strip())
+                _prefixes.extend(("f.", "/"))
+                for _pfx in _prefixes:
+                    if _pfx and _first.startswith(_pfx) and len(_first) > len(_pfx):
+                        _first = _first[len(_pfx):]
+                        break
+                parts[0] = _first
+                command = " ".join(parts)
 
             cog_match = False
             # A real command/alias wins over a cog of the same name:

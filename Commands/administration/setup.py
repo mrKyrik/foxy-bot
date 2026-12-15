@@ -9,6 +9,7 @@ from core.checks import canonical_permission_key, evaluate_kumiho_permissions, k
 from core import i18n_store
 from core.embed import panel_denial_text
 from core.i18n import SUPPORTED_LOCALES, normalize_locale, t
+from core.onboarding import PANEL_URL
 
 log = logging.getLogger(__name__)
 
@@ -3522,6 +3523,15 @@ class SetupMainView(_GuardedSetupView):
         self.bot = bot
         self.loc = _initial_loc(loc)
         self.add_item(SetupDropdown(bot, loc=self.loc))
+        self.add_item(
+            discord.ui.Button(
+                label=t("panel.button", self.loc),
+                emoji="🌐",
+                style=discord.ButtonStyle.link,
+                url=PANEL_URL,
+                row=1,
+            )
+        )
 
 
 class SetupSystem(commands.Cog):

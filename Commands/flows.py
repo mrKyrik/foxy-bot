@@ -41,7 +41,7 @@ def _bot_owner_ids() -> set:
             if part.strip()}
 
 _LEGACY_DEFAULT_LOCALE = "tr"
-_CATEGORY = "Genel Araçlar"
+_CATEGORY = "Otomasyon ve Akışlar"
 
 # Every working spelling of the akis group subcommands (canonical names
 # plus their registered aliases). The unknown-subcommand reply lists
@@ -2827,7 +2827,7 @@ class Flows(commands.Cog):
     # -- commands ---------------------------------------------------------------
 
     @commands.group(
-        name="akıs", aliases=("akis", "flow", "flows"), invoke_without_command=True
+        name="akıs", aliases=("akis", "akış", "flow", "flows"), invoke_without_command=True
     )
     async def akis(self, ctx, *, rest=""):
         """Logic flows: event -> condition -> action automations.
