@@ -28,6 +28,11 @@ import logsEn from './locales/en/logs.js';
 import logsDe from './locales/de/logs.js';
 import logsFr from './locales/fr/logs.js';
 import logsEs from './locales/es/logs.js';
+import pagesTr from './locales/tr/pages.js';
+import pagesEn from './locales/en/pages.js';
+import pagesDe from './locales/de/pages.js';
+import pagesFr from './locales/fr/pages.js';
+import pagesEs from './locales/es/pages.js';
 
 export const SUPPORTED_LOCALES = ['tr', 'en', 'de', 'fr', 'es'];
 export const DEFAULT_LOCALE = 'en';
@@ -35,11 +40,11 @@ export const LANGUAGE_STORAGE_KEY = 'kumiho_ui_lang';
 export const LANGUAGE_NAMES = { tr: 'Türkçe', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español' };
 
 const DICTS = {
-  tr: { ...commonTr, ...settingsTr, ...flowsTr, ...overviewTr, ...logsTr },
-  en: { ...commonEn, ...settingsEn, ...flowsEn, ...overviewEn, ...logsEn },
-  de: { ...commonDe, ...settingsDe, ...flowsDe, ...overviewDe, ...logsDe },
-  fr: { ...commonFr, ...settingsFr, ...flowsFr, ...overviewFr, ...logsFr },
-  es: { ...commonEs, ...flowsEs, ...overviewEs, ...logsEs },
+  tr: { ...commonTr, ...settingsTr, ...flowsTr, ...overviewTr, ...logsTr, ...pagesTr },
+  en: { ...commonEn, ...settingsEn, ...flowsEn, ...overviewEn, ...logsEn, ...pagesEn },
+  de: { ...commonDe, ...settingsDe, ...flowsDe, ...overviewDe, ...logsDe, ...pagesDe },
+  fr: { ...commonFr, ...settingsFr, ...flowsFr, ...overviewFr, ...logsFr, ...pagesFr },
+  es: { ...commonEs, ...flowsEs, ...overviewEs, ...logsEs, ...pagesEs },
 };
 
 /** 'tr-TR' -> 'tr', 'EN_us' -> 'en'; desteklenmeyen/bos -> null (zincirde sonraki halka). */

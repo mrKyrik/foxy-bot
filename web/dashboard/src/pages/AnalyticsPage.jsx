@@ -4,12 +4,14 @@ import { GuildContext } from '../GuildContext';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 // GAP G17: community analytics — busiest channels and most active
 // members from the same channel_message_stats counters the bot's
 // {prefix}analytics command reads. Read-only view.
 const AnalyticsPage = () => {
   const { activeGuildId } = useContext(GuildContext);
+  const { t, locale } = useLocale();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -21,10 +23,10 @@ const AnalyticsPage = () => {
       setData(res.data);
       setLoadError('');
     } catch (error) {
-      setLoadError(getRequestError(error, 'Analitik verileri yüklenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(error, t('pages.analytics.error_load')));
     }
     setLoading(false);
-  }, [activeGuildId]);
+  }, [activeGuildId, t]);
 
   useEffect(() => {
     if (activeGuildId) {
@@ -38,50 +40,51 @@ const AnalyticsPage = () => {
   return (
     <div style={{ padding: '24px' }}>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <BarChart3 size={22} /> Topluluk Analitiği
+        <BarChart3 size={22} /> {t('pages.analytics.title')}
       </h2>
       <p style={{ color: 'var(--text-muted)' }}>
-        Mesaj sayaçlarına göre en yoğun kanallar ve en aktif üyeler. Aynı veriyi Discord içinde
-        {' '}<code>{'{prefix}'}analytics</code> komutu da gösterir.
+        {t('pages.analytics.desc_before')}
+        <code>{'{prefix}'}analytics</code>
+        {t('pages.analytics.desc_after')}
       </p>
 
       {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
       {loading ? (
-        <p>Yükleniyor...</p>
+        <p>{t('common.loading')}</p>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', alignItems: 'start' }}>
           <div style={cardStyle}>
             <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: 0 }}>
-              <MessageSquare size={18} /> En Yoğun Kanallar
+              <MessageSquare size={18} /> {t('pages.analytics.top_channels_title')}
             </h3>
             {data?.top_channels?.length ? (
               <div>
                 {data.top_channels.map((entry) => (
                   <div key={entry.channel_id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--panel-border)' }}>
                     <span>&lt;#{entry.channel_id}&gt;</span>
-                    <span>{Number(entry.total || 0).toLocaleString('tr-TR')} mesaj</span>
+                    <span>{t('pages.analytics.messages_count', { count: Number(entry.total || 0).toLocaleString(locale) })}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p style={{ color: 'var(--text-muted)' }}>Henüz mesaj sayacı verisi yok.</p>
+              <p style={{ color: 'var(--text-muted)' }}>{t('pages.analytics.empty_channels')}</p>
             )}
           </div>
           <div style={cardStyle}>
             <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: 0 }}>
-              <Users size={18} /> En Aktif Üyeler
+              <Users size={18} /> {t('pages.analytics.top_members_title')}
             </h3>
             {data?.top_members?.length ? (
               <div>
                 {data.top_members.map((entry) => (
                   <div key={entry.user_id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--panel-border)' }}>
                     <span>&lt;@{entry.user_id}&gt;</span>
-                    <span>{Number(entry.total || 0).toLocaleString('tr-TR')} mesaj</span>
+                    <span>{t('pages.analytics.messages_count', { count: Number(entry.total || 0).toLocaleString(locale) })}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p style={{ color: 'var(--text-muted)' }}>Henüz üye aktivite verisi yok.</p>
+              <p style={{ color: 'var(--text-muted)' }}>{t('pages.analytics.empty_members')}</p>
             )}
           </div>
         </div>

@@ -28,6 +28,11 @@ import logsEn from './locales/en/logs.js';
 import logsDe from './locales/de/logs.js';
 import logsFr from './locales/fr/logs.js';
 import logsEs from './locales/es/logs.js';
+import pagesTr from './locales/tr/pages.js';
+import pagesEn from './locales/en/pages.js';
+import pagesDe from './locales/de/pages.js';
+import pagesFr from './locales/fr/pages.js';
+import pagesEs from './locales/es/pages.js';
 
 test('normalizeLocale: bolge kodu ve buyuk harf indirgenir', () => {
   assert.equal(normalizeLocale('tr-TR'), 'tr');
@@ -275,4 +280,18 @@ test('logs parity (half B: role/server/ticket/voice/warn): identical key sets + 
   assert.equal(t('logs.ticketLog.tooltip_title', { action: 'Closed' }), 'Ticket Closed');
   assert.equal(t('logs.warnLog.tooltip_sentence', { admin: 'A', user: 'U' }), 'Admin A warned user U.');
   resetLocale();
+});
+test('pages parity: identical key sets across tr/en/de/fr/es, non-empty', () => {
+  const pages = { tr: pagesTr, en: pagesEn, de: pagesDe, fr: pagesFr, es: pagesEs };
+  const sorted = (o) => Object.keys(o).sort();
+  assert.ok(sorted(pages.tr).length > 0, 'pages keys exist');
+  for (const loc of ['en', 'de', 'fr', 'es']) assert.deepEqual(sorted(pages[loc]), sorted(pages.tr), loc);
+  const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  for (const [loc, dict] of Object.entries(pages)) {
+    for (const [k, v] of Object.entries(dict)) {
+      assert.equal(typeof v, 'string', `${loc} ${k} must be a string`);
+      assert.ok(v.trim().length > 0, `${loc} ${k} must not be empty`);
+      assert.deepEqual(ph(v), ph(pages.tr[k]), `${loc} ${k} placeholders`);
+    }
+  }
 });
