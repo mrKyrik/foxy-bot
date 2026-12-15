@@ -5508,6 +5508,74 @@ async def update_automod_settings(guild_id: str, req: AutoModSettingsUpdate, _: 
             data["ignored_roles"][gid] = role_id
     json_save(AUTOMOD_DB_FILE, data)
     return _automod_payload(gid, _automod_load())
+# Active giveaways (Discord: `/giveaway list`, Commands/giveaways.py).
+# Storage is the bot's Data/giveaways.json ("active" entries the cog's
+# 10-second loop ends) -- the same file setup._giveaway_status reads.
+# This endpoint is strictly READ-ONLY: ending/cancelling a giveaway
+# needs the bot (fetch the announcement, read reactions, draw, pay
+# coin/XP prizes, edit the embed in _end_giveaway), and mutating the
+# JSON from the API process would race the bot loop's whole-file
+# load/save. Start/end/reroll stay in Discord. No new schema.
+def _giveaways_data_file() -> Path:
+    # The API runs with cwd=web/api (ecosystem.config.js) while the bot
+    # runs from the repo root, so anchor to this file, not the cwd.
+    return Path(__file__).resolve().parents[2] / "Data" / "giveaways.json"
+
+
+def _load_giveaways_data() -> dict:
+    from core.utils import json_load
+
+    data = json_load(_giveaways_data_file())
+    if not isinstance(data, dict):
+        return {}
+    return data
+
+
+def _giveaways_payload(guild_id: str, data: dict) -> dict:
+    active = []
+    for gw in data.get("active") or []:
+        if not isinstance(gw, dict):
+            continue
+        if str(gw.get("guild_id")) != str(guild_id) or gw.get("message_id") is None:
+            continue
+        try:
+            end_time = float(gw.get("end_time"))
+        except (TypeError, ValueError):
+            end_time = None
+        try:
+            created_at = float(gw.get("created_at"))
+        except (TypeError, ValueError):
+            created_at = None
+        try:
+            winners_count = int(gw.get("winners_count") or 1)
+        except (TypeError, ValueError):
+            winners_count = 1
+        prize_type = str(gw.get("prize_type") or "text").lower()
+        if prize_type not in ("text", "coins", "xp"):
+            prize_type = "text"
+        try:
+            prize_amount = int(gw.get("prize_amount") or 0)
+        except (TypeError, ValueError):
+            prize_amount = 0
+        if prize_type == "text":
+            prize_amount = 0
+        active.append({
+            "message_id": str(gw["message_id"]),
+            "channel_id": str(gw["channel_id"]) if gw.get("channel_id") else None,
+            "prize": str(gw.get("prize") or ""),
+            "prize_type": prize_type,
+            "prize_amount": max(0, prize_amount),
+            "winners_count": max(1, winners_count),
+            "end_time": end_time,
+            "created_at": created_at,
+        })
+    active.sort(key=lambda g: (g["end_time"] is None, g["end_time"] or 0))
+    return {"guild_id": str(guild_id), "active": active}
+
+
+@app.get("/api/settings/giveaways/{guild_id}")
+async def get_active_giveaways(guild_id: str, _: dict = Depends(verify_guild_access)):
+    return _giveaways_payload(guild_id, _load_giveaways_data())
 
 
 if __name__ == "__main__":
