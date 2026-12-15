@@ -1,6 +1,7 @@
 export default {
   'flows.title': 'Akışlar',
   'flows.subtitle': 'Olay → koşul → eylem otomasyonları. Kural; bot yetkisi ∩ kural sahibinin yetkisi ∩ etkinleştirme anındaki yetki anlık görüntüsü tavanına tabidir — panel bu tavanı aşamaz. Etkinleştirmeden önce önizleme (dry-run) çalıştırılması gerekir; canlıda yaptığı her şey alttaki çalışma geçmişine yazılır.',
+  'flows.discord_note': 'Aynı akış kuralları Discord’dan da yönetilebilir: `f.akıs ekle|liste|test|enable|disable|sil|templates` (takma ad `f.flow`). Bu sayfadaki grafik düzenleyici ve sunucu geneli akış anahtarları yalnızca webdedir.',
   'flows.access_denied_title': 'Bu sunucuya erişim reddedildi',
   'flows.access_denied_body': 'Seçili sunucu için akışları görüntüleme yetkiniz yok. Panel yalnızca OAuth ile erişebildiğiniz sunucuları listeler; sunucu değiştirdikten sonra sayfayı yenilemeyi deneyin. Yetkiniz yoksa sunucu yöneticisinden panel erişimi isteyin.',
   'flows.kill_switch_title': 'Akışlar global olarak kapalı (kill switch)',

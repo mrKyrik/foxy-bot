@@ -1,6 +1,7 @@
 export default {
   'flows.title': 'Flows',
   'flows.subtitle': 'Automatisierungen Ereignis -> Bedingung -> Aktion. Eine Regel ist an Bot-Berechtigung ∩ Berechtigung des Regelbesitzers ∩ Berechtigungs-Snapshot zum Aktivierungszeitpunkt gebunden — dieses Panel kann diese Obergrenze nicht überschreiten. Führen Sie vor dem Aktivieren eine Vorschau (Dry-Run) aus; alles, was die Regel live tut, wird unten in die Ausführungshistorie geschrieben.',
+  'flows.discord_note': 'Dieselben Flow-Regeln kannst du auch in Discord mit `f.akıs add|list|test|enable|disable|delete|templates` verwalten (Alias `f.flow`). Den Graph-Editor und die serverweiten Flow-Schalter auf dieser Seite gibt es nur im Web.',
   'flows.access_denied_title': 'Zugriff auf diesen Server wurde verweigert',
   'flows.access_denied_body': 'Sie haben keine Berechtigung, Flows für den ausgewählten Server anzuzeigen. Das Panel listet nur Server, auf die Sie über OAuth zugreifen können; versuchen Sie nach einem Serverwechsel, die Seite neu zu laden. Wenn Sie weiterhin keine Berechtigung haben, bitten Sie einen Server-Admin um Panel-Zugriff.',
   'flows.kill_switch_title': 'Flows sind global aus (Kill Switch)',

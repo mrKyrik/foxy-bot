@@ -59,9 +59,9 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 
 **Command List:**
 - `f.[language|dil] `: Open the language panel (ephemeral).
-- `f.log `: Opens the log system setup panel.
+- `f.log `: Opens the log system setup panel. Channels & switches are also in the web panel.
 - `f.owner `: Bot owner admin commands (economy balance, bans).
-- `f.setup `: Opens the server setup and management panel.
+- `f.setup `: Opens the server setup and management panel. Many settings are also in the web panel.
 - `f.sync `: Syncs slash commands to this server.
 - `f.[sync_roles|rol_senkronize|rolesync] `: Syncs user roles with the database (legacy prefix path).
 *Use f.help [command] for precise argument rules.*
@@ -546,11 +546,11 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.log `: Opens the log system setup panel.
+- `f.log `: Opens the log system setup panel. Channels & switches are also in the web panel.
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.setup `: Opens the server setup and management panel.
+- `f.setup `: Opens the server setup and management panel. Many settings are also in the web panel.
 
 **⭐ General Tools ⭐**
 *No category description specified.*
@@ -866,7 +866,7 @@ f.level ```
 
 #### `f.log`
 **⚙️ LOG ⚙️**
-Opens the log system setup panel.
+Opens the log system setup panel. Channels & switches are also in the web panel.
 - Base Group Signature: ```json
 f.log ```
 - Available Subcommands: `log app` - Toggle for the application logs switches (subcommands: accept/create/reject).
@@ -1003,7 +1003,7 @@ f.ses ```
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
-Opens the server setup and management panel.
+Opens the server setup and management panel. Many settings are also in the web panel.
 - Base Group Signature: ```json
 f.setup ```
 - Available Subcommands: `setup sync-roles` - Syncs member roles with the database.
@@ -4076,7 +4076,7 @@ f.lick [member]```
 
 #### `f.log`
 **⚙️ LOG ⚙️**
-Opens the log system setup panel.
+Opens the log system setup panel. Channels & switches are also in the web panel.
 - Base Group Signature: ```json
 f.log ```
 - Available Subcommands: `log app` - Toggle for the application logs switches (subcommands: accept/create/reject).
@@ -5250,7 +5250,7 @@ f.ses [unmute|vunmute] <user> [reason]```
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
-Opens the server setup and management panel.
+Opens the server setup and management panel. Many settings are also in the web panel.
 - Base Group Signature: ```json
 f.setup ```
 - Available Subcommands: `setup sync-roles` - Syncs member roles with the database.
@@ -6450,6 +6450,8 @@ If that was a mistake, you can remove the timeout with **Undo** below.
 **⚙️ Kumiho System Setup Menu**
 Please select the system you want to configure from the menu below.
 
+Many of these settings are also in the web panel (Settings under the log system): log channels & switches, welcome, server language, tickets, private voice rooms, forms, panel access (/auth) and flows (/flows).
+
 📊 System Status
 
 - Log System: ⬜ Not installed
@@ -6484,6 +6486,8 @@ Please select the system you want to configure from the menu below.
 **📝 Log System**
 **📝 Log System Setup**
 **Quick Setup** creates all channels automatically, or use **Detailed Settings** to manage individual toggles.
+
+Many of these settings are also in the web panel (Settings under the log system): log channels & switches, welcome, server language, tickets, private voice rooms, forms, panel access (/auth) and flows (/flows).
 **Controls:**
 - ⚙️ Which log toggle do you want to manage?
   - 📝 Message Log — Deleted and edited message logs
@@ -6641,6 +6645,8 @@ Pick the server default language. Members without a preference will see this lan
 **Active language:** English (`en`)
 
 Note: factory reset does not delete the server language; it is stored in its own `guild_preferences` table. Members can pick their own language with `/language`.
+
+Many of these settings are also in the web panel (Settings under the log system): log channels & switches, welcome, server language, tickets, private voice rooms, forms, panel access (/auth) and flows (/flows).
 **Controls:**
 - 🌐 Pick the server language
   - 🇬🇧 English — Server default: English

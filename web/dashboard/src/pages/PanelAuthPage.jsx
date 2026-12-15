@@ -348,6 +348,7 @@ const PanelAuthPage = () => {
           <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>
             {t('pages.panelauth.description')}
           </p>
+          <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('pages.panelauth.discord_note')}</p>
         </div>
       </header>
 

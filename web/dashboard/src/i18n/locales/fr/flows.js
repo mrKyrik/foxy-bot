@@ -1,6 +1,7 @@
 export default {
   'flows.title': 'Flux',
   'flows.subtitle': 'Automatisations événement -> condition -> action. Une règle est liée par la permission du bot ∩ la permission du propriétaire de la règle ∩ l’instantané de permissions pris à l’activation — ce panneau ne peut pas dépasser ce plafond. Lancez un aperçu (dry-run) avant d’activer ; tout ce qu’elle fait en réel est écrit dans l’historique d’exécution ci-dessous.',
+  'flows.discord_note': 'Les mêmes règles de flux se gèrent aussi dans Discord avec `f.akıs add|list|test|enable|disable|delete|templates` (alias `f.flow`). L’éditeur de graphes et les interrupteurs de flux du serveur sur cette page n’existent que sur le web.',
   'flows.access_denied_title': 'Accès à ce serveur refusé',
   'flows.access_denied_body': 'Vous n’avez pas la permission d’afficher les flux du serveur sélectionné. Le panneau ne liste que les serveurs accessibles via OAuth ; après un changement de serveur, essayez de recharger la page. Sans permission, demandez l’accès au panneau à un administrateur du serveur.',
   'flows.kill_switch_title': 'Les flux sont globalement désactivés (kill switch)',
