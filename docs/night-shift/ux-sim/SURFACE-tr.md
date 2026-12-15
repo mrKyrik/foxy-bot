@@ -19,6 +19,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
   - 🛡️ Yetkilendirme — Yetkilendirme kategorisinde 5 komut.
   - 📊 Genel Araçlar — Genel Araçlar kategorisinde 17 komut.
   - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 18 komut.
+  - 🔀 Otomasyon ve Akışlar — Otomasyon ve Akışlar kategorisinde 1 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
   - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 38 komut.
   - 🎙️ Özel Ses Odaları — Özel Ses Odaları kategorisinde 1 komut.
@@ -28,6 +29,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - Sayfa 1/1 [disabled]
 - ➡️ Sonraki [disabled]
 - 🤖 Sunucuna Ekle (https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands)
+- 🌐 Web Panelini Aç (https://admin-foxy.duckdns.org)
 ### Kategori sayfaları
 #### Yönetim ve Ayarlar — Sayfa 1
 **⚙️ Yönetim ve Ayarlar ⚙️**
@@ -158,21 +160,21 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 **Komut Listesi:**
 - `f.[about|botinfo|stats] `: Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir
-- `f.[akıs|akis|flow|flows] [rest]`: Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil. Burst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir).
 - `f.analytics `: Community analytics and activity roles.
 - `f.[avatar|pfp|profile picture] [member]`: Bir kullanıcının avatarını gösterir
 - `f.banner [member]`: Bir kullanıcının profil banner görselini gösterir
 - `f.[giveaway|gway|cekilis] `: Çekilişleri başlatır ve yönetir
+- `f.[giveawaypanel|cekilispanel] `: Çekiliş başlatma panelini açar (buton -> form -> onay).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Genel Araçlar — Sayfa 2
 **📊 Genel Araçlar 📊**
 **Genel Araçlar komutları.**
 
 **Komut Listesi:**
-- `f.[giveawaypanel|cekilispanel] `: Çekiliş başlatma panelini açar (buton -> form -> onay).
 - `f.[oneripanel|suggestpanel] `: Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar.
 - `f.owners `: Botun sahiplerini listeler
 - `f.ozelkomut `: Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet.
+- `f.panel `: Web paneli (dashboard) adresini gösterir.
 - `f.ping `: Botun yanıt gecikmesini ölçer.
 - `f.[poll|anket] [text]`: Düğmeyle oy kullanılan anket: soru | seçenek1 | seçenek2 (başta isteğe bağlı süre).
 *Kesin argüman kuralları için f.help [command] kullan.*
@@ -222,6 +224,13 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.social `: Sosyal ekonomi komutları: soygun ve evlilik.
 - `f.[wallet|balance|bal] [kullanici]`: Cüzdan ve banka bakiyesini gösterir.
 - `f.work `: Çalışarak para kazanır.
+*Kesin argüman kuralları için f.help [command] kullan.*
+#### Otomasyon ve Akışlar — Sayfa 1
+**🔀 Otomasyon ve Akışlar 🔀**
+**Otomasyon ve Akışlar komutları.**
+
+**Komut Listesi:**
+- `f.[akıs|akis|akış|flow|flows] [rest]`: Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil. Burst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Başvuru ve Formlar — Sayfa 1
 **📝 Başvuru ve Formlar 📝**
@@ -376,9 +385,9 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.[wallet|balance|bal] [kullanici]`: Cüzdan ve banka bakiyesini gösterir.
 - `f.work `: Çalışarak para kazanır.
 
-**🔀 Genel Araçlar 🔀**
+**🔀 Otomasyon ve Akışlar 🔀**
 **Logic flows: rule management commands and the live executor.**
-- `f.[akıs|akis|flow|flows] [rest]`: Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil. Burst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir).
+- `f.[akıs|akis|akış|flow|flows] [rest]`: Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil. Burst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir).
 
 **📝 Başvuru ve Formlar 📝**
 *Kategori açıklaması belirtilmemiş.*
@@ -499,6 +508,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 **🧭 Genel Araçlar 🧭**
 **Button help tour (f.tur / /tur).**
+- `f.panel `: Web paneli (dashboard) adresini gösterir.
 - `f.[tur|yardim-panel|rehber|baslangic] `: Yeni üyeler için butonlu hızlı yardım turunu açar.
 
 
@@ -584,7 +594,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **🔀 AKIS 🔀**
 Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil. Burst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir).
 - Grup Temel İmzası: ```json
-f.[akıs|akis|flow|flows] [rest]```
+f.[akıs|akis|akış|flow|flows] [rest]```
 - Kullanılabilir Alt Komutlar: `akıs disable` - Bir akış kuralını devre dışı bırakır (korunur, asla ateşlenmez).
 `akıs ekle` - Taslak kural oluşturur: f.akıs ekle <ad> | on=... | action=...
 `akıs enable` - Test edilmiş kuralı etkinleştirir (anlık tavan + grafik yeniden denetimi).
@@ -596,7 +606,7 @@ f.[akıs|akis|flow|flows] [rest]```
 `akıs templates` - List the preset templates usable via ``ekle ... from=...``.
 `akıs test` - Bir kuralı sahte olayla dener (Discord'da değişiklik yapmaz).
 
-- Kısayol Takma Adları: `akis` `flow` `flows`
+- Kısayol Takma Adları: `akis` `akış` `flow` `flows`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.analytics`
@@ -1148,6 +1158,7 @@ Daha ayrıntılı liste istersen `f.help` komutu da duruyor.
 - 🎫 Bilet
 - 🛡️ Moderasyon
 - 🤖 Sunucuna Ekle (https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands)
+- 🌐 Web Panelini Aç (https://admin-foxy.duckdns.org)
 ### Kategori adımı: 🔧
 **🔧 Genel Komutları🔧**
 Botun durumu ve kendi profilin hakkında güvenli bilgiler.
@@ -1279,6 +1290,8 @@ Paneli açmak tek başına kimseyi etkilemez; işlemler ayrı onay adımlarında
 ### Tur kapanışı
 **🎉 Tur tamam!**
 Tur burada bitti. Artık `/` yazıp komutları kendin dene; takıldığın yerde `f.help` yardımına bakabilirsin. İstediğin kategoriye turdan da dönebilirsin.
+
+Tarayıcıdan sunucu ayarlarını yönetebileceğin web paneli: https://admin-foxy.duckdns.org
 *Yanıtlar yalnızca sana görünür • Kumiho Turu*
 ### Ölçülemeyen gecikme dalı (çevrimdışı örnek)
 **▶️ Örnekle Dene: 🔧 Genel**
@@ -1326,7 +1339,7 @@ f.[about|botinfo|stats] ```
 **🔀 AKIS 🔀**
 Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil. Burst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir).
 - Grup Temel İmzası: ```json
-f.[akıs|akis|flow|flows] [rest]```
+f.[akıs|akis|akış|flow|flows] [rest]```
 - Kullanılabilir Alt Komutlar: `akıs disable` - Bir akış kuralını devre dışı bırakır (korunur, asla ateşlenmez).
 `akıs ekle` - Taslak kural oluşturur: f.akıs ekle <ad> | on=... | action=...
 `akıs enable` - Test edilmiş kuralı etkinleştirir (anlık tavan + grafik yeniden denetimi).
@@ -1338,7 +1351,7 @@ f.[akıs|akis|flow|flows] [rest]```
 `akıs templates` - List the preset templates usable via ``ekle ... from=...``.
 `akıs test` - Bir kuralı sahte olayla dener (Discord'da değişiklik yapmaz).
 
-- Kısayol Takma Adları: `akis` `flow` `flows`
+- Kısayol Takma Adları: `akis` `akış` `flow` `flows`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **✅ Sonuç**
@@ -4717,6 +4730,18 @@ f.ozelkomut sil <trigger>```
 - Eğik çizgili kullanım: `/ozelkomut sil <trigger>`
   - `trigger`: …
 
+#### `f.panel`
+**🧭 panel 🧭**
+Web paneli (dashboard) adresini gösterir.
+- Sözdizimi Biçimi: ```
+f.panel ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/panel`
+- **Örnek sonuç (statik fixture):**
+  - **✅ Sonuç**
+  - - `panel` çalıştırıldı; sonuç gösterildi.
+
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
 Web paneli erişim yetkilerini yönetin (prefix)
@@ -6481,6 +6506,7 @@ Bu ayarlardan birçoğu web panelinde de var (log sistemi altındaki Ayarlar): l
   - 🔑 Yetkiler — Rollere özel komut yetkileri
   - 🎭 Rol Menüleri — Üyelerin kendi rollerini seçebileceği paneller ve katılım oto-rolü
   - ✅ Katılım Doğrulaması — Doğrulama butonu, kapı kanalı ve bekleme süresi
+- 🌐 Web Panelini Aç (https://admin-foxy.duckdns.org)
 
 #### Kurulum alt görünümleri
 **📝 Log Sistemi**
