@@ -1037,7 +1037,9 @@ class KumihoTranslator(app_commands.Translator):
             for candidate in _slash_desc_candidates(message):
                 if _key_in_any_locale(candidate):
                     return _fit_slash_description(_t(candidate, locale))
-        ctx_obj = getattr(context, "context", None)
+        ctx_obj = getattr(context, "data", None)
+        if ctx_obj is None:
+            ctx_obj = getattr(context, "context", None)
         cmd_name = getattr(ctx_obj, "name", None)
         if cmd_name:
             # UX-FIX1/F1 + CONF-2: parented keys first
