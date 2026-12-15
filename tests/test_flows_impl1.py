@@ -14,6 +14,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import sys
 import unittest
 from types import SimpleNamespace
@@ -780,6 +781,8 @@ class TestStoreHooksLocales(unittest.TestCase):
             "f.akıs disable", "f.akıs liste", "f.akıs sil",
             *fc.EVENTS,
             "min_level=", "has_role=", "lacks_role=", "channel_is=",
+            # FLOW-P3A: content_* closed literal matchers.
+            *(f"{kind}=" for kind in sorted(fc.CONTENT_CONDITION_KINDS)),
             "cooldown=",
             "send_message", "grant_role", "revoke_role", "timeout",
             *fc.TEMPLATE_VARS,
@@ -795,6 +798,26 @@ class TestStoreHooksLocales(unittest.TestCase):
         for text in (help_text, guide):
             self.assertIn("Moderate Members", text)
             self.assertIn("once per hour", text)
+
+    def test_locales_flows_help_phase3a_parity(self):
+        # FLOW-P3A localisation: every locale's flows.help must list
+        # the full event set (incl. message_created) and the content_*
+        # conditions, with placeholder parity against en.
+        helps = {}
+        for lang in ("en", "tr", "de", "fr", "es"):
+            with open(os.path.join(PROJECT_ROOT, "locales", f"{lang}.json"),
+                      encoding="utf-8") as fh:
+                helps[lang] = json.load(fh)["flows"]["help"]
+        en_placeholders = set(re.findall(r"\{([^{}]+)\}", helps["en"]))
+        self.assertEqual(en_placeholders, set(fc.TEMPLATE_VARS))
+        content_tokens = [f"{k}=" for k in sorted(fc.CONTENT_CONDITION_KINDS)]
+        for lang, help_text in helps.items():
+            for token in (*fc.EVENTS, *content_tokens,
+                          "min_level=", "has_role=", "lacks_role=",
+                          "channel_is=", "cooldown="):
+                self.assertIn(token, help_text, f"{lang}:flows.help {token}")
+            self.assertEqual(set(re.findall(r"\{([^{}]+)\}", help_text)),
+                             en_placeholders, lang)
 
 
 if __name__ == "__main__":
