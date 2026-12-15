@@ -53,7 +53,7 @@ def ceiling_ctx(**overrides):
         "owner_top_position": 10,
         "owner_role_ids": {ROLE_ID},
         "snapshot_owner_role_ids": {ROLE_ID},
-        "owner_permissions": {"manage_roles", "moderate_members", "manage_nicknames"},
+        "owner_permissions": {"manage_roles", "moderate_members", "manage_nicknames", "add_reactions"},
         "bot_top_position": 20,
         "bot_permissions": {"manage_roles", "moderate_members", "manage_nicknames",
                             "add_reactions", "send_messages", "view_channel"},

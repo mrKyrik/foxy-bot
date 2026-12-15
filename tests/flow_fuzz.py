@@ -789,10 +789,10 @@ def run_flood_scenario(seed=7):
                                            "template": "hi",
                                            "channel_id": CHANNELS[0]}],
             "state": "enabled", "created_by": OWNER_ID,
-            "owner_role_ids_snapshot": [], "cooldown_seconds": 0}
+            "owner_role_ids_snapshot": [ROLES[0]], "cooldown_seconds": 0}
     ctx = {"owner_is_member": True, "owner_is_guild_owner": False,
-           "owner_top_position": 10, "owner_role_ids": set(),
-           "snapshot_owner_role_ids": set(), "owner_permissions": set(),
+           "owner_top_position": 10, "owner_role_ids": {ROLES[0]},
+           "snapshot_owner_role_ids": {ROLES[0]}, "owner_permissions": set(),
            "bot_top_position": 20,
            "bot_permissions": {"send_messages", "view_channel"},
            "target_role_position": 5, "target_role_permissions": set(),
@@ -832,8 +832,8 @@ def run_cap_scenario(seed=7):
     running at all, and must produce no decision (in the cog every
     decision becomes an audit row)."""
     ctx = {"owner_is_member": True, "owner_is_guild_owner": False,
-           "owner_top_position": 10, "owner_role_ids": set(),
-           "snapshot_owner_role_ids": set(), "owner_permissions": set(),
+           "owner_top_position": 10, "owner_role_ids": {ROLES[0]},
+           "snapshot_owner_role_ids": {ROLES[0]}, "owner_permissions": set(),
            "bot_top_position": 20,
            "bot_permissions": {"send_messages", "view_channel"},
            "target_role_position": 5, "target_role_permissions": set(),
@@ -846,7 +846,7 @@ def run_cap_scenario(seed=7):
                 "actions": [{"kind": "send_message", "template": "hi",
                              "channel_id": None}],
                 "state": state, "created_by": OWNER_ID,
-                "owner_role_ids_snapshot": [], "cooldown_seconds": 0}
+                "owner_role_ids_snapshot": [ROLES[0]], "cooldown_seconds": 0}
 
     rules = ([rule(f"cap{i}") for i in range(fc.MAX_RULES_PER_EVENT)]
              + [rule("cap-condfail", cond=False),
@@ -890,10 +890,10 @@ def run_dryrun_consistency(seed=7):
                                            "template": "hi",
                                            "channel_id": CHANNELS[0]}],
             "state": "enabled", "created_by": OWNER_ID,
-            "owner_role_ids_snapshot": [], "cooldown_seconds": 0}
+            "owner_role_ids_snapshot": [ROLES[0]], "cooldown_seconds": 0}
     ctx = {"owner_is_member": True, "owner_is_guild_owner": False,
-           "owner_top_position": 10, "owner_role_ids": set(),
-           "snapshot_owner_role_ids": set(), "owner_permissions": set(),
+           "owner_top_position": 10, "owner_role_ids": {ROLES[0]},
+           "snapshot_owner_role_ids": {ROLES[0]}, "owner_permissions": set(),
            "bot_top_position": 20,
            "bot_permissions": {"send_messages", "view_channel"},
            "target_role_position": 5, "target_role_permissions": set(),
