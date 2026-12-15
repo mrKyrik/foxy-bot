@@ -52,6 +52,11 @@ _ID_RE = re.compile(r"\d{5,32}")
 # current task, so independent concurrent events still dispatch.
 _FLOW_IN_FLIGHT = contextvars.ContextVar("flow_in_flight", default=False)
 
+# M-11: bot-origin suppressions are counted per guild (loop
+# diagnosability) and audited on a sample — first hit, then every
+# Nth — so a suppression storm cannot flood the audit table.
+_SUPPRESSED_AUDIT_SAMPLE = 100
+
 
 async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> str:
     """Resolve the effective locale; legacy fallback matches ozelkomut.py."""
@@ -381,6 +386,15 @@ class Flows(commands.Cog):
         # breaker state was already restored, this process.
         self._actor_seeded = set()
         self._breaker_loaded = set()
+        # M-11: per-guild suppressed bot-origin counters (and the last
+        # suppression reason seen) so loop-shaped traffic is visible
+        # without an audit row per dropped event.
+        self.suppressed_bot_origin_counts = {}
+        self.suppressed_bot_origin_last = {}
+        # M-11: sub-count of decision-less drops (in-flight), which
+        # drives sampled auditing independently of dispatch-path
+        # suppressions (those already get one decision audit row).
+        self._suppressed_sampled_counts = {}
 
     # -- locale / gate ------------------------------------------------------
 
@@ -506,6 +520,11 @@ class Flows(commands.Cog):
         if guild is None:
             return []
         if _FLOW_IN_FLIGHT.get():
+            # M-11: an in-flight drop used to vanish silently. Count
+            # it and leave a sampled audit row so nested-emission
+            # loops are diagnosable; suppression itself is unchanged.
+            await self._record_suppressed(guild, event, member,
+                                          "flow_in_flight", sampled_audit=True)
             return []
         token = _FLOW_IN_FLIGHT.set(True)
         try:
@@ -531,6 +550,12 @@ class Flows(commands.Cog):
                 log.exception("flows: rule load failed; event dropped")
                 return []
         if not rules:
+            # M-11: bot-origin events dropped here (no loaded rules)
+            # still count, without an audit row per drop.
+            if event and (event.get("actor_is_bot")
+                          or event.get("origin") in ("bot", "flow")):
+                await self._record_suppressed(guild, event, member,
+                                              "bot_origin", sampled_audit=False)
             return []
 
         panic_locked = await self._panic_locked(guild)
@@ -643,6 +668,40 @@ class Flows(commands.Cog):
                 log.exception("flows: reward totals load failed; caps fail closed")
         return out
 
+    async def _record_suppressed(self, guild, event, member, reason,
+                                 *, sampled_audit=False):
+        """Count one suppressed bot-origin event (M-11).
+
+        Always increments the per-guild counter; writes an audit row
+        only on the sample (first hit, then every
+        ``_SUPPRESSED_AUDIT_SAMPLE``-th) when ``sampled_audit`` is set.
+        Dispatch-path suppressions pass ``sampled_audit=False``
+        because their decision already produces exactly one audit
+        row via ``_apply_decision`` — this counter is the
+        lightweight always-on signal, the row stays sampled.
+        """
+        try:
+            counts = getattr(self, "suppressed_bot_origin_counts", None)
+            if counts is None:
+                counts = self.suppressed_bot_origin_counts = {}
+            last = getattr(self, "suppressed_bot_origin_last", None)
+            if last is None:
+                last = self.suppressed_bot_origin_last = {}
+            key = str(guild.id) if guild is not None else ""
+            counts[key] = counts.get(key, 0) + 1
+            last[key] = reason
+            if sampled_audit:
+                sampled = getattr(self, "_suppressed_sampled_counts", None)
+                if sampled is None:
+                    sampled = self._suppressed_sampled_counts = {}
+                sampled[key] = sampled.get(key, 0) + 1
+                if sampled[key] == 1 or sampled[key] % _SUPPRESSED_AUDIT_SAMPLE == 0:
+                    await self._audit(
+                        guild, None, {}, "suppressed_bot_origin", reason,
+                        {"rule_id": None, "rendered": None}, event or {}, member)
+        except Exception:
+            log.exception("flows: suppressed-origin record failed")
+
     async def _panic_locked(self, guild) -> bool:
         try:
             from core.anti_nuke import is_guild_locked
@@ -674,6 +733,10 @@ class Flows(commands.Cog):
         # denial/error/target streaks across the guild boundary.
         breaker_key = _breaker_key(guild.id, rule_id) if rule_id else None
         suspend_after = False
+        if outcome == "suppressed_bot_origin" and not decision.get("dry_run"):
+            # M-11: dispatcher-layer suppression — count it here (the
+            # audit row below already records this decision once).
+            await self._record_suppressed(guild, event, member, reason or "bot_origin")
         if outcome == "executed" and not decision.get("dry_run"):
             # Execution-time re-check (FLOW-NIGHT-6 item 2): the
             # dispatch-time ceiling/kill-switch/target verdicts are
@@ -1859,7 +1922,11 @@ def build_event(event_type, guild, member, channel=None, *, level=None, old_leve
         "old_level": int(old_level or 0),
         "trace_id": uuid.uuid4().hex,
         "depth": 0,
-        "origin": "bot" if getattr(member, "bot", False) else "user",
+        # M-11: a flow-caused event on a *user* member (bot granted a
+        # role to a user, bot timed a user out, ...) is flow-origin,
+        # never "user" — the member's own bot flag must not mask it.
+        "origin": ("flow" if bot_initiated
+                   else "bot" if getattr(member, "bot", False) else "user"),
         "bot_initiated": bool(bot_initiated),
         "values": values,
     }

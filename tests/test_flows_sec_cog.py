@@ -230,5 +230,82 @@ class TestM13SeedGuard(unittest.TestCase):
         self.assertEqual(db.breaker_reads, 1)
 
 
+class TestM11OriginTagging(unittest.TestCase):
+    def setUp(self):
+        self._env = patch.dict(os.environ, {"FLOW_ENABLED": "1"})
+        self._env.start()
+        self.addCleanup(self._env.stop)
+
+    def test_m11_bot_initiated_event_on_user_member_is_flow_origin(self):
+        guild = FakeGuild()
+        user = SimpleNamespace(id=int(ACTOR_ID), bot=False,
+                               display_name="Actor", roles=[])
+        event = build_event("level_up", guild, user, bot_initiated=True)
+        self.assertEqual(event["origin"], "flow")
+        self.assertTrue(event["bot_initiated"])
+        # Dispatcher layer-1 suppression now catches it end to end.
+        rule = make_rule()
+        cog = Flows(SimpleNamespace(db=FakeDB([rule])))
+        decisions = run(cog.handle_event(event, guild, fake_actor(),
+                                         rules=[rule]))
+        self.assertEqual(decisions[0]["outcome"], "suppressed_bot_origin")
+
+    def test_m11_plain_bot_member_stays_bot_origin_and_user_stays_user(self):
+        guild = FakeGuild()
+        bot_member = SimpleNamespace(id=int(ACTOR_ID), bot=True,
+                                     display_name="Bot", roles=[])
+        user_member = SimpleNamespace(id=int(ACTOR_ID), bot=False,
+                                      display_name="Actor", roles=[])
+        self.assertEqual(build_event("level_up", guild, bot_member)["origin"],
+                         "bot")
+        self.assertEqual(build_event("level_up", guild, user_member)["origin"],
+                         "user")
+
+    def test_m11_suppression_counter_and_sampled_audit(self):
+        rule = make_rule()
+        db = FakeDB([rule])
+        cog = Flows(SimpleNamespace(db=db))
+        guild = FakeGuild()
+        actor = fake_actor()
+
+        async def _fire_bot_events():
+            with patch("core.anti_nuke.is_guild_locked",
+                       new=AsyncMock(return_value=False)):
+                for i in range(3):
+                    await cog.handle_event(
+                        make_event(trace_id=f"m11-{i}", origin="bot",
+                                   actor_is_bot=True),
+                        guild, actor, rules=[rule])
+                # In-flight drop: nested emission inside a dispatch.
+                async def _nested():
+                    return await cog.handle_event(
+                        make_event(trace_id="m11-nested"), guild, actor,
+                        rules=[rule])
+                token_ctx = cog._guild_lock(guild.id)
+                async with token_ctx:
+                    from Commands.flows import _FLOW_IN_FLIGHT
+                    tok = _FLOW_IN_FLIGHT.set(True)
+                    try:
+                        await _nested()
+                    finally:
+                        _FLOW_IN_FLIGHT.reset(tok)
+
+        run(_fire_bot_events())
+        # 3 dispatch suppressions + 1 in-flight drop, all counted.
+        self.assertEqual(cog.suppressed_bot_origin_counts[GUILD_ID], 4)
+        self.assertEqual(cog.suppressed_bot_origin_last[GUILD_ID],
+                         "flow_in_flight")
+        # Audit: one row per dispatch suppression (decision path) +
+        # the sampled first in-flight row.
+        suppressed_rows = [a for a in db.audit
+                           if a.get("outcome") == "suppressed_bot_origin"]
+        self.assertEqual(len(suppressed_rows), 4)
+        self.assertEqual(
+            sum(1 for a in suppressed_rows
+                if a.get("reason_code") == "flow_in_flight"), 1)
+        # Suppression itself is kept: no Discord action fired.
+        actor.add_roles.assert_not_awaited()
+
+
 if __name__ == "__main__":
     unittest.main()
