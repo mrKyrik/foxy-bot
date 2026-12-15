@@ -60,6 +60,18 @@ def json_save(file, data: dict) -> None:
         log.error("json_save failed (%s): %s", path, e)
 
 
+def giveaway_web_cancel_enabled(env=None) -> bool:
+    """True only when ``FLOW_GIVEAWAY_WEB_CANCEL_ENABLED`` is explicitly on.
+
+    Shared by the web API (queues a cancel request) and the bot's
+    giveaway cog (drains the queue) so both processes read the same
+    gate the same way. Default OFF: with it off the API refuses with
+    ``feature_disabled`` and the bot ignores queued requests.
+    """
+    env = os.environ if env is None else env
+    return str(env.get("FLOW_GIVEAWAY_WEB_CANCEL_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
 # ---------------------------------------------------------------------------
 # Duration parser
 # ---------------------------------------------------------------------------

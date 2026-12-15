@@ -1,0 +1,231 @@
+"""Bot-mediated web giveaway-cancel API tests (flow12-givecancel).
+
+POST /api/settings/giveaways/{guild_id}/cancel behind
+verify_write_access. Gate FLOW_GIVEAWAY_WEB_CANCEL_ENABLED default
+OFF -> 503 feature_disabled and nothing queued. Gate on -> appends
+{guild_id, message_id, action:"cancel", requested_by, requested_at}
+to Data/giveaway_requests.json (patched to a temp file here); the
+bot cog drains it. Pattern: tests/test_settings_giveaways_api.py
+(real JWT + fake auth connection).
+"""
+
+import json
+import os
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+import httpx
+import jwt
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import dbtools  # noqa: E402,F401  (sets up the test JWT_SECRET default)
+from web.api import main as api_main  # noqa: E402
+from web.api.main import JWT_SECRET, app  # noqa: E402
+
+GUILD_ID = "999888777666555444"
+OTHER_GUILD_ID = "111000111000111000"
+USER_ID = "111222333444555666"
+
+
+def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
+    payload = {
+        "type": "access",
+        "user_id": USER_ID,
+        "allowed_guilds": list(allowed_guilds),
+        "owned_guilds": list(owned_guilds),
+        "exp": datetime.now(timezone.utc) + timedelta(hours=1),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+
+
+def _owner_headers() -> dict:
+    token = _make_token(allowed_guilds=[GUILD_ID], owned_guilds=[GUILD_ID])
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _member_headers(*, allowed_guilds=(GUILD_ID,)) -> dict:
+    token = _make_token(allowed_guilds=list(allowed_guilds))
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _norm(sql) -> str:
+    return " ".join(str(sql).lower().split())
+
+
+class _FakeAuthCursor:
+    def __init__(self, db):
+        self._db = db
+        self._kind = None
+
+    async def execute(self, sql, params=None):
+        lowered = _norm(sql)
+        if "from panel_access_controls" in lowered and "target_type = 'user'" in lowered:
+            self._kind = "user_perm"
+        elif "from user_current_roles" in lowered:
+            self._kind = "roles"
+        elif "from panel_access_controls" in lowered and "target_type = 'role'" in lowered:
+            self._kind = "role_perms"
+        else:
+            self._kind = "other"
+
+    async def fetchone(self):
+        if self._kind == "user_perm" and self._db.user_permission is not None:
+            return {"permission_level": self._db.user_permission}
+        return None
+
+    async def fetchall(self):
+        if self._kind == "roles":
+            return [{"role_id": r} for r in self._db.user_roles]
+        if self._kind == "role_perms":
+            return [{"permission_level": p} for p in self._db.role_permissions]
+        return []
+
+    async def close(self):
+        pass
+
+
+class _FakeAuthConn:
+    def __init__(self, *, user_permission=None, user_roles=(), role_permissions=()):
+        self.user_permission = user_permission
+        self.user_roles = tuple(user_roles)
+        self.role_permissions = tuple(role_permissions)
+        self.conn = object()
+
+    def cursor(self):
+        return _FakeAuthCursor(self)
+
+    async def close(self):
+        pass
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *a):
+        await self.close()
+        return False
+
+
+class TestGiveawayWebCancelAPI(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        api_main.ip_request_counts.clear()
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.requests_file = Path(self._tmpdir.name) / "giveaway_requests.json"
+        self.transport = httpx.ASGITransport(app=app)
+        self.client = httpx.AsyncClient(transport=self.transport, base_url="http://test")
+
+    async def asyncTearDown(self):
+        await self.client.aclose()
+        self._tmpdir.cleanup()
+
+    def _patches(self, auth_db=None, *, enabled):
+        async def _get_db_connection(*a, **kw):
+            return auth_db if auth_db is not None else _FakeAuthConn()
+
+        env = {"FLOW_GIVEAWAY_WEB_CANCEL_ENABLED": "1"} if enabled else {}
+        return (
+            patch.object(api_main, "get_db_connection", _get_db_connection),
+            patch.object(api_main, "_giveaway_requests_data_file",
+                         lambda: self.requests_file),
+            patch.dict(os.environ, env, clear=False) if enabled
+            else patch.dict(os.environ, {}, clear=False),
+        )
+
+    def _ctx(self, auth_db=None, *, enabled):
+        # Gate-off must mean unset, not whatever the shell exports.
+        patches = self._patches(auth_db, enabled=enabled)
+        if not enabled:
+            patches = patches[:-1] + (
+                patch.dict(os.environ, {}, clear=True),)
+        return patches
+
+    async def _post(self, headers, body, guild_id=GUILD_ID):
+        return await self.client.post(
+            f"/api/settings/giveaways/{guild_id}/cancel",
+            headers=headers, json=body)
+
+    def _read_requests(self):
+        return json.loads(self.requests_file.read_text(encoding="utf-8"))["requests"]
+
+    async def test_gate_off_default_503_feature_disabled_and_no_queue(self):
+        p1, p2, p3 = self._ctx(enabled=False)
+        with p1, p2, p3:
+            # Belt-and-braces: ensure the var is truly absent in-process.
+            os.environ.pop("FLOW_GIVEAWAY_WEB_CANCEL_ENABLED", None)
+            res = await self._post(_owner_headers(), {"message_id": "222"})
+        self.assertEqual(res.status_code, 503)
+        self.assertEqual(res.json()["detail"], "feature_disabled")
+        self.assertFalse(self.requests_file.exists())
+
+    async def test_gate_on_owner_queues_request_record(self):
+        p1, p2, p3 = self._ctx(enabled=True)
+        with p1, p2, p3:
+            res = await self._post(_owner_headers(), {"message_id": 222})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {
+            "guild_id": GUILD_ID, "message_id": "222",
+            "action": "cancel", "status": "cancel_requested",
+        })
+        requests = self._read_requests()
+        self.assertEqual(len(requests), 1)
+        rec = requests[0]
+        self.assertEqual(rec["guild_id"], GUILD_ID)
+        self.assertEqual(rec["message_id"], "222")
+        self.assertEqual(rec["action"], "cancel")
+        self.assertEqual(rec["requested_by"], USER_ID)
+        self.assertIsInstance(rec["requested_at"], float)
+
+    async def test_gate_on_appends_without_clobbering_existing(self):
+        self.requests_file.write_text(json.dumps({"requests": [{
+            "guild_id": GUILD_ID, "message_id": "111", "action": "cancel",
+            "requested_by": "seed", "requested_at": 1.0,
+        }]}), encoding="utf-8")
+        p1, p2, p3 = self._ctx(enabled=True)
+        with p1, p2, p3:
+            res = await self._post(_owner_headers(), {"message_id": "222"})
+        self.assertEqual(res.status_code, 200)
+        requests = self._read_requests()
+        self.assertEqual([r["message_id"] for r in requests], ["111", "222"])
+
+    async def test_gate_on_read_only_member_forbidden_no_queue(self):
+        auth = _FakeAuthConn(user_permission="read")
+        p1, p2, p3 = self._ctx(auth, enabled=True)
+        with p1, p2, p3:
+            res = await self._post(_member_headers(), {"message_id": "222"})
+        self.assertEqual(res.status_code, 403)
+        self.assertFalse(self.requests_file.exists())
+
+    async def test_gate_on_missing_token_401_no_queue(self):
+        p1, p2, p3 = self._ctx(enabled=True)
+        with p1, p2, p3:
+            res = await self._post({}, {"message_id": "222"})
+        self.assertEqual(res.status_code, 401)
+        self.assertFalse(self.requests_file.exists())
+
+    async def test_gate_on_writer_member_can_queue(self):
+        auth = _FakeAuthConn(user_permission="write")
+        p1, p2, p3 = self._ctx(auth, enabled=True)
+        with p1, p2, p3:
+            res = await self._post(_member_headers(), {"message_id": "333"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(self._read_requests()), 1)
+
+    async def test_invalid_message_id_400_no_queue(self):
+        p1, p2, p3 = self._ctx(enabled=True)
+        with p1, p2, p3:
+            for bad in ("abc", "0", "-5", ""):
+                res = await self._post(_owner_headers(), {"message_id": bad})
+                self.assertEqual(res.status_code, 400, bad)
+                self.assertEqual(res.json()["detail"], "invalid_message_id", bad)
+        self.assertFalse(self.requests_file.exists())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
