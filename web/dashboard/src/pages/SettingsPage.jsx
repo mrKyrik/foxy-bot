@@ -248,13 +248,18 @@ const SettingsPage = () => {
   const [autoRoleSaving, setAutoRoleSaving] = useState(false);
   const [autoRoleSuccess, setAutoRoleSuccess] = useState("");
   const [autoRoleError, setAutoRoleError] = useState("");
-  // Active giveaways block: read-only mirror of Discord's `/giveaway
-  // list` (Data/giveaways.json active entries). Start/end/reroll need
-  // the bot, so there is deliberately no save/cancel action here.
+  // Active giveaways block: mirror of Discord's `/giveaway list`
+  // (Data/giveaways.json active entries). Start/reroll still need
+  // Discord; cancel goes through the bot-mediated web queue
+  // (POST /settings/giveaways/{guild}/cancel, gate default OFF).
   const [giveaways, setGiveaways] = useState([]);
   const [giveawayHistory, setGiveawayHistory] = useState([]);
   const [giveawaysLoaded, setGiveawaysLoaded] = useState(false);
   const [giveawayError, setGiveawayError] = useState("");
+  const [giveawayCancelConfirmId, setGiveawayCancelConfirmId] = useState("");
+  const [giveawayCancelBusyId, setGiveawayCancelBusyId] = useState("");
+  const [giveawayCancelSuccess, setGiveawayCancelSuccess] = useState("");
+  const [giveawayCancelError, setGiveawayCancelError] = useState("");
   // Role menus block: read-only mirror of the panels the bot posts in
   // Discord (f.setup -> Role Menu). Creating/publishing a panel posts
   // a Discord message, so there is deliberately no write action here.
@@ -351,6 +356,15 @@ const SettingsPage = () => {
   const [selectedCat, setSelectedCat] = useState("");
   const [selectedVoice, setSelectedVoice] = useState("");
 
+  // Shared by the initial load and the post-cancel refetch below.
+  const fetchGiveawaysList = () => axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}?include_history=true`)
+      .then(res => {
+        setGiveaways(Array.isArray(res.data.active) ? res.data.active : []);
+        setGiveawayHistory((Array.isArray(res.data.history) ? res.data.history : []).slice(0, 20));
+        setGiveawaysLoaded(true);
+      })
+      .catch(err => setGiveawayError(getRequestError(err, t('settings.giveaways.load_failed'))));
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
@@ -366,6 +380,10 @@ const SettingsPage = () => {
     setGiveawayHistory([]);
     setGiveawaysLoaded(false);
     setGiveawayError("");
+    setGiveawayCancelConfirmId("");
+    setGiveawayCancelBusyId("");
+    setGiveawayCancelSuccess("");
+    setGiveawayCancelError("");
     setRoleMenus([]);
     setRoleMenusLoaded(false);
     setRoleMenuError("");
@@ -455,13 +473,7 @@ const SettingsPage = () => {
       })
       .catch(err => setAutoRoleError(getRequestError(err, t('settings.auto_role.load_failed'))));
 
-    const fetchGiveaways = axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}?include_history=true`)
-      .then(res => {
-        setGiveaways(Array.isArray(res.data.active) ? res.data.active : []);
-        setGiveawayHistory((Array.isArray(res.data.history) ? res.data.history : []).slice(0, 20));
-        setGiveawaysLoaded(true);
-      })
-      .catch(err => setGiveawayError(getRequestError(err, t('settings.giveaways.load_failed'))));
+    const fetchGiveaways = fetchGiveawaysList();
 
     Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchJoinVerification, fetchAutoRole])
     const fetchLevelRewards = axios.get(`${API_BASE_URL}/level-rewards/${activeGuildId}`)
@@ -502,6 +514,27 @@ const SettingsPage = () => {
       .finally(() => setLoading(false));
   }, [activeGuildId, t]);
 
+
+  const handleGiveawayCancel = async (gw) => {
+    const messageId = String(gw.message_id);
+    setGiveawayCancelBusyId(messageId);
+    setGiveawayCancelSuccess("");
+    setGiveawayCancelError("");
+    try {
+      await axios.post(`${API_BASE_URL}/settings/giveaways/${activeGuildId}/cancel`, { message_id: messageId });
+      setGiveawayCancelConfirmId("");
+      setGiveawayCancelSuccess(t('settings.giveaways.cancel_queued'));
+      fetchGiveawaysList();
+    } catch (err) {
+      if (err?.response?.status === 503 || err?.response?.data?.detail === 'feature_disabled') {
+        setGiveawayCancelError(t('settings.giveaways.cancel_feature_disabled'));
+      } else {
+        setGiveawayCancelError(getRequestError(err, t('settings.giveaways.cancel_failed')));
+      }
+    } finally {
+      setGiveawayCancelBusyId("");
+    }
+  };
 
   const handleSetupPrivateVoice = async () => {
     setPvLoading(true);
@@ -974,6 +1007,7 @@ const SettingsPage = () => {
   const canSaveAutoMod = autoModLoaded && !isReadOnlyAutoMod && autoModDirty && !autoModSaving;
   const isReadOnlyLevelSettings = guildPermission !== 'write' && guildPermission !== 'owner';
   const canSaveLevelSettings = levelSettingsLoaded && !isReadOnlyLevelSettings && !levelSettingsSaving;
+  const isReadOnlyGiveaways = guildPermission !== 'write' && guildPermission !== 'owner';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -1544,7 +1578,7 @@ const SettingsPage = () => {
           </>
         )}
       </div>
-      {/* ── Active giveaways (read-only; independent of category) ── */}
+      {/* ── Active giveaways (list + web cancel; independent of category) ── */}
       <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.giveaways.title')}
@@ -1552,6 +1586,16 @@ const SettingsPage = () => {
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
           {t('settings.giveaways.desc')}
         </p>
+        {giveawayCancelSuccess && (
+          <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+            {giveawayCancelSuccess}
+          </div>
+        )}
+        {giveawayCancelError && (
+          <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+            {giveawayCancelError}
+          </div>
+        )}
 
         {!giveawaysLoaded ? (
           <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
@@ -1571,6 +1615,59 @@ const SettingsPage = () => {
                 {' • '}{t('settings.giveaways.channel')}: {chan ? chan.name : `#${gw.channel_id}`}
                 {' • '}{t('settings.giveaways.ends_at')}: {endsAt}
                 {' • '}{t('settings.giveaways.winners')}: {gw.winners_count}
+                {!isReadOnlyGiveaways && (
+                  <div style={{ marginTop: '10px' }}>
+                    {giveawayCancelConfirmId === String(gw.message_id) ? (
+                      <>
+                        <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '10px' }}>
+                          {t('settings.giveaways.cancel_confirm')}
+                        </div>
+                        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleGiveawayCancel(gw)}
+                            disabled={giveawayCancelBusyId === String(gw.message_id)}
+                            style={{
+                              padding: '8px 16px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--accent-red)', fontWeight: 600,
+                              border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: '8px',
+                              cursor: giveawayCancelBusyId === String(gw.message_id) ? 'not-allowed' : 'pointer',
+                              opacity: giveawayCancelBusyId === String(gw.message_id) ? 0.6 : 1,
+                            }}
+                          >
+                            {giveawayCancelBusyId === String(gw.message_id) ? t('common.loading') : t('settings.giveaways.cancel_button')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setGiveawayCancelConfirmId("")}
+                            disabled={giveawayCancelBusyId === String(gw.message_id)}
+                            style={{
+                              padding: '8px 16px', background: 'transparent', color: 'var(--text-secondary)', fontWeight: 600,
+                              border: '1px solid var(--panel-border)', borderRadius: '8px',
+                              cursor: giveawayCancelBusyId === String(gw.message_id) ? 'not-allowed' : 'pointer',
+                              opacity: giveawayCancelBusyId === String(gw.message_id) ? 0.6 : 1,
+                            }}
+                          >
+                            {t('common.cancel')}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { setGiveawayCancelConfirmId(String(gw.message_id)); setGiveawayCancelSuccess(""); setGiveawayCancelError(""); }}
+                        disabled={giveawayCancelBusyId === String(gw.message_id)}
+                        style={{
+                          padding: '8px 16px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--accent-red)', fontWeight: 600,
+                          border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: '8px',
+                          cursor: giveawayCancelBusyId === String(gw.message_id) ? 'not-allowed' : 'pointer',
+                          opacity: giveawayCancelBusyId === String(gw.message_id) ? 0.6 : 1,
+                        }}
+                      >
+                        {t('settings.giveaways.cancel_button')}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })
