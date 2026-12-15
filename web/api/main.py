@@ -2670,10 +2670,19 @@ class FlowConditionIn(BaseModel):
 
 class FlowRuleCreate(BaseModel):
     name: Optional[str] = ""
-    event_type: str
+    # Optional when `preset` is given (the preset expansion supplies
+    # event_type/actions server-side); _flow_resolve_rule_payload
+    # rejects a body with neither via validate_rule (bad_event).
+    event_type: Optional[str] = None
     conditions: List[FlowConditionIn] = []
-    actions: List[FlowActionIn]
+    actions: List[FlowActionIn] = []
     cooldown_seconds: Optional[int] = 0
+    # Additive preset quick-create: when set, the server expands the
+    # named core preset with preset_params through
+    # core.flows.expand_preset, re-validates, and lands the result as
+    # a plain draft rule (no new stored shape, never auto-enabled).
+    preset: Optional[str] = None
+    preset_params: Optional[Dict[str, Any]] = None
 
 
 class FlowDryRunReq(BaseModel):
@@ -2825,6 +2834,49 @@ def _flow_cooldown(req: FlowRuleCreate) -> int:
         return max(0, min(86400, int(req.cooldown_seconds or 0)))
     except (TypeError, ValueError):
         return 0
+
+
+def _flow_resolve_rule_payload(req: FlowRuleCreate):
+    """(normalised, cooldown_seconds) for a create/update body.
+
+    Preset quick-create: when ``preset`` is set, expansion is
+    server-side through ``core.flows.expand_preset`` (the same
+    authority the ``/akıs`` command path uses) and the expanded rule
+    is re-run through ``validate_rule`` — expand_preset already
+    validates, but the endpoint never trusts a second shape. Empty
+    preset params are dropped so the preset defaults apply; a
+    supplied ``event_type``/``actions`` alongside ``preset`` is
+    ignored (the preset is authoritative). Raises 400 carrying the
+    core reason token (an existing ``flows.<reason>`` locale key).
+    """
+    flow_core = _flow_core()
+    if req.preset:
+        params = {
+            str(k): v for k, v in (req.preset_params or {}).items()
+            if v is not None and not (isinstance(v, str) and not v.strip())
+        }
+        rule_name = str(req.name or "").strip() or None
+        expanded, reason = flow_core.expand_preset(
+            req.preset, params, rule_name=rule_name)
+        if expanded is None:
+            raise HTTPException(
+                status_code=400, detail=f"Invalid preset ({reason}).")
+        expanded_cooldown = expanded.get("cooldown_seconds")
+        ok, reason, normalised = flow_core.validate_rule(expanded)
+        if not ok:
+            raise HTTPException(
+                status_code=400, detail=f"Invalid rule ({reason}).")
+        cooldown = _flow_cooldown(req)
+        if not cooldown and expanded_cooldown:
+            try:
+                cooldown = max(0, min(86400, int(expanded_cooldown)))
+            except (TypeError, ValueError):
+                cooldown = 0
+        return normalised, cooldown
+    ok, reason, normalised = flow_core.validate_rule(_flow_rule_payload(req))
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid rule ({reason}).")
+    return normalised, _flow_cooldown(req)
 
 
 async def _flow_rule_view(guild_id, record) -> dict:
@@ -3777,9 +3829,7 @@ async def get_flow_rule(guild_id: str, rule_id: str,
 async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
                            payload: dict = Depends(verify_write_access)):
     flow_core = _flow_core()
-    ok, reason, normalised = flow_core.validate_rule(_flow_rule_payload(req))
-    if not ok:
-        raise HTTPException(status_code=400, detail=f"Invalid rule ({reason}).")
+    normalised, cooldown_seconds = _flow_resolve_rule_payload(req)
     await _ensure_shared_db_pool()
     existing_count = await shared_db.count_flow_rules(str(guild_id))
     if existing_count >= flow_core.MAX_RULES_PER_GUILD:
@@ -3811,7 +3861,7 @@ async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
         "owner_role_ids_snapshot": owner_role_ids_snapshot,
         "tier": "",
         "version": "",
-        "cooldown_seconds": _flow_cooldown(req),
+        "cooldown_seconds": cooldown_seconds,
     }
     record["tier"] = flow_core.rule_tier(record)
     record["version"] = flow_core.rule_version(record)
@@ -3829,9 +3879,7 @@ async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
 async def update_flow_rule(guild_id: str, rule_id: str, req: FlowRuleCreate,
                            payload: dict = Depends(verify_write_access)):
     flow_core = _flow_core()
-    ok, reason, normalised = flow_core.validate_rule(_flow_rule_payload(req))
-    if not ok:
-        raise HTTPException(status_code=400, detail=f"Invalid rule ({reason}).")
+    normalised, cooldown_seconds = _flow_resolve_rule_payload(req)
     await _ensure_shared_db_pool()
     existing = await _flow_load_rule(guild_id, rule_id)
     candidate = dict(existing)
@@ -3840,7 +3888,7 @@ async def update_flow_rule(guild_id: str, rule_id: str, req: FlowRuleCreate,
         "event_type": normalised["event_type"],
         "conditions": normalised["conditions"],
         "actions": normalised["actions"],
-        "cooldown_seconds": _flow_cooldown(req),
+        "cooldown_seconds": cooldown_seconds,
     })
     candidate["tier"] = flow_core.rule_tier(candidate)
     candidate["version"] = flow_core.rule_version(candidate)
