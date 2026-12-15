@@ -44,6 +44,11 @@ _CATEGORY = "Genel Araçlar"
 
 _MENTION_RE = re.compile(r"<(?:@!?&|[@#])(\d+)>")
 _ID_RE = re.compile(r"\d{5,32}")
+# Comma-separated multi-action guess inside a text= template
+# (``text=hi, action=grant_xp ...``): the second action would be
+# silently swallowed into the message text (FLOW3 S10), so the parser
+# rejects it and names the ``|`` pipe form instead.
+_COMMA_ACTION_RE = re.compile(r",\s*action\s*=", re.IGNORECASE)
 
 # In-flight guard (Phase 2): while one event is being dispatched and
 # executed, a nested emission caused by an action (grant_xp levelling
@@ -174,7 +179,14 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
             continue
         lowered = segment.lower()
         if lowered.startswith("on="):
-            event_type = segment[3:].strip().lower()
+            # Only the first token is the event. Extra tokens mean the
+            # admin omitted the ``|`` separator before a condition or
+            # action (FLOW3 S25) — that is an unknown-option segment,
+            # not a bad event, even when the event itself is valid.
+            parts = segment[3:].strip().split()
+            if parts and (len(parts) != 1 or "," in parts[0]):
+                return None, "unknown_option"
+            event_type = parts[0].lower() if parts else ""
         elif lowered.startswith("min_level="):
             level = _safe_int(segment.split("=", 1)[1])
             if level is None:
@@ -253,6 +265,11 @@ def _parse_action_segment(segment, *, guild_id=None, guild=None):
         if "=" in token:
             key, value = token.split("=", 1)
             options[key.strip().lower()] = value.strip()
+    # FLOW3 S10: ``text=hi, action=grant_xp ...`` would swallow the
+    # second action into the template verbatim. Reject it here so the
+    # localized comma_action sentence can name the ``|`` pipe form.
+    if text_value is not None and _COMMA_ACTION_RE.search(text_value):
+        return None, "comma_action"
     if kind == "send_message":
         template = text_value if text_value is not None else options.get("text", "")
         if not template.strip():
@@ -508,6 +525,24 @@ def _fmt_ts(value, loc) -> str:
     if not value:
         return t("flows.stats_never", loc)
     return str(value)[:19]
+
+
+def _rule_actions_label(record) -> str:
+    """Stored action kinds for a ``liste`` line (FLOW3 S10).
+
+    Losses must be visible: a rule created with fewer actions than
+    intended shows exactly the kinds that were stored. ``?`` when a
+    malformed/legacy row carries no readable kind.
+    """
+    kinds = []
+    for action in (record or {}).get("actions") or ():
+        if isinstance(action, dict):
+            kind = str(action.get("kind") or "").strip()
+        else:
+            kind = str(action or "").strip()
+        if kind:
+            kinds.append(_notice_safe_name(kind))
+    return ", ".join(kinds) if kinds else "?"
 
 
 class Flows(commands.Cog):
@@ -1761,7 +1796,14 @@ class Flows(commands.Cog):
             return
         ok, reason, normalised = flow_core.validate_rule(data)
         if not ok:
-            await ctx.send(t("flows.invalid_rule", loc, reason=reason))
+            # Same localized-reason lookup as the parser path above:
+            # sentences shipped at flows.<reason> (e.g. bad_event,
+            # comma_action) render instead of the bare code inside
+            # invalid_rule (FLOW3 S25).
+            message = t(f"flows.{reason}", loc)
+            if message.startswith("flows."):
+                message = t("flows.invalid_rule", loc, reason=reason)
+            await ctx.send(message)
             return
         try:
             existing_count = await db.count_flow_rules(str(ctx.guild.id))
@@ -1842,6 +1884,7 @@ class Flows(commands.Cog):
                 "flows.list_line", loc,
                 name=r.get("name") or r.get("id"),
                 event=r.get("event_type"),
+                actions=_rule_actions_label(r),
                 state=r.get("state"),
                 tier=r.get("tier"),
             )
