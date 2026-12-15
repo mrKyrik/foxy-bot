@@ -633,6 +633,31 @@ class Database:
         menu["role_ids"] = role_ids
         return menu
 
+    async def list_role_menus(self, guild_id) -> list:
+        """Return every role menu stored for one guild, by menu_id.
+
+        Read accessor for the web panel (GET
+        /api/settings/role-menus/{guild_id}); each entry has exactly
+        the ``get_role_menu`` shape (menu_id/guild_id/channel_id/
+        message_id/mode/menu_mode/role_ids), so the canonical
+        ``menu_mode`` column and the legacy dual-read stay in one
+        place. No menu_id/role rows from other guilds are returned.
+        """
+        rows = await self.fetchall(
+            "SELECT menu_id FROM role_menus WHERE guild_id=? ORDER BY menu_id",
+            str(guild_id),
+        )
+        menus = []
+        for row in rows or []:
+            try:
+                menu_id = row["menu_id"]
+            except (KeyError, IndexError, TypeError):
+                menu_id = row[0]
+            menu = await self.get_role_menu(menu_id, guild_id)
+            if menu is not None:
+                menus.append(menu)
+        return menus
+
     async def set_guild_auto_role(self, guild_id, role_id) -> None:
         """Upsert the guild's single join auto-role; None stores NULL (off)."""
         await self.execute(

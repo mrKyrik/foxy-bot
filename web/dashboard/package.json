@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/utils/apiError.test.mjs src/utils/channelLabel.test.mjs src/i18n/i18n.test.mjs src/components/flowCatalog.test.mjs src/components/flowObservability.test.mjs src/components/mainNav.test.mjs src/pages/settingsLevelRewards.test.mjs src/pages/settingsAutoMod.test.mjs src/pages/settingsGiveaways.test.mjs src/pages/settingsLevelSettings.test.mjs",
+    "test": "node --test src/utils/apiError.test.mjs src/utils/channelLabel.test.mjs src/i18n/i18n.test.mjs src/components/flowCatalog.test.mjs src/components/flowObservability.test.mjs src/components/mainNav.test.mjs src/pages/settingsLevelRewards.test.mjs src/pages/settingsAutoMod.test.mjs src/pages/settingsGiveaways.test.mjs src/pages/settingsLevelSettings.test.mjs src/pages/settingsRoleMenus.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
