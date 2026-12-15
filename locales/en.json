@@ -2155,7 +2155,8 @@
     "preset_person_watch": "`person-watch` — sends a message when a specific person joins a voice channel: `from=person-watch user=@User [channel=#channel] [text={user} joined!]`",
     "preset_person_speak": "`person-speak` — reacts when a specific person sends a message: `from=person-speak user=@User [emoji=👀] [content_contains=selam]`",
     "preset_burst_alert": "`burst-alert` — sends an embed alert to a log channel when a member bursts messages: `from=burst-alert channel=#log [count=20] [window=180]`",
-    "preset_voice_vip": "`voice-vip` — grants a role when a member leaves voice after enough minutes: `from=voice-vip role=@VIP [minutes=300]`"
+    "preset_voice_vip": "`voice-vip` — grants a role when a member leaves voice after enough minutes: `from=voice-vip role=@VIP [minutes=300]`",
+    "ceiling_owner_perm_lost": "The rule owner no longer holds the permission this action requires (their enable-time snapshot is on file)."
   },
   "forms": {
     "admin_settings": {

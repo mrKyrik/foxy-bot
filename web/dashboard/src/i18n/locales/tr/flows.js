@@ -90,6 +90,7 @@ export default {
   'flows.col_action': 'Eylem',
   'flows.col_outcome': 'Sonuç',
   'flows.col_reason': 'Neden',
+  'flows.ceiling_owner_perm_lost': 'Kural sahibi bu eylemin gerektirdiği izne artık sahip değil (etkinleştirme anındaki anlık görüntüsü kayıtlı).',
   'flows.col_target': 'Hedef',
   'flows.col_preview': 'Önizleme',
   'flows.preview_chars': '{len} kr',

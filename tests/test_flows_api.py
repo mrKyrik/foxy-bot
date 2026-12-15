@@ -1132,6 +1132,28 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 400, res.text)
         self.assertIn("not_tested", res.json().get("detail", ""))
 
+    async def test_preview_snapshot_present_no_perm_new_reason(self):
+        # FLOW7-CEILREASON: snapshot on file + owner lost manage_roles
+        # -> ceiling_owner_perm_lost in the web preview (contrast the
+        # empty-snapshot case above, which stays ceiling_owner_lost).
+        other = "999000888777666555"
+        record = await self._seed(_seeded_rule(snapshot=(SNAPSHOT_ROLE_ID,)))
+        self.ceiling_overrides[USER_ID] = {
+            "guild_owner_id": other,
+            "owner_is_guild_owner": False,
+            "owner_permissions": {"manage_guild"},
+        }
+        with self._env(FLOW_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 200, res.text)
+            body = res.json()
+            self.assertEqual(body["decisions"][0]["outcome"], "denied_ceiling")
+            self.assertEqual(body["decisions"][0]["reason"],
+                             "ceiling_owner_perm_lost")
+            self.assertEqual(body["rule"]["dry_run_count"], 0)
+
     async def test_enable_owner_ceiling_denied_403(self):
         # Dry-run credit exists (e.g. from the bot) but the rule owner
         # no longer passes the live ceiling: enable must refuse.
@@ -1148,7 +1170,10 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
                 f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
                 headers=_owner_headers())
         self.assertEqual(res.status_code, 403, res.text)
-        self.assertIn("ceiling_owner_lost", res.json().get("detail", ""))
+        # FLOW7-CEILREASON: web enable stamps the fresh (non-empty)
+        # snapshot before the ceiling loop, so a live perm loss reads
+        # ceiling_owner_perm_lost, not the empty-snapshot owner_lost.
+        self.assertIn("ceiling_owner_perm_lost", res.json().get("detail", ""))
         stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
         self.assertEqual(stored["state"], "testing")
 

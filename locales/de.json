@@ -2155,7 +2155,8 @@
     "preset_person_watch": "`person-watch` — sendet eine Nachricht, wenn eine bestimmte Person einem Sprachkanal beitritt: `from=person-watch user=@Benutzer [channel=#kanal] [text={user} beigetreten!]`",
     "preset_person_speak": "`person-speak` — reagiert, wenn eine bestimmte Person eine Nachricht sendet: `from=person-speak user=@Benutzer [emoji=👀] [content_contains=selam]`",
     "preset_burst_alert": "`burst-alert` — sendet eine Embed-Warnung in einen Protokollkanal, wenn ein Mitglied Nachrichtenfluten sendet: `from=burst-alert channel=#log [count=20] [window=180]`",
-    "preset_voice_vip": "`voice-vip` — vergibt eine Rolle, wenn ein Mitglied nach genug Minuten den Sprachkanal verlässt: `from=voice-vip role=@VIP [minutes=300]`"
+    "preset_voice_vip": "`voice-vip` — vergibt eine Rolle, wenn ein Mitglied nach genug Minuten den Sprachkanal verlässt: `from=voice-vip role=@VIP [minutes=300]`",
+    "ceiling_owner_perm_lost": "Der Regelbesitzer besitzt die für diese Aktion erforderliche Berechtigung nicht mehr (sein Snapshot von der Aktivierung liegt vor)."
   },
   "forms": {
     "admin_settings": {

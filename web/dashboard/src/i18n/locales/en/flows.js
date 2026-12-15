@@ -90,6 +90,7 @@ export default {
   'flows.col_action': 'Action',
   'flows.col_outcome': 'Outcome',
   'flows.col_reason': 'Reason',
+  'flows.ceiling_owner_perm_lost': 'The rule owner no longer holds the permission this action requires (their enable-time snapshot is on file).',
   'flows.col_target': 'Target',
   'flows.col_preview': 'Preview',
   'flows.preview_chars': '{len} chars',

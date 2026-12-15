@@ -2795,7 +2795,13 @@ def ceiling_denial(rule, action, ctx):
         # the snapshot roles keep granting roles forever.
         if not owner_is_owner and "manage_roles" not in owner_perms \
                 and "administrator" not in owner_perms:
-            return "ceiling_owner_lost"
+            # FLOW7-CEILREASON: a present snapshot proves the owner was
+            # observed at enable time, so a live perm loss is a distinct,
+            # diagnosable failure (persona-mod L1 grant_role denied with
+            # opaque ceiling_owner_lost). Empty/missing snapshot keeps
+            # ceiling_owner_lost (the empty-snapshot deadlock shape).
+            return "ceiling_owner_perm_lost" if snapshot_roles \
+                else "ceiling_owner_lost"
         if "manage_roles" not in bot_perms:
             return "ceiling_bot_lost"
         position = ctx.get("target_role_position")
@@ -2815,7 +2821,9 @@ def ceiling_denial(rule, action, ctx):
             return "ceiling_bot_lost"
         if not owner_is_owner and "moderate_members" not in owner_perms \
                 and "administrator" not in owner_perms:
-            return "ceiling_owner_lost"
+            # FLOW7-CEILREASON: same distinction as grant/revoke above.
+            return "ceiling_owner_perm_lost" if snapshot_roles \
+                else "ceiling_owner_lost"
         # Red-team F2 (R19): the bot owner is never a flow timeout target,
         if ctx.get("target_is_bot_owner"):
             return "target_bot_owner"
@@ -3575,8 +3583,8 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
     # Permission ceiling (§4.1): bot ∩ owner ∩ snapshot at fire time.
     denial = ceiling_denial(rule, action, ctx)
     if denial:
-        suspend = denial in ("ceiling_owner_lost", "ceiling_role_elevated",
-                             "invoke_owner_lost")
+        suspend = denial in ("ceiling_owner_lost", "ceiling_owner_perm_lost",
+                             "ceiling_role_elevated", "invoke_owner_lost")
         return _decision(rule, action, "denied_ceiling", denial, dry_run, None,
                          suspend=suspend)
     # FLOW-P3 3C gate 4 (cooldowns): owner-scoped command cooldown,

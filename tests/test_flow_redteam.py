@@ -338,16 +338,18 @@ class TestPrivilegeAttacks(unittest.TestCase):
         # R5 stale authority: author keeps the snapshotted roles (snapshot
         # subset passes) but lost ManageRoles/Administrator/gild-owner.
         # The grant/revoke ceiling must re-check the live permission.
+        # FLOW7-CEILREASON: snapshot present + perm loss is the distinct
+        # ceiling_owner_perm_lost (not the empty-snapshot owner_lost).
         for kind in ("grant_role", "revoke_role"):
             action = {"kind": kind, "role_id": ROLE_ID}
             self.assertEqual(
                 fc.ceiling_denial(make_rule(), action,
                                   ceiling_ctx(owner_permissions=set())),
-                "ceiling_owner_lost", kind)
+                "ceiling_owner_perm_lost", kind)
             self.assertEqual(
                 fc.ceiling_denial(make_rule(), action,
                                   ceiling_ctx(owner_permissions={"moderate_members"})),
-                "ceiling_owner_lost", kind)
+                "ceiling_owner_perm_lost", kind)
 
     def test_promotion_does_not_widen_to_elevated_role(self):
         # R6: even a guild-owner-promoted author can never grant an

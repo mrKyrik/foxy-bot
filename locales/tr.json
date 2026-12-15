@@ -2150,7 +2150,8 @@
     "preset_person_watch": "`person-watch` — belirli bir kişi ses kanalına girince mesaj gönderir: `from=person-watch user=@Kullanıcı [channel=#kanal] [text={user} sese katıldı!]`",
     "preset_person_speak": "`person-speak` — belirli bir kişi mesaj gönderince tepki verir: `from=person-speak user=@Kullanıcı [emoji=👀] [content_contains=selam]`",
     "preset_burst_alert": "`burst-alert` — üye art arda mesaj gönderince bir günlük kanalına embed uyarısı gönderir: `from=burst-alert channel=#log [count=20] [window=180]`",
-    "preset_voice_vip": "`voice-vip` — üye yeterince dakika sesli kaldıktan sonra ayrılınca rol verir: `from=voice-vip role=@VIP [minutes=300]`"
+    "preset_voice_vip": "`voice-vip` — üye yeterince dakika sesli kaldıktan sonra ayrılınca rol verir: `from=voice-vip role=@VIP [minutes=300]`",
+    "ceiling_owner_perm_lost": "Kural sahibi bu eylemin gerektirdiği izne artık sahip değil (etkinleştirme anındaki anlık görüntüsü kayıtlı)."
   },
   "forms": {
     "admin_settings": {
