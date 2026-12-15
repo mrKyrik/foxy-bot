@@ -18,6 +18,11 @@ import flowsEn from './locales/en/flows.js';
 import flowsDe from './locales/de/flows.js';
 import flowsFr from './locales/fr/flows.js';
 import flowsEs from './locales/es/flows.js';
+import overviewTr from './locales/tr/overview.js';
+import overviewEn from './locales/en/overview.js';
+import overviewDe from './locales/de/overview.js';
+import overviewFr from './locales/fr/overview.js';
+import overviewEs from './locales/es/overview.js';
 
 test('normalizeLocale: bolge kodu ve buyuk harf indirgenir', () => {
   assert.equal(normalizeLocale('tr-TR'), 'tr');
@@ -156,4 +161,23 @@ test('flows.graph_editor Phase-3 keys exist in all five locales', () => {
       assert.ok(dict[k].trim().length > 0, `${k} must not be empty`);
     }
   }
+});
+
+test('overview.setup parity: identical key sets across tr/en/de/fr/es', () => {
+  const sorted = (o) => Object.keys(o).sort();
+  const dicts = [overviewTr, overviewEn, overviewDe, overviewFr, overviewEs];
+  const baseKeys = sorted(overviewTr);
+  assert.ok(baseKeys.length > 0, 'overview.setup keys exist');
+  for (const d of dicts) {
+    assert.deepEqual(sorted(d), baseKeys);
+    for (const [k, v] of Object.entries(d)) {
+      assert.equal(typeof v, 'string', `${k} must be a string`);
+      assert.ok(v.trim().length > 0, `${k} must not be empty`);
+    }
+  }
+  for (const loc of SUPPORTED_LOCALES) {
+    setLocale(loc);
+    for (const k of baseKeys) assert.notEqual(t(k), k, `${loc}: ${k}`);
+  }
+  resetLocale();
 });
