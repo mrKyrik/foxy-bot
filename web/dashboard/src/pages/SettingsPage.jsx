@@ -278,6 +278,13 @@ const SettingsPage = () => {
   const [roleMenus, setRoleMenus] = useState([]);
   const [roleMenusLoaded, setRoleMenusLoaded] = useState(false);
   const [roleMenuError, setRoleMenuError] = useState("");
+  // Active polls block: read-only mirror of Discord's `/poll list`
+  // (Data/polls.json active entries). Creating/voting/ending a poll
+  // posts and edits a Discord message, so there is deliberately no
+  // write action here.
+  const [polls, setPolls] = useState([]);
+  const [pollsLoaded, setPollsLoaded] = useState(false);
+  const [pollError, setPollError] = useState("");
 
   // Leveling role rewards: draft rows edited locally, saved as one
   // PUT replace-all (same level_rewards table the bot grants from).
@@ -405,6 +412,9 @@ const SettingsPage = () => {
     setRoleMenus([]);
     setRoleMenusLoaded(false);
     setRoleMenuError("");
+    setPolls([]);
+    setPollsLoaded(false);
+    setPollError("");
     setLevelRewardsLoaded(false);
     setLevelRewardError("");
     setAutoModLoaded(false);
@@ -526,6 +536,13 @@ const SettingsPage = () => {
         setRoleMenusLoaded(true);
       })
       .catch(err => setRoleMenuError(getRequestError(err, t('settings.role_menus.load_failed'))));
+
+    const fetchPolls = axios.get(`${API_BASE_URL}/settings/polls/${activeGuildId}`)
+      .then(res => {
+        setPolls(Array.isArray(res.data.active) ? res.data.active : []);
+        setPollsLoaded(true);
+      })
+      .catch(err => setPollError(getRequestError(err, t('settings.polls.load_failed'))));
 
     Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchLevelRewards, fetchLevelSettings])
       .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))))
@@ -1876,6 +1893,44 @@ const SettingsPage = () => {
         )}
         <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
           {t('settings.role_menus.hint')}
+        </p>
+      </div>
+
+      {/* ── Active polls (read-only; independent of category) ── */}
+      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+          {t('settings.polls.title')}
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+          {t('settings.polls.desc')}
+        </p>
+
+        {!pollsLoaded ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {loading ? t('common.loading') : (pollError || t('settings.polls.not_loaded'))}
+          </div>
+        ) : polls.length === 0 ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {t('settings.polls.empty')}
+          </div>
+        ) : (
+          polls.map((poll) => {
+            const chan = availableChannels.find(c => String(c.id) === String(poll.channel_id));
+            const endsAt = poll.end_time ? new Date(poll.end_time * 1000).toLocaleString() : '—';
+            const options = Array.isArray(poll.options) ? poll.options : [];
+            return (
+              <div key={poll.message_id} style={{ padding: '10px 14px', border: '1px solid var(--panel-border)', borderRadius: '10px', marginBottom: '10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                <strong style={{ color: 'var(--text-primary)' }}>📊 {poll.question}</strong>
+                {' • '}{t('settings.polls.channel')}: {poll.channel_id ? (chan ? chan.name : `#${poll.channel_id}`) : '—'}
+                {' • '}{t('settings.polls.ends_at')}: {endsAt}
+                {' • '}{t('settings.polls.options')}: {options.length > 0 ? options.join(', ') : '—'}
+                {' • '}{t('settings.polls.votes')}: {poll.total_votes ?? 0}
+              </div>
+            );
+          })
+        )}
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
+          {t('settings.polls.hint')}
         </p>
       </div>
 
