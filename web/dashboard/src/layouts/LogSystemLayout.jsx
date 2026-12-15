@@ -23,8 +23,10 @@ import SettingsPage from '../pages/SettingsPage';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const LogSystemLayout = () => {
+  const { t } = useLocale();
   const { activeGuildId } = useContext(GuildContext);
   const location = useLocation();
   const isSettings = location.pathname.includes('/settings');
@@ -117,7 +119,7 @@ const LogSystemLayout = () => {
 
     } catch (error) {
       console.error("Veri çekme hatası:", error);
-      setLoadError(prev => prev || getRequestError(error, 'Loglar yüklenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(prev => prev || getRequestError(error, t('logs.chrome.load_error')));
     }
   };
 
@@ -178,8 +180,8 @@ const LogSystemLayout = () => {
           {!isSettings && (
             <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexShrink: 0, position: 'relative' }}>
               <div>
-                <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}>Sistem Logları</h1>
-                <p style={{ color: 'var(--text-secondary)' }}>Kumiho gelişmiş izleme paneli.</p>
+                <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}>{t('logs.chrome.title')}</h1>
+                <p style={{ color: 'var(--text-secondary)' }}>{t('logs.chrome.subtitle')}</p>
               </div>
               <GlobalTimePicker fetchRange={fetchRange} setFetchRange={setFetchRange} />
             </header>
