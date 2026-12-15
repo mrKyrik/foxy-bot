@@ -724,7 +724,7 @@
       "help": "Mide el CI de alguien."
     },
     "joingate": {
-      "desc": "Revisa a los miembros nuevos al unirse: antigüedad de la cuenta, avatar, patrones de nombre y picos de entradas.",
+      "desc": "Revisa miembros nuevos: edad de cuenta, avatar, patrones de nombre y picos de entradas.",
       "help": "Revisa a los miembros nuevos al unirse: antigüedad de la cuenta, avatar, patrones de nombre y picos de entradas."
     },
     "joingate-action": {
@@ -1214,7 +1214,7 @@
       "help": "Inicia un sorteo en el canal actual."
     },
     "suggest": {
-      "desc": "Envía una sugerencia con texto; `/suggest` sin texto abre el panel de configuración o el aviso de uso.",
+      "desc": "Envía una sugerencia con texto; `/suggest` sin texto abre el panel o el aviso de uso.",
       "help": "Sistema de sugerencias: panel, configuración del canal y comandos de revisión de sugerencias. Con texto envía tu sugerencia; `/suggest` sin texto abre el panel de configuración para administradores y el aviso de uso para miembros."
     },
     "suggest-channel": {
@@ -2887,8 +2887,8 @@
     "panel_body_cmd": "Haz clic en el botón siguiente, ingresa la duración y el premio en el formulario, confirma, y el sorteo comenzará. No necesitas escribir un comando ni un formato de duración.",
     "panel_title_cmd": "🎉 Iniciar sorteo",
     "param_duration": "Duración del sorteo (ej. 30s, 15m, 2h, 1d)",
-    "param_message_id_edit": "Obligatorio. ID del mensaje de la confirmación de inicio o de /giveaway list (aparecen sugerencias mientras escribes)",
-    "param_message_id_end": "Obligatorio. ID del mensaje de la confirmación de inicio o de /giveaway list (aparecen sugerencias mientras escribes)",
+    "param_message_id_edit": "Obligatorio. ID del mensaje de la confirmación o /giveaway list (sugerencias al escribir)",
+    "param_message_id_end": "Obligatorio. ID del mensaje de la confirmación o /giveaway list (sugerencias al escribir)",
     "param_message_id_end_desc": "Obligatorio. ID del mensaje de la confirmación de inicio o de /giveaway list.",
     "param_message_id_reroll": "ID del mensaje del sorteo para re-sortear (los sorteos pasados aparecen mientras escribes)",
     "param_prize": "Premio por sortear",
@@ -4662,8 +4662,8 @@
     "cmd_group_description": "Configura y administra el sistema de tickets de soporte",
     "cmd_history_description": "Lista los tickets cerrados más recientemente del archivo",
     "cmd_preform_description": "Bind a form as the pre-ticket question form for the ticket category (or off to clear it)",
-    "cmd_rating_description": "Activa o desactiva el mensaje directo de calificación de satisfacción que se envía cuando se cierra un ticket",
-    "cmd_reminder_description": "Define cuánto tiempo puede permanecer sin actividad un ticket abierto antes de que el personal reciba un recordatorio (0 lo desactiva)",
+    "cmd_rating_description": "Activa o desactiva el mensaje de calificación al cerrar un ticket",
+    "cmd_reminder_description": "Tiempo sin actividad de un ticket abierto antes del recordatorio al personal (0 desactiva)",
     "cmd_remove_description": "Quita un miembro del ticket de soporte actual",
     "cmd_setup_description": "Envía el panel de soporte (el mensaje con el botón de abrir ticket) a este canal",
     "confirm_already_used": "Esta confirmación ya se utilizó.",
