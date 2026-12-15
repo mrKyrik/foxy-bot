@@ -484,7 +484,17 @@ class TestFlowsGraphAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(body["limits"]["content_literal_max_chars"], 128)
         self.assertEqual(body["limits"]["content_literal_max_chars"],
                          flow_core.CONTENT_LITERAL_MAX_CHARS)
-        self.assertEqual(body["invoke_keys"], ["rep_count"])
+        self.assertEqual(body["invoke_keys"], ["rep_count", "slowmode"])
+        self.assertEqual(body["limits"]["slowmode_max_seconds"], 3600)
+        slow = body["invoke_registry"]["slowmode"]
+        self.assertEqual(slow["tier"], "L1")
+        self.assertTrue(slow["mutating"])
+        self.assertTrue(slow["panic_blocked"])
+        self.assertEqual(slow["bot_permissions"], ["manage_channels"])
+        self.assertEqual(slow["owner_permissions"], ["manage_channels"])
+        self.assertEqual(slow["arg_schema"]["seconds"],
+                         {"type": "int", "min": 0, "max": 3600,
+                          "required": True, "default": None})
         schema = body["invoke_registry"]["rep_count"]["arg_schema"]
         self.assertEqual(set(schema),
                          {"target_member_ref", "target_channel_ref"})

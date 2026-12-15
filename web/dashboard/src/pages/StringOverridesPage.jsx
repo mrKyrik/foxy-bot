@@ -71,6 +71,7 @@ const StringOverridesPage = () => {
 
   return (
     <div style={{ padding: '24px' }}>
+      <h1 className="visually-hidden">{t('pages.stringovr.title')}</h1>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <Type size={22} /> {t('pages.stringovr.title')}
       </h2>

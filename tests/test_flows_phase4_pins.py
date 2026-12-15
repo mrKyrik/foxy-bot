@@ -180,19 +180,10 @@ class TestPresetParamSmuggling(unittest.TestCase):
 
 
 class TestPresetTextAndEmoji(unittest.TestCase):
-    # DEFERRED (redteam4fix task decision): text= literal markup is
-    # left accepted because the cog executor sends with
-    # AllowedMentions(all False), so the markup cannot ping live;
-    # this is display-spoofing only. Marked expectedFailure so the
-    # suite stays green — remove the mark when core rejects it.
-    @unittest.expectedFailure
     def test_text_literal_mention_markup_rejected(self):
         """LOW: text= literal role/user/channel mention markup is
-        accepted by preset expansion and survives render_template
-        verbatim (only @everyone/@here are neutralised). The cog
-        sends with AllowedMentions(all False) today, so this is
-        display spoofing, but core's own render contract claims
-        safety even if that backstop is dropped."""
+        rejected by preset expansion (render_template also breaks
+        any literal markup that reaches it)."""
         for text in (f"hi <@&{ROLE_ID}>", f"hi <@{USER_ID}>",
                      f"hi <#{CHANNEL_ID}>"):
             rule, reason = fc.expand_preset(

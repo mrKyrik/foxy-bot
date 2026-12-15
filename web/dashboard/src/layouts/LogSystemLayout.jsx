@@ -188,10 +188,11 @@ const LogSystemLayout = () => {
 
   return (
     <div className="dashboard-layout">
+      <a className="skip-link visually-hidden" href="#main-content">{t('common.skip_to_content')}</a>
       <LogSidebar availableTags={availableTags} selectedTags={selectedTags} setSelectedTags={setSelectedTags} isOpen={navOpen} onClose={closeNav} drawerRef={drawerRef} />
       {navOpen && <div className="sidebar-backdrop" onClick={closeNav} aria-hidden="true" />}
       
-      <main className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>
+      <main id="main-content" tabIndex={-1} className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}

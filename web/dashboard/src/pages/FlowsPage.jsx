@@ -577,6 +577,7 @@ const FlowsPage = () => {
   if (accessDenied) {
     return (
       <div style={{ padding: '24px', maxWidth: '720px' }}>
+        <h1 className="visually-hidden">{t('flows.title')}</h1>
         <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Workflow size={22} /> {t('flows.title')}</h2>
         <div style={{ border: '1px solid #fecaca', background: 'rgba(220, 38, 38, 0.06)', borderRadius: '12px', padding: '20px', display: 'grid', gap: '8px' }}>
           <strong style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#b91c1c' }}><ShieldAlert size={18} /> {t('flows.access_denied_title')}</strong>
@@ -590,6 +591,7 @@ const FlowsPage = () => {
 
   return (
     <div style={{ padding: '24px' }}>
+      <h1 className="visually-hidden">{t('flows.title')}</h1>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Workflow size={22} /> {t('flows.title')}</h2>
       <p style={{ color: 'var(--text-muted)', maxWidth: '820px' }}>
         {t('flows.subtitle')}

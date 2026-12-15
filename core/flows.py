@@ -98,9 +98,9 @@ ACTION_TIERS = {
     # L2 gate as timeout_member and blocked while panic-locked, so a
     # flow can never lift an anti-nuke timeout mid-lock.
     "untimeout_member": "L2",
-    # FLOW-P3 3C invoke is L2-tiered (design §3.5): dry-run required
-    # before first enable via the generic L1/L2 lifecycle, audit rows
-    # carry tier L2. INTEGRATION DEPENDENCY: the hash-bound
+    # FLOW-P3 3C invoke is L2-tiered by default (design §3.5): dry-run
+    # required before first enable via the generic L1/L2 lifecycle,
+    # audit rows carry tier L2. INTEGRATION DEPENDENCY: the hash-bound
     # second-admin approval machinery (M-12 / RES-1 §4.8) is NOT
     # present on this base, so L2 here means exactly what it means
     # for timeout_member today (Deviation 1) — it must not be read
@@ -108,6 +108,15 @@ ACTION_TIERS = {
     # it (approval-compatible: the tier + rule_version hash are the
     # binding surface) instead of bypassing it; bot-tier invoke
     # stays deferred behind that machinery (design §3.2/D8).
+    #
+    # FLOW11 slowmode leaf (design D6, §3.5 recommendation adopted):
+    # ``slowmode`` registers a per-key tier of L1 (see
+    # INVOKE_REGISTRY["slowmode"]["tier"] and ``action_tier`` below) —
+    # L1 invoker-tier with the owner-side ``manage_channels``
+    # requirement re-checked live at every fire, dry-run required,
+    # panic-blocked, seconds capped at 3600. ``rep_count`` keeps the
+    # shipped L2 kind default, so existing L2 approval binding for
+    # read-only invoke rules is unchanged.
     "invoke_command": "L2",
 }
 CONDITION_KINDS = ("level_at_least", "actor_has_role", "actor_lacks_role", "channel_is",
@@ -399,8 +408,9 @@ ACTION_EMITTED_EVENTS = {
     "grant_xp": ("level_up",),
     "grant_coins": (),
     "untimeout_member": (),
-    # FLOW-P3 3C: the single v1 adapter is read-only and declares no
-    # internal-emission edge (design §3.7) — invoke can never chain.
+    # FLOW-P3 3C / FLOW11: invoke adapters declare no internal-
+    # emission edge (design §3.7; slowmode's channel edit emits no
+    # flow event, §3.6) — invoke can never chain.
     "invoke_command": (),
 }
 
@@ -557,12 +567,21 @@ def build_hop_event(event, emitted_type, *, level=None, old_level=None,
 # Authority is invoker-tier per §3.2: the rule owner is the invoker,
 # evaluated at fire time; the trigger actor is only a subject.
 #
-# v1 scope is deliberately ONE read-only adapter. ``slowmode`` is OUT
-# of this slice (the only write in the design starter set): adding it
-# later means one registry row here (mutating, panic_blocked, a
-# bounded ``seconds`` arg) plus its leaf in the cog — until then an
-# unregistered ``slowmode`` key denies as invoke_not_allowlisted.
-# ---------------------------------------------------------------------------
+# v1 scope first shipped ONE read-only adapter (``rep_count``).
+# FLOW11 adds the second leaf, ``slowmode`` — the only write in the
+# design starter set (§3.6): one registry row here (mutating,
+# panic_blocked, bounded ``seconds`` arg, owner+bot
+# ``manage_channels``) plus its leaf in the cog.
+#
+# Tier decision (design §3.5/D6, recommendation adopted): slowmode is
+# L1 invoker-tier in v1 — dry-run required before first enable via
+# the shipped L1 lifecycle, single-manager enable, owner
+# ``manage_channels`` re-checked live at every fire (§3.4.3), panic-
+# blocked, reversible (0 = off), channel-scoped, audit-reasoned.
+# That is strictly stronger at fire time than a bare L2 enable, and
+# the flow cap (3600s) is stricter than the manual command's
+# 21600s. ``rep_count`` keeps its shipped L2 kind default.
+SLOWMODE_MAX_SECONDS = 3600
 
 INVOKE_REGISTRY = {
     "rep_count": {
@@ -576,6 +595,7 @@ INVOKE_REGISTRY = {
         # Owner invokes; target is a read-only subject (design §3.2
         # identity trap: no adapter may act-as/debit the trigger actor).
         "actor_binding": "subject_read_only",
+        "tier": "L2",
         "mutating": False,
         # Read-only adapters are not panic-blocked (design §3.4.3);
         # a future mutating adapter sets this True and unknown lock
@@ -594,6 +614,53 @@ INVOKE_REGISTRY = {
         # snowflakes only. No free-text args exist in v1.
         "arg_schema": {
             "target_member_ref": {"enum": ("actor",), "default": "actor"},
+            "target_channel_ref": {"enum": ("event",), "default": "event"},
+        },
+    },
+    "slowmode": {
+        "flow_command_key": "slowmode",
+        # Manual surface mirrored: `kanal slowmode <seconds> [#channel]`
+        # (Commands/administration/moderation.py slowmode; manual cap
+        # 21600s, flow cap below is stricter per design §3.3/§3.6).
+        "manual_command": "kanal slowmode",
+        # Root command_permissions key for the slash manual path
+        # (``_permission_key`` uses the root parent ``kanal``); the
+        # manual gate is kumiho_check("owner").
+        "permission_key": "kanal",
+        "default_access": "owner",
+        # The rule owner invokes as themselves; the trigger actor is
+        # never a subject (no member ref in the argv schema at all).
+        "actor_binding": "owner",
+        # D6/§3.5 (see SLOWMODE_MAX_SECONDS note above): L1 invoker-tier.
+        "tier": "L1",
+        # The only mutating starter adapter: sets a channel's
+        # slowmode delay (reversible, 0 = off).
+        "mutating": True,
+        # Channel-config write: blocked while panic-locked, unknown
+        # lock state fails closed (design §3.4.3).
+        "panic_blocked": True,
+        # Owner-scoped command cooldown (design §3.4.4): the manual
+        # command has no cooldown, so this 5s flow-side floor (plus
+        # the per-(rule,actor) interval and guild buckets) bounds
+        # on/off oscillation (§3.6).
+        "cooldown_seconds": 5,
+        # Bot must hold manage_channels in the TARGET channel now
+        # (manual bot_has_permissions parity, design §3.4.3).
+        "bot_permissions": frozenset({"manage_channels"}),
+        # Owner must hold manage_channels (or Administrator / guild
+        # ownership) live at fire time, re-checked in the ceiling
+        # layer alongside the kumiho owner-as-invoker gate.
+        "owner_permissions": frozenset({"manage_channels"}),
+        # A channel edit emits no flow event (design §3.6/§3.7).
+        "emitted_events": (),
+        # Closed argv schema (design §3.3): bounded int seconds
+        # (required, 0..3600 — stricter than the manual 21600 cap)
+        # plus the channel ref (event channel or a snowflake).
+        "arg_schema": {
+            "seconds": {
+                "type": "int", "min": 0, "max": SLOWMODE_MAX_SECONDS,
+                "required": True,
+            },
             "target_channel_ref": {"enum": ("event",), "default": "event"},
         },
     },
@@ -742,17 +809,38 @@ def invoke_registry_entry(flow_command_key):
     return INVOKE_REGISTRY.get(flow_command_key)
 
 
+def action_tier(action) -> str:
+    """Tier for one action dict.
+
+    ``invoke_command`` tiers per registry key (FLOW11: slowmode L1
+    per design D6/§3.5, rep_count keeps the shipped L2 kind default);
+    every other kind tiers by ``ACTION_TIERS`` (unknown kinds L3,
+    mirroring ``rule_tier``).
+    """
+    kind = (action or {}).get("kind")
+    if kind == "invoke_command":
+        entry = invoke_registry_entry((action or {}).get("flow_command_key"))
+        tier = (entry or {}).get("tier")
+        if tier:
+            return str(tier)
+    return ACTION_TIERS.get(kind, "L3")
+
+
 def validate_invoke_args(flow_command_key, flow_args) -> tuple:
     """Validate structured argv against the closed per-key schema.
 
     Returns ``(normalised, "ok")`` or ``(None, reason)`` where reason
-    is ``invoke_not_allowlisted`` / ``invoke_bad_args``. Every value
-    must be a string token (enum literal or ASCII snowflake): any
-    whitespace, template braces, mention markup, punctuation, quotes
-    or non-ASCII digits reject — event text, display names and
+    is ``invoke_not_allowlisted`` / ``invoke_bad_args``. Every string
+    value must be a string token (enum literal or ASCII snowflake):
+    any whitespace, template braces, mention markup, punctuation,
+    quotes or non-ASCII digits reject — event text, display names and
     template rendering can never reach argv (design §3.3, R23).
-    Missing keys are filled from schema defaults so the stored form
-    is explicit. Re-run at fire time against tampered rows.
+    Bounded-int args (``{"type": "int", "min": .., "max": ..}``, e.g.
+    slowmode ``seconds``) must be an int (never bool/float) or an
+    ASCII-digit string, normalised to int and range-checked; a
+    required int arg that is missing rejects. Missing ref keys are
+    filled from schema defaults so the stored form is explicit.
+    Re-run at fire time against tampered rows.
     """
     entry = invoke_registry_entry(flow_command_key)
     if entry is None:
@@ -767,7 +855,28 @@ def validate_invoke_args(flow_command_key, flow_args) -> tuple:
             return None, "invoke_bad_args"
     normalised = {}
     for key, spec in schema.items():
-        value = flow_args.get(key, spec["default"])
+        if spec.get("type") == "int":
+            if key not in flow_args:
+                if spec.get("required"):
+                    return None, "invoke_bad_args"
+                if "default" not in spec:
+                    continue
+                value = spec["default"]
+            else:
+                value = flow_args[key]
+            if isinstance(value, bool):
+                return None, "invoke_bad_args"
+            if isinstance(value, str):
+                if not value or not value.isascii() or not value.isdigit():
+                    return None, "invoke_bad_args"
+                value = int(value)
+            if not isinstance(value, int):
+                return None, "invoke_bad_args"
+            if value < spec.get("min", value) or value > spec.get("max", value):
+                return None, "invoke_bad_args"
+            normalised[key] = value
+            continue
+        value = flow_args.get(key, spec.get("default"))
         if not isinstance(value, str) or not _INVOKE_ARG_TOKEN_RE.match(value):
             return None, "invoke_bad_args"
         if value in spec["enum"]:
@@ -1435,6 +1544,11 @@ def _preset_literal_ok(literal) -> bool:
 def _preset_text_ok(text) -> bool:
     if (not isinstance(text, str) or not text.strip()
             or len(text) > MAX_TEMPLATE_CHARS):
+        return False
+    # Literal mention markup in preset text= is display spoofing
+    # (render_template breaks it at fire time, but the preset surface
+    # rejects it outright so a stored template never carries it).
+    if _LITERAL_MENTION_RE.search(text):
         return False
     ok, _reason = validate_template(text)
     return ok and not _COMMA_ACTION_RE.search(text)
@@ -2208,9 +2322,16 @@ def render_template(template, values) -> str:
     """
     values = values or {}
     # Mentions generated by {user}/{channel}/{role} below are the
-    # intended ones; the final pass preserves exactly these strings
-    # and breaks every other literal <@...>/<@&...>/<#> markup.
-    _generated_mentions = set()
+    # intended ones; the final pass preserves exactly those
+    # occurrences and breaks every other literal <@...>/<@&...>/<#
+    # markup. Preservation is per-occurrence (placeholder per
+    # generated mention), not per-string: a literal occurrence that
+    # happens to equal a generated mention is still broken.
+    _generated_mentions = []
+    _sentinel = "\ue000generated-mention\ue001"
+    _template_text = str(template or "")
+    while _sentinel in _template_text:
+        _sentinel += "x"
 
     def _sub(match):
         var = match.group(1).strip()
@@ -2240,10 +2361,11 @@ def render_template(template, values) -> str:
         else:
             out = ""
         if _LITERAL_MENTION_RE.fullmatch(out):
-            _generated_mentions.add(out)
+            _generated_mentions.append(out)
+            return f"{_sentinel}{len(_generated_mentions) - 1}\ue002"
         return out
 
-    rendered = _TEMPLATE_VAR_RE.sub(_sub, str(template or ""))
+    rendered = _TEMPLATE_VAR_RE.sub(_sub, _template_text)
     # Final-output pass (red-team F3): a literal mass mention or control
     # character in the template text itself is neutralised too, so the
     # rendered output is safe even if the executor's AllowedMentions
@@ -2254,11 +2376,14 @@ def render_template(template, values) -> str:
     # inserting our own ZWSP (which therefore survives).
     rendered = _OUTPUT_CONTROL_RE.sub("", rendered)
     rendered = _LITERAL_MENTION_RE.sub(
-        lambda m: m.group(0) if m.group(0) in _generated_mentions
-        else "<\u200b" + m.group(0)[1:],
+        lambda m: "<\u200b" + m.group(0)[1:],
         rendered,
     )
     rendered = _MASS_MENTION_RE.sub(lambda m: "@\u200b" + m.group(1), rendered)
+    # Restore generated mentions per-occurrence (after the final
+    # pass, so a literal twin of a generated mention stays broken).
+    for index, mention in enumerate(_generated_mentions):
+        rendered = rendered.replace(f"{_sentinel}{index}\ue002", mention)
     return rendered
 
 
@@ -2739,6 +2864,16 @@ plus guild allowlist: ctx ``invoke_guild_granted`` is True
         return "invoke_owner_lost"
     if ctx.get("invoke_owner_gate") is not True:
         return "invoke_owner_lost"
+    # Per-entry owner Discord-permission requirement (design §3.4.3,
+    # FLOW11 slowmode: owner needs manage_channels live). Guild
+    # owners and Administrators pass, like every other owner-perm
+    # layer in this module; unknown/absent facts fail closed.
+    required_owner = set(entry.get("owner_permissions") or ())
+    if required_owner and not ctx.get("owner_is_guild_owner"):
+        owner_perms = {str(p) for p in (ctx.get("owner_permissions") or ())}
+        if ("administrator" not in owner_perms
+                and not required_owner.issubset(owner_perms)):
+            return "invoke_owner_lost"
     bot_perms = {str(p) for p in (ctx.get("bot_permissions") or ())}
     if not set(entry.get("bot_permissions") or ()).issubset(bot_perms):
         return "invoke_bot_lost"
@@ -3953,7 +4088,9 @@ class NoticeRateLimiter:
 # ---------------------------------------------------------------------------
 
 def rule_tier(rule) -> str:
-    tiers = [ACTION_TIERS.get(a.get("kind"), "L3") for a in (rule.get("actions") or ())]
+    # FLOW11: invoke_command tiers per registry key via action_tier
+    # (slowmode L1 per D6; rep_count L2 kind default).
+    tiers = [action_tier(a) for a in (rule.get("actions") or ())]
     # RT3-04: an unknown kind must never fall through to "L0" — it
     # tiers as L3 (above every enable gate) so a bogus-kind rule
     # cannot ride the L0 bypass. Empty action lists keep legacy L0.

@@ -79,6 +79,7 @@ const RepRewardsPage = () => {
 
   return (
     <div style={{ padding: '24px' }}>
+      <h1 className="visually-hidden">{t('pages.reprewards.title')}</h1>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <Award size={22} /> {t('pages.reprewards.title')}
       </h2>

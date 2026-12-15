@@ -441,7 +441,7 @@ class TestInvokeGraphFlowArgs(unittest.TestCase):
 
     def test_unregistered_invoke_key_rejected(self):
         self.assert_bad_flow_args(
-            {"flow_command_key": "slowmode",
+            {"flow_command_key": "say",
              "flow_args": {"seconds": "30"}})
 
     def test_non_dict_flow_args_rejected(self):

@@ -1,5 +1,6 @@
 export default {
   'common.loading': 'Wird geladen...',
+  'common.skip_to_content': 'Zum Hauptinhalt springen',
   'common.save': 'Speichern',
   'common.saved': 'Gespeichert.',
   'common.cancel': 'Abbrechen',
