@@ -1867,7 +1867,11 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
     (FLOW-P3 §5.4.3): ``MAX_RULES_PER_EVENT`` caps rules fired per
     *trace*, not per hop event, so fan-out cannot multiply through
     chaining. Callers thread it like ``visited`` by counting the
-    distinct rules fired per hop.
+    distinct rules fired per hop. As a backstop, the budget also
+    derives from the threaded ``visited`` set: rules already visited
+    under this trace id (including the empty trace id of a hop minted
+    without one) count against the cap even when the caller forgot
+    ``fired_so_far`` — the effective spend is the max of the two.
     """
     event = event or {}
     decisions = []
@@ -1893,6 +1897,13 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
         }], visited
 
     fired = _coerce_int(fired_so_far, 0)
+    # Per-trace budget backstop (RT3 §13): rules a previous hop of this
+    # trace already visited count against the cap even if the caller
+    # threaded only ``visited`` and not ``fired_so_far``. Counted once,
+    # before this dispatch adds its own entries.
+    fired = max(fired, sum(
+        1 for key in visited
+        if isinstance(key, tuple) and key and str(key[0]) == trace_id))
     for rule in rules or ():
         if str(rule.get("event_type")) != str(event.get("type")):
             continue
@@ -1923,8 +1934,11 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
         if not conditions_match(rule.get("conditions"), event):
             continue
         # Trace re-entry (Layer 3): same rule twice in one trace denies.
+        # The empty trace id is a trace too (RT3 §11): a hop minted
+        # without one must not reset re-entry protection when the
+        # caller threads ``visited`` across hops.
         trace_key = (trace_id, str(rule.get("id")))
-        if trace_id and trace_key in visited:
+        if trace_key in visited:
             decisions.append(_decision(rule, None, "denied_loop", "trace_reentry",
                                        dry_run, None))
             continue
@@ -1937,8 +1951,7 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
                                        dry_run, None))
             continue
         fired += 1
-        if trace_id:
-            visited.add(trace_key)
+        visited.add(trace_key)
 
         # M-3: decide every action BEFORE spending limiter budget.
         # Ceiling/target/render denials are computed first (the
