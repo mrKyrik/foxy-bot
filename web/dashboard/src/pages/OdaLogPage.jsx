@@ -6,18 +6,20 @@ import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import RoomAdminPanel from '../components/RoomAdminPanel';
 import RoomSettingsModal from '../components/RoomSettingsModal';
 import UserAvatar from '../components/UserAvatar';
+import { Link } from 'react-router-dom';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 import { useLogFilter } from '../hooks/useLogFilter';
 import { formatTime } from '../utils/time';
 
-const EVENT_OPTIONS = [
-  { value: 'oda_create', label: 'Oda Oluşturma', color: 'var(--color-cyan)' },
-  { value: 'oda_delete', label: 'Oda Silinme', color: 'var(--accent-red)' },
-  { value: 'oda_update', label: 'Oda Ayar Değişikliği', color: 'var(--accent-blue)' },
-  { value: 'oda_participant', label: 'Oda Katılımcı Hareketi', color: 'var(--accent-purple)' }
-];
-
 const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
   const [selectedEvents, setSelectedEvents] = useState(['oda_create', 'oda_delete', 'oda_update', 'oda_participant']);
+  const { t } = useLocale();
+  const EVENT_OPTIONS = [
+    { value: 'oda_create', label: t('logs.oda.event_create'), color: 'var(--color-cyan)' },
+    { value: 'oda_delete', label: t('logs.oda.event_delete'), color: 'var(--accent-red)' },
+    { value: 'oda_update', label: t('logs.oda.event_update'), color: 'var(--accent-blue)' },
+    { value: 'oda_participant', label: t('logs.oda.event_participant'), color: 'var(--accent-purple)' }
+  ];
   const [expandedRooms, setExpandedRooms] = useState({});
   const [modalState, setModalState] = useState({ isOpen: false, userId: null, userName: '' });
 
@@ -143,9 +145,9 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
   const settingsTooltip = ({ event: ev }) => {
     if (!ev) return null;
     let text = ev.event_type;
-    if (ev.event_type === 'oda_create') text = 'Oda Oluşturuldu';
-    if (ev.event_type === 'oda_delete') text = 'Oda Silindi';
-    if (ev.event_type === 'oda_update') text = 'Oda Ayarı Değişti';
+    if (ev.event_type === 'oda_create') text = t('logs.oda.tooltip_created');
+    if (ev.event_type === 'oda_delete') text = t('logs.oda.tooltip_deleted');
+    if (ev.event_type === 'oda_update') text = t('logs.oda.tooltip_updated');
     const uName = ev.username || (ev.details_obj && ev.details_obj.username) || (ev.details && ev.details.username);
     const uText = (ev.details_obj && ev.details_obj.text) ? ev.details_obj.text : ((ev.details && ev.details.text) ? ev.details.text : null);
     return (
@@ -154,12 +156,12 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
         <div className="space-y-2 px-3.5 py-3 text-sm">
           {uName && (
             <div className="flex items-center justify-between gap-6">
-              <span className="text-chart-tooltip-muted">Kullanıcı</span>
+              <span className="text-chart-tooltip-muted">{t('logs.common.user')}</span>
               <span className="font-medium text-chart-tooltip-foreground">{uName}</span>
             </div>
           )}
           <div className="flex items-center justify-between gap-6">
-            <span className="text-chart-tooltip-muted">Saat</span>
+            <span className="text-chart-tooltip-muted">{t('logs.common.time')}</span>
             <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.ts)}</span>
           </div>
           {uText && <div className="text-chart-tooltip-foreground" style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>{uText}</div>}
@@ -171,22 +173,22 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
   const sessionTooltip = ({ event: meta, segment }) => {
     if (!meta) return null;
     const { user, session } = meta;
-    const kindLabel = segment?.kind === 'oda_camera' ? 'Kamera' : segment?.kind === 'oda_stream' ? 'Ekran Paylaşımı' : 'Oda Oturumu';
+    const kindLabel = segment?.kind === 'oda_camera' ? t('logs.oda.camera') : segment?.kind === 'oda_stream' ? t('logs.oda.stream') : t('logs.oda.session');
     return (
       <div className="min-w-[200px]">
         <TooltipHeader>{user.username}</TooltipHeader>
         <div className="space-y-2 px-3.5 py-3 text-sm">
           <div className="flex items-center justify-between gap-6">
-            <span className="text-chart-tooltip-muted">Tür</span>
+            <span className="text-chart-tooltip-muted">{t('logs.oda.tooltip_type')}</span>
             <span className="font-medium text-chart-tooltip-foreground">{kindLabel}</span>
           </div>
           <div className="flex items-center justify-between gap-6">
-            <span className="text-chart-tooltip-muted">Start</span>
+            <span className="text-chart-tooltip-muted">{t('logs.oda.tooltip_start')}</span>
             <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(segment?.start?.getTime() || session.join)}</span>
           </div>
           <div className="flex items-center justify-between gap-6">
-            <span className="text-chart-tooltip-muted">End</span>
-            <span className="font-medium text-chart-tooltip-foreground tabular-nums">{segment?.end ? formatTime(segment.end.getTime()) : 'Sürüyor'}</span>
+            <span className="text-chart-tooltip-muted">{t('logs.oda.tooltip_end')}</span>
+            <span className="font-medium text-chart-tooltip-foreground tabular-nums">{segment?.end ? formatTime(segment.end.getTime()) : t('logs.oda.tooltip_ongoing')}</span>
           </div>
         </div>
       </div>
@@ -197,7 +199,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
     Object.values(participants).map((user) => ({
       id: user.id,
       name: user.username,
-      description: 'Katılımcı',
+      description: t('logs.oda.chart_participant_title'),
       avatarUrl: user.avatar_url,
       onLabelClick: onUserClick ? () => onUserClick({ id: user.id, name: user.username, avatar_url: user.avatar_url }) : undefined,
       segments: user.sessions.flatMap((session) => {
@@ -215,13 +217,13 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
 
   const ganttConfig = {
     ...configFromOptions(EVENT_OPTIONS),
-    oda_camera: { label: 'Kamera', color: 'var(--color-cyan)' },
-    oda_stream: { label: 'Ekran Paylaşımı', color: 'var(--accent-purple)' },
+    oda_camera: { label: t('logs.oda.camera'), color: 'var(--color-cyan)' },
+    oda_stream: { label: t('logs.oda.stream'), color: 'var(--accent-purple)' },
   };
 
   return (
     <LogPageLayout
-      title="Özel Oda Hareketleri (İnteraktif Paneller)"
+      title={t('logs.oda.title')}
       icon={<Headphones />}
       iconColor="var(--accent-purple)"
       eventOptions={EVENT_OPTIONS}
@@ -231,7 +233,12 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
       setViewWindow={setViewWindow}
       globalRange={globalRange}
       hasAnyData={hasAnyData}
-      emptyMessage="Seçilen filtrelerde özel oda etkinliği yok."
+      emptyMessage={
+        <span>
+          {t('logs.common.empty_dual_cause')}{' '}
+          <Link to="/logs/settings" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+        </span>
+      }
     >
       <div>
         {(Array.isArray(parsed) ? parsed : Object.values(parsed)).map(group => {
@@ -244,7 +251,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
           const settingsRowsByType = {};
           settingsEvents.forEach((ev) => {
             if (!settingsRowsByType[ev.event_type])
-              settingsRowsByType[ev.event_type] = { id: ev.event_type, name: group.name, description: ev.event_type.replace('oda_', ''), segments: [], onLabelClick: onUserClick ? () => onUserClick({ id: group.userId, name: group.name, avatar_url: group.avatar }) : undefined };
+              settingsRowsByType[ev.event_type] = { id: ev.event_type, name: group.name, description: ({ oda_create: t('logs.oda.event_create'), oda_delete: t('logs.oda.event_delete'), oda_update: t('logs.oda.event_update'), oda_participant: t('logs.oda.event_participant') })[ev.event_type] || ev.event_type.replace('oda_', ''), segments: [], onLabelClick: onUserClick ? () => onUserClick({ id: group.userId, name: group.name, avatar_url: group.avatar }) : undefined };
             settingsRowsByType[ev.event_type].segments.push(pointSegment(ev.ts, ev.event_type, ev, span));
           });
 
@@ -264,16 +271,15 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                     style={{ border: '1px solid rgba(17,21,8,0.1)' }}
                   />
                   <span
-                    title={onUserClick ? `${group.name} (Detaylar için tıkla)` : undefined}
+                    title={onUserClick ? t('logs.oda.click_for_details', { name: group.name }) : undefined}
                     onClick={onUserClick ? (e) => { e.stopPropagation(); onUserClick({ id: group.userId, name: group.name, avatar_url: group.avatar }); } : undefined}
                     style={{ fontWeight: 600, color: 'var(--accent-blue)', cursor: onUserClick ? 'pointer' : undefined }}
-                  >{group.name}</span>
-                  <span style={{ color: 'var(--text-muted)' }}>adlı kullanıcının Odaları</span>
-                  {isDeleted && <span style={{ fontSize: '0.75rem', background: 'rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', padding: '2px 6px', borderRadius: '4px', marginLeft: '8px' }}>ODA SİLİNDİ</span>}
+                  >{t('logs.oda.rooms_of', { name: group.name })}</span>
+                  {isDeleted && <span style={{ fontSize: '0.75rem', background: 'rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', padding: '2px 6px', borderRadius: '4px', marginLeft: '8px' }}>{t('logs.oda.deleted_badge')}</span>}
                 </h4>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    {group.events.length} Olay
+                    {t('logs.common.event_count', { count: group.events.length })}
                   </div>
                   <button
                     onClick={(e) => { e.stopPropagation(); setModalState({ isOpen: true, userId: group.userId, userName: group.name }); }}
@@ -281,7 +287,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                     onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(59, 130, 246, 0.2)'}
                     onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(59, 130, 246, 0.1)'}
                   >
-                    <Settings size={14} /> Ayarları Yönet
+                    <Settings size={14} /> {t('logs.oda.manage_settings')}
                   </button>
                 </div>
               </div>
@@ -290,10 +296,11 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                 <div style={{ padding: '16px', borderTop: '1px solid rgba(17,21,8,0.05)' }}>
                   <div style={{ marginBottom: '24px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                      <Settings size={14} /> Tüm Oda Kurulum ve Ayar Geçmişi
+                      <Settings size={14} />
+                      {t('logs.oda.history_heading')}
                     </div>
                     <LogGanttChart
-                      title="Oda"
+                      title={t('logs.oda.chart_room_title')}
                       rows={Object.values(settingsRowsByType)}
                       config={ganttConfig}
                       viewWindow={viewWindow}
@@ -304,10 +311,11 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                   {hasParticipants && (
                     <div style={{ marginBottom: '16px', position: 'relative' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                        <Users size={14} /> Odaya Katılanlar ve Etkileşimler
+                        <Users size={14} />
+                        {t('logs.oda.participants_heading')}
                       </div>
                       <LogGanttChart
-                        title="Katılımcı"
+                        title={t('logs.oda.chart_participant_title')}
                         rows={participantRows(group.participants)}
                         config={ganttConfig}
                         viewWindow={viewWindow}

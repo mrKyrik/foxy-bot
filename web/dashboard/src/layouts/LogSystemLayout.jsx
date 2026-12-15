@@ -125,7 +125,7 @@ const LogSystemLayout = () => {
 
     } catch (error) {
       console.error("Veri çekme hatası:", error);
-      setLoadError(prev => prev || getRequestError(error, 'Loglar yüklenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(prev => prev || getRequestError(error, t('logs.chrome.load_error')));
     } finally {
       setLogsLoading(false);
     }
@@ -219,8 +219,8 @@ const LogSystemLayout = () => {
           {!isSettings && (
             <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexShrink: 0, position: 'relative' }}>
               <div>
-                <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}>{t('logs.title')}</h1>
-                <p style={{ color: 'var(--text-secondary)' }}>{t('logs.subtitle')}</p>
+                <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}>{t('logs.chrome.title')}</h1>
+                <p style={{ color: 'var(--text-secondary)' }}>{t('logs.chrome.subtitle')}</p>
               </div>
               <GlobalTimePicker fetchRange={fetchRange} setFetchRange={setFetchRange} />
             </header>
