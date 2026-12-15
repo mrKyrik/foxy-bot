@@ -50,6 +50,7 @@ _CATEGORY = "Genel Araçlar"
 _FLOW_SUBCOMMAND_WORDS = (
     "ekle", "add", "create", "kur",
     "liste", "list",
+    "templates", "template", "preset", "presets", "hazir", "sablon", "şablon",
     "sil", "delete", "remove",
     "test", "dryrun", "deneme",
     "enable", "ac", "etkinlestir",
@@ -432,12 +433,173 @@ def _parse_bool_leaf(segment, *, guild_id=None, guild=None):
         return {"op": "not", "children": [condition]}, ""
     return condition, ""
 
+# PRESET templates v1 (parser sugar only): ``f.akıs ekle <name>
+# from=<preset> [params...]`` expands to a plain rule dict built from
+# the same condition/action kinds the full grammar already accepts,
+# so the ekle path validates it, tiers it and stores it exactly like
+# a hand-written rule (no new stored shape, no preset marker). Only
+# presets whose kinds exist on this base ship here; burst/voice-time
+# presets belong to sibling branches and are deliberately not listed
+# (never faked) until their kinds land.
+_FLOW_PRESET_NAMES = ("selam-reaction", "level-swap", "welcome-voice")
+
+_FLOW_PRESET_LOCALE_KEYS = {
+    "selam-reaction": "flows.preset_selam_reaction",
+    "level-swap": "flows.preset_level_swap",
+    "welcome-voice": "flows.preset_welcome_voice",
+}
+
+# A ``from=`` token anywhere after the rule name selects the preset
+# grammar instead of the pipe grammar.
+_PRESET_FROM_RE = re.compile(r"(?i)(?:^|\s)from\s*=")
+_PRESET_TEXT_RE = re.compile(r"(?i)(?:^|\s)text=")
+
+
+def _preset_cooldown(params):
+    """Shared cooldown= handling; returns (seconds, reason_key)."""
+    if "cooldown" not in params:
+        return 0, ""
+    value = _safe_int(params.get("cooldown", ""))
+    if value is None or value < 0 or value > 86400:
+        return 0, "bad_cooldown"
+    return value, ""
+
+
+def expand_flow_preset(name, preset, params=None, *, guild_id=None, guild=None):
+    """Expand one preset template into a normal rule dict.
+
+    ``params`` maps preset parameter names to raw string values
+    (``text=`` may be multi-word; callers tokenise it). Returns
+    ``(data, "")`` or ``(None, reason_key)`` with the same reason
+    keys ``parse_add_rest`` uses, so the ekle reply stays localized.
+    The returned dict is deliberately indistinguishable from a
+    hand-written rule: ``core.flows.validate_rule`` still owns every
+    bound and ``rule_tier`` still prices the actions normally.
+    """
+    params = {str(k).strip().lower(): str(v)
+              for k, v in dict(params or {}).items()}
+    preset_name = str(preset or "").strip().lower().replace("_", "-")
+    if preset_name not in _FLOW_PRESET_NAMES:
+        return None, "unknown_preset"
+    cooldown, reason = _preset_cooldown(params)
+    if reason:
+        return None, reason
+
+    if preset_name == "selam-reaction":
+        allowed = {"channel", "emoji", "content", "content_contains",
+                   "cooldown"}
+        if set(params) - allowed:
+            return None, "unknown_option"
+        channel_id = _extract_id(params.get("channel"), guild)
+        if not channel_id:
+            return None, "bad_channel"
+        emoji = str(params.get("emoji") or "👋").strip()
+        if not flow_core._valid_emoji(emoji):
+            return None, "bad_emoji"
+        if "content" in params:
+            literal = params["content"].strip()
+        elif "content_contains" in params:
+            literal = params["content_contains"].strip()
+        else:
+            literal = "selam"
+        if not literal:
+            return None, "bad_literal"
+        return {
+            "name": name,
+            "event_type": "message_created",
+            "conditions": [
+                {"kind": "channel_is", "channel_id": channel_id},
+                {"kind": "content_contains", "literal": literal},
+            ],
+            "actions": [{"kind": "add_reaction", "emoji": emoji}],
+            "cooldown_seconds": cooldown,
+        }, ""
+
+    if preset_name == "level-swap":
+        allowed = {"min_level", "revoke_role", "grant_role", "cooldown"}
+        if set(params) - allowed:
+            return None, "unknown_option"
+        level = _safe_int(params.get("min_level", "10"))
+        if level is None or level < 1:
+            return None, "bad_level"
+        revoke_id = _extract_id(params.get("revoke_role"), guild)
+        if not revoke_id or str(revoke_id) == str(guild_id or ""):
+            return None, "bad_role"
+        grant_id = _extract_id(params.get("grant_role"), guild)
+        if not grant_id or str(grant_id) == str(guild_id or ""):
+            return None, "bad_role"
+        return {
+            "name": name,
+            "event_type": "level_up",
+            "conditions": [{"kind": "level_at_least", "level": level}],
+            "actions": [
+                {"kind": "revoke_role", "role_id": revoke_id},
+                {"kind": "grant_role", "role_id": grant_id},
+            ],
+            "cooldown_seconds": cooldown,
+        }, ""
+
+    # welcome-voice
+    allowed = {"text", "channel", "cooldown"}
+    if set(params) - allowed:
+        return None, "unknown_option"
+    template = str(params.get("text") or "Hoş geldin {user}!").strip()
+    if not template:
+        return None, "bad_template"
+    action = {"kind": "send_message", "template": template}
+    if params.get("channel"):
+        channel_id = _extract_id(params.get("channel"), guild)
+        if not channel_id:
+            return None, "bad_channel"
+        action["channel_id"] = channel_id
+    return {
+        "name": name,
+        "event_type": "voice_join",
+        "conditions": [],
+        "actions": [action],
+        "cooldown_seconds": cooldown,
+    }, ""
+
+
+def _expand_preset_rest(name, segments, *, guild_id=None, guild=None):
+    """Tokenise ``from=`` rest segments into preset params and expand.
+
+    Params are ``key=value`` tokens (``|`` separators optional);
+    ``text=`` consumes the rest of its segment, mirroring the full
+    grammar's multi-word templates. A bare token (no ``=``) is an
+    unknown option, same as the pipe grammar.
+    """
+    preset = ""
+    params = {}
+    for segment in segments:
+        if not segment:
+            continue
+        head = segment
+        text_match = _PRESET_TEXT_RE.search(segment)
+        if text_match:
+            params["text"] = segment[text_match.end():]
+            head = segment[:text_match.start()]
+        for token in head.split():
+            if "=" not in token:
+                return None, "unknown_option"
+            key, value = token.split("=", 1)
+            key = key.strip().lower()
+            if not key:
+                return None, "unknown_option"
+            if key == "from":
+                preset = value.strip()
+            else:
+                params[key] = value.strip()
+    return expand_flow_preset(
+        name, preset, params, guild_id=guild_id, guild=guild)
+
 
 def parse_add_rest(rest, *, guild_id=None, guild=None):
     """Parse ``f.flow add`` arguments into a rule dict for validation.
 
     Grammar (``|`` separates segments, options are ``key=value``)::
 
+        <name> from=selam-reaction channel=#general emoji=👋 (preset sugar)
         <name> | on=level_up | min_level=15 | action=grant_role role=@Role
         <name> | on=voice_join | action=send_message channel=#general text=hello {user}
         <name> | on=voice_leave | action=timeout minutes=30
@@ -481,9 +643,28 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
     if not rest or not str(rest).strip():
         return None, "missing_name"
     segments = [s.strip() for s in str(rest).split("|")]
+    # PRESET templates v1: a ``from=`` token selects the preset
+    # grammar (``<name> from=<preset> [params...]``, pipes optional);
+    # expansion yields an ordinary rule dict for the same validation
+    # and storage path below. The name is the first token (the preset
+    # form carries no pipe after it), unless a ``from=`` token rides
+    # in a later segment after a pipe-delimited name.
+    first_tokens = segments[0].split()
+    if len(first_tokens) > 1 and any(
+            token.lower().startswith("from=")
+            for token in first_tokens[1:]):
+        name = first_tokens[0]
+        if not name or len(name) > 64:
+            return None, "bad_name"
+        return _expand_preset_rest(
+            name, [" ".join(first_tokens[1:])] + segments[1:],
+            guild_id=guild_id, guild=guild)
     name = segments[0].strip()
     if not name or len(name) > 64:
         return None, "bad_name"
+    if any(_PRESET_FROM_RE.search(segment) for segment in segments[1:]):
+        return _expand_preset_rest(
+            name, segments[1:], guild_id=guild_id, guild=guild)
     event_type = ""
     conditions = []
     in_group = None  # FLOW6: list of member entries while group=any is open
@@ -2542,7 +2723,11 @@ class Flows(commands.Cog):
             # F2: the old flows.invalid_<reason> lookup missed every
             # locale key); fall back to the generic rejection line
             # instead of echoing the raw key when one is missing.
-            message = t(f"flows.{reason_key}", loc)
+            extra = {}
+            if reason_key == "unknown_preset":
+                match = re.search(r"(?i)\bfrom=\s*([^\s|]+)", rest or "")
+                extra["preset"] = match.group(1) if match else ""
+            message = t(f"flows.{reason_key}", loc, **extra)
             if message.startswith("flows."):
                 message = t("flows.invalid_rule", loc, reason=reason_key)
             await ctx.send(message)
@@ -2644,6 +2829,26 @@ class Flows(commands.Cog):
             for r in records
         ]
         embed = discord.Embed(title=t("flows.list_title", loc), description="\n".join(lines)[:4000])
+        await ctx.send(embed=embed)
+
+    @akis.command(
+        name="templates",
+        aliases=("template", "preset", "presets", "hazir", "sablon", "şablon"))
+    async def akis_templates(self, ctx):
+        """List the preset templates usable via ``ekle ... from=...``."""
+        if not await self._require_manager(ctx):
+            return
+        loc = await self._loc(ctx)
+        lines = [t("flows.templates_usage", loc), ""]
+        lines.extend(
+            # The welcome-voice line shows the literal {user}
+            # template variable; pass it through so t() neither
+            # warns nor mangles it.
+            t(_FLOW_PRESET_LOCALE_KEYS[name], loc, user="{user}")
+            for name in _FLOW_PRESET_NAMES)
+        embed = discord.Embed(
+            title=t("flows.templates_title", loc),
+            description="\n".join(lines)[:4000])
         await ctx.send(embed=embed)
 
     @akis.command(name="sil", aliases=("delete", "remove"))
