@@ -1,5 +1,6 @@
 from __future__ import annotations
 import os
+import threading
 
 import json
 import logging
@@ -5546,11 +5547,13 @@ async def update_automod_settings(guild_id: str, req: AutoModSettingsUpdate, _: 
 # Active giveaways (Discord: `/giveaway list`, Commands/giveaways.py).
 # Storage is the bot's Data/giveaways.json ("active" entries the cog's
 # 10-second loop ends) -- the same file setup._giveaway_status reads.
-# This endpoint is strictly READ-ONLY: ending/cancelling a giveaway
-# needs the bot (fetch the announcement, read reactions, draw, pay
-# coin/XP prizes, edit the embed in _end_giveaway), and mutating the
-# JSON from the API process would race the bot loop's whole-file
-# load/save. Start/end/reroll stay in Discord. No new schema.
+# The GET below is read-only. Ending/cancelling a giveaway needs the
+# bot (fetch the announcement, read reactions, draw, pay coin/XP
+# prizes, edit the embed in _end_giveaway), and mutating
+# giveaways.json from the API process would race the bot loop's
+# whole-file load/save -- so the gated POST cancel only appends a
+# request record to Data/giveaway_requests.json and the bot's loop
+# drains it through the existing _end_giveaway path. No new schema.
 def _giveaways_data_file() -> Path:
     # The API runs with cwd=web/api (ecosystem.config.js) while the bot
     # runs from the repo root, so anchor to this file, not the cwd.
@@ -5678,6 +5681,78 @@ async def get_active_giveaways(guild_id: str, include_history: bool = False,
                                _: dict = Depends(verify_guild_access)):
     return _giveaways_payload(guild_id, _load_giveaways_data(),
                               include_history=include_history)
+
+
+# Bot-mediated web cancel (FLOW_GIVEAWAY_WEB_CANCEL_ENABLED, default
+# OFF, read via the shared core.utils helper so both processes use
+# the same gate). The API never ends a giveaway itself: it appends
+# {"guild_id", "message_id", "action": "cancel", "requested_by",
+# "requested_at"} to Data/giveaway_requests.json via the existing
+# json_load/json_save whole-file pattern, and the bot cog's
+# check_active_giveaways tick drains it through _end_giveaway.
+# The in-process lock only serializes concurrent API appends; the
+# bot re-reads before clearing drained requests (see
+# Commands/giveaways.py._clear_drained_web_cancel_requests).
+_GIVEAWAY_REQUESTS_LOCK = threading.Lock()
+
+
+class GiveawayCancelRequest(BaseModel):
+    message_id: Union[str, int]
+
+
+def _giveaway_web_cancel_enabled() -> bool:
+    from core.utils import giveaway_web_cancel_enabled
+
+    return giveaway_web_cancel_enabled()
+
+
+def _giveaway_requests_data_file() -> Path:
+    return Path(__file__).resolve().parents[2] / "Data" / "giveaway_requests.json"
+
+
+def _load_giveaway_requests_data() -> dict:
+    from core.utils import json_load
+
+    data = json_load(_giveaway_requests_data_file())
+    if not isinstance(data, dict):
+        return {"requests": []}
+    if not isinstance(data.get("requests"), list):
+        data["requests"] = []
+    return data
+
+
+def _append_giveaway_cancel_request(record: dict) -> dict:
+    from core.utils import json_save
+
+    with _GIVEAWAY_REQUESTS_LOCK:
+        data = _load_giveaway_requests_data()
+        data["requests"].append(record)
+        json_save(_giveaway_requests_data_file(), data)
+    return record
+
+
+@app.post("/api/settings/giveaways/{guild_id}/cancel")
+async def cancel_giveaway(guild_id: str, req: GiveawayCancelRequest,
+                          payload: dict = Depends(verify_write_access)):
+    if not _giveaway_web_cancel_enabled():
+        raise HTTPException(status_code=503, detail="feature_disabled")
+    message_id = str(req.message_id).strip()
+    if not message_id.isdigit() or int(message_id) <= 0:
+        raise HTTPException(status_code=400, detail="invalid_message_id")
+    record = {
+        "guild_id": str(guild_id),
+        "message_id": message_id,
+        "action": "cancel",
+        "requested_by": str(payload.get("user_id") or ""),
+        "requested_at": time.time(),
+    }
+    _append_giveaway_cancel_request(record)
+    return {
+        "guild_id": str(guild_id),
+        "message_id": message_id,
+        "action": "cancel",
+        "status": "cancel_requested",
+    }
 # Leveling settings (Discord: f.setup -> Leveling, /level channel_set /
 # channel_remove / xp_rate_set / ignore_add / ignore_remove /
 # multiplier_add / multiplier_remove). Same three tables the Discord
