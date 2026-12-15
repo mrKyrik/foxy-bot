@@ -589,6 +589,97 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(
                         await self.shared.count_flow_rules(GUILD_ID), 0)
 
+    # -- FLOW6 send_embed action fields (web model) -----------------------
+    # INTEGRATION DEPENDENCY: core.flows on this base has no send_embed
+    # kind (sibling night/flow6-embed @5c797700: params {title,
+    # template, color, footer, channel_id}, caps title 256 /
+    # description-template 4096 / footer 2048, color palette/#hex via
+    # parse_embed_color). The web model accepts the fields and
+    # _flow_action_payload passes them unchanged to the same core
+    # validate_rule the create/update endpoints use; tests below
+    # assert a clean round-trip when core accepts and the stable core
+    # rejection (nothing stored/changed) while it does not.
+
+    def test_flow_action_payload_send_embed_fields(self):
+        body = {
+            "name": "embed",
+            "event_type": "voice_join",
+            "conditions": [],
+            "actions": [{"kind": "send_embed", "title": "Hi {user}",
+                         "template": "Welcome {user.name}", "color": 0,
+                         "footer": "flow", "channel_id": CHANNEL_ID}],
+        }
+        payload = api_main._flow_rule_payload(
+            api_main.FlowRuleCreate(**body))
+        # color=0 (black) is a real core colour and must survive the
+        # non-None filter; absent fields stay absent.
+        self.assertEqual(payload["actions"], [
+            {"kind": "send_embed", "title": "Hi {user}",
+             "template": "Welcome {user.name}", "color": 0,
+             "footer": "flow", "channel_id": CHANNEL_ID}])
+        self.assertEqual(
+            api_main._flow_action_payload(api_main.FlowActionIn(
+                kind="send_embed", template="body only")),
+            {"kind": "send_embed", "template": "body only"})
+        # Palette/hex strings pass through for core to normalise.
+        self.assertEqual(
+            api_main._flow_action_payload(api_main.FlowActionIn(
+                kind="send_embed", title="t", color="#00ff00"))["color"],
+            "#00ff00")
+        # Core parse_embed_color rejects bools; the web model must not
+        # lax-coerce True -> 1 either.
+        from pydantic import ValidationError
+        with self.assertRaises(ValidationError):
+            api_main.FlowActionIn(
+                kind="send_embed", template="x", color=True)
+
+    async def test_create_and_update_send_embed_roundtrip_or_deferred(self):
+        body = {
+            "name": "embed",
+            "event_type": "voice_join",
+            "conditions": [],
+            "actions": [{"kind": "send_embed", "title": "Hi {user}",
+                         "template": "Welcome {user.name}",
+                         "color": "red", "footer": "flow",
+                         "channel_id": CHANNEL_ID}],
+        }
+        ok, reason, normalised = flow_core.validate_rule(
+            api_main._flow_rule_payload(api_main.FlowRuleCreate(**body)))
+        res = await self._create(body=body)
+        if ok:
+            self.assertEqual(res.status_code, 200, res.text)
+            rule_id = res.json()["rule"]["id"]
+            stored = await self.shared.get_flow_rule(GUILD_ID, rule_id)
+            self.assertEqual(stored["actions"], normalised["actions"])
+            self.assertEqual(stored["actions"][0]["title"], "Hi {user}")
+            self.assertEqual(
+                stored["actions"][0]["template"], "Welcome {user.name}")
+            self.assertEqual(stored["actions"][0]["footer"], "flow")
+            # Update takes the same validate_rule path: fields survive.
+            res = await self.client.put(
+                f"/api/flows/{GUILD_ID}/{rule_id}", json=body,
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 200, res.text)
+            stored = await self.shared.get_flow_rule(GUILD_ID, rule_id)
+            self.assertEqual(stored["actions"], normalised["actions"])
+        else:
+            # Deferred on this base: core has no send_embed kind yet,
+            # so both endpoints surface its stable reason (400) and
+            # store/change nothing (never a web-invented shape).
+            self.assertEqual(res.status_code, 400, res.text)
+            self.assertIn(reason, res.json().get("detail", ""))
+            self.assertEqual(
+                await self.shared.count_flow_rules(GUILD_ID), 0)
+            record = await self._seed(_seeded_rule())
+            res = await self.client.put(
+                f"/api/flows/{GUILD_ID}/{record['id']}", json=body,
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 400, res.text)
+            self.assertIn(reason, res.json().get("detail", ""))
+            stored = await self.shared.get_flow_rule(
+                GUILD_ID, record["id"])
+            self.assertEqual(stored["actions"], record["actions"])
+
     async def test_create_over_deep_boolean_group_422(self):
         leaf = {"kind": "level_at_least", "level": 1}
         deep = {"op": "or", "children": [{"op": "or", "children": [
