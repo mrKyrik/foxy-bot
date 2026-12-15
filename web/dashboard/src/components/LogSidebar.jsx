@@ -5,7 +5,7 @@ import GlobalTagSelector from './GlobalTagSelector';
 import TailMark from './TailMark';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 
-const LogSidebar = ({ availableTags, selectedTags, setSelectedTags }) => {
+const LogSidebar = ({ availableTags, selectedTags, setSelectedTags, isOpen = false, onClose }) => {
   const { t } = useLocale();
   const getNavClass = ({ isActive }) => isActive ? "nav-item active" : "nav-item";
 
@@ -24,7 +24,7 @@ const LogSidebar = ({ availableTags, selectedTags, setSelectedTags }) => {
   ];
 
   return (
-    <aside className="sidebar">
+    <aside id="log-sidebar" className={`sidebar${isOpen ? ' sidebar-open' : ''}`}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
         <TailMark size={36} />
         <div>
@@ -41,7 +41,7 @@ const LogSidebar = ({ availableTags, selectedTags, setSelectedTags }) => {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: i * 0.05 }}
           >
-            <NavLink to={item.to} className={getNavClass} style={{ fontSize: '0.9rem', padding: '10px 14px' }}>
+            <NavLink to={item.to} className={getNavClass} style={{ fontSize: '0.9rem', padding: '10px 14px' }} onClick={() => onClose?.()}>
               {item.icon} {item.label}
             </NavLink>
           </motion.div>
