@@ -17,6 +17,11 @@ import flowsEn from './locales/en/flows.js';
 import flowsDe from './locales/de/flows.js';
 import flowsFr from './locales/fr/flows.js';
 import flowsEs from './locales/es/flows.js';
+import logsTr from './locales/tr/logs.js';
+import logsEn from './locales/en/logs.js';
+import logsDe from './locales/de/logs.js';
+import logsFr from './locales/fr/logs.js';
+import logsEs from './locales/es/logs.js';
 
 test('normalizeLocale: bolge kodu ve buyuk harf indirgenir', () => {
   assert.equal(normalizeLocale('tr-TR'), 'tr');
@@ -144,4 +149,40 @@ test('flows.graph_editor Phase-3 keys exist in all five locales', () => {
       assert.ok(dict[k].trim().length > 0, `${k} must not be empty`);
     }
   }
+});
+
+test('logs parity: identical key sets across tr/en/de/fr/es, non-empty strings', () => {
+  const dicts = { tr: logsTr, en: logsEn, de: logsDe, fr: logsFr, es: logsEs };
+  const sorted = (o) => Object.keys(o).sort();
+  assert.ok(sorted(logsTr).length > 0, 'logs keys exist');
+  for (const loc of ['en', 'de', 'fr', 'es']) {
+    assert.deepEqual(sorted(dicts[loc]), sorted(logsTr), `${loc} logs keys must match tr`);
+  }
+  for (const [loc, dict] of Object.entries(dicts)) {
+    for (const [k, v] of Object.entries(dict)) {
+      assert.equal(typeof v, 'string', `${loc}:${k} must be a string`);
+      assert.ok(v.trim().length > 0, `${loc}:${k} must not be empty`);
+    }
+  }
+});
+
+test('logs placeholders: identical {param} sets across all five locales', () => {
+  const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  const dicts = [logsEn, logsDe, logsFr, logsEs];
+  for (const [k, trVal] of Object.entries(logsTr)) {
+    for (const d of dicts) assert.deepEqual(placeholders(d[k]), placeholders(trVal), `${k} placeholders`);
+  }
+});
+
+test('logs t(): chrome + empty-state keys resolve in every locale; interpolation works', () => {
+  for (const loc of SUPPORTED_LOCALES) {
+    setLocale(loc);
+    assert.notEqual(t('logs.chrome.title'), 'logs.chrome.title', `${loc} chrome title`);
+    assert.notEqual(t('logs.common.empty_dual_cause'), 'logs.common.empty_dual_cause', `${loc} empty dual-cause`);
+    assert.notEqual(t('logs.common.empty_settings_link'), 'logs.common.empty_settings_link', `${loc} empty settings link`);
+    assert.ok(t('logs.message.deleted_by', { username: 'mod1' }).includes('mod1'), `${loc} deleted_by interpolation`);
+    assert.ok(t('logs.common.event_count', { count: 3 }).includes('3'), `${loc} event_count interpolation`);
+    assert.ok(t('logs.oda.rooms_of', { name: 'ahmet' }).includes('ahmet'), `${loc} rooms_of interpolation`);
+  }
+  resetLocale();
 });

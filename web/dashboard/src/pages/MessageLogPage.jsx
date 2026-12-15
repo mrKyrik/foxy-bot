@@ -3,17 +3,19 @@ import { MessageSquare, ChevronDown, ChevronRight } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
 import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
+import { Link } from 'react-router-dom';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 import { useLogFilter } from '../hooks/useLogFilter';
 import { formatTime } from '../utils/time';
 import { resolveChannelName, channelDisplayLabel } from '../utils/channelLabel';
 
-const EVENT_OPTIONS = [
-  { value: 'msg_delete', label: 'Silinen Mesajlar', color: 'var(--accent-red)' },
-  { value: 'msg_edit', label: 'Düzenlenen Mesajlar', color: '#f97316' }
-];
-
 const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
   const [selectedEvents, setSelectedEvents] = useState(['msg_delete', 'msg_edit']);
+  const { t } = useLocale();
+  const EVENT_OPTIONS = [
+    { value: 'msg_delete', label: t('logs.message.event_delete'), color: 'var(--accent-red)' },
+    { value: 'msg_edit', label: t('logs.message.event_edit'), color: '#f97316' }
+  ];
   const [expandedCategories, setExpandedCategories] = useState({});
 
   const { parsed } = useLogFilter(logs, {
@@ -24,9 +26,9 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
       reducer: (filteredLogs) => {
           const categories = {};
           filteredLogs.forEach(log => {
-              const cId = log.channel_id || "Bilinmeyen Kanal";
+              const cId = log.channel_id || t('logs.common.unknown_channel');
               const cName = resolveChannelName(log) || cId;
-              const catName = log.category_name || "Genel Kanallar";
+              const catName = log.category_name || t('logs.message.general_channels');
 
               if (!categories[catName]) categories[catName] = {};
               if (!categories[catName][cId]) categories[catName][cId] = { id: cId, name: cName, deleted: !!log.channel_deleted, events: [] };
@@ -63,7 +65,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
 
   return (
     <LogPageLayout
-      title="Mesaj Hareketleri"
+      title={t('logs.message.title')}
       icon={<MessageSquare />}
       iconColor="var(--accent-blue)"
       eventOptions={EVENT_OPTIONS}
@@ -73,7 +75,12 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
       setViewWindow={setViewWindow}
       globalRange={globalRange}
       hasAnyData={hasAnyData}
-      emptyMessage="Seçilen filtrelerde mesaj etkinliği yok."
+      emptyMessage={
+        <span>
+          {t('logs.common.empty_dual_cause')}{' '}
+          <Link to="/logs/settings" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+        </span>
+      }
     >
       {Object.entries(parsed).map(([catName, channels]) => {
         const isExpanded = !!expandedCategories[catName];
@@ -86,17 +93,17 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
               {isExpanded ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
               <h3 style={{ fontSize: '1.1rem', margin: 0 }}>{catName}</h3>
               <span style={{ marginLeft: 'auto', background: '#eef3dd', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8rem' }}>
-                {Object.keys(channels).length} Kanal
+                {t('logs.common.channel_count', { count: Object.keys(channels).length })}
               </span>
             </div>
 
             {isExpanded && (
               <LogGanttChart
-                title="Kanal"
+                title={t('logs.message.chart_title')}
                 rows={Object.values(channels).map((channel) => ({
                   id: channel.id,
                   name: channelDisplayLabel(channel, { hashPrefix: true }),
-                  description: `${channel.events.length} olay`,
+                  description: t('logs.common.event_count', { count: channel.events.length }),
                   segments: channel.events.map((ev) => pointSegment(ev.ts, ev.event_type, ev, span)),
                 }))}
                 config={configFromOptions(EVENT_OPTIONS)}
@@ -106,19 +113,19 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
                   const isDelete = ev.event_type === 'msg_delete';
                   return (
                     <div className="min-w-[240px]" style={{ maxWidth: '300px' }}>
-                      <TooltipHeader>{ev.username || ev.user_id || 'Bilinmeyen Kullanıcı'}</TooltipHeader>
+                      <TooltipHeader>{ev.username || ev.user_id || t('logs.common.unknown_user')}</TooltipHeader>
                       <div className="space-y-2 px-3.5 py-3 text-sm">
                         <div className="flex items-center justify-between gap-6">
-                          <span className="text-chart-tooltip-muted">{isDelete ? 'Sildi' : 'Düzenledi'}</span>
+                          <span className="text-chart-tooltip-muted">{isDelete ? t('logs.message.tooltip_deleted') : t('logs.message.tooltip_edited')}</span>
                           <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.ts)}</span>
                         </div>
                         <div className="text-chart-tooltip-foreground" style={{ wordBreak: 'break-word' }}>
                           {ev.details_obj ? (
                             isDelete ? (
                               <>
-                                <div style={{ color: 'var(--accent-red)', marginBottom: '4px', opacity: 0.8 }}>Silinen İçerik:</div>
+                                <div style={{ color: 'var(--accent-red)', marginBottom: '4px', opacity: 0.8 }}>{t('logs.message.deleted_content')}</div>
                                 <div>{ev.details_obj.content}</div>
-                                {ev.details_obj.mod_username && <div style={{ marginTop: '8px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>Silen Yetkili: {ev.details_obj.mod_username}</div>}
+                                {ev.details_obj.mod_username && <div style={{ marginTop: '8px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('logs.message.deleted_by', { username: ev.details_obj.mod_username })}</div>}
                               </>
                             ) : (
                               <>
@@ -127,7 +134,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
                               </>
                             )
                           ) : (
-                            ev.details || 'İçerik bulunamadı'
+                            ev.details || t('logs.message.tooltip_no_content')
                           )}
                         </div>
                       </div>

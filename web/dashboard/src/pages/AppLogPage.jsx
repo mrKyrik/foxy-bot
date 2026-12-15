@@ -3,14 +3,10 @@ import { FileText } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
 import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
+import { Link } from 'react-router-dom';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 import { useLogFilter } from '../hooks/useLogFilter';
 import { formatTime } from '../utils/time';
-
-const EVENT_OPTIONS = [
-  { value: 'basvuru_create', label: 'Başvuru Yapıldı', color: '#6366f1' },
-  { value: 'basvuru_accept', label: 'Onaylandı', color: 'var(--accent-green)' },
-  { value: 'basvuru_reject', label: 'Reddedildi', color: 'var(--accent-red)' }
-];
 
 const kindOf = (ev) => {
   const t = ev.event_type.toLowerCase();
@@ -21,6 +17,12 @@ const kindOf = (ev) => {
 
 const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
   const [selectedEvents, setSelectedEvents] = useState(['basvuru_create', 'basvuru_accept', 'basvuru_reject']);
+  const { t } = useLocale();
+  const EVENT_OPTIONS = [
+    { value: 'basvuru_create', label: t('logs.app.event_create'), color: '#6366f1' },
+    { value: 'basvuru_accept', label: t('logs.app.event_accept'), color: 'var(--accent-green)' },
+    { value: 'basvuru_reject', label: t('logs.app.event_reject'), color: 'var(--accent-red)' }
+  ];
 
   const { parsed } = useLogFilter(logs, {
     typeFilter: (log, type) => type.includes('app') || type.includes('basvuru'),
@@ -30,7 +32,7 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
     reducer: (filteredLogs) => {
       const apps = {};
       filteredLogs.forEach(log => {
-        const appId = log.category_name || "Genel Başvuru";
+        const appId = log.category_name || t('logs.app.general');
         if (!apps[appId]) apps[appId] = [];
         apps[appId].push(log);
       });
@@ -44,13 +46,13 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
   const rows = Object.entries(parsed).map(([appId, events]) => ({
     id: appId,
     name: appId,
-    description: 'Başvuru',
+    description: t('logs.app.chart_title'),
     segments: events.map((ev) => pointSegment(ev.ts, kindOf(ev), ev, span)),
   }));
 
   return (
     <LogPageLayout
-      title="Başvuru Logları"
+      title={t('logs.app.title')}
       icon={<FileText />}
       iconColor="#6366f1"
       eventOptions={EVENT_OPTIONS}
@@ -60,10 +62,15 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
       setViewWindow={setViewWindow}
       globalRange={globalRange}
       hasAnyData={hasAnyData}
-      emptyMessage="Seçilen günde başvuru etkinliği yok."
+      emptyMessage={
+        <span>
+          {t('logs.common.empty_dual_cause')}{' '}
+          <Link to="/logs/settings" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+        </span>
+      }
     >
       <LogGanttChart
-        title="Başvuru"
+        title={t('logs.app.chart_title')}
         rows={rows}
         config={configFromOptions(EVENT_OPTIONS)}
         viewWindow={viewWindow}
@@ -71,18 +78,18 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
           if (!ev) return null;
           return (
             <div className="min-w-[220px]">
-              <TooltipHeader>Başvuru İşlemi</TooltipHeader>
+              <TooltipHeader>{t('logs.app.tooltip_title')}</TooltipHeader>
               <div className="space-y-2 px-3.5 py-3 text-sm">
                 <div className="flex items-center justify-between gap-6">
-                  <span className="text-chart-tooltip-muted">Saat</span>
+                  <span className="text-chart-tooltip-muted">{t('logs.common.time')}</span>
                   <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.ts)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-6">
-                  <span className="text-chart-tooltip-muted">Kullanıcı</span>
-                  <span className="font-medium text-chart-tooltip-foreground">{ev.username || 'Bilinmiyor'}</span>
+                  <span className="text-chart-tooltip-muted">{t('logs.common.user')}</span>
+                  <span className="font-medium text-chart-tooltip-foreground">{ev.username || t('logs.common.unknown')}</span>
                 </div>
                 <div className="text-chart-tooltip-foreground" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                  {(ev.details_obj && ev.details_obj.text) ? ev.details_obj.text : (ev.details || 'Başvuru olayı.')}
+                  {(ev.details_obj && ev.details_obj.text) ? ev.details_obj.text : (ev.details || t('logs.app.tooltip_fallback'))}
                 </div>
               </div>
             </div>
