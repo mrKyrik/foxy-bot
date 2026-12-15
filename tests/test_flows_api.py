@@ -847,7 +847,10 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
         # Granted + owner-as-invoker gate proven: preview mints the
         # credit (with flow_command_key audited) and enable succeeds
         # with the fresh snapshot stored.
-        record = await self._seed(_seeded_rule(body=VALID_INVOKE_BODY))
+        # M-12 (base): L2 enable needs approver != author; the token
+        # user (guild owner) enables a rule authored by another admin.
+        record = await self._seed(_seeded_rule(
+            body=VALID_INVOKE_BODY, created_by="999000888777666555"))
         self.assertEqual(record["tier"], "L2")
         self._grant_invoke()
         with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
@@ -890,8 +893,10 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
 
     async def test_invoke_enable_without_grant_403(self):
         # A bot-minted credit cannot enable past a missing grant.
+        # (Author != enabler for M-12 L2 approval, as above.)
         record = await self._seed(_seeded_rule(
-            state="testing", body=VALID_INVOKE_BODY))
+            state="testing", body=VALID_INVOKE_BODY,
+            created_by="999000888777666555"))
         await self._credited_dry_run(record)
         with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
             res = await self.client.post(
@@ -954,11 +959,13 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
     async def test_invoke_enable_snapshot_lost_403(self):
         # Fresh enable snapshot holds a role the owner no longer
         # holds live: snapshot ceiling denies invoke_owner_lost.
+        # (Author != enabler for M-12 L2 approval, as above.)
         record = await self._seed(_seeded_rule(
-            state="testing", body=VALID_INVOKE_BODY))
+            state="testing", body=VALID_INVOKE_BODY,
+            created_by="999000888777666555"))
         await self._credited_dry_run(record)
         self._grant_invoke()
-        self.ceiling_overrides[USER_ID] = {"owner_role_ids": set()}
+        self.ceiling_overrides["999000888777666555"] = {"owner_role_ids": set()}
         with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
             res = await self.client.post(
                 f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
