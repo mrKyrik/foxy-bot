@@ -117,6 +117,15 @@ _RATE_LIMIT_BACKOFF_BASE = 1.0
 _RATE_LIMIT_BACKOFF_CAP = 300.0
 
 
+# sec-int6 F-2: bounds mirroring BURST_TRACKER_MAX_ACTORS (4096-way
+# LRU in MessageBurstTracker below). At most this many (guild, user)
+# pairs are retained per dict; the least-recently-used pair is evicted
+# on insert, so completed totals / open segments can never grow
+# monotonically until restart.
+VOICE_TRACKER_MAX_PAIRS = 4096
+VOICE_TIME_TRACKER_MAX_PAIRS = VOICE_TRACKER_MAX_PAIRS
+
+
 class VoiceTimeTracker:
     """In-memory cumulative voice/stream presence totals (FLOW6 v1).
 
@@ -145,12 +154,31 @@ class VoiceTimeTracker:
     backwards clock reads clamp to zero — never negative totals.
     """
 
-    def __init__(self, clock=None):
+    def __init__(self, clock=None, *, max_pairs=VOICE_TRACKER_MAX_PAIRS):
         self._clock = clock or time.monotonic
-        self._voice_start = {}
-        self._stream_start = {}
-        self._voice_seconds = {}
-        self._stream_seconds = {}
+        self.max_pairs = max(1, int(max_pairs))
+        self._voice_start = collections.OrderedDict()
+        self._stream_start = collections.OrderedDict()
+        self._voice_seconds = collections.OrderedDict()
+        self._stream_seconds = collections.OrderedDict()
+
+    def _evict_for_insert(self, mapping, key):
+        """Evict oldest entries until ``key`` fits within the cap."""
+        if key in mapping:
+            return
+        cap = max(1, int(getattr(self, "max_pairs",
+                                 VOICE_TRACKER_MAX_PAIRS) or 1))
+        while len(mapping) >= cap:
+            try:
+                mapping.popitem(last=False)
+            except TypeError:  # plain dict fallback (test-built trackers)
+                mapping.pop(next(iter(mapping)))
+
+    @staticmethod
+    def _touch(mapping, key):
+        move = getattr(mapping, "move_to_end", None)
+        if move is not None and key in mapping:
+            move(key)
 
     @staticmethod
     def _key(guild_id, user_id):
@@ -160,7 +188,12 @@ class VoiceTimeTracker:
         return float(self._clock() if now is None else now)
 
     def _open(self, starts, guild_id, user_id, now=None):
-        starts.setdefault(self._key(guild_id, user_id), self._now(now))
+        key = self._key(guild_id, user_id)
+        if key in starts:
+            self._touch(starts, key)
+            return
+        self._evict_for_insert(starts, key)
+        starts[key] = self._now(now)
 
     def _close(self, starts, totals, guild_id, user_id, now=None):
         key = self._key(guild_id, user_id)
@@ -169,7 +202,9 @@ class VoiceTimeTracker:
             return
         delta = self._now(now) - float(start)
         if delta > 0:
+            self._evict_for_insert(totals, key)
             totals[key] = totals.get(key, 0.0) + delta
+            self._touch(totals, key)
 
     def voice_join(self, guild_id, user_id, now=None):
         self._open(self._voice_start, guild_id, user_id, now)
@@ -199,6 +234,10 @@ class VoiceTimeTracker:
         has been closed yet. Unknown pairs read as zeros.
         """
         key = self._key(guild_id, user_id)
+        # LRU recency: an actively-read pair must not be evicted first.
+        for mapping in (self._voice_start, self._voice_seconds,
+                        self._stream_start, self._stream_seconds):
+            self._touch(mapping, key)
         moment = self._now(now) if include_live else None
 
         def total_seconds(starts, totals):
@@ -1467,12 +1506,32 @@ class Flows(commands.Cog):
                 elif event_type == "voice_leave":
                     tracker.voice_leave(guild.id, actor_id)
             totals = tracker.snapshot(guild.id, actor_id, include_live=True)
-            event["voice_minutes"] = totals["voice_minutes"]
-            event["stream_minutes"] = totals["stream_minutes"]
+            # Dry-run parity (persona-p4): a synthetic event built by
+            # ``_synthetic_event`` already carries the rule's own
+            # voice/stream threshold in ``voice_minutes`` /
+            # ``stream_minutes``. Overwriting it with the (usually
+            # zero) tracker snapshot would make every voice-time
+            # dry-run fail its own condition, blocking the prescribed
+            # create -> test -> enable order. On dry-run, preserve
+            # that synthetic value (max with the live snapshot);
+            # the tracker itself is never mutated by a dry-run.
+            # Fail-closed semantics are unchanged for live events:
+            # they always take the tracker totals, and a synthetic
+            # value only appears when ``_synthetic_event`` set it.
+            if dry_run:
+                event["voice_minutes"] = int(max(
+                    float(event.get("voice_minutes") or 0),
+                    totals["voice_minutes"]))
+                event["stream_minutes"] = int(max(
+                    float(event.get("stream_minutes") or 0),
+                    totals["stream_minutes"]))
+            else:
+                event["voice_minutes"] = totals["voice_minutes"]
+                event["stream_minutes"] = totals["stream_minutes"]
             values = event.get("values")
             if isinstance(values, dict):
-                values.setdefault("voice_minutes", totals["voice_minutes"])
-                values.setdefault("stream_minutes", totals["stream_minutes"])
+                values.setdefault("voice_minutes", event["voice_minutes"])
+                values.setdefault("stream_minutes", event["stream_minutes"])
         except Exception:
             log.exception("flows: voice-time tracking failed; event continues")
 
@@ -2856,6 +2915,27 @@ class Flows(commands.Cog):
         if existing_count >= flow_core.MAX_RULES_PER_GUILD:
             await ctx.send(t("flows.rule_cap", loc))
             return
+        # MOD-DEADLOCK (persona-p4): stamp the creator's live roles
+        # at CREATE, from the same guild.get_member facts the enable
+        # path restamps from (author == creator here, so ctx.author
+        # is the fallback member object when the guild cache misses).
+        # The dry-run ceiling fail-closes RT3-01 kinds (send/reaction/
+        # xp/coins) on an empty snapshot for non-guild-owner creators,
+        # so an unstamped create could never reach testing/enable.
+        # This is author-side facts only: enable restamps fresh and
+        # the ceiling re-evaluates live roles/perms at enable + fire.
+        _creator_member = None
+        _get_member = getattr(ctx.guild, "get_member", None)
+        if callable(_get_member):
+            try:
+                _creator_member = _get_member(int(ctx.author.id))
+            except Exception:
+                _creator_member = None
+        if _creator_member is None:
+            _creator_member = ctx.author
+        owner_role_ids_snapshot = [
+            str(getattr(r, "id", r))
+            for r in (getattr(_creator_member, "roles", None) or ())]
         record = {
             "id": uuid.uuid4().hex[:32],
             # M-8: guild_id is part of rule_version; stamp it at
@@ -2867,7 +2947,7 @@ class Flows(commands.Cog):
             "actions": normalised["actions"],
             "state": "draft",
             "created_by": str(ctx.author.id),
-            "owner_role_ids_snapshot": [],
+            "owner_role_ids_snapshot": owner_role_ids_snapshot,
             "tier": "",
             "version": "",
             "cooldown_seconds": int(data.get("cooldown_seconds") or 0),

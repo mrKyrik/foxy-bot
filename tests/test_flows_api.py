@@ -444,12 +444,112 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rule["state"], "draft")
         self.assertEqual(rule["tier"], "L1")
         self.assertEqual(rule["created_by"], USER_ID)
-        self.assertEqual(rule["owner_role_ids_snapshot"], [])
+        # MOD-DEADLOCK: creator's synced roles are stamped at create
+        # (same _flow_owner_snapshot the enable path restamps from).
+        self.assertEqual(rule["owner_role_ids_snapshot"], [SNAPSHOT_ROLE_ID])
         self.assertEqual(rule["dry_run_count"], 0)
         self.assertTrue(rule["id"])
         self.assertTrue(rule["version"])
         stored = await self.shared.get_flow_rule(GUILD_ID, rule["id"])
         self.assertEqual(stored["name"], "Level 15 reward")
+
+    async def _moderator_setup(self):
+        """Panel-write user who is a guild manager but NOT the guild
+        owner on live ceiling facts (persona-p4 moderator)."""
+        other_owner = "999000888777666555"
+        self.panel.user_permission = "write"
+        self.ceiling_overrides[USER_ID] = {
+            "guild_owner_id": other_owner,
+            "owner_is_guild_owner": False,
+        }
+        return _member_headers()
+
+    async def test_moderator_l0_create_stamps_dry_run_enable(self):
+        # persona-p4 deadlock regression (web): non-owner manager
+        # creates an L0 send rule; the create-time snapshot lets the
+        # RT3-01 dry-run ceiling pass, then enable succeeds.
+        headers = await self._moderator_setup()
+        api_main.ip_request_counts.clear()
+        with self._env(FLOW_ENABLED="1"):
+            res = await self._create(body=VALID_L0_BODY, headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            rule = res.json()["rule"]
+            self.assertEqual(rule["tier"], "L0")
+            self.assertEqual(rule["created_by"], USER_ID)
+            self.assertEqual(rule["owner_role_ids_snapshot"],
+                             [SNAPSHOT_ROLE_ID])
+            rid = rule["id"]
+            stored = await self.shared.get_flow_rule(GUILD_ID, rid)
+            self.assertEqual(stored["version"],
+                             flow_core.rule_version(stored))
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{rid}/dry-run", json={},
+                headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            decision = res.json()["decisions"][0]
+            self.assertEqual(decision["outcome"], "dry_run")
+            self.assertNotEqual(decision["reason"], "ceiling_owner_lost")
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{rid}/enable", json={},
+                headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            enabled = res.json()["rule"]
+            self.assertEqual(enabled["state"], "enabled")
+            self.assertEqual(enabled["owner_role_ids_snapshot"],
+                             [SNAPSHOT_ROLE_ID])
+
+    async def test_moderator_l1_create_stamps_dry_run_enable(self):
+        # L1 moderator path (web): grant_role create stamps the
+        # snapshot, dry-run passes the role ceiling, enable goes live.
+        headers = await self._moderator_setup()
+        api_main.ip_request_counts.clear()
+        with self._env(FLOW_ENABLED="1"):
+            res = await self._create(body=VALID_L1_BODY, headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            rule = res.json()["rule"]
+            self.assertEqual(rule["tier"], "L1")
+            self.assertEqual(rule["owner_role_ids_snapshot"],
+                             [SNAPSHOT_ROLE_ID])
+            rid = rule["id"]
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{rid}/dry-run", json={},
+                headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            decision = res.json()["decisions"][0]
+            self.assertEqual(decision["outcome"], "dry_run")
+            self.assertEqual(decision["action_kind"], "grant_role")
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{rid}/enable", json={},
+                headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            enabled = res.json()["rule"]
+            self.assertEqual(enabled["state"], "enabled")
+            self.assertEqual(enabled["owner_role_ids_snapshot"],
+                             [SNAPSHOT_ROLE_ID])
+
+    async def test_tampered_empty_snapshot_dry_run_denied_ceiling(self):
+        # RT3-01 (web live ceiling): a tampered stored empty snapshot
+        # for a non-owner creator still fails closed at dry-run —
+        # no dry-run credit, no draft->testing promotion. (Enable
+        # with an empty synced snapshot 503s; see
+        # test_enable_empty_snapshot_503.)
+        record = await self._seed(_seeded_rule(
+            body=VALID_L0_BODY, created_by=USER_ID, snapshot=()))
+        self.ceiling_overrides[USER_ID] = {
+            "guild_owner_id": "999000888777666555",
+            "owner_is_guild_owner": False,
+        }
+        api_main.ip_request_counts.clear()
+        with self._env(FLOW_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        decision = res.json()["decisions"][0]
+        self.assertEqual(decision["outcome"], "denied_ceiling")
+        self.assertEqual(decision["reason"], "ceiling_owner_lost")
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "draft")
 
     async def test_create_invalid_bodies_400_with_reason(self):
         cases = [
