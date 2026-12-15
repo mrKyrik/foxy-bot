@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException, Request, Depends, UploadFile, File, 
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import aiohttp
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StrictInt, model_validator
 import time
 import uuid
 import io
@@ -2562,7 +2562,25 @@ async def delete_custom_command(guild_id: str, trigger_name: str, _: dict = Depe
 
 class FlowActionIn(BaseModel):
     kind: str
+    # FLOW6 send_embed (core night/flow6-embed @5c797700): mirrors the
+    # core action params {title, template, color, footer, channel_id}
+    # (template/channel_id below/above are the shared send fields).
+    # Caps/colours stay in core validate_rule — title 256,
+    # description (template) 4096, footer 2048, color via
+    # core parse_embed_color palette name / #RRGGBB / 0xRRGGBB /
+    # decimal / int — transport-only here (same rule as FlowConditionIn
+    # leaves), so core is the sole authority and over-cap/bad-colour
+    # payloads surface its 400 reason, never a web-invented 422.
+    # INTEGRATION DEPENDENCY: this base's core has no send_embed kind
+    # yet (sibling night/flow6-embed), so validate_rule rejects it
+    # with its stable reason (400) until that slice merges; the same
+    # payload then validates/stores with no web change.
+    title: Optional[str] = None
     template: Optional[str] = None
+    # StrictInt: core parse_embed_color rejects bools/floats; lax int
+    # would silently coerce True -> 1.
+    color: Optional[Union[str, StrictInt]] = None
+    footer: Optional[str] = None
     channel_id: Optional[str] = None
     role_id: Optional[str] = None
     minutes: Optional[int] = None
@@ -2769,6 +2787,25 @@ def _flow_condition_payload(cond) -> dict:
     ) if v is not None}
 
 
+def _flow_action_payload(action) -> dict:
+    """Shape one action for ``validate_rule``.
+
+    Counterpart of ``_flow_condition_payload``: keeps only non-None
+    params (a ``color`` of ``0`` — black — is kept, core normalises
+    palette/hex colours at save). send_embed fields (title, template
+    as description, color, footer) pass through unchanged; core
+    validate_rule stays sole authority for caps/colour shape.
+    """
+    return {k: v for k, v in (
+        ("kind", action.kind), ("title", action.title),
+        ("template", action.template), ("color", action.color),
+        ("footer", action.footer), ("channel_id", action.channel_id),
+        ("role_id", action.role_id), ("minutes", action.minutes),
+        ("flow_command_key", action.flow_command_key),
+        ("flow_args", action.flow_args),
+    ) if v is not None}
+
+
 def _flow_rule_payload(req: FlowRuleCreate) -> dict:
     """Shape a request body for ``core.flows.validate_rule``."""
     return {
@@ -2778,14 +2815,7 @@ def _flow_rule_payload(req: FlowRuleCreate) -> dict:
             _flow_condition_payload(c) for c in (req.conditions or [])
         ],
         "actions": [
-            {k: v for k, v in (
-                ("kind", a.kind), ("template", a.template),
-                ("channel_id", a.channel_id), ("role_id", a.role_id),
-                ("minutes", a.minutes),
-                ("flow_command_key", a.flow_command_key),
-                ("flow_args", a.flow_args),
-            ) if v is not None}
-            for a in (req.actions or [])
+            _flow_action_payload(a) for a in (req.actions or [])
         ],
     }
 
