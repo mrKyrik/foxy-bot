@@ -5683,13 +5683,14 @@ async def get_active_giveaways(guild_id: str, include_history: bool = False,
                               include_history=include_history)
 
 
-# Bot-mediated web cancel (FLOW_GIVEAWAY_WEB_CANCEL_ENABLED, default
-# OFF, read via the shared core.utils helper so both processes use
-# the same gate). The API never ends a giveaway itself: it appends
-# {"guild_id", "message_id", "action": "cancel", "requested_by",
-# "requested_at"} to Data/giveaway_requests.json via the existing
-# json_load/json_save whole-file pattern, and the bot cog's
-# check_active_giveaways tick drains it through _end_giveaway.
+# Bot-mediated web cancel/start (FLOW_GIVEAWAY_WEB_CANCEL_ENABLED /
+# FLOW_GIVEAWAY_WEB_START_ENABLED, both default OFF, read via the shared
+# core.utils helpers so both processes use the same gates). The API never
+# ends or creates a giveaway itself: it appends {"guild_id", "action",
+# "requested_by", "requested_at", ...} to Data/giveaway_requests.json via
+# the existing json_load/json_save whole-file pattern, and the bot cog's
+# check_active_giveaways tick drains it (cancel through _end_giveaway,
+# start through _create_giveaway).
 # The in-process lock only serializes concurrent API appends; the
 # bot re-reads before clearing drained requests (see
 # Commands/giveaways.py._clear_drained_web_cancel_requests).
@@ -5704,6 +5705,12 @@ def _giveaway_web_cancel_enabled() -> bool:
     from core.utils import giveaway_web_cancel_enabled
 
     return giveaway_web_cancel_enabled()
+
+
+def _giveaway_web_start_enabled() -> bool:
+    from core.utils import giveaway_web_start_enabled
+
+    return giveaway_web_start_enabled()
 
 
 def _giveaway_requests_data_file() -> Path:
@@ -5721,7 +5728,7 @@ def _load_giveaway_requests_data() -> dict:
     return data
 
 
-def _append_giveaway_cancel_request(record: dict) -> dict:
+def _append_giveaway_request(record: dict) -> dict:
     from core.utils import json_save
 
     with _GIVEAWAY_REQUESTS_LOCK:
@@ -5729,6 +5736,10 @@ def _append_giveaway_cancel_request(record: dict) -> dict:
         data["requests"].append(record)
         json_save(_giveaway_requests_data_file(), data)
     return record
+
+
+def _append_giveaway_cancel_request(record: dict) -> dict:
+    return _append_giveaway_request(record)
 
 
 @app.post("/api/settings/giveaways/{guild_id}/cancel")
@@ -5752,6 +5763,144 @@ async def cancel_giveaway(guild_id: str, req: GiveawayCancelRequest,
         "message_id": message_id,
         "action": "cancel",
         "status": "cancel_requested",
+    }
+
+
+# Bot-mediated web start bounds, mirroring the Discord paths (panel modal
+# prize max_length=100, slash winners_count Range[1, 20]) plus a one-week
+# cap for the web duration in minutes. The bot re-validates all of these
+# when draining, so a hand-edited queue entry cannot bypass them.
+_GIVEAWAY_START_PRIZE_MAX_LEN = 100
+_GIVEAWAY_START_WINNERS_RANGE = (1, 20)
+_GIVEAWAY_START_DURATION_MINUTES_RANGE = (1, 10080)
+
+
+class GiveawayStartRequest(BaseModel):
+    channel_id: Union[str, int]
+    prize: str
+    winners_count: Optional[Union[int, str]] = None
+    winners: Optional[Union[int, str]] = None
+    duration_minutes: Union[int, str]
+
+
+def _giveaway_start_int_or_none(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        try:
+            return int(value.strip())
+        except ValueError:
+            return None
+    return None
+
+
+async def _giveaway_known_channel_ids(guild_id: str):
+    """Channel ids the API knows for this guild, or None when unknown.
+
+    Best-effort ("where feasible"): reads the same channel_cache rows
+    behind GET /api/channels/{guild_id}. An empty/unreadable cache
+    returns None and the request is allowed through -- the bot stays
+    the ultimate validator (it drops starts whose guild/channel it
+    cannot resolve) rather than the web rejecting a real channel just
+    because the cache has not been populated yet.
+    """
+    try:
+        conn = await get_db_connection()
+    except Exception:
+        return None
+    if conn is None:
+        return None
+    try:
+        c = conn.cursor()
+        await c.execute(
+            "SELECT channel_id FROM channel_cache WHERE guild_id = ?",
+            (str(guild_id),),
+        )
+        rows = await c.fetchall()
+        ids = set()
+        for row in rows or []:
+            try:
+                value = row["channel_id"]
+            except Exception:
+                try:
+                    value = row[0]
+                except Exception:
+                    continue
+            if value is not None:
+                ids.add(str(value))
+        return ids or None
+    except Exception:
+        logger.exception(
+            "giveaway start: channel_cache lookup failed guild_id=%s", guild_id)
+        return None
+    finally:
+        try:
+            await conn.close()
+        except Exception:
+            pass
+
+
+@app.post("/api/settings/giveaways/{guild_id}/start")
+async def start_giveaway(guild_id: str, req: GiveawayStartRequest,
+                         payload: dict = Depends(verify_write_access)):
+    if not _giveaway_web_start_enabled():
+        raise HTTPException(status_code=503, detail="feature_disabled")
+
+    channel_id = str(req.channel_id).strip()
+    if not channel_id.isdigit() or int(channel_id) <= 0:
+        raise HTTPException(status_code=400, detail="invalid_channel_id")
+
+    prize = str(req.prize or "").strip()
+    if not (1 <= len(prize) <= _GIVEAWAY_START_PRIZE_MAX_LEN):
+        raise HTTPException(status_code=400, detail="invalid_prize")
+
+    raw_winners = (
+        req.winners_count if req.winners_count is not None else req.winners)
+    if raw_winners is None:
+        winners_count = 1
+    else:
+        winners_count = _giveaway_start_int_or_none(raw_winners)
+        if winners_count is None:
+            raise HTTPException(status_code=400, detail="invalid_winners")
+        if (
+            req.winners_count is not None and req.winners is not None
+            and _giveaway_start_int_or_none(req.winners) not in (None, winners_count)
+        ):
+            raise HTTPException(status_code=400, detail="invalid_winners")
+    lo, hi = _GIVEAWAY_START_WINNERS_RANGE
+    if not (lo <= winners_count <= hi):
+        raise HTTPException(status_code=400, detail="invalid_winners")
+
+    duration_minutes = _giveaway_start_int_or_none(req.duration_minutes)
+    lo, hi = _GIVEAWAY_START_DURATION_MINUTES_RANGE
+    if duration_minutes is None or not (lo <= duration_minutes <= hi):
+        raise HTTPException(status_code=400, detail="invalid_duration")
+
+    known_channels = await _giveaway_known_channel_ids(guild_id)
+    if known_channels is not None and channel_id not in known_channels:
+        raise HTTPException(status_code=400, detail="invalid_channel_id")
+
+    record = {
+        "guild_id": str(guild_id),
+        "channel_id": channel_id,
+        "prize": prize,
+        "winners_count": winners_count,
+        "duration_minutes": duration_minutes,
+        "action": "start",
+        "requested_by": str(payload.get("user_id") or ""),
+        "requested_at": time.time(),
+    }
+    _append_giveaway_request(record)
+    return {
+        "guild_id": str(guild_id),
+        "channel_id": channel_id,
+        "prize": prize,
+        "winners_count": winners_count,
+        "duration_minutes": duration_minutes,
+        "action": "start",
+        "status": "start_requested",
     }
 # Leveling settings (Discord: f.setup -> Leveling, /level channel_set /
 # channel_remove / xp_rate_set / ignore_add / ignore_remove /
