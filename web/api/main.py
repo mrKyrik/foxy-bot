@@ -5302,9 +5302,9 @@ async def update_auto_role_settings(guild_id: str, req: AutoRoleUpdate, _: dict 
 # publish_role_menu posts/edits the panel message). Read-only web
 # mirror: the same role_menus + role_menu_roles rows the bot reads
 # (Database.list_role_menus -> get_role_menu, canonical menu_mode
-# column), returned exactly as stored. There is no name column and
-# no create/publish path here -- posting a menu message needs the
-# bot, so create/publish/edit stay in Discord.
+# column), returned exactly as stored. There is no name column.
+# Publishing from the web is bot-mediated (queued request, gate
+# default OFF) -- see the POST handler below the GET.
 def _role_menu_payload(guild_id: str, menus) -> dict:
     items = []
     for menu in menus or []:
@@ -5331,6 +5331,129 @@ async def get_role_menus(guild_id: str, _: dict = Depends(verify_guild_access)):
     await _ensure_shared_db_pool()
     menus = await shared_db.list_role_menus(str(guild_id))
     return _role_menu_payload(guild_id, menus)
+
+
+# Bot-mediated web publish (FLOW_ROLE_MENU_WEB_PUBLISH_ENABLED, default
+# OFF, read via the shared core.utils helper so both processes use the
+# same gate). The API never posts a Discord message itself: it writes
+# {guild_id, channel_id, role_ids, mode, action: "publish",
+# requested_by, requested_at} as one immutable file
+# Data/role_menu_requests/req-<ts_ms>-<rand>.json (same-dir temp write
+# + os.replace, like the giveaway queue) and the RoleMenus cog's
+# 10-second drain loop re-validates role eligibility there and calls
+# publish_role_menu. The bot is the ultimate validator (unknown
+# guild/channel, cross-guild channel and ineligible roles are dropped
+# at drain time), so the API only validates shape/bounds.
+_ROLE_MENU_PUBLISH_MODES = ("select", "buttons")
+_ROLE_MENU_PUBLISH_MAX_ROLES = 25
+_ROLE_MENU_BUTTONS_MAX_ROLES = 5
+
+
+class RoleMenuPublishRequest(BaseModel):
+    channel_id: Union[str, int]
+    role_ids: List[Union[str, int]]
+    mode: Optional[str] = "select"
+
+
+def _role_menu_web_publish_enabled() -> bool:
+    from core.utils import role_menu_web_publish_enabled
+
+    return role_menu_web_publish_enabled()
+
+
+def _role_menu_requests_dir() -> Path:
+    return Path(__file__).resolve().parents[2] / "Data" / "role_menu_requests"
+
+
+def _append_role_menu_request(record: dict) -> dict:
+    """Queue one web role-menu publish as its own immutable file.
+
+    Unique name (ms timestamp + random suffix) plus a same-dir temp
+    write + os.replace, so concurrent API appends never collide and
+    the bot either sees the whole record or nothing (same pattern as
+    _append_giveaway_request).
+    """
+    directory = _role_menu_requests_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    name = f"req-{int(time.time() * 1000):013d}-{uuid.uuid4().hex[:12]}.json"
+    final_path = directory / name
+    tmp_path = directory / f".tmp-{os.getpid()}-{uuid.uuid4().hex}.tmp"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(record, f, indent=4, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, final_path)
+    finally:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+    return record
+
+
+def _role_menu_snowflake_or_none(value):
+    """Snowflake-ish id check: digits only, positive, at most 20 chars."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        text = str(value)
+    elif isinstance(value, str):
+        text = value.strip()
+    else:
+        return None
+    if not text.isdigit() or len(text) > 20 or int(text) <= 0:
+        return None
+    return text
+
+
+@app.post("/api/settings/role-menus/{guild_id}/publish")
+async def publish_role_menu_request(guild_id: str, req: RoleMenuPublishRequest,
+                                    payload: dict = Depends(verify_write_access)):
+    if not _role_menu_web_publish_enabled():
+        raise HTTPException(status_code=503, detail="feature_disabled")
+
+    channel_id = _role_menu_snowflake_or_none(req.channel_id)
+    if channel_id is None:
+        raise HTTPException(status_code=400, detail="invalid_channel_id")
+
+    mode = str(req.mode or "").strip().lower()
+    if mode not in _ROLE_MENU_PUBLISH_MODES:
+        raise HTTPException(status_code=400, detail="invalid_mode")
+
+    raw_role_ids = req.role_ids if isinstance(req.role_ids, list) else None
+    if raw_role_ids is None or not (1 <= len(raw_role_ids) <= _ROLE_MENU_PUBLISH_MAX_ROLES):
+        raise HTTPException(status_code=400, detail="invalid_role_ids")
+    role_ids = []
+    seen_role_ids = set()
+    for raw in raw_role_ids:
+        role_id = _role_menu_snowflake_or_none(raw)
+        # role_id == guild_id would be the @everyone default role.
+        if role_id is None or role_id == str(guild_id) or role_id in seen_role_ids:
+            raise HTTPException(status_code=400, detail="invalid_role_ids")
+        seen_role_ids.add(role_id)
+        role_ids.append(role_id)
+    if mode == "buttons" and len(role_ids) > _ROLE_MENU_BUTTONS_MAX_ROLES:
+        raise HTTPException(status_code=400, detail="invalid_role_ids")
+
+    record = {
+        "guild_id": str(guild_id),
+        "channel_id": channel_id,
+        "role_ids": role_ids,
+        "mode": mode,
+        "action": "publish",
+        "requested_by": str(payload.get("user_id") or ""),
+        "requested_at": time.time(),
+    }
+    _append_role_menu_request(record)
+    return {
+        "guild_id": str(guild_id),
+        "channel_id": channel_id,
+        "role_ids": role_ids,
+        "mode": mode,
+        "action": "publish",
+        "status": "publish_requested",
+    }
 
 
 # AutoMod (Discord: f.automod toggles/thresholds/punishment/exempt/ladder/

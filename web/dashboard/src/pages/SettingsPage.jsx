@@ -276,9 +276,10 @@ const SettingsPage = () => {
   const [giveawayStartSaving, setGiveawayStartSaving] = useState(false);
   const [giveawayStartSuccess, setGiveawayStartSuccess] = useState("");
   const [giveawayStartError, setGiveawayStartError] = useState("");
-  // Role menus block: read-only mirror of the panels the bot posts in
-  // Discord (f.setup -> Role Menu). Creating/publishing a panel posts
-  // a Discord message, so there is deliberately no write action here.
+  // Role menus block: list mirror of the panels the bot posts in
+  // Discord (f.setup -> Role Menu), plus a bot-mediated web publish
+  // form (queued request, gate default OFF; only rendered for
+  // write/owner).
   const [roleMenus, setRoleMenus] = useState([]);
   const [roleMenusLoaded, setRoleMenusLoaded] = useState(false);
   const [roleMenuError, setRoleMenuError] = useState("");
@@ -289,6 +290,12 @@ const SettingsPage = () => {
   const [polls, setPolls] = useState([]);
   const [pollsLoaded, setPollsLoaded] = useState(false);
   const [pollError, setPollError] = useState("");
+  const [roleMenuPublishChannelId, setRoleMenuPublishChannelId] = useState("");
+  const [roleMenuPublishMode, setRoleMenuPublishMode] = useState("select");
+  const [roleMenuPublishRoleIds, setRoleMenuPublishRoleIds] = useState([]);
+  const [roleMenuPublishSaving, setRoleMenuPublishSaving] = useState(false);
+  const [roleMenuPublishSuccess, setRoleMenuPublishSuccess] = useState("");
+  const [roleMenuPublishError, setRoleMenuPublishError] = useState("");
 
   // Leveling role rewards: draft rows edited locally, saved as one
   // PUT replace-all (same level_rewards table the bot grants from).
@@ -834,6 +841,58 @@ const SettingsPage = () => {
     }
   };
 
+  // Bot-mediated web role-menu publish: the API only queues the request
+  // (503 feature_disabled while FLOW_ROLE_MENU_WEB_PUBLISH_ENABLED is
+  // off); the RoleMenus cog drains it and posts the panel via
+  // publish_role_menu. Error details are stable codes from the API,
+  // mapped to localized messages here.
+  const handleRoleMenuPublishRoleToggle = (roleId, checked) => {
+    const id = String(roleId);
+    setRoleMenuPublishSuccess("");
+    setRoleMenuPublishError("");
+    setRoleMenuPublishRoleIds((prev) => {
+      if (checked) {
+        const cap = roleMenuPublishMode === 'buttons' ? 5 : 25;
+        return prev.includes(id) || prev.length >= cap ? prev : [...prev, id];
+      }
+      return prev.filter((r) => r !== id);
+    });
+  };
+
+  const handleRoleMenuPublish = async (e) => {
+    if (e) e.preventDefault();
+    setRoleMenuPublishSaving(true);
+    setRoleMenuPublishSuccess("");
+    setRoleMenuPublishError("");
+    try {
+      await axios.post(`${API_BASE_URL}/settings/role-menus/${activeGuildId}/publish`, {
+        channel_id: roleMenuPublishChannelId,
+        role_ids: roleMenuPublishRoleIds,
+        mode: roleMenuPublishMode,
+      });
+      setRoleMenuPublishSuccess(t('settings.role_menus.publish_success'));
+      setRoleMenuPublishRoleIds([]);
+      try {
+        const res = await axios.get(`${API_BASE_URL}/settings/role-menus/${activeGuildId}`);
+        setRoleMenus(Array.isArray(res.data.menus) ? res.data.menus : []);
+        setRoleMenusLoaded(true);
+      } catch { /* refresh is optional */ }
+    } catch (err) {
+      const detail = err?.response?.data?.detail;
+      const localized = {
+        feature_disabled: 'settings.role_menus.publish_disabled',
+        invalid_channel_id: 'settings.role_menus.publish_invalid_channel',
+        invalid_role_ids: 'settings.role_menus.publish_invalid_roles',
+        invalid_mode: 'settings.role_menus.publish_invalid_mode',
+      }[detail];
+      setRoleMenuPublishError(localized
+        ? t(localized)
+        : t(err?.response?.status === 503 ? 'settings.role_menus.publish_disabled' : 'settings.role_menus.publish_failed'));
+    } finally {
+      setRoleMenuPublishSaving(false);
+    }
+  };
+
   const handleAutoModRuleChange = (rule, field, value) => {
     setAutoModRules(prev => ({ ...prev, [rule]: { ...prev[rule], [field]: value } }));
     setAutoModSuccess("");
@@ -1110,6 +1169,7 @@ const SettingsPage = () => {
   const canSaveLevelSettings = levelSettingsLoaded && !isReadOnlyLevelSettings && !levelSettingsSaving;
   const isReadOnlyGiveaways = guildPermission !== 'write' && guildPermission !== 'owner';
   const isReadOnlyGiveawayStart = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyRoleMenuPublish = guildPermission !== 'write' && guildPermission !== 'owner';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -1944,7 +2004,7 @@ const SettingsPage = () => {
         </p>
       </div>
 
-      {/* ── Role menus (read-only; independent of category) ── */}
+      {/* ── Role menus (list + web publish; independent of category) ── */}
       <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.role_menus.title')}
@@ -1978,6 +2038,85 @@ const SettingsPage = () => {
               </div>
             );
           })
+        )}
+        {!isReadOnlyRoleMenuPublish && (
+          <form onSubmit={handleRoleMenuPublish} style={{ marginTop: '16px', marginBottom: '12px' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '12px' }}>
+              🎛️ {t('settings.role_menus.publish_title')}
+            </h3>
+            <label htmlFor="settings-role-menu-publish-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.role_menus.channel')}
+            </label>
+            <select
+              id="settings-role-menu-publish-channel"
+              value={roleMenuPublishChannelId}
+              onChange={(e) => { setRoleMenuPublishChannelId(e.target.value); setRoleMenuPublishSuccess(""); setRoleMenuPublishError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '12px' }}
+            >
+              <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.role_menus.publish_pick_channel')}</option>
+              {availableChannels.map(ch => (
+                <option key={ch.channel_id || ch.id} value={ch.channel_id || ch.id} style={{ background: 'var(--bg-color)' }}>
+                  # {ch.channel_name || ch.name}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="settings-role-menu-publish-mode" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.role_menus.mode')}
+            </label>
+            <select
+              id="settings-role-menu-publish-mode"
+              value={roleMenuPublishMode}
+              onChange={(e) => { setRoleMenuPublishMode(e.target.value); setRoleMenuPublishSuccess(""); setRoleMenuPublishError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '12px' }}
+            >
+              <option value="select" style={{ background: 'var(--bg-color)' }}>{t('settings.role_menus.publish_mode_select')}</option>
+              <option value="buttons" style={{ background: 'var(--bg-color)' }}>{t('settings.role_menus.publish_mode_buttons')}</option>
+            </select>
+            <span style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.role_menus.roles')}
+            </span>
+            {discordRoles.length === 0 ? (
+              <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {t('settings.role_menus.publish_no_roles')}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '12px' }}>
+                {discordRoles.map(role => {
+                  const roleId = String(role.id);
+                  const selected = roleMenuPublishRoleIds.includes(roleId);
+                  const cap = roleMenuPublishMode === 'buttons' ? 5 : 25;
+                  return (
+                    <label key={roleId} style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontSize: '0.9rem', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        disabled={!selected && roleMenuPublishRoleIds.length >= cap}
+                        onChange={(e) => handleRoleMenuPublishRoleToggle(roleId, e.target.checked)}
+                      />
+                      @{role.name}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+            {roleMenuPublishSuccess && (
+              <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {roleMenuPublishSuccess}
+              </div>
+            )}
+            {roleMenuPublishError && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }} role="alert">
+                {roleMenuPublishError}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={roleMenuPublishSaving}
+              style={{ padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600, border: 'none', borderRadius: '8px', cursor: roleMenuPublishSaving ? 'not-allowed' : 'pointer', opacity: roleMenuPublishSaving ? 0.6 : 1 }}
+            >
+              {roleMenuPublishSaving ? t('common.loading') : t('settings.role_menus.publish_button')}
+            </button>
+          </form>
         )}
         <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
           {t('settings.role_menus.hint')}

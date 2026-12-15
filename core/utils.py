@@ -133,6 +133,17 @@ def giveaway_web_reroll_enabled(env=None) -> bool:
     """
     env = os.environ if env is None else env
     return str(env.get("FLOW_GIVEAWAY_WEB_REROLL_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
+def role_menu_web_publish_enabled(env=None) -> bool:
+    """True only when ``FLOW_ROLE_MENU_WEB_PUBLISH_ENABLED`` is explicitly on.
+
+    Shared by the web API (queues a role-menu publish request) and the
+    bot's RoleMenus cog (drains the queue through ``publish_role_menu``)
+    so both processes read the same gate the same way. Default OFF:
+    with it off the API refuses with ``feature_disabled`` and the bot
+    ignores queued publish requests.
+    """
+    env = os.environ if env is None else env
+    return str(env.get("FLOW_ROLE_MENU_WEB_PUBLISH_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
 
 
 # ---------------------------------------------------------------------------
