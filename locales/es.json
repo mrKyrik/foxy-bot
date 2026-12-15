@@ -2148,11 +2148,11 @@
     "bad_color": "send_embed necesita color=<un nombre de la paleta (red, green, blue...) o #RRGGBB>.",
     "preset_level_swap": "`level-swap` — al subir de nivel quita el rol antiguo y da el nuevo: `from=level-swap revoke_role=@Viejo grant_role=@Nuevo [min_level=10]`",
     "preset_selam_reaction": "`selam-reaction` — reacciona a los mensajes con `selam` en un canal: `from=selam-reaction channel=#canal [emoji=👋] [content=selam]`",
-    "preset_welcome_voice": "`welcome-voice` — saluda a quien entra en un canal de voz: `from=welcome-voice [text=¡Bienvenido {user}!] [channel=#canal]`",
+    "preset_welcome_voice": "`welcome-voice` — saluda a quien entra en un canal de voz: `from=welcome-voice [channel=#canal] [text=¡Bienvenido {user}!]`",
     "templates_title": "Plantillas de flujo",
     "templates_usage": "Crea un borrador desde una plantilla: `f.akıs ekle <name> from=<preset> [parámetros]` — el resultado es una regla de flujo normal que supera la validación habitual.",
     "unknown_preset": "Plantilla desconocida **{preset}**. Ejecuta `f.akıs templates` para verlas.",
-    "preset_person_watch": "`person-watch` — envía un mensaje cuando una persona específica se une a un canal de voz: `from=person-watch user=@Usuario [text={user} se unió!] [channel=#canal]`",
+    "preset_person_watch": "`person-watch` — envía un mensaje cuando una persona específica se une a un canal de voz: `from=person-watch user=@Usuario [channel=#canal] [text={user} se unió!]`",
     "preset_person_speak": "`person-speak` — reacciona cuando una persona específica envía un mensaje: `from=person-speak user=@Usuario [emoji=👀] [content_contains=selam]`"
   },
   "forms": {

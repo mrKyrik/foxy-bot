@@ -91,6 +91,42 @@ class TestPersonWatch(unittest.TestCase):
         self.assertEqual(back["actions"], rule["actions"])
 
 
+class TestTextTermination(unittest.TestCase):
+    """Direct ``expand_preset`` dict calls: an unquoted ``text``
+    value terminates at the next known preset param token, so a
+    verbatim templates copy (``text=... channel=...``) keeps its
+    channel instead of polluting the template."""
+
+    def test_person_watch_text_swallowing_channel(self):
+        rule, reason = fc.expand_preset("person-watch", {
+            "user": USER_ID, "text": "{user} joined! channel=2002"})
+        self.assertEqual(reason, "ok")
+        self.assertEqual(rule["actions"][0]["template"], "{user} joined!")
+        self.assertEqual(rule["actions"][0]["channel_id"], CHANNEL_ID)
+
+    def test_welcome_voice_text_swallowing_channel_and_cooldown(self):
+        rule, reason = fc.expand_preset("welcome-voice", {
+            "text": "Welcome {user}! channel=2002 cooldown=30"})
+        self.assertEqual(reason, "ok")
+        self.assertEqual(rule["actions"][0]["template"], "Welcome {user}!")
+        self.assertEqual(rule["actions"][0]["channel_id"], CHANNEL_ID)
+        self.assertEqual(rule["cooldown_seconds"], 30)
+
+    def test_swallowed_param_duplicating_explicit_param_rejected(self):
+        rule, reason = fc.expand_preset("welcome-voice", {
+            "text": "Welcome {user}! channel=2002", "channel": CHANNEL_ID})
+        self.assertIsNone(rule)
+        self.assertEqual(reason, "unknown_option")
+
+    def test_plain_text_without_token_unchanged(self):
+        rule, reason = fc.expand_preset("welcome-voice", {
+            "text": "Welcome to the channel {user}!"})
+        self.assertEqual(reason, "ok")
+        self.assertEqual(rule["actions"][0]["template"],
+                         "Welcome to the channel {user}!")
+        self.assertIsNone(rule["actions"][0].get("channel_id"))
+
+
 class TestPersonSpeak(unittest.TestCase):
     def test_default_expansion_validates(self):
         rule, reason = fc.expand_preset("person-speak", {"user": USER_ID})
