@@ -675,10 +675,26 @@ class Flows(commands.Cog):
                 member_not_in_guild = guild.get_member(member.id) is None
             except Exception:
                 member_not_in_guild = True
+        # RT3-09 (bot enable path): the core ceiling refuses a
+        # send_message whose target_channel_missing flag is set, but
+        # the bot enable loop only builds _ceiling_ctx (fire time goes
+        # through _send_ctx, which sets the flag itself). Resolve the
+        # send target here too, fresh, so a dangling channel denies
+        # enable instead of storing a dead rule. Mirrors the web
+        # _flow_ceiling_ctx: only send_message carries a channel_id
+        # target, so other kinds stay unaffected (False).
+        target_channel_missing = False
+        if action.get("kind") == "send_message" and action.get("channel_id"):
+            try:
+                target_channel_missing = (
+                    guild.get_channel(int(action["channel_id"])) is None)
+            except Exception:
+                target_channel_missing = True
         return {
             "guild_unavailable": guild_unavailable,
             "member_not_in_guild": member_not_in_guild,
             "target_role_missing": bool(action.get("role_id")) and role is None,
+            "target_channel_missing": target_channel_missing,
             "owner_is_member": owner is not None,
             "owner_is_guild_owner": bool(owner_id and str(owner_id) == str(guild.owner_id)),
             # Phase 2 target-side facts (core.flows ceiling layer):
