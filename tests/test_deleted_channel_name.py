@@ -47,9 +47,13 @@ class TestDeletedChannelApiAndPanel(unittest.TestCase):
             self.assertNotIn("Silinmiş kanal ·", src, rel)
 
     def test_label_helper_format(self):
+        # Residue extraction: helper renders via i18n; TR format lives in tr/logs locale.
         src = _read("web/dashboard/src/utils/channelLabel.js")
-        self.assertIn("Silinmiş kanal (${name})", src)
-        self.assertIn("Bilinmeyen Kanal", src)
+        self.assertIn("t('logs.common.deleted_channel', { name })", src)
+        self.assertIn("t('logs.common.unknown_channel')", src)
+        tr_logs = _read("web/dashboard/src/i18n/locales/tr/logs.js")
+        self.assertIn('"logs.common.deleted_channel": "Silinmiş kanal ({name})"', tr_logs)
+        self.assertIn('"logs.common.unknown_channel": "Bilinmeyen Kanal"', tr_logs)
 
 
 if __name__ == "__main__":

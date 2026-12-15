@@ -1,10 +1,12 @@
 import React, { useContext } from 'react';
 import { GuildContext } from '../GuildContext';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const DiscordMention = ({ text }) => {
   const ctx = useContext(GuildContext);
   const channelMap = ctx?.channelMap || {};
   const roleMap = ctx?.roleMap || {};
+  const { t } = useLocale();
 
   if (!text) return null;
 
@@ -29,16 +31,16 @@ const DiscordMention = ({ text }) => {
 
     if (type === '#') {
       const name = channelMap[String(id)];
-      label = name ? `#${name}` : 'silinmiş kanal';
+      label = name ? `#${name}` : t('logs.mention.deleted_channel');
       bgColor = '#eef3dd';
       color = '#111508';
     } else if (type === '@&') {
       const name = roleMap[String(id)];
-      label = name ? `@${name}` : 'silinmiş rol';
+      label = name ? `@${name}` : t('logs.mention.deleted_role');
       bgColor = 'rgba(77,124,15,0.12)';
       color = '#4D7C0F';
     } else {
-      label = `@kullanıcı-${id.slice(0,4)}`;
+      label = t('logs.mention.unknown_user', { prefix: id.slice(0,4) });
     }
 
     parts.push(

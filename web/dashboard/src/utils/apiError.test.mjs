@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getApiError, getRequestError, GENERIC_API_ERROR } from './apiError.js';
+import { getApiError, getRequestError, getGenericApiError } from './apiError.js';
+import { setLocale } from '../i18n/i18n.js';
+
+setLocale('tr');
 
 test('string error/detail oldugu gibi doner; error oncelikli', () => {
   assert.equal(getApiError({ error: 'Bozuk istek' }), 'Bozuk istek');
@@ -20,7 +23,7 @@ test('non-string detail/error -> fallback (ham [object Object] yok)', () => {
 test('mesaj yoksa fallback; fallback verilmezse jenerik, null ise null', () => {
   assert.equal(getApiError({}, 'FB'), 'FB');
   assert.equal(getApiError(null, 'FB'), 'FB');
-  assert.equal(getApiError(undefined), GENERIC_API_ERROR);
+  assert.equal(getApiError(undefined), getGenericApiError());
   assert.equal(getApiError({ error: 'x' }, null), 'x');
   assert.equal(getApiError({}, null), null);
   assert.equal(getApiError({ detail: { a: 1 } }, null), null);
@@ -34,5 +37,5 @@ test('getRequestError: yanit string mesaji, yoksa fallback (err.message ham degi
   // Ag hatasi: response yok, ham "Network Error" sizdirilmaz
   assert.equal(getRequestError(new Error('Network Error'), 'FB'), 'FB');
   assert.equal(getRequestError(null, 'FB'), 'FB');
-  assert.equal(getRequestError(undefined), GENERIC_API_ERROR);
+  assert.equal(getRequestError(undefined), getGenericApiError());
 });

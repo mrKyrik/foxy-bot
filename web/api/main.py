@@ -2670,10 +2670,19 @@ class FlowConditionIn(BaseModel):
 
 class FlowRuleCreate(BaseModel):
     name: Optional[str] = ""
-    event_type: str
+    # Optional when `preset` is given (the preset expansion supplies
+    # event_type/actions server-side); _flow_resolve_rule_payload
+    # rejects a body with neither via validate_rule (bad_event).
+    event_type: Optional[str] = None
     conditions: List[FlowConditionIn] = []
-    actions: List[FlowActionIn]
+    actions: List[FlowActionIn] = []
     cooldown_seconds: Optional[int] = 0
+    # Additive preset quick-create: when set, the server expands the
+    # named core preset with preset_params through
+    # core.flows.expand_preset, re-validates, and lands the result as
+    # a plain draft rule (no new stored shape, never auto-enabled).
+    preset: Optional[str] = None
+    preset_params: Optional[Dict[str, Any]] = None
 
 
 class FlowDryRunReq(BaseModel):
@@ -2825,6 +2834,49 @@ def _flow_cooldown(req: FlowRuleCreate) -> int:
         return max(0, min(86400, int(req.cooldown_seconds or 0)))
     except (TypeError, ValueError):
         return 0
+
+
+def _flow_resolve_rule_payload(req: FlowRuleCreate):
+    """(normalised, cooldown_seconds) for a create/update body.
+
+    Preset quick-create: when ``preset`` is set, expansion is
+    server-side through ``core.flows.expand_preset`` (the same
+    authority the ``/akıs`` command path uses) and the expanded rule
+    is re-run through ``validate_rule`` — expand_preset already
+    validates, but the endpoint never trusts a second shape. Empty
+    preset params are dropped so the preset defaults apply; a
+    supplied ``event_type``/``actions`` alongside ``preset`` is
+    ignored (the preset is authoritative). Raises 400 carrying the
+    core reason token (an existing ``flows.<reason>`` locale key).
+    """
+    flow_core = _flow_core()
+    if req.preset:
+        params = {
+            str(k): v for k, v in (req.preset_params or {}).items()
+            if v is not None and not (isinstance(v, str) and not v.strip())
+        }
+        rule_name = str(req.name or "").strip() or None
+        expanded, reason = flow_core.expand_preset(
+            req.preset, params, rule_name=rule_name)
+        if expanded is None:
+            raise HTTPException(
+                status_code=400, detail=f"Invalid preset ({reason}).")
+        expanded_cooldown = expanded.get("cooldown_seconds")
+        ok, reason, normalised = flow_core.validate_rule(expanded)
+        if not ok:
+            raise HTTPException(
+                status_code=400, detail=f"Invalid rule ({reason}).")
+        cooldown = _flow_cooldown(req)
+        if not cooldown and expanded_cooldown:
+            try:
+                cooldown = max(0, min(86400, int(expanded_cooldown)))
+            except (TypeError, ValueError):
+                cooldown = 0
+        return normalised, cooldown
+    ok, reason, normalised = flow_core.validate_rule(_flow_rule_payload(req))
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid rule ({reason}).")
+    return normalised, _flow_cooldown(req)
 
 
 async def _flow_rule_view(guild_id, record) -> dict:
@@ -3777,9 +3829,7 @@ async def get_flow_rule(guild_id: str, rule_id: str,
 async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
                            payload: dict = Depends(verify_write_access)):
     flow_core = _flow_core()
-    ok, reason, normalised = flow_core.validate_rule(_flow_rule_payload(req))
-    if not ok:
-        raise HTTPException(status_code=400, detail=f"Invalid rule ({reason}).")
+    normalised, cooldown_seconds = _flow_resolve_rule_payload(req)
     await _ensure_shared_db_pool()
     existing_count = await shared_db.count_flow_rules(str(guild_id))
     if existing_count >= flow_core.MAX_RULES_PER_GUILD:
@@ -3811,7 +3861,7 @@ async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
         "owner_role_ids_snapshot": owner_role_ids_snapshot,
         "tier": "",
         "version": "",
-        "cooldown_seconds": _flow_cooldown(req),
+        "cooldown_seconds": cooldown_seconds,
     }
     record["tier"] = flow_core.rule_tier(record)
     record["version"] = flow_core.rule_version(record)
@@ -3829,9 +3879,7 @@ async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
 async def update_flow_rule(guild_id: str, rule_id: str, req: FlowRuleCreate,
                            payload: dict = Depends(verify_write_access)):
     flow_core = _flow_core()
-    ok, reason, normalised = flow_core.validate_rule(_flow_rule_payload(req))
-    if not ok:
-        raise HTTPException(status_code=400, detail=f"Invalid rule ({reason}).")
+    normalised, cooldown_seconds = _flow_resolve_rule_payload(req)
     await _ensure_shared_db_pool()
     existing = await _flow_load_rule(guild_id, rule_id)
     candidate = dict(existing)
@@ -3840,7 +3888,7 @@ async def update_flow_rule(guild_id: str, rule_id: str, req: FlowRuleCreate,
         "event_type": normalised["event_type"],
         "conditions": normalised["conditions"],
         "actions": normalised["actions"],
-        "cooldown_seconds": _flow_cooldown(req),
+        "cooldown_seconds": cooldown_seconds,
     })
     candidate["tier"] = flow_core.rule_tier(candidate)
     candidate["version"] = flow_core.rule_version(candidate)
@@ -4921,6 +4969,63 @@ async def update_suggestion_settings(guild_id: str, req: SuggestionSettingsUpdat
             "INSERT OR REPLACE INTO suggestion_config (guild_id, log_channel_id) VALUES (?, ?)",
             str(guild_id), log_channel_id)
     return await get_suggestion_settings(guild_id, {})
+
+
+class WelcomeSettingsUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    channel_id: Optional[str] = None
+    message: Optional[str] = None
+
+
+def _welcome_payload(guild_id: str, row) -> dict:
+    # row is Database.get_welcome_settings' (channel_id, message) tuple or
+    # None. There is no `enabled` column: a saved row (even both NULLs, the
+    # "automatic channel + default text" choice) is the setup panel's
+    # "installed" signal, so enabled mirrors row existence exactly.
+    if row is None:
+        channel_id, message = None, None
+    elif isinstance(row, dict):
+        channel_id = row.get("welcome_channel_id")
+        message = row.get("welcome_message")
+    else:
+        channel_id = row[0] if len(row) > 0 else None
+        message = row[1] if len(row) > 1 else None
+    return {
+        "guild_id": str(guild_id),
+        "enabled": row is not None,
+        "channel_id": str(channel_id) if channel_id else None,
+        "message": str(message) if message else "",
+    }
+
+
+@app.get("/api/settings/welcome/{guild_id}")
+async def get_welcome_settings_endpoint(guild_id: str, _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    row = await shared_db.get_welcome_settings(str(guild_id))
+    return _welcome_payload(guild_id, row)
+
+
+@app.put("/api/settings/welcome/{guild_id}")
+async def update_welcome_settings_endpoint(guild_id: str, req: WelcomeSettingsUpdate, _: dict = Depends(verify_write_access)):
+    # Mirrors exactly what the bot reads (core.onboarding.fetch_welcome_settings
+    # via Database.get/set_welcome_settings): welcome_channel_id +
+    # welcome_message only, no new schema. enabled=False is the setup
+    # panel's reset (DELETE the row -> automatic channel + default text);
+    # empty channel/message with enabled on saves NULLs (bot defaults).
+    message = (req.message or "").strip()
+    if len(message) > 1000:  # welcome_message VARCHAR2(1000) / setup modal max
+        raise HTTPException(status_code=400, detail="Invalid message (at most 1000 characters).")
+    channel_id = _valid_channel_or_none(guild_id, req.channel_id, "channel_id")
+    await _ensure_shared_db_pool()
+    if req.enabled is False:
+        await shared_db.execute(
+            "DELETE FROM welcome_settings WHERE guild_id=?", str(guild_id))
+    else:
+        await shared_db.set_welcome_settings(str(guild_id), channel_id, message or None)
+    row = await shared_db.get_welcome_settings(str(guild_id))
+    return _welcome_payload(guild_id, row)
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=3001)

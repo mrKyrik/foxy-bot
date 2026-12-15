@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, Search, Hash, Tag, FolderTree } from 'lucide-react';
 import UserAvatar from './UserAvatar';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => {
+  const { t } = useLocale();
   const [searchTerm, setSearchTerm] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
@@ -77,7 +79,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
           <Search size={16} color="#7d8a68" style={{ position: 'absolute', left: '10px' }} />
           <input 
             type="text" 
-            placeholder="Kullanıcı, Kanal veya Rol Ara..." 
+            placeholder={t('logs.tag_selector.search_placeholder')} 
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setIsOpen(true); }}
             onFocus={() => setIsOpen(true)}
