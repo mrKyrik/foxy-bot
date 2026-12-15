@@ -2749,6 +2749,46 @@ async def _flow_owner_snapshot(guild_id, user_id) -> list:
         raise _FlowCeilingUnavailable(f"owner snapshot load failed: {exc}") from exc
 
 
+def _flow_collect_leaves(entries, _negated=False):
+    """(positive, negated) leaves of a condition tree for dry-run events.
+
+    Mirrors Commands/flows.py ``_synthetic_event``: AND positions and
+    an OR group's first member are targeted positively; leaves under
+    a NOT (canonical op group or alias ``not: True``) are negated.
+    """
+    positive, negated = [], []
+
+    def _walk(entry, neg):
+        if not isinstance(entry, dict):
+            return
+        if "op" in entry or "any_of" in entry:
+            op = entry.get("op") or "or"
+            children = (entry.get("children") if "op" in entry
+                        else entry.get("any_of")) or ()
+            if op == "not":
+                for child in children:
+                    _walk(child, True)
+            elif op == "or" and children:
+                _walk(children[0], neg)
+            return
+        if neg or entry.get("not") is True:
+            negated.append(entry)
+        else:
+            positive.append(entry)
+
+    for _entry in entries or ():
+        _walk(_entry, _negated)
+    return positive, negated
+
+
+def _flow_positive_leaves(entries):
+    return _flow_collect_leaves(entries)[0]
+
+
+def _flow_negated_leaves(entries):
+    return _flow_collect_leaves(entries)[1]
+
+
 def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
     """Dict-only mirror of the bot's ``_synthetic_event`` (Commands/flows.py).
 
@@ -2760,7 +2800,12 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
     level_value = 15
     old_level = 14
     channel_id = str(req.channel_id) if req.channel_id else None
-    for condition in record.get("conditions") or ():
+    # FLOW6: walk the condition tree like the bot-side synthetic
+    # event — target AND-position leaves and an OR group's first
+    # member, never target NOT-wrapped leaves.
+    _positive = _flow_positive_leaves(record.get("conditions") or ())
+    _negated = _flow_negated_leaves(record.get("conditions") or ())
+    for condition in _positive:
         if condition.get("kind") == "level_at_least":
             level_value = int(condition.get("level") or 15)
             old_level = level_value - 1
@@ -2786,9 +2831,12 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
             role_id = str(action["role_id"])
             break
     actor_role_ids = {str(r) for r in (req.actor_role_ids or ())}
-    for condition in record.get("conditions") or ():
+    for condition in _positive:
         if condition.get("kind") == "actor_has_role":
             actor_role_ids.add(str(condition["role_id"]))
+    for condition in _negated:
+        if condition.get("kind") == "actor_has_role":
+            actor_role_ids.discard(str(condition.get("role_id")))
     values = {
         "user_id": actor_id,
         "user_name": "",
