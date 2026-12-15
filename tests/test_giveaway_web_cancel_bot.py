@@ -1,11 +1,13 @@
 """Bot-side web giveaway-cancel drain tests (flow12-givecancel).
 
-The cog's check_active_giveaways tick drains
-Data/giveaway_requests.json through the existing _end_giveaway path
-when FLOW_GIVEAWAY_WEB_CANCEL_ENABLED is on: matching active
-giveaway ends (draw/edit/history via the real _end_giveaway against
-fakes), unknown/other-guild requests are ignored and dropped, and
-with the gate off the tick is a no-op that leaves the queue intact.
+The cog's check_active_giveaways tick drains the per-request
+files under Data/giveaway_requests/ (plus any legacy whole-file
+Data/giveaway_requests.json entries) through the existing
+_end_giveaway path when FLOW_GIVEAWAY_WEB_CANCEL_ENABLED is on:
+matching active giveaway ends (draw/edit/history via the real
+_end_giveaway against fakes), unknown/other-guild requests are
+ignored and dropped, and with the gate off the tick is a no-op
+that leaves the queue intact.
 Fake-cog pattern: tests/test_giveaway_edit.py (__new__ bypass).
 """
 
@@ -75,8 +77,10 @@ class Base(unittest.TestCase):
         self._tmpdir = tempfile.TemporaryDirectory()
         self._orig_db = gw.DB_FILE
         self._orig_req = gw.REQUESTS_FILE
+        self._orig_req_dir = gw.REQUESTS_DIR
         gw.DB_FILE = Path(self._tmpdir.name) / "giveaways.json"
         gw.REQUESTS_FILE = Path(self._tmpdir.name) / "giveaway_requests.json"
+        gw.REQUESTS_DIR = Path(self._tmpdir.name) / "giveaway_requests"
         self.guild = FakeGuild()
         self.channel = self.guild.channels[999]
 
@@ -94,6 +98,7 @@ class Base(unittest.TestCase):
     def tearDown(self):
         gw.DB_FILE = self._orig_db
         gw.REQUESTS_FILE = self._orig_req
+        gw.REQUESTS_DIR = self._orig_req_dir
         self._tmpdir.cleanup()
 
     def _seed_active(self, *, end_time=None, message_id=MESSAGE_ID,
@@ -110,6 +115,14 @@ class Base(unittest.TestCase):
         return rec
 
     def _queue(self, requests):
+        # Per-request files, as the API writes them (deterministic
+        # names so sorted-glob order matches insertion order).
+        gw.REQUESTS_DIR.mkdir(parents=True, exist_ok=True)
+        for i, req in enumerate(requests):
+            path = gw.REQUESTS_DIR / f"req-{i:013d}-seed{i}.json"
+            path.write_text(json.dumps(req), encoding="utf-8")
+
+    def _queue_legacy(self, requests):
         gw.REQUESTS_FILE.write_text(
             json.dumps({"requests": requests}), encoding="utf-8")
 
@@ -124,7 +137,10 @@ class Base(unittest.TestCase):
         return json.loads(gw.DB_FILE.read_text(encoding="utf-8"))
 
     def _read_requests(self):
-        return json.loads(gw.REQUESTS_FILE.read_text(encoding="utf-8"))["requests"]
+        return [
+            req for req in gw._load_web_cancel_requests()
+            if isinstance(req, dict)
+        ]
 
     def _tick(self):
         async def _run_loop():
@@ -193,6 +209,20 @@ class TestWebCancelDrain(Base):
             self._tick()
         self.assertEqual(self._read_requests(), [])
         self.assertEqual(self._read_db()["active"], [])
+
+    def test_legacy_whole_file_queue_drained_and_removed(self):
+        # Pre-upgrade API queued into Data/giveaway_requests.json;
+        # the hardened drainer must still process those entries
+        # and then remove the legacy file.
+        self._seed_active()
+        self._queue_legacy([self._request()])
+        with self._env(True):
+            self._tick()
+        data = self._read_db()
+        self.assertEqual(data["active"], [])
+        self.assertEqual(len(data["history"]), 1)
+        self.assertFalse(gw.REQUESTS_FILE.exists())
+        self.assertEqual(self._read_requests(), [])
 
     def test_expiry_still_ends_when_gate_off_no_requests(self):
         # Regression: the pre-drain early return / changed logic must

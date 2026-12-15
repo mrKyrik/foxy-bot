@@ -1,6 +1,5 @@
 from __future__ import annotations
 import os
-import threading
 
 import json
 import logging
@@ -5551,9 +5550,10 @@ async def update_automod_settings(guild_id: str, req: AutoModSettingsUpdate, _: 
 # bot (fetch the announcement, read reactions, draw, pay coin/XP
 # prizes, edit the embed in _end_giveaway), and mutating
 # giveaways.json from the API process would race the bot loop's
-# whole-file load/save -- so the gated POST cancel only appends a
-# request record to Data/giveaway_requests.json and the bot's loop
-# drains it through the existing _end_giveaway path. No new schema.
+# whole-file load/save -- so the gated POST cancel only writes one
+# immutable per-request file under Data/giveaway_requests/ and the
+# bot's loop drains (reads + unlinks) those files through the
+# existing _end_giveaway path. No new schema.
 def _giveaways_data_file() -> Path:
     # The API runs with cwd=web/api (ecosystem.config.js) while the bot
     # runs from the repo root, so anchor to this file, not the cwd.
@@ -5685,15 +5685,20 @@ async def get_active_giveaways(guild_id: str, include_history: bool = False,
 
 # Bot-mediated web cancel (FLOW_GIVEAWAY_WEB_CANCEL_ENABLED, default
 # OFF, read via the shared core.utils helper so both processes use
-# the same gate). The API never ends a giveaway itself: it appends
+# the same gate). The API never ends a giveaway itself: it writes
 # {"guild_id", "message_id", "action": "cancel", "requested_by",
-# "requested_at"} to Data/giveaway_requests.json via the existing
-# json_load/json_save whole-file pattern, and the bot cog's
+# "requested_at"} as one immutable file
+# Data/giveaway_requests/req-<ts_ms>-<rand>.json and the bot cog's
 # check_active_giveaways tick drains it through _end_giveaway.
-# The in-process lock only serializes concurrent API appends; the
-# bot re-reads before clearing drained requests (see
-# Commands/giveaways.py._clear_drained_web_cancel_requests).
-_GIVEAWAY_REQUESTS_LOCK = threading.Lock()
+# Per-request files replace the old whole-file
+# Data/giveaway_requests.json queue: json_save is a plain in-place
+# open("w") (no temp+rename) and whole-file load->modify->save in
+# two processes loses appends that land between the other writer's
+# load and save (proven deterministically in
+# tests/test_giveaway_web_cancel_queue_race.py). A unique filename
+# per request plus a same-dir temp write + os.replace needs no
+# cross-process lock at all; the bot unlinks only the exact files
+# it read, so an append during its drain is never removed.
 
 
 class GiveawayCancelRequest(BaseModel):
@@ -5706,28 +5711,37 @@ def _giveaway_web_cancel_enabled() -> bool:
     return giveaway_web_cancel_enabled()
 
 
-def _giveaway_requests_data_file() -> Path:
-    return Path(__file__).resolve().parents[2] / "Data" / "giveaway_requests.json"
-
-
-def _load_giveaway_requests_data() -> dict:
-    from core.utils import json_load
-
-    data = json_load(_giveaway_requests_data_file())
-    if not isinstance(data, dict):
-        return {"requests": []}
-    if not isinstance(data.get("requests"), list):
-        data["requests"] = []
-    return data
+def _giveaway_requests_dir() -> Path:
+    return Path(__file__).resolve().parents[2] / "Data" / "giveaway_requests"
 
 
 def _append_giveaway_cancel_request(record: dict) -> dict:
-    from core.utils import json_save
+    """Queue one cancel request as its own immutable file.
 
-    with _GIVEAWAY_REQUESTS_LOCK:
-        data = _load_giveaway_requests_data()
-        data["requests"].append(record)
-        json_save(_giveaway_requests_data_file(), data)
+    Unique name (ms timestamp + random suffix) so concurrent API
+    appends -- in this or any other process -- never collide or
+    overwrite each other. The payload is written to a unique temp
+    file in the same directory and os.replace()d into place, so
+    the bot either sees the whole record or nothing (same-dir
+    rename is atomic); json_save's in-place open("w") would expose
+    a torn file to a concurrent reader.
+    """
+    directory = _giveaway_requests_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    name = f"req-{int(time.time() * 1000):013d}-{uuid.uuid4().hex[:12]}.json"
+    final_path = directory / name
+    tmp_path = directory / f".tmp-{os.getpid()}-{uuid.uuid4().hex}.tmp"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(record, f, indent=4, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, final_path)
+    finally:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
     return record
 
 
