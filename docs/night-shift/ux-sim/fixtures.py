@@ -1252,6 +1252,15 @@ class FakeSentMessage:
         self.clean_content = self.content
         self.attachments = []
         self.embed = kwargs.get("embed")
+        # FLOW12-EMUSTATE: keep the full send payload (embeds list /
+        # view / file) like emu/fakes.FakeMessage does, so the engine
+        # can mirror a tick/cog send into STATE with the same record
+        # shape/controls an act-captured send renders.
+        self.embeds = list(
+            kwargs.get("embeds")
+            or ([self.embed] if self.embed is not None else []))
+        self.view = kwargs.get("view")
+        self.file = kwargs.get("file")
         self.author = getattr(getattr(channel, "guild", None), "me", None)
         self.reactions = []
         self.edits = []
@@ -1321,6 +1330,12 @@ class FakeSentMessage:
         self.clean_content = self.content
         if "embed" in kwargs:
             self.embed = kwargs["embed"]
+            self.embeds = ([self.embed] if self.embed is not None else [])
+        if kwargs.get("embeds") is not None:
+            self.embeds = list(kwargs["embeds"])
+            self.embed = self.embeds[0] if self.embeds else None
+        if "view" in kwargs:
+            self.view = kwargs["view"]
         return self
 
     async def delete(self, *args, **kwargs):
