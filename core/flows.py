@@ -621,6 +621,120 @@ def invoke_kill_switch_active(env=None) -> bool:
     return str(env.get("FLOW_INVOKE_ENABLED", "")).strip().lower() not in ("1", "true", "yes", "on")
 
 
+# --- feature_off display mapping (locale ``flows.feature_off``) ----------
+# Audit reason codes stay ``feature_off`` / ``invoke_feature_off``
+# unchanged; this mapping only names the bot-owner env switch an admin
+# must flip, for bot/web replies. Not a kill-switch (kill_switch_*),
+# ceiling, rate or any other denial: those map to None here so their
+# replies stay unchanged.
+FEATURE_OFF_REASONS = frozenset({"feature_off", "invoke_feature_off"})
+
+FLOW_SWITCH_FLOW_ENABLED = "FLOW_ENABLED"
+FLOW_SWITCH_CONTENT_TRIGGERS_ENABLED = "FLOW_CONTENT_TRIGGERS_ENABLED"
+FLOW_SWITCH_BURST_CONDITIONS_ENABLED = "FLOW_BURST_CONDITIONS_ENABLED"
+FLOW_SWITCH_VOICE_TIME_CONDITIONS_ENABLED = "FLOW_VOICE_TIME_CONDITIONS_ENABLED"
+FLOW_SWITCH_INVOKE_ENABLED = "FLOW_INVOKE_ENABLED"
+FLOW_SWITCH_CHAINING_ENABLED = "FLOW_CHAINING_ENABLED"
+
+
+def feature_switch_enabled(switch_name, env=None):
+    """True/False for a known flow switch name; None when unknown."""
+    if switch_name == FLOW_SWITCH_FLOW_ENABLED:
+        return not global_kill_switch_active(env)
+    if switch_name == FLOW_SWITCH_CONTENT_TRIGGERS_ENABLED:
+        return content_triggers_enabled(env)
+    if switch_name == FLOW_SWITCH_BURST_CONDITIONS_ENABLED:
+        return burst_conditions_enabled(env)
+    if switch_name == FLOW_SWITCH_VOICE_TIME_CONDITIONS_ENABLED:
+        return voice_time_conditions_enabled(env)
+    if switch_name == FLOW_SWITCH_INVOKE_ENABLED:
+        return not invoke_kill_switch_active(env)
+    if switch_name == FLOW_SWITCH_CHAINING_ENABLED:
+        return chaining_enabled(env)
+    return None
+
+
+def feature_off_switch_name(rule=None, action=None, decision=None,
+                            event=None, *, reason=None, context=None):
+    """Map a denial context to its bot-owner switch name, or None.
+
+    Precedence mirrors ``dispatch_decisions``: content leaves, then
+    burst leaves, then voice/stream leaves; an ``invoke_command``
+    action (or an ``invoke_feature_off`` reason) names
+    ``FLOW_INVOKE_ENABLED``; a chaining hop (``context="chaining"``
+    or an internal-hop event) names ``FLOW_CHAINING_ENABLED``;
+    ``kill_switch_global`` and an otherwise unclassifiable
+    ``feature_off`` fall back to ``FLOW_ENABLED``. Any other reason
+    (ceiling/rate/loop/target/...) returns None. With no reason at
+    all the rule/action context alone classifies (enable/save-time
+    pre-checks pair this with ``disabled_feature_switch_for_rule``).
+    """
+    if isinstance(decision, dict):
+        if reason is None:
+            reason = decision.get("reason")
+        if action is None:
+            action = decision.get("action")
+    if context == "chaining":
+        return FLOW_SWITCH_CHAINING_ENABLED
+    if reason == "invoke_feature_off":
+        return FLOW_SWITCH_INVOKE_ENABLED
+    if reason == "kill_switch_global":
+        return FLOW_SWITCH_FLOW_ENABLED
+    if reason not in (None, "feature_off", "invoke_feature_off"):
+        return None
+    if isinstance(event, dict) and reason == "feature_off" and (
+            event.get("internal_hop") or event.get("origin") == "flow"):
+        return FLOW_SWITCH_CHAINING_ENABLED
+    if isinstance(action, dict) and action.get("kind") == "invoke_command":
+        return FLOW_SWITCH_INVOKE_ENABLED
+    if isinstance(rule, dict):
+        if _rule_has_content_condition(rule):
+            return FLOW_SWITCH_CONTENT_TRIGGERS_ENABLED
+        if _rule_has_burst_condition(rule):
+            return FLOW_SWITCH_BURST_CONDITIONS_ENABLED
+        if _rule_has_voice_time_condition(rule):
+            return FLOW_SWITCH_VOICE_TIME_CONDITIONS_ENABLED
+    if reason == "feature_off":
+        return FLOW_SWITCH_FLOW_ENABLED
+    return None
+
+
+def feature_off_switch_for_decision(decision, rule=None, event=None):
+    """Switch name for one decision, or None for non-feature denials."""
+    if not isinstance(decision, dict):
+        return None
+    if decision.get("reason") not in FEATURE_OFF_REASONS:
+        return None
+    return feature_off_switch_name(
+        rule=rule, decision=decision, event=event)
+
+
+def feature_off_switches_for_decisions(decisions, rule=None, event=None):
+    """Ordered unique switch names for a decision list (display only)."""
+    switches = []
+    for decision in decisions or ():
+        switch = feature_off_switch_for_decision(
+            decision, rule=rule, event=event)
+        if switch and switch not in switches:
+            switches.append(switch)
+    return switches
+
+
+def disabled_feature_switch_for_rule(rule=None, action=None, event=None,
+                                     *, context=None, env=None):
+    """Switch name only when that feature is currently off, else None.
+
+    Rule/action-context classification (no denial reason required),
+    gated on the live env so enable/save-time replies name a switch
+    that actually needs flipping.
+    """
+    switch = feature_off_switch_name(
+        rule=rule, action=action, event=event, context=context)
+    if switch is None:
+        return None
+    return switch if feature_switch_enabled(switch, env) is False else None
+
+
 def invoke_registry_entry(flow_command_key):
     """Registry row for a key, or None. Non-str keys never match."""
     if not isinstance(flow_command_key, str):
