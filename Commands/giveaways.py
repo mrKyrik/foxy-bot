@@ -34,7 +34,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
-from core.utils import giveaway_web_cancel_enabled, giveaway_web_start_enabled, json_load, json_save, parse_duration
+from core.utils import giveaway_web_cancel_enabled, giveaway_web_reroll_enabled, giveaway_web_start_enabled, json_load, json_save, parse_duration
 
 log = logging.getLogger(__name__)
 
@@ -603,6 +603,12 @@ class Giveaways(commands.Cog):
         web_ended_ids = {id(gw) for gw in web_ended}
         active_list = data.get("active", [])
         if not active_list:
+            # No active giveaways: a web reroll targets a HISTORY
+            # record, so it must still drain (and persist) here.
+            # Gate OFF = no-op returning [].
+            web_rerolled = await self._drain_giveaway_web_reroll_requests(data)
+            if web_rerolled:
+                json_save(DB_FILE, data)
             return
 
         now = time.time()
@@ -617,6 +623,14 @@ class Giveaways(commands.Cog):
                 await self._end_giveaway(gw, data)
             else:
                 updated_active.append(gw)
+
+        # Drain web rerolls after expiry so a request queued for a
+        # giveaway that ended this very tick still finds its record
+        # in history below. Reroll mutates history winners /
+        # paid_winners in this same snapshot; persist with the tick.
+        web_rerolled = await self._drain_giveaway_web_reroll_requests(data)
+        if web_rerolled:
+            changed = True
 
         if changed:
             data["active"] = updated_active
@@ -669,10 +683,151 @@ class Giveaways(commands.Cog):
             legacy_remaining=[
                 req for path, req in items
                 if path is None and isinstance(req, dict)
-                and str(req.get("action") or "") == "start"
+                and str(req.get("action") or "") in ("start", "reroll")
             ],
         )
         return ended
+
+    async def _drain_giveaway_web_reroll_requests(self, data: dict) -> list:
+        """Reroll giveaways queued for reroll via the web panel.
+
+        Mirrors the cancel drain: same per-request snapshot family
+        (``_load_web_cancel_request_items``), gate
+        ``FLOW_GIVEAWAY_WEB_REROLL_ENABLED`` default OFF = no-op
+        leaving the queue untouched. A reroll operates on an ENDED
+        giveaway, so the target is matched in ``data["history"]``
+        only -- and with a cross-guild guard: both ``guild_id`` and
+        ``message_id`` must match the same record (the Discord
+        command matches message_id alone). Requests for unknown,
+        cross-guild, or still-active giveaways are ignored and
+        dropped, as are malformed entries, so one stale request
+        cannot poison every later tick. Duplicate requests for the
+        same record in one tick drain once (a second queued file
+        for the same target is a double-submit, not a second
+        winner); a request queued again on a later tick rerolls
+        again. Returns the history records rerolled this tick; the
+        caller persists ``data``.
+        """
+        if not giveaway_web_reroll_enabled():
+            return []
+        items = _load_web_cancel_request_items()
+        rerolls = [
+            (path, req) for path, req in items
+            if isinstance(req, dict) and str(req.get("action") or "") == "reroll"
+        ]
+        if not rerolls:
+            return []
+        rerolled = []
+        seen_ids = set()
+        for _path, req in rerolls:
+            if not req.get("guild_id") or not req.get("message_id"):
+                continue
+            # Still-active giveaways are not rerollable (the Discord
+            # command rejects them the same way).
+            if any(
+                str(gw.get("guild_id")) == str(req.get("guild_id"))
+                and str(gw.get("message_id")) == str(req.get("message_id"))
+                for gw in data.get("active", [])
+            ):
+                continue
+            target = next(
+                (
+                    gw for gw in data.get("history", [])
+                    if str(gw.get("guild_id")) == str(req.get("guild_id"))
+                    and str(gw.get("message_id")) == str(req.get("message_id"))
+                ),
+                None,
+            )
+            if target is None or id(target) in seen_ids:
+                continue
+            seen_ids.add(id(target))
+            try:
+                done = await self._reroll_history_giveaway(target, data)
+            except Exception:
+                log.exception(
+                    "web giveaway reroll failed (guild_id=%s, message_id=%s)",
+                    req.get("guild_id"), req.get("message_id"),
+                )
+                continue
+            if done:
+                rerolled.append(target)
+        _clear_drained_web_cancel_requests(
+            [path for path, _req in rerolls if path is not None],
+            clear_legacy=any(path is None for path, _req in rerolls),
+            legacy_remaining=[
+                req for path, req in items
+                if path is None and isinstance(req, dict)
+                and str(req.get("action") or "") != "reroll"
+                and str(req.get("action") or "") in ("cancel", "start")
+            ],
+        )
+        return rerolled
+
+    async def _reroll_history_giveaway(self, target: dict, data: dict) -> bool:
+        """Draw a new winner for one ENDED giveaway (web tick path).
+
+        Tick-safe extraction of the core of ``giveaway_reroll``: it
+        needs no command context -- the guild is resolved from the
+        record (never from a request-supplied channel), the
+        announcement message and its 🎉 reaction are fetched like
+        ``_end_giveaway`` does, the winner is drawn from
+        ``reroll_pool`` (past winners excluded, so a repeat can
+        never re-pay the same user; ``_pay_prize_once`` additionally
+        guards coin/XP payment via ``paid_winners``), appended to
+        ``winners``, paid once, and announced with ``reroll_msg``.
+        The caller persists ``data``. Returns False (no mutation)
+        when the guild/channel/message/reaction is unreachable or
+        the entrant pool is exhausted.
+        """
+        guild_id = target.get("guild_id")
+        get_guild = getattr(self.bot, "get_guild", None)
+        guild = get_guild(guild_id) if get_guild else None
+        if guild is None:
+            log.warning(
+                "dropping web giveaway reroll for unknown guild_id=%s "
+                "(message_id=%s)", guild_id, target.get("message_id"))
+            return False
+        get_channel = getattr(guild, "get_channel", None)
+        channel = get_channel(target.get("channel_id")) if get_channel else None
+        if channel is None:
+            log.warning(
+                "dropping web giveaway reroll for unknown channel_id=%s "
+                "(message_id=%s)", target.get("channel_id"),
+                target.get("message_id"))
+            return False
+        try:
+            msg = await channel.fetch_message(target["message_id"])
+        except Exception:
+            log.warning(
+                "dropping web giveaway reroll: message could not be "
+                "fetched (message_id=%s)", target.get("message_id"))
+            return False
+        reaction = discord.utils.get(msg.reactions, emoji="🎉")
+        if not reaction:
+            return False
+        users = [u async for u in reaction.users() if not u.bot]
+        pool = reroll_pool(users, target)
+        if not pool:
+            return False
+        loc = await _resolve_loc(self.bot, guild_id=guild_id)
+        new_winner = random.choice(pool)
+        prize_display = _record_prize_display(target, loc)
+        target.setdefault("winners", []).append(new_winner.id)
+        # A coin/XP prize pays the reroll winner once, like the draw.
+        await _pay_prize_once(self.bot, target, [new_winner.id])
+        try:
+            await channel.send(
+                t("giveaway.reroll_msg", loc, prize=prize_display,
+                  winner=new_winner.mention)
+            )
+        except Exception:
+            # The winner was drawn (and paid once); the caller still
+            # persists the record -- a failed announcement must not
+            # lose or double-pay the new winner.
+            log.exception(
+                "web giveaway reroll announcement failed (message_id=%s)",
+                target.get("message_id"))
+        return True
 
     async def _drain_giveaway_web_start_requests(self) -> list:
         """Create giveaways queued for start via the web panel.

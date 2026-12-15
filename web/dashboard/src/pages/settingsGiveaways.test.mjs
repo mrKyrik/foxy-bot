@@ -32,6 +32,11 @@ const GIVEAWAY_KEYS = [
   'settings.giveaways.cancel_queued',
   'settings.giveaways.cancel_feature_disabled',
   'settings.giveaways.cancel_failed',
+  'settings.giveaways.reroll_button',
+  'settings.giveaways.reroll_confirm',
+  'settings.giveaways.reroll_queued',
+  'settings.giveaways.reroll_feature_disabled',
+  'settings.giveaways.reroll_failed',
   'settings.giveaways.start_title',
   'settings.giveaways.start_pick_channel',
   'settings.giveaways.start_prize',
@@ -94,10 +99,27 @@ test('SettingsPage wires the write-gated giveaway cancel action', () => {
   assert.match(settingsPageSource, /getRequestError\(err, t\('settings\.giveaways\.cancel_failed'\)\)/);
   // The only writes against the giveaways endpoint are the bot-mediated
   // cancel/start POSTs (gated write/owner in UI, verify_write_access + env
-  // gates on the API); end/reroll stay Discord-only here.
+  // gates on the API); end stays Discord-only here.
   assert.match(settingsPageSource, /axios\.post\(`\$\{API_BASE_URL\}\/settings\/giveaways\/\$\{activeGuildId\}\/start`/);
   assert.match(settingsPageSource, /duration_minutes: Number\(giveawayStartDurationMinutes\)/);
   assert.match(settingsPageSource, /!isReadOnlyGiveawayStart/);
   assert.match(settingsPageSource, /feature_disabled: 'settings\.giveaways\.start_disabled'/);
   assert.match(settingsPageSource, /settings\.giveaways\.start_via_discord_hint|settings\.giveaways\.start_disabled/);
+});
+
+test('SettingsPage wires the write-gated giveaway reroll action in history rows', () => {
+  // Same read-only gating as cancel; reroll lives on HISTORY rows.
+  assert.match(settingsPageSource, /giveawayHistory\.slice\(0, 20\)\.map/);
+  assert.match(settingsPageSource, /giveawayRerollConfirmId === String\(gw\.message_id\)/);
+  assert.match(settingsPageSource, /settings\.giveaways\.reroll_confirm/);
+  assert.match(settingsPageSource, /settings\.giveaways\.reroll_button/);
+  assert.match(settingsPageSource, /setGiveawayRerollConfirmId\(""\)/);
+  // POST to the bot-mediated reroll endpoint with the message id.
+  assert.match(settingsPageSource, /axios\.post\(`\$\{API_BASE_URL\}\/settings\/giveaways\/\$\{activeGuildId\}\/reroll`, \{ message_id: messageId \}\)/);
+  assert.match(settingsPageSource, /handleGiveawayReroll/);
+  // Success: localized queued message.
+  assert.match(settingsPageSource, /settings\.giveaways\.reroll_queued/);
+  // 503 / feature_disabled gate: localized feature-disabled message.
+  assert.match(settingsPageSource, /settings\.giveaways\.reroll_feature_disabled/);
+  assert.match(settingsPageSource, /getRequestError\(err, t\('settings\.giveaways\.reroll_failed'\)\)/);
 });
