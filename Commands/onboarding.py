@@ -21,6 +21,7 @@ from discord.ext import commands
 from core.i18n import t as _t
 
 from core.onboarding import (
+    PANEL_URL,
     HelpTourView,
     LanguageGateView,
     build_language_gate_embed,
@@ -89,6 +90,33 @@ For the full list use `{prefix}help` or `/help`."""
             )
         else:
             view.message = await ctx.send(embed=embed, view=view)
+
+    @commands.hybrid_command(
+        name="panel",
+        description=app_commands.locale_str("cmd.panel.help"),
+    )
+    async def panel(self, ctx: commands.Context) -> None:
+        """Show the web panel (dashboard) address.
+
+**Usage:** `{prefix}panel` • `/panel`
+Link-only info card: the web panel where server settings can be
+managed from the browser. This is not the in-Discord `modpanel`."""
+        loc = await self._resolve_tour_locale(ctx)
+        embed = discord.Embed(
+            title=_t("panel.title", loc),
+            description=_t("panel.body", loc, url=PANEL_URL),
+            color=discord.Color.blurple(),
+        )
+        view = discord.ui.View()
+        view.add_item(
+            discord.ui.Button(
+                label=_t("panel.button", loc),
+                emoji="🌐",
+                style=discord.ButtonStyle.link,
+                url=PANEL_URL,
+            )
+        )
+        await ctx.send(embed=embed, view=view)
 
     async def cog_command_error(self, ctx, error) -> None:
         if isinstance(error, commands.CommandOnCooldown):

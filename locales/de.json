@@ -1353,6 +1353,9 @@
     },
     "yetki-liste": {
       "help": "Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf."
+    },
+    "panel": {
+      "help": "Zeigt die Web-Panel-(Dashboard-)Adresse."
     }
   },
   "common": {
@@ -5084,5 +5087,10 @@
     "state_on": "an",
     "status_body": "Status: {state}\n{mappings}",
     "title_status": "🎧 Sprachrollen"
+  },
+  "panel": {
+    "title": "🌐 Web-Panel",
+    "body": "Web-Panel, in dem du Servereinstellungen im Browser verwalten kannst: {url}",
+    "button": "Web-Panel öffnen"
   }
 }
