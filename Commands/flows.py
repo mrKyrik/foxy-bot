@@ -172,6 +172,97 @@ def _extract_id(token, guild=None) -> str:
     return ""
 
 
+def _split_negation(segment):
+    """Strip a boolean-negation prefix; return ``(negated, token_text)``.
+
+    Accepted forms (FLOW6, readable next to the existing ``key=value``
+    tokens): ``!has_role=@Role``, ``!(has_role=@Role)`` and the long
+    forms ``not_has_role=@Role`` / ``not_actor_has_role=@Role``.
+    """
+    text = str(segment or "").strip()
+    negated = False
+    if text.startswith("!"):
+        negated, text = True, text[1:].strip()
+    elif text.lower().startswith("not_"):
+        rest = text[4:]
+        if rest.lower().startswith("actor_"):
+            rest = rest[6:]
+        negated, text = True, rest.strip()
+    if negated and text.startswith("(") and text.endswith(")"):
+        text = text[1:-1].strip()
+    return negated, text
+
+
+def _parse_condition_token(segment, *, guild_id=None, guild=None):
+    """Parse one leaf condition token (no negation/group handling).
+
+    Returns ``(condition, reason, matched)``: ``matched`` is False when
+    the segment is not a condition token at all (caller decides whether
+    it is another segment kind or an unknown option); when a token
+    matched but its value is bad, ``condition`` is None and ``reason``
+    names the argument (existing reason keys, unchanged).
+    """
+    lowered = segment.lower()
+    if lowered.startswith("min_level="):
+        level = _safe_int(segment.split("=", 1)[1])
+        if level is None:
+            return None, "bad_level", True
+        return {"kind": "level_at_least", "level": level}, "", True
+    if lowered.startswith("has_role="):
+        role_id = _extract_id(segment.split("=", 1)[1], guild)
+        if not role_id or str(role_id) == str(guild_id or ""):
+            return None, "bad_role", True
+        return {"kind": "actor_has_role", "role_id": role_id}, "", True
+    if lowered.startswith("lacks_role="):
+        role_id = _extract_id(segment.split("=", 1)[1], guild)
+        if not role_id or str(role_id) == str(guild_id or ""):
+            return None, "bad_role", True
+        return {"kind": "actor_lacks_role", "role_id": role_id}, "", True
+    if lowered.startswith("channel_is=") or lowered.startswith("kanal="):
+        channel_id = _extract_id(segment.split("=", 1)[1], guild)
+        if not channel_id:
+            return None, "bad_channel", True
+        return {"kind": "channel_is", "channel_id": channel_id}, "", True
+    if (lowered.startswith("content_exact=")
+            or lowered.startswith("content_prefix=")
+            or lowered.startswith("content_contains=")
+            or lowered.startswith("content_word=")):
+        # FLOW-P3A: literal consumes the rest of the segment
+        # (spaces allowed); core validation owns the bounds.
+        ckind = segment.split("=", 1)[0].strip().lower()
+        literal = segment.split("=", 1)[1].strip()
+        if not literal:
+            return None, "bad_literal", True
+        return {"kind": ckind, "literal": literal}, "", True
+    return None, "", False
+
+
+def _parse_bool_leaf(segment, *, guild_id=None, guild=None):
+    """Parse one leaf token with optional negation (group member).
+
+    Returns ``(entry, reason)`` in canonical stored shape: a plain
+    leaf dict, or ``{"op": "not", "children": [<leaf>]}`` when negated
+    (design §2.2 ``not_<key>=``; the ``!`` prefix is a kept alias).
+    A nested group token rejects (``bad_group`` for ``group=``,
+    ``bad_any_of`` for the alias forms) so parser depth stays bounded.
+    """
+    negated, text = _split_negation(segment)
+    lowered = text.lower()
+    if lowered.startswith("group="):
+        return None, "bad_group"
+    if lowered.startswith("any_of=") or lowered.startswith("or="):
+        return None, "bad_any_of"
+    condition, reason, matched = _parse_condition_token(
+        text, guild_id=guild_id, guild=guild)
+    if not matched:
+        return None, "unknown_option"
+    if condition is None:
+        return None, reason
+    if negated:
+        return {"op": "not", "children": [condition]}, ""
+    return condition, ""
+
+
 def parse_add_rest(rest, *, guild_id=None, guild=None):
     """Parse ``f.flow add`` arguments into a rule dict for validation.
 
@@ -188,6 +279,23 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
     ``timeout`` action needs the rule owner to hold Moderate Members
     at fire time and is floored to once per hour per (rule, user) by
     the dispatcher regardless of ``cooldown=``.
+
+    FLOW6 boolean combinators (FLOW-PHASE4-DESIGN §2.2; top-level
+    entries are AND-ed, <=3 leaves total, group depth <=2):
+    ``group=any`` opens an OR group and ``group=end`` closes it, with
+    ordinary condition segments between them; ``not_<key>=<value>``
+    negates one condition::
+
+        <name> | on=level_up | not_has_role=@Muted | group=any | has_role=@A | min_level=10 | group=end | action=...
+
+    Kept aliases from the first FLOW6 draft: ``!`` negation prefix and
+    one-segment ``any_of=<cond>;<cond>`` (alias ``or=``). Grammar
+    errors are hard errors (``bad_group``): nested ``group=any``,
+    ``group=end`` without an open group, an unclosed group at end of
+    input, or a non-condition segment inside a group. Warning:
+    ``not_min_level=`` on a ``level_up`` rule is true on every level-up
+    that does not cross the threshold, so it can fire repeatedly
+    unless a cooldown is set (design §2.2).
     Returns ``(data, "")`` or ``(None, reason_key)``.
     """
     if not rest or not str(rest).strip():
@@ -198,13 +306,30 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
         return None, "bad_name"
     event_type = ""
     conditions = []
+    in_group = None  # FLOW6: list of member entries while group=any is open
     actions = []
     cooldown = 0
     for segment in segments[1:]:
         if not segment:
             continue
         lowered = segment.lower()
-        if lowered.startswith("on="):
+        if lowered.startswith("group="):
+            # FLOW6 design §2.2: group=any ... group=end OR group.
+            group_value = segment.split("=", 1)[1].strip().lower()
+            if group_value == "any":
+                if in_group is not None:
+                    return None, "bad_group"
+                in_group = []
+            elif group_value == "end":
+                if in_group is None or len(in_group) < 2:
+                    return None, "bad_group"
+                conditions.append({"op": "or", "children": in_group})
+                in_group = None
+            else:
+                return None, "bad_group"
+        elif lowered.startswith("on="):
+            if in_group is not None:
+                return None, "bad_group"
             # Only the first token is the event. Extra tokens mean the
             # admin omitted the ``|`` separator before a condition or
             # action (FLOW3 S25) — that is an unknown-option segment,
@@ -213,49 +338,60 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
             if parts and (len(parts) != 1 or "," in parts[0]):
                 return None, "unknown_option"
             event_type = parts[0].lower() if parts else ""
-        elif lowered.startswith("min_level="):
-            level = _safe_int(segment.split("=", 1)[1])
-            if level is None:
-                return None, "bad_level"
-            conditions.append({"kind": "level_at_least", "level": level})
-        elif lowered.startswith("has_role="):
-            role_id = _extract_id(segment.split("=", 1)[1], guild)
-            if not role_id or str(role_id) == str(guild_id or ""):
-                return None, "bad_role"
-            conditions.append({"kind": "actor_has_role", "role_id": role_id})
-        elif lowered.startswith("lacks_role="):
-            role_id = _extract_id(segment.split("=", 1)[1], guild)
-            if not role_id or str(role_id) == str(guild_id or ""):
-                return None, "bad_role"
-            conditions.append({"kind": "actor_lacks_role", "role_id": role_id})
-        elif lowered.startswith("channel_is=") or lowered.startswith("kanal="):
-            channel_id = _extract_id(segment.split("=", 1)[1], guild)
-            if not channel_id:
-                return None, "bad_channel"
-            conditions.append({"kind": "channel_is", "channel_id": channel_id})
-        elif (lowered.startswith("content_exact=")
-              or lowered.startswith("content_prefix=")
-              or lowered.startswith("content_contains=")
-              or lowered.startswith("content_word=")):
-            # FLOW-P3A: literal consumes the rest of the segment
-            # (spaces allowed); core validation owns the bounds.
-            ckind = segment.split("=", 1)[0].strip().lower()
-            literal = segment.split("=", 1)[1].strip()
-            if not literal:
-                return None, "bad_literal"
-            conditions.append({"kind": ckind, "literal": literal})
+        elif lowered.startswith("any_of=") or lowered.startswith("or="):
+            if in_group is not None:
+                return None, "bad_group"
+            # FLOW6 alias OR group: `any_of=<token>;<token>[;...]` in ONE
+            # segment (canonical form is group=any...group=end above).
+            # Members reuse the leaf grammar (incl. negation); a nested
+            # group member rejects.
+            body = segment.split("=", 1)[1]
+            parts = [p.strip() for p in body.split(";") if p.strip()]
+            if len(parts) < 2:
+                return None, "bad_any_of"
+            leaves = []
+            for part in parts:
+                leaf, reason = _parse_bool_leaf(
+                    part, guild_id=guild_id, guild=guild)
+                if leaf is None:
+                    # An unrecognised group member is a malformed
+                    # group, not an unknown top-level option.
+                    return None, "bad_any_of" if reason == "unknown_option" else reason
+                leaves.append(leaf)
+            conditions.append({"op": "or", "children": leaves})
+        elif lowered.startswith("!any_of=") or lowered.startswith("!or=") \
+                or lowered.startswith("!group=") \
+                or lowered.startswith("not_any_of=") \
+                or lowered.startswith("not_or="):
+            # The pipe grammar has no NOT-of-a-group segment.
+            return None, "bad_group"
+        elif _parse_condition_token(segment, guild_id=guild_id, guild=guild)[2] \
+                or segment.startswith("!") or lowered.startswith("not_"):
+            # Leaf condition token, optionally negated (`not_`/`!`).
+            # Inside a group the entry routes to the group member list.
+            condition, reason = _parse_bool_leaf(
+                segment, guild_id=guild_id, guild=guild)
+            if condition is None:
+                return None, reason
+            (in_group if in_group is not None else conditions).append(condition)
         elif lowered.startswith("cooldown="):
+            if in_group is not None:
+                return None, "bad_group"
             value = _safe_int(segment.split("=", 1)[1])
             if value is None or value < 0 or value > 86400:
                 return None, "bad_cooldown"
             cooldown = value
         elif lowered.startswith("action="):
+            if in_group is not None:
+                return None, "bad_group"
             action, reason = _parse_action_segment(segment, guild_id=guild_id, guild=guild)
             if action is None:
                 return None, reason
             actions.append(action)
         else:
-            return None, "unknown_option"
+            return None, "bad_group" if in_group is not None else "unknown_option"
+    if in_group is not None:
+        return None, "bad_group"
     if not event_type:
         return None, "missing_event"
     if not actions:
@@ -2928,7 +3064,40 @@ def _synthetic_event(record, ctx):
     level_value = 15
     old_level = 14
     channel = _event_channel(ctx)
-    for condition in record.get("conditions") or ():
+    # FLOW6 (design §2.3): a synthetic event must satisfy the rule as
+    # evaluated — negated leaves are NOT targeted (adding their
+    # role/level/channel would flip them false), and an OR group is
+    # satisfied through its first member only. Walk entries as a tree:
+    # AND positions target their child, NOT positions target nothing
+    # (but record the negated leaf so a held role can be removed),
+    # OR positions target only the first child.
+    targeted = []
+    negated_leaves = []
+
+    def _collect(_entry, _negated=False):
+        if not isinstance(_entry, dict):
+            return
+        if "op" in _entry or "any_of" in _entry:
+            _op = _entry.get("op") or "or"
+            _children = (_entry.get("children") if "op" in _entry
+                         else _entry.get("any_of")) or ()
+            if _op == "not":
+                for _child in _children:
+                    if isinstance(_child, dict) and "kind" in _child:
+                        negated_leaves.append(_child)
+                    _collect(_child, True)
+            elif _op == "or" and _children:
+                _collect(_children[0], _negated)
+            return
+        if _negated or _entry.get("not") is True:
+            negated_leaves.append(_entry)
+            return
+        targeted.append(_entry)
+
+    for _entry in record.get("conditions") or ():
+        _collect(_entry)
+    positive = targeted
+    for condition in positive:
         if condition.get("kind") == "level_at_least":
             level_value = int(condition.get("level") or 15)
             old_level = level_value - 1
@@ -2942,9 +3111,14 @@ def _synthetic_event(record, ctx):
             role_id = str(action["role_id"])
             break
     actor_role_ids = {str(r.id) for r in getattr(member, "roles", ()) or ()}
-    for condition in record.get("conditions") or ():
+    for condition in positive:
         if condition.get("kind") == "actor_has_role":
             actor_role_ids.add(str(condition["role_id"]))
+    for condition in negated_leaves:
+        # A negated has_role must stay false in the synthetic event
+        # even if the dry-run invoker happens to hold that role.
+        if condition.get("kind") == "actor_has_role":
+            actor_role_ids.discard(str(condition.get("role_id")))
     values = {
         "user_id": str(member.id),
         "user_name": str(getattr(member, "display_name", "") or ""),
@@ -2960,7 +3134,7 @@ def _synthetic_event(record, ctx):
     # rule's OWN literals (admin-authored), satisfying prefix/contains/
     # word/exact shapes where jointly possible; never persisted.
     _content_view = None
-    _lits = [str(c.get("literal") or "") for c in (record.get("conditions") or ())
+    _lits = [str(c.get("literal") or "") for c in positive
              if c.get("kind") in flow_core.CONTENT_CONDITION_KINDS
              and c.get("literal")]
     if _lits:
