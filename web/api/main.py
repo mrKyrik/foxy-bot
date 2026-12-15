@@ -3620,6 +3620,81 @@ def _flow_graph_for_record(record, stored):
     return flow_core.rule_to_graph(record), "generated"
 
 
+def _flow_preset_view(name, entry) -> dict:
+    """One preset row for the dashboard, built from the registry.
+
+    The registry carries no prose, so descriptions are the API's own
+    English copy (mirroring locales/*/flows.json preset_* lines);
+    ``description_key`` lets the dashboard localise via its flows
+    namespace instead. Params/required/aliases pass through as lists
+    and dicts the client can render hints from.
+    """
+    params = [str(p) for p in (entry.get("params") or ())]
+    required = [str(p) for p in (entry.get("required_params") or ())]
+    return {
+        "name": str(name),
+        "description": _FLOW_PRESET_DESCRIPTIONS.get(
+            str(name), "Preset flow template."),
+        "description_key": f"flows.preset_{str(name).replace('-', '_')}",
+        "event_type": entry.get("event_type"),
+        "params": params,
+        "required_params": required,
+        "params_schema": {
+            p: {"required": p in required} for p in params
+        },
+        "aliases": {
+            str(k): str(v)
+            for k, v in (entry.get("aliases") or {}).items()
+        },
+    }
+
+
+_FLOW_PRESET_DESCRIPTIONS = {
+    "person-watch": "Sends a message when a specific person joins a voice channel.",
+    "person-speak": "Reacts when a specific person sends a message.",
+    "selam-reaction": "Reacts to messages containing a keyword in a channel.",
+    "level-swap": "On level-up, removes the old role and grants the new one.",
+    "welcome-voice": "Greets whoever joins a voice channel.",
+    "burst-alert": "Sends an embed alert to a log channel when a member bursts messages.",
+    "voice-vip": "Grants a role when a member leaves voice after enough minutes.",
+}
+
+
+def _flow_presets_payload(guild_id) -> dict:
+    flow_core = _flow_core()
+    registry = flow_core.PRESET_REGISTRY or {}
+    # Registry order is declaration order (person-watch first);
+    # keep the API listing stable and identical to that order.
+    presets = [
+        _flow_preset_view(name, entry)
+        for name, entry in registry.items()
+        if isinstance(entry, dict)
+    ]
+    return {
+        "presets": presets,
+        "count": len(presets),
+        **_flow_switches(guild_id),
+    }
+
+
+# Declared BEFORE /api/flows/{guild_id} so "presets" is never captured
+# as a guild id by the list route below. guild_id rides the query
+# string (per the endpoint contract) and resolves through the same
+# verify_guild_access dependency every other flows read uses — the
+# ceiling for a static, read-only listing is guild access, not write.
+@app.get("/api/flows/presets")
+async def get_flow_presets(guild_id: str,
+                           _: dict = Depends(verify_guild_access)):
+    return _flow_presets_payload(guild_id)
+
+
+@app.get("/api/flows/{guild_id}/presets")
+async def get_flow_presets_for_guild(
+        guild_id: str, _: dict = Depends(verify_guild_access)):
+    """Alias following the /api/flows/{guild_id}/catalog shape."""
+    return _flow_presets_payload(guild_id)
+
+
 @app.get("/api/flows/{guild_id}/catalog")
 async def get_flow_catalog(guild_id: str, _: dict = Depends(verify_guild_access)):
     flow_core = _flow_core()

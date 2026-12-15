@@ -6,6 +6,7 @@ import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import FlowGraphEditor from '../components/FlowGraphEditor';
+import { presetDraftGraph } from '../components/flowCatalog';
 
 // Logic flows (event -> conditions -> allowlisted actions). The API is
 // the authority: closed vocabularies + caps come from the live catalog
@@ -84,6 +85,10 @@ const FlowsPage = () => {
   const channelKindLabel = (k) => t(k === 'voice' ? 'flows.kind_voice' : 'flows.kind_text');
   const canWrite = guildPermission === 'owner' || guildPermission === 'write';
   const [rules, setRules] = useState([]);
+  const [presets, setPresets] = useState([]);
+  const [presetDraft, setPresetDraft] = useState(null);
+  const [presetDraftNonce, setPresetDraftNonce] = useState(0);
+  const [secondaryNotice, setSecondaryNotice] = useState('');
   const [catalog, setCatalog] = useState(FALLBACK_CATALOG);
   const [statusInfo, setStatusInfo] = useState(null);
   const [executions, setExecutions] = useState([]);
@@ -122,12 +127,27 @@ const FlowsPage = () => {
   const fetchAll = useCallback(async () => {
     if (!activeGuildId) return;
     setLoading(true);
+    setSecondaryNotice('');
     try {
-      const [listRes, catalogRes, statusRes] = await Promise.all([
+      // Secondary surfaces (catalog/status/presets) never block the
+      // rule list, but a failure must be visible — silently falling
+      // back to the baked-in catalog hid outages (states audit).
+      const notices = [];
+      const noteSecondary = (key, fallback) => (error) => {
+        if (error?.response?.status === 403) throw error;
+        notices.push(t(key) || fallback);
+        return null;
+      };
+      const [listRes, catalogRes, statusRes, presetsRes] = await Promise.all([
         axios.get(`${API_BASE_URL}/flows/${activeGuildId}`, FLOW_OPTS),
-        axios.get(`${API_BASE_URL}/flows/${activeGuildId}/catalog`, FLOW_OPTS).catch(() => null),
-        axios.get(`${API_BASE_URL}/flows/${activeGuildId}/status`, FLOW_OPTS).catch(() => null),
+        axios.get(`${API_BASE_URL}/flows/${activeGuildId}/catalog`, FLOW_OPTS)
+          .catch(noteSecondary('flows.error_catalog_load')),
+        axios.get(`${API_BASE_URL}/flows/${activeGuildId}/status`, FLOW_OPTS)
+          .catch(noteSecondary('flows.error_status_load')),
+        axios.get(`${API_BASE_URL}/flows/presets?guild_id=${encodeURIComponent(activeGuildId)}`, FLOW_OPTS)
+          .catch(noteSecondary('flows.error_presets_load')),
       ]);
+      if (notices.length) setSecondaryNotice(notices.join(' '));
       setRules(listRes.data.rules || []);
       setSwitches({
         flow_enabled: listRes.data.flow_enabled !== false,
@@ -143,6 +163,7 @@ const FlowsPage = () => {
         }));
       }
       if (statusRes?.data) setStatusInfo(statusRes.data);
+      if (presetsRes?.data) setPresets(presetsRes.data.presets || []);
       setAccessDenied(false);
       setLoadError('');
     } catch (error) {
@@ -299,6 +320,23 @@ const FlowsPage = () => {
     }
   };
 
+  // One-click preset fill: populate the graph editor with an unsaved
+  // draft built from the registry row. This never creates a rule —
+  // the user picks the required snowflakes, dry-runs and saves.
+  const applyPreset = (preset) => {
+    setPresetDraft(presetDraftGraph(preset));
+    setPresetDraftNonce((n) => n + 1);
+    setEditorRuleId(null);
+    setViewTab('editor');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const presetDescription = (preset) => {
+    const key = preset.description_key || `flows.preset_${String(preset.name || '').replace(/-/g, '_')}`;
+    const localized = t(key);
+    return localized && localized !== key ? localized : (preset.description || preset.name || '');
+  };
+
   const startEdit = (rule) => {
     setEditingId(rule.id);
     setFormError('');
@@ -431,9 +469,49 @@ const FlowsPage = () => {
       )}
 
       {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
+      {secondaryNotice && (
+        <div style={{ border: '1px solid #fde68a', background: 'rgba(217, 119, 6, 0.08)', borderRadius: '12px', padding: '12px 16px', marginBottom: '12px', color: '#92400e', fontSize: '13px' }} role="alert">
+          {secondaryNotice}
+        </div>
+      )}
       {actionError && <div style={{ color: '#dc2626', marginBottom: '12px' }} role="alert">{actionError}</div>}
       {!canWrite && !loading && (
         <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{t('flows.read_only_note')}</p>
+      )}
+
+      {presets.length > 0 && (
+        <section aria-label={t('flows.presets_title')} style={{ border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '16px', marginBottom: '18px', display: 'grid', gap: '10px' }}>
+          <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}><Workflow size={18} /> {t('flows.presets_title')}</h3>
+          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '13px' }}>{t('flows.presets_hint')}</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: '12px' }}>
+            {presets.map((preset) => {
+              const required = preset.required_params || [];
+              const optional = (preset.params || []).filter((p) => !required.includes(p));
+              return (
+                <div key={preset.name} style={{ border: '1px solid var(--panel-border)', borderRadius: '10px', padding: '12px', display: 'grid', gap: '6px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                    <strong style={{ wordBreak: 'break-word' }}><code>{preset.name}</code></strong>
+                    {preset.event_type && badge(eventLabel(preset.event_type), '#2563eb')}
+                  </div>
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{presetDescription(preset)}</p>
+                  {required.length > 0 && (
+                    <p style={{ margin: 0, fontSize: '12px' }}>{t('flows.presets_required_params', { params: required.join(', ') })}</p>
+                  )}
+                  {optional.length > 0 && (
+                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>{t('flows.presets_optional_params', { params: optional.join(', ') })}</p>
+                  )}
+                  {canWrite && (
+                    <div>
+                      <button type="button" onClick={() => applyPreset(preset)} style={smallBtn} title={t('flows.presets_use_title')}>
+                        <Plus size={14} /> {t('flows.presets_use')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* List is the fallback/read-only surface; the visual editor tab
@@ -483,6 +561,7 @@ const FlowsPage = () => {
 
       {viewTab === 'editor' && canWrite ? (
         <FlowGraphEditor
+          key={presetDraftNonce ? `preset-${presetDraftNonce}` : (editorRuleId || 'new')}
           guildId={activeGuildId}
           catalog={catalog}
           rules={rules}
@@ -493,6 +572,7 @@ const FlowsPage = () => {
           killSwitchGlobal={switches.kill_switch_global}
           guildSuspended={switches.guild_suspended}
           initialRuleId={editorRuleId}
+          initialDraftGraph={presetDraft}
           onRuleChange={setEditorRuleId}
           onAfterChange={fetchAll}
         />
@@ -579,7 +659,7 @@ const FlowsPage = () => {
                       <FlaskConical size={14} /> {t('flows.preview_button')}
                     </button>
                     <button onClick={() => startEdit(rule)} style={smallBtn} title={t('flows.edit_title')}><Pencil size={14} /> {t('flows.edit')}</button>
-                    <button onClick={() => { setEditorRuleId(rule.id); setViewTab('editor'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={smallBtn} title="Görsel düzenleyicide aç"><Workflow size={14} /> Graf Editörü</button>
+                    <button onClick={() => { setPresetDraft(null); setPresetDraftNonce(0); setEditorRuleId(rule.id); setViewTab('editor'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={smallBtn} title="Görsel düzenleyicide aç"><Workflow size={14} /> Graf Editörü</button>
                     <button onClick={() => handleDelete(rule)} style={{ ...smallBtn, color: '#dc2626', borderColor: '#fecaca' }} title={t('flows.delete_title')}><Trash2 size={14} /> {t('flows.delete')}</button>
                   </div>
                 )}

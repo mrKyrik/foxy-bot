@@ -106,17 +106,23 @@ const cleanGraph = (nodes, edges) => ({
   edges: edges.map((e) => ({ from: e.from, to: e.to })),
 });
 
-const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [], locked, killSwitchGlobal, guildSuspended, initialRuleId, onRuleChange, onAfterChange }) => {
+const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [], locked, killSwitchGlobal, guildSuspended, initialRuleId, initialDraftGraph, onRuleChange, onAfterChange }) => {
   const { t } = useLocale();
-  const [ruleId, setRuleId] = useState(initialRuleId || null);
-  const [nodes, setNodes] = useState([]);
-  const [edges, setEdges] = useState([]);
-  const [name, setName] = useState('');
-  const [cooldown, setCooldown] = useState(0);
-  const [source, setSource] = useState('');
-  const [selectedId, setSelectedId] = useState(null);
+  // Preset fill arrives as initialDraftGraph: an unsaved draft for a
+  // NEW rule (ruleId stays null so save goes through graph/convert
+  // as a draft). It seeds initial state only — the parent remounts
+  // this editor (key by preset nonce) per fill, and nothing reaches
+  // the server until the user dry-runs/saves here.
+  const draftNodes = initialDraftGraph?.graph?.nodes || [];
+  const [ruleId, setRuleId] = useState(initialDraftGraph ? null : (initialRuleId || null));
+  const [nodes, setNodes] = useState(draftNodes);
+  const [edges, setEdges] = useState(initialDraftGraph?.graph?.edges || []);
+  const [name, setName] = useState(initialDraftGraph?.name || '');
+  const [cooldown, setCooldown] = useState(initialDraftGraph?.cooldown_seconds ?? 0);
+  const [source, setSource] = useState(initialDraftGraph ? 'preset' : '');
+  const [selectedId, setSelectedId] = useState(draftNodes[0]?.id || null);
   const [connectFrom, setConnectFrom] = useState(null);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(!!initialDraftGraph?.graph);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState('');
@@ -162,7 +168,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   }, [guildId, rules, t]);
 
   useEffect(() => {
-    if (initialRuleId) { setRuleId(initialRuleId); loadRule(initialRuleId); }
+    if (initialRuleId && !initialDraftGraph) { setRuleId(initialRuleId); loadRule(initialRuleId); }
     else if (!nodes.length) { const g = blankGraph(); setNodes(g.nodes); setEdges(g.edges); setSelectedId('trigger'); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialRuleId]);
