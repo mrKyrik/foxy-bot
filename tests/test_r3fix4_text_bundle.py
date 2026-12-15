@@ -42,7 +42,7 @@ def test_invite_desc_covers_join_without_invite():
 
 def test_setup_and_sync_roles_help_proper_turkish():
     data = _loc_data("tr")
-    assert data["cmd"]["setup"]["help"] == "Sunucu kurulum ve yönetim panelini açar."
+    assert data["cmd"]["setup"]["help"] == "Sunucu kurulum ve yönetim panelini açar. Birçok ayar web panelinde de var."
     assert data["cmd"]["sync-roles"]["help"] == "Kullanıcı rollerini veritabanıyla senkronize eder."
 
 
