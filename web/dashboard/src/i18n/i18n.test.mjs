@@ -12,6 +12,10 @@ import settingsTr from './locales/tr/settings.js';
 import settingsEn from './locales/en/settings.js';
 import settingsDe from './locales/de/settings.js';
 import settingsFr from './locales/fr/settings.js';
+import flowsTr from './locales/tr/flows.js';
+import flowsEn from './locales/en/flows.js';
+import flowsDe from './locales/de/flows.js';
+import flowsFr from './locales/fr/flows.js';
 
 test('normalizeLocale: bolge kodu ve buyuk harf indirgenir', () => {
   assert.equal(normalizeLocale('tr-TR'), 'tr');
@@ -83,6 +87,7 @@ test('tum desteklenen dillerde settings anahtarlari eksiksiz + endonym adlar', (
 test('locale parity: identical key sets across tr/en/de/fr (common + settings)', () => {
   const commons = { tr: commonTr, en: commonEn, de: commonDe, fr: commonFr };
   const settings = { tr: settingsTr, en: settingsEn, de: settingsDe, fr: settingsFr };
+  const flows = { tr: flowsTr, en: flowsEn, de: flowsDe, fr: flowsFr };
   const sorted = (o) => Object.keys(o).sort();
   assert.deepEqual(sorted(commons.en), sorted(commons.tr));
   assert.deepEqual(sorted(commons.de), sorted(commons.tr));
@@ -90,7 +95,10 @@ test('locale parity: identical key sets across tr/en/de/fr (common + settings)',
   assert.deepEqual(sorted(settings.en), sorted(settings.tr));
   assert.deepEqual(sorted(settings.de), sorted(settings.tr));
   assert.deepEqual(sorted(settings.fr), sorted(settings.tr));
-  for (const dict of [...Object.values(commons), ...Object.values(settings)]) {
+  assert.deepEqual(sorted(flows.en), sorted(flows.tr));
+  assert.deepEqual(sorted(flows.de), sorted(flows.tr));
+  assert.deepEqual(sorted(flows.fr), sorted(flows.tr));
+  for (const dict of [...Object.values(commons), ...Object.values(settings), ...Object.values(flows)]) {
     for (const [k, v] of Object.entries(dict)) {
       assert.equal(typeof v, 'string', `${k} must be a string`);
       assert.ok(v.trim().length > 0, `${k} must not be empty`);
