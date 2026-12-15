@@ -191,6 +191,10 @@ class Session:
         }
 
     def state(self):
+        # FLOW12-EMUSTATE: a tick/cog send that fired since the last
+        # act (outside any capture window) appears in STATE on the
+        # next read, exactly like an act-sent message.
+        _mirror_uncaptured_sends(self)
         return {
             "session_id": self.session_id,
             "actor_role": self.actor_role,
@@ -933,6 +937,71 @@ def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
             session.messages.append(msg)
             by_id[msg["id"]] = msg
             summaries.append("bot: " + _embed_title(embeds))
+    return summaries
+
+
+def _mirror_uncaptured_sends(session: Session):
+    """FLOW12-EMUSTATE: render tick/cog sends into STATE (emu §11).
+
+    Act-time sends are captured by ``_install_capture`` and rendered
+    by ``_outputs_to_messages`` with a STATE row bound to the sent
+    fake (``state_message_id`` + ``session._capture_by_state``).
+    Background cog ticks (the 10 s giveaway/poll loops draining web
+    requests while acts pump the bot loop) run outside that capture
+    window, so their ``fixtures.FakeChannel.send`` announcements
+    landed only in the channel's ``_sent_messages`` registry: no
+    STATE row existed, a later reaction act on the real message id
+    was refused (``bilinmeyen mesaj: 9701``), and winner-draw
+    seeding was impossible in emu.
+
+    This sweep renders every still-unbound registry message through
+    the exact act-sent path (``_outputs_to_messages`` with the send's
+    destination channel tag), producing the identical STATE record
+    shape and the same fake<->row binding — so the reaction act's
+    mirror writes onto the one ``FakeSentMessage`` object product
+    code fetches back (single-store ``FakeReaction._users``). It is
+    idempotent: bound messages (act-sent, seeded examples, already
+    mirrored) are skipped by object identity / ``state_message_id``.
+    Returns the render summaries (unused by callers that only need
+    STATE caught up).
+    """
+    guild = getattr(getattr(session, "server", None), "guild", None)
+    channels = list(getattr(guild, "channels", []) or [])
+    channels.append(session.dm_channel)
+    by_state = getattr(session, "_capture_by_state", None) or {}
+    bound_objs = {id(obj) for obj in by_state.values()}
+    bound_state_ids = {m["id"] for m in session.messages}
+    summaries = []
+    seen_channels = set()
+    seen_objs = set(bound_objs)
+    for ch in channels:
+        if id(ch) in seen_channels:
+            continue
+        seen_channels.add(id(ch))
+        for cand in list(getattr(ch, "_sent_messages", []) or []):
+            if id(cand) in seen_objs:
+                continue
+            seen_objs.add(id(cand))
+            state_id = getattr(cand, "state_message_id", None)
+            if state_id is not None and state_id in bound_state_ids:
+                continue
+            if getattr(cand, "deleted", False):
+                continue
+            out = {
+                "kind": "send",
+                "content": getattr(cand, "content", "") or "",
+                "embed": getattr(cand, "embed", None),
+                "embeds": getattr(cand, "embeds", None) or None,
+                "view": getattr(cand, "view", None),
+                "modal": None,
+                "file": getattr(cand, "file", None),
+                "message_id": getattr(cand, "id", None),
+                "sent_message": cand,
+                "dest_channel_id": str(getattr(ch, "id", "")),
+                "dest_channel_name": getattr(ch, "name", "") or "",
+            }
+            summaries.extend(_outputs_to_messages(session, [out]))
+            bound_state_ids = {m["id"] for m in session.messages}
     return summaries
 
 
@@ -1752,6 +1821,41 @@ async def _handle_delete(session: Session, payload: dict):
     return note + ("; " + "; ".join(summaries) if summaries else "")
 
 
+def _state_message_by_real_id(session: Session, mid):
+    """STATE row bound to a sent fake with numeric id ``mid``, or None.
+
+    FLOW12-EMUSTATE (emu §11): a persona holding the real message id
+    (e.g. the giveaway record's ``message_id: 9701`` for a tick-created
+    announcement) targets the announcement by that id, exactly as
+    attempted in the round-3 session act. Resolution goes through
+    the same fake<->row binding act-sent messages use
+    (``_capture_by_state``), falling back to the channels'
+    ``_sent_messages`` registries' ``state_message_id`` stamps.
+    """
+    try:
+        wanted = int(str(mid))
+    except (TypeError, ValueError):
+        return None
+    by_state = getattr(session, "_capture_by_state", None) or {}
+    for state_id, sent in by_state.items():
+        if getattr(sent, "id", None) == wanted:
+            return next(
+                (m for m in session.messages if m["id"] == str(state_id)),
+                None)
+    channels = list(session.server.guild.channels) + [session.dm_channel]
+    for ch in channels:
+        for cand in getattr(ch, "_sent_messages", []) or []:
+            if getattr(cand, "id", None) != wanted:
+                continue
+            state_id = getattr(cand, "state_message_id", None)
+            if state_id is None:
+                return None
+            return next(
+                (m for m in session.messages if m["id"] == str(state_id)),
+                None)
+    return None
+
+
 async def _handle_reaction(session: Session, payload: dict):
     """reaction act: record on the STATE message + real reaction events.
 
@@ -1763,7 +1867,13 @@ async def _handle_reaction(session: Session, payload: dict):
     """
     emoji = str(payload.get("emoji") or payload.get("reaction") or "")
     mid = payload.get("message_id")
+    # FLOW12-EMUSTATE: a tick-created announcement must be mirrored
+    # before target resolution, and may be addressed by its real
+    # (numeric) message id as well as its STATE id.
+    _mirror_uncaptured_sends(session)
     target = next((m for m in session.messages if m["id"] == str(mid)), None)
+    if target is None and mid is not None:
+        target = _state_message_by_real_id(session, mid)
     if not emoji:
         return _refuse(session, "reaction reddedildi: emoji bos")
     if target is None:
@@ -2326,6 +2436,10 @@ class Emulator:
         atype = payload.get("type")
         started = session.tick()
         session._act_refusal = None
+        # FLOW12-EMUSTATE: mirror tick/cog sends that landed between
+        # acts before this act resolves any target (a reaction act on
+        # a tick-created announcement must find its STATE row).
+        _mirror_uncaptured_sends(session)
 
         async def _run():
             if atype == "message":
@@ -2373,6 +2487,10 @@ class Emulator:
         # tick the same clock outside this patch.
         with _session_clock_time(session):
             summary = _HANDLE.run(_run())
+        # FLOW12-EMUSTATE: a cog tick may have fired during this act
+        # outside the capture window (after dispatch restored the
+        # channel sends); mirror its sends before STATE is read back.
+        _mirror_uncaptured_sends(session)
         session._last_act = {
             "ok": session._act_refusal is None,
             "reason": session._act_refusal,
