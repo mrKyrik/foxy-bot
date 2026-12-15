@@ -281,6 +281,16 @@ def _extract_balanced_group(text: str, open_index: int):
     return None
 
 
+def _flow_actor_state_key(guild_id, rule_id, actor_id) -> str:
+    """flow_guard_state primary key for one actor cooldown stamp."""
+    return f"a:{guild_id}:{rule_id}:{actor_id}"
+
+
+def _flow_breaker_state_key(guild_id, rule_id) -> str:
+    """flow_guard_state primary key for one breaker snapshot."""
+    return f"b:{guild_id}:{rule_id}"
+
+
 class Database:
     """
     Async connection-pool wrapper for Oracle Autonomous Database.
