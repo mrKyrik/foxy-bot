@@ -486,6 +486,12 @@ class TestFlowsGraphAPI(unittest.IsolatedAsyncioTestCase):
                          flow_core.CONTENT_LITERAL_MAX_CHARS)
         self.assertEqual(body["invoke_keys"], ["rep_count", "slowmode"])
         self.assertEqual(body["limits"]["slowmode_max_seconds"], 3600)
+        self.assertEqual(body["limits"]["burst_max_count"], flow_core.BURST_MAX_COUNT)
+        self.assertEqual(body["limits"]["burst_max_window_seconds"], flow_core.BURST_MAX_WINDOW_SECONDS)
+        self.assertEqual(body["limits"]["voice_minutes_max"], flow_core.VOICE_MINUTES_MAX)
+        self.assertEqual(body["limits"]["stream_minutes_max"], flow_core.STREAM_MINUTES_MAX)
+        self.assertEqual(body["limits"]["embed_description_max_chars"],
+                         flow_core.EMBED_DESCRIPTION_MAX_CHARS)
         slow = body["invoke_registry"]["slowmode"]
         self.assertEqual(slow["tier"], "L1")
         self.assertTrue(slow["mutating"])
