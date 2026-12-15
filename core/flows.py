@@ -101,6 +101,10 @@ ACTION_TIERS = {
     "invoke_command": "L2",
 }
 CONDITION_KINDS = ("level_at_least", "actor_has_role", "actor_lacks_role", "channel_is",
+                   # Person-specific targeting: fires only when the event
+                   # actor is exactly this user (e.g. that person joins
+                   # voice / speaks). AND-combines with every other kind.
+                   "actor_is",
                    # Phase 3A (FLOW-PHASE3 §4): closed literal matchers only,
                    # case-sensitive, no regex/glob in v1 (task slice 3A).
                    "content_exact", "content_prefix", "content_contains", "content_word")
@@ -121,6 +125,9 @@ MAX_ENABLED_RULES_PER_GUILD = 50
 MAX_ACTIONS_PER_RULE = 3
 MAX_ROLE_OPS_PER_FIRE = 3
 MAX_CONDITIONS_PER_RULE = 3
+# Person-specific targeting cap: at most this many actor_is conditions
+# per rule (v1 has no bulk user lists; each entry names one user).
+MAX_ACTOR_IS_PER_RULE = 3
 MAX_TEMPLATE_CHARS = 2000
 MAX_NAME_CHARS = 100
 TIMEOUT_MAX_MINUTES = 60
@@ -567,6 +574,9 @@ def validate_rule(data) -> tuple:
         if condition is None:
             return False, reason, None
         conditions.append(condition)
+    if sum(1 for c in conditions if c.get("kind") == "actor_is") \
+            > MAX_ACTOR_IS_PER_RULE:
+        return False, "bad_condition", None
     if event_type != "message_created" and any(
             c.get("kind") in CONTENT_CONDITION_KINDS for c in conditions):
         return False, "bad_condition", None
@@ -707,6 +717,14 @@ def _validate_condition(raw) -> tuple:
         if not _is_snowflake(raw.get("channel_id")):
             return None, "bad_condition"
         return {"kind": kind, "channel_id": str(raw.get("channel_id"))}, "ok"
+    if kind == "actor_is":
+        # ASCII snowflake only: _is_snowflake's isdigit() alone would
+        # accept non-ASCII digits, which must never be stored as a
+        # user target (tampered rows included).
+        actor_id = _ascii_snowflake(raw.get("actor_id"))
+        if not actor_id:
+            return None, "bad_condition"
+        return {"kind": kind, "actor_id": actor_id}, "ok"
     if kind in CONTENT_CONDITION_KINDS:
         literal = raw.get("literal")
         if not isinstance(literal, str):
@@ -750,6 +768,7 @@ _GRAPH_NODE_TYPES = ("trigger", "condition", "action")
 GRAPH_PARAM_KEYS = {
     "level_at_least": frozenset({"level"}),
     "channel_is": frozenset({"channel_id"}),
+    "actor_is": frozenset({"actor_id"}),
     "actor_has_role": frozenset({"role_id"}),
     "actor_lacks_role": frozenset({"role_id"}),
     "content_exact": frozenset({"literal"}),
@@ -1175,6 +1194,15 @@ def condition_matches(condition, event) -> bool:
         return str(condition.get("role_id")) not in {str(r) for r in (event.get("actor_role_ids") or ())}
     if kind == "channel_is":
         return str(event.get("channel_id") or "") == str(condition.get("channel_id") or "")
+    if kind == "actor_is":
+        # Fail closed: a missing/DM actor (no actor_id) or a tampered
+        # non-ASCII configured id never matches — including the
+        # empty==empty case a plain equality would wrongly admit.
+        configured = _ascii_snowflake(condition.get("actor_id"))
+        if not configured:
+            return False
+        actor = _ascii_snowflake(event.get("actor_id"))
+        return bool(actor) and actor == configured
     if kind in CONTENT_CONDITION_KINDS:
         # §4.1/§4.4/§4.5: ephemeral in-memory view only; command-prefixed
         # messages skip content matching (D2); never a template value.
