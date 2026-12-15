@@ -107,6 +107,57 @@ def _seeded_rule(*, state="draft", body=None, created_by=USER_ID,
     return record
 
 
+_FULL_PERMS = {
+    "administrator", "manage_guild", "manage_roles", "moderate_members",
+    "manage_nicknames", "add_reactions", "send_messages", "view_channel",
+    "kick_members", "ban_members", "mention_everyone", "manage_channels",
+    "manage_messages", "manage_webhooks",
+}
+SNAPSHOT_ROLE_ID = "555000111222333444"
+
+
+def _make_ceiling_facts(member_id, override=None, actor_id=None) -> dict:
+    """Fake ``_flow_ceiling_facts`` payload (FIX-SEC-WEB harness).
+
+    Defaults model USER_ID as guild owner + manager and any other
+    member as a full-permission manager below the bot; per-member
+    overrides (keyed by the member the loader was asked about) flip
+    individual facts for the red-team cases.
+    """
+    override = dict(override or {})
+    guild_owner_id = str(override.pop("guild_owner_id", USER_ID))
+    actor = None
+    if actor_id:
+        actor = {
+            "is_member": True,
+            "role_ids": {SNAPSHOT_ROLE_ID},
+            "top_position": 1,
+            "permissions": set(),
+            "is_guild_owner": str(actor_id) == guild_owner_id,
+        }
+    facts = {
+        "guild_owner_id": guild_owner_id,
+        "roles_by_id": {
+            ROLE_ID: {"position": 1, "permissions": 0},
+            GUILD_ID: {"position": 0, "permissions": 0x400 | 0x800},
+            SNAPSHOT_ROLE_ID: {"position": 5, "permissions": 0},
+        },
+        "channel_ids": {CHANNEL_ID},
+        "bot_owner_ids": set(),
+        "owner_is_member": True,
+        "owner_is_guild_owner": str(member_id) == guild_owner_id,
+        "owner_top_position": 10,
+        "owner_role_ids": {SNAPSHOT_ROLE_ID, GUILD_ID},
+        "owner_permissions": set(_FULL_PERMS),
+        "bot_top_position": 20,
+        "bot_permissions": set(_FULL_PERMS),
+        "actor": actor,
+        "actor_id": str(actor_id) if actor_id else None,
+    }
+    facts.update(override)
+    return facts
+
+
 class _FakeSharedDb:
     """In-memory stand-in for the Database flow accessors used by the API."""
 
@@ -244,7 +295,9 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
         self.client = httpx.AsyncClient(transport=self.transport,
                                         base_url="http://test")
         self.shared = _FakeSharedDb()
-        self.panel = _PanelFake(user_roles=["555000111222333444"])
+        self.panel = _PanelFake(user_roles=[SNAPSHOT_ROLE_ID])
+        self.ceiling_overrides = {}
+        self.ceiling_facts_error = False
 
         async def _fake_conn(*a, **kw):
             return _FakeDbCtx(self.panel)
@@ -252,10 +305,18 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
         async def _noop_pool():
             return None
 
+        def _fake_ceiling_facts(guild_id, owner_id, actor_id=None):
+            if self.ceiling_facts_error:
+                raise api_main._FlowCeilingUnavailable("test ceiling outage")
+            return _make_ceiling_facts(
+                owner_id, self.ceiling_overrides.get(str(owner_id)),
+                actor_id=actor_id)
+
         self._patchers = [
             patch.object(api_main, "shared_db", self.shared),
             patch.object(api_main, "get_db_connection", _fake_conn),
             patch.object(api_main, "_ensure_shared_db_pool", _noop_pool),
+            patch.object(api_main, "_flow_ceiling_facts", _fake_ceiling_facts),
         ]
         for patcher in self._patchers:
             patcher.start()
@@ -281,6 +342,7 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
     async def _seed(self, record):
         await self.shared.create_flow_rule(GUILD_ID, record)
         return record
+
 
     # -- 401 / 403 gates ----------------------------------------------------
 
@@ -499,7 +561,7 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 200, res.text)
         body = res.json()
         self.assertTrue(body["dry_run"])
-        self.assertFalse(body["ceiling_verified"])
+        self.assertTrue(body["ceiling_verified"])  # real REST facts ran (W-3)
         self.assertEqual(len(body["decisions"]), 1)
         decision = body["decisions"][0]
         self.assertEqual(decision["outcome"], "dry_run")
@@ -642,6 +704,156 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
                 f"/api/flows/{GUILD_ID}/ghost/enable", json={},
                 headers=_owner_headers())
         self.assertEqual(res.status_code, 404)
+
+    async def _credited_dry_run(self, record):
+        await self.shared.record_flow_execution(GUILD_ID, {
+            "execution_id": "credit", "rule_id": record["id"],
+            "rule_version": record["version"], "outcome": "dry_run",
+            "reason_code": "ok"})
+
+    async def test_enable_panel_write_non_manager_403(self):
+        # H-2 attack: panel-write user who is not a guild manager on
+        # live Discord facts must not enable an L1 grant_role rule,
+        # even when a real dry-run credit exists and the rule owner
+        # is a manager.
+        other = "999000888777666555"
+        record = await self._seed(_seeded_rule(
+            state="testing", created_by=other))
+        await self._credited_dry_run(record)
+        self.panel.user_permission = "write"
+        self.ceiling_overrides[USER_ID] = {
+            "guild_owner_id": other,
+            "owner_is_guild_owner": False,
+            "owner_permissions": set(),
+        }
+        with self._env(FLOW_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_member_headers())
+        self.assertEqual(res.status_code, 403, res.text)
+        self.assertIn("flow_enable_manager_required",
+                      res.json().get("detail", ""))
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
+
+    async def test_enable_empty_snapshot_503(self):
+        # Empty synced owner snapshot must fail closed, never enable
+        # on a vacuous ceiling pass.
+        record = await self._seed(_seeded_rule(state="testing"))
+        await self._credited_dry_run(record)
+        self.panel.user_roles = ()
+        with self._env(FLOW_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 503, res.text)
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
+
+    async def test_enable_ceiling_facts_failure_503(self):
+        record = await self._seed(_seeded_rule(state="testing"))
+        await self._credited_dry_run(record)
+        self.ceiling_facts_error = True
+        with self._env(FLOW_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 503, res.text)
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
+
+    async def test_preview_dry_run_without_ceiling_does_not_satisfy_gate(self):
+        # W-3 attack: a dry-run whose real ceiling evaluation fails
+        # (owner lost manage_roles) must not mint a dry_run credit,
+        # must not promote draft->testing, and enable stays denied.
+        other = "999000888777666555"
+        record = await self._seed(_seeded_rule())  # L1 grant_role draft
+        self.ceiling_overrides[USER_ID] = {
+            "guild_owner_id": other,
+            "owner_is_guild_owner": False,
+            "owner_permissions": {"manage_guild"},
+        }
+        with self._env(FLOW_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 200, res.text)
+            body = res.json()
+            self.assertTrue(body["ceiling_verified"])  # real facts ran
+            self.assertEqual(body["decisions"][0]["outcome"], "denied_ceiling")
+            self.assertEqual(body["decisions"][0]["reason"],
+                             "ceiling_owner_lost")
+            self.assertEqual(body["rule"]["dry_run_count"], 0)
+            stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+            self.assertEqual(stored["state"], "draft")  # no promotion
+            # Even a forced enable attempt hits the dry-run gate.
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 400, res.text)
+        self.assertIn("not_tested", res.json().get("detail", ""))
+
+    async def test_enable_owner_ceiling_denied_403(self):
+        # Dry-run credit exists (e.g. from the bot) but the rule owner
+        # no longer passes the live ceiling: enable must refuse.
+        other = "999000888777666555"
+        record = await self._seed(_seeded_rule(state="testing"))
+        await self._credited_dry_run(record)
+        self.ceiling_overrides[USER_ID] = {
+            "guild_owner_id": other,
+            "owner_is_guild_owner": False,
+            "owner_permissions": {"manage_guild"},  # manager, not role-admin
+        }
+        with self._env(FLOW_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 403, res.text)
+        self.assertIn("ceiling_owner_lost", res.json().get("detail", ""))
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
+
+    async def test_enable_l2_manager_not_guild_owner_403_then_owner_ok(self):
+        other = "999000888777666555"
+        body = {"name": "Leave timeout", "event_type": "voice_leave",
+                "conditions": [],
+                "actions": [{"kind": "timeout_member", "minutes": 10}]}
+        record = await self._seed(_seeded_rule(
+            state="testing", body=body, created_by=other))
+        self.assertEqual(record["tier"], "L2")
+        await self._credited_dry_run(record)
+        # Enabler (USER_ID) is a manager but not the guild owner.
+        self.ceiling_overrides[USER_ID] = {
+            "guild_owner_id": other,
+            "owner_is_guild_owner": False,
+            "owner_permissions": {"manage_guild", "moderate_members"},
+        }
+        with self._env(FLOW_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 403, res.text)
+            self.assertIn("flow_enable_owner_only",
+                          res.json().get("detail", ""))
+            # The guild owner enabling the same rule works.
+            self.ceiling_overrides[USER_ID] = {"guild_owner_id": USER_ID}
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(res.json()["rule"]["state"], "enabled")
+
+    async def test_dry_run_ceiling_facts_failure_503_no_audit(self):
+        record = await self._seed(_seeded_rule())
+        self.ceiling_facts_error = True
+        with self._env(FLOW_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 503, res.text)
+        self.assertEqual(self.shared.executions, [])
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "draft")
 
     async def test_disable_rule(self):
         record = await self._seed(_seeded_rule(state="enabled"))
