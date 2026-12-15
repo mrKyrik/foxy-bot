@@ -3580,6 +3580,48 @@ class Database:
             entries.append((int(threshold), str(role_id)))
         return entries
 
+    async def get_level_rewards(self, guild_id) -> list:
+        """Return ``[(level, role_id), ...]`` ascending by level.
+
+        Backs the web leveling-rewards editor and the leveling cog's
+        grant-time cache refresh. ``level_rewards`` is the same table
+        ``level reward_add`` and the setup panel write.
+        """
+        rows = await self.fetchall(
+            "SELECT level, role_id FROM level_rewards WHERE guild_id = ? "
+            "ORDER BY level ASC",
+            str(guild_id),
+        )
+        entries = []
+        for row in rows or []:
+            try:
+                level, role_id = row["level"], row["role_id"]
+            except (KeyError, IndexError, TypeError):
+                level, role_id = row[0], row[1]
+            entries.append((int(level), str(role_id)))
+        return entries
+
+    async def replace_level_rewards(self, guild_id, rewards) -> list:
+        """Replace all leveling role rewards for a guild.
+
+        ``rewards`` is an iterable of ``(level, role_id)`` pairs, already
+        validated by the caller. The delete commits before the insert
+        (see ``execute``), mirroring the form-update replace pattern;
+        validation happens before any write so a bad payload never
+        reaches here.
+        """
+        await self.execute(
+            "DELETE FROM level_rewards WHERE guild_id = ?",
+            str(guild_id),
+        )
+        pairs = [(str(guild_id), int(level), str(role_id)) for level, role_id in rewards]
+        if pairs:
+            await self.executemany(
+                "INSERT INTO level_rewards (guild_id, level, role_id) VALUES (?, ?, ?)",
+                pairs,
+            )
+        return await self.get_level_rewards(guild_id)
+
     async def _ensure_member_update_log_columns(self) -> None:
         """Add the GAP-G21R log toggles to log_settings/db_log_settings.
 
