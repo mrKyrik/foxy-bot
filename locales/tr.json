@@ -225,8 +225,17 @@
       "desc": "Mantık akışları: olay -> koşul -> eylem otomasyonları.",
       "help": "Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil."
     },
+    "akıs-disable": {
+      "help": "Bir akış kuralını devre dışı bırakır (korunur, asla ateşlenmez)."
+    },
     "akıs-ekle": {
       "help": "Taslak kural oluşturur: f.akıs ekle <ad> | on=... | action=..."
+    },
+    "akıs-enable": {
+      "help": "Test edilmiş kuralı etkinleştirir (anlık tavan + grafik yeniden denetimi)."
+    },
+    "akıs-istatistik": {
+      "help": "Kural başına sayaçları gösterir: f.akıs istatistik [kural]."
     },
     "akıs-liste": {
       "help": "Bu sunucudaki akış kurallarını listeler."
@@ -234,20 +243,11 @@
     "akıs-sil": {
       "help": "Bir akış kuralını adıyla siler."
     },
-    "akıs-test": {
-      "help": "Bir kuralı sahte olayla dener (Discord'da değişiklik yapmaz)."
-    },
-    "akıs-enable": {
-      "help": "Test edilmiş kuralı etkinleştirir (anlık tavan + grafik yeniden denetimi)."
-    },
-    "akıs-disable": {
-      "help": "Bir akış kuralını devre dışı bırakır (korunur, asla ateşlenmez)."
-    },
-    "akıs-istatistik": {
-      "help": "Kural başına sayaçları gösterir: f.akıs istatistik [kural]."
-    },
     "akıs-son": {
       "help": "Son akış çalıştırmalarını gösterir: f.akıs son [N] [kural]."
+    },
+    "akıs-test": {
+      "help": "Bir kuralı sahte olayla dener (Discord'da değişiklik yapmaz)."
     },
     "anti-nuke": {
       "desc": "Anti-nuke panik kilidi ayarları ve durumu.",

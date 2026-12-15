@@ -225,8 +225,17 @@
       "desc": "Flux logiques : automatisations événement -> condition -> action.",
       "help": "Flux logiques : automatisations événement -> condition -> action. Variables de modèle pour le texte send_message : {user} {user.id} {user.name} {server.name} (chaque événement) ; {channel} (level_up, voice_join, voice_leave) ; {role} (uniquement le rôle grant/revoke configuré de cette règle) ; {level} (level_up uniquement) ; {duration} (voice_leave uniquement, minutes). Les variables non fournies s'affichent vides ; les envois ne pingent jamais @everyone/@here ni un rôle/un utilisateur. Phase-3 : l'événement message_created et les conditions content_exact=, content_prefix=, content_contains=, content_word= (interrupteur du propriétaire FLOW_CONTENT_TRIGGERS_ENABLED) ; chaînage via FLOW_CHAINING_ENABLED, invocation via FLOW_INVOKE_ENABLED. actor_is=<utilisateur> ne se déclenche que pour cet utilisateur (3 max. par règle). Conditions booléennes (forme canonique) : regroupez les alternatives entre group=any et group=end et niez une condition avec not_<clé>= (exemple NOT : `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=salut`) ; exemple OR : `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Alias acceptés : any_of=<condition>;<condition> (alias or=), !<clé>=, lacks_role= (not_has_role= est préféré). min_level= (level_at_least) est un test de franchissement, pas un prédicat d'état : il se déclenche uniquement à l'atteinte du seuil (9->10 pour min_level=10), pas dès que le niveau est déjà atteint ou dépassé."
     },
+    "akıs-disable": {
+      "help": "Désactive une règle de flux (conservée, ne se déclenche jamais)."
+    },
     "akıs-ekle": {
       "help": "Créer un brouillon : f.akıs ekle <name> | on=... | action=..."
+    },
+    "akıs-enable": {
+      "help": "Active une règle testée (plafond instantané + vérification du graphe)."
+    },
+    "akıs-istatistik": {
+      "help": "Affiche les compteurs par règle : f.akıs istatistik [règle]."
     },
     "akıs-liste": {
       "help": "Liste les règles de flux de ce serveur."
@@ -234,20 +243,11 @@
     "akıs-sil": {
       "help": "Supprime une règle de flux par son nom."
     },
-    "akıs-test": {
-      "help": "Lance un essai avec un événement synthétique (aucune modification Discord)."
-    },
-    "akıs-enable": {
-      "help": "Active une règle testée (plafond instantané + vérification du graphe)."
-    },
-    "akıs-disable": {
-      "help": "Désactive une règle de flux (conservée, ne se déclenche jamais)."
-    },
-    "akıs-istatistik": {
-      "help": "Affiche les compteurs par règle : f.akıs istatistik [règle]."
-    },
     "akıs-son": {
       "help": "Affiche les exécutions récentes : f.akıs son [N] [règle]."
+    },
+    "akıs-test": {
+      "help": "Lance un essai avec un événement synthétique (aucune modification Discord)."
     },
     "anti-nuke": {
       "desc": "Verrou d'urgence anti-nuke : paramètres et état.",

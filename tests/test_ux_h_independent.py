@@ -251,7 +251,7 @@ class TestCategoryEntriesPointToRealCommands(unittest.TestCase):
                     # Alias names are also invocable command names (e.g. the wallet
                     # group's `balance` alias); an input token can also resolve
                     # to an alias.
-                    for alias_block in re.findall(r'aliases\s*=\s*\[([^\]]*)\]', src):
+                    for alias_block in re.findall(r'aliases\s*=\s*[\[(]([^\]\)]*)[\])]', src):
                         names.update(re.findall(r'["\']([\w\-]+)["\']', alias_block))
         self.assertTrue(names, "command-name scan came up empty")
         for cat in ob.CATEGORIES:
