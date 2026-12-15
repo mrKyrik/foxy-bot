@@ -107,7 +107,7 @@ const CustomCommandsPage = () => {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong><code>f.{cmd.trigger_name}</code></strong>
                 {canWrite && (
-                  <button onClick={() => handleDelete(cmd.trigger_name)} title={t('pages.customcmd.delete')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}>
+                  <button onClick={() => handleDelete(cmd.trigger_name)} title={t('pages.customcmd.delete')} aria-label={t('pages.customcmd.delete')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}>
                     <Trash2 size={18} />
                   </button>
                 )}

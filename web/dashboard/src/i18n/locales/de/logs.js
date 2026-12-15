@@ -206,6 +206,7 @@ export default {
   "logs.userlook.notes_loading": "Notizen werden geladen...",
   "logs.userlook.no_notes": "Für diesen Benutzer wurden noch keine Notizen hinzugefügt.",
   "logs.userlook.delete_note_title": "Notiz löschen",
+  "logs.userlook.send_note_aria": "Notiz senden",
   "logs.userlook.new_note_placeholder": "Neue Notiz hinzufügen...",
   "logs.userlook.recent_activity": "Letzte Aktivitäten",
   "logs.userlook.no_logs": "Keine Protokolle für diesen Benutzer gefunden.",

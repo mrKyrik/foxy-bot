@@ -130,6 +130,7 @@ export default {
   'pages.formmgmt.create_form': 'Neues Formular erstellen',
   'pages.formmgmt.delete_confirm': 'Möchten Sie das Formular {formId} wirklich löschen?',
   'pages.formmgmt.delete_form_title': 'Formular löschen',
+  'pages.formmgmt.remove_question_aria': 'Frage {number} entfernen',
   'pages.formmgmt.edit_form_heading': 'Formular bearbeiten',
   'pages.formmgmt.edit_settings_title': 'Einstellungen bearbeiten',
   'pages.formmgmt.empty_desc': 'Sie können über die Schaltfläche oben ein neues Formular erstellen.',
