@@ -447,6 +447,51 @@ class TestLocales(unittest.TestCase):
                 self.assertIn(token, flows["help"], f"{lang}:help {token}")
             self.assertIn("group=any", flows["unknown_option"], lang)
 
+    # FLOW6-BOOLHELP: persona discoverability fixes. The dedicated
+    # help page (cmd.akıs.help, rendered by `f.help flows`) must teach
+    # the boolean grammar with worked OR/NOT examples in every locale;
+    # bare `f.flow` help (flows.help) must show a worked example early
+    # (not buried at the end) and disclose that min_level= /
+    # level_at_least is a crossing test, not a state predicate.
+    OR_EXAMPLE = "group=any | min_level=10 | has_role=@VIP | group=end"
+    NOT_EXAMPLE = "not_has_role=@Muted"
+
+    def test_dedicated_help_page_bool_examples_all_locales(self):
+        for lang in ("en", "tr", "de", "es", "fr"):
+            with open(os.path.join(PROJECT_ROOT, "locales", f"{lang}.json"),
+                      encoding="utf-8") as fh:
+                data = json.load(fh)
+            page = data["cmd"]["akıs"]["help"]
+            for token in ("group=any", "group=end", self.OR_EXAMPLE,
+                          self.NOT_EXAMPLE, "any_of=", "or=",
+                          "lacks_role=", "level_at_least"):
+                self.assertIn(token, page, f"{lang}:cmd.akıs.help {token}")
+
+    def test_bare_help_bool_example_early_and_crossing_all_locales(self):
+        for lang in ("en", "tr", "de", "es", "fr"):
+            with open(os.path.join(PROJECT_ROOT, "locales", f"{lang}.json"),
+                      encoding="utf-8") as fh:
+                flows = json.load(fh)["flows"]
+            help_text = flows["help"]
+            for token in (self.OR_EXAMPLE, self.NOT_EXAMPLE,
+                          "level_at_least", "any_of=", "or=", "lacks_role="):
+                self.assertIn(token, help_text, f"{lang}:flows.help {token}")
+            # Worked example sits in the first third, not buried at ~86%.
+            self.assertLess(help_text.index(self.OR_EXAMPLE),
+                            len(help_text) // 3, lang)
+            self.assertLess(help_text.index(self.NOT_EXAMPLE),
+                            len(help_text) // 3, lang)
+
+    def test_guide_crossing_and_canonical_spellings(self):
+        with open(os.path.join(PROJECT_ROOT, "web", "docs", "docs",
+                               "2-yonetim", "flows.mdx"),
+                  encoding="utf-8") as fh:
+            guide = fh.read()
+        for token in ("crossing test", "level_at_least",
+                      "not a state predicate", "canonical",
+                      "any_of=", "or=", "lacks_role=", "group=any"):
+            self.assertIn(token, guide, token)
+
 
 if __name__ == "__main__":
     unittest.main()
