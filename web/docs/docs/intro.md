@@ -78,8 +78,8 @@ The key files in the project and their locations in the GitHub repository:
 
 ## 🧭 Documentation Sections Guide
 
-- [**1. Getting Started:**](/baslangic/hakkinda) Installation steps, basic tools (`f.ping`, `f.about`, `f.avatar`, `f.banner`, `f.owners`).
-- [**2. Administration and Moderation:**](/yonetim/genel) Interactive setup, punishment hierarchy (`f.modpanel`, `f.kick`, `f.ban`, voice moderation, `f.nuke`), AutoMod (antispam, antiprofanity, antizalgo), [Permission Management](/yonetim/yetki-yonetimi) and [Database Settings](/yonetim/veritabani-ayarlari).
+- [**1. Getting Started:**](/baslangic/kurulum) Installation steps, basic tools (`f.ping`, `f.about`, `f.avatar`, `f.banner`, `f.owners`).
+- [**2. Administration and Moderation:**](/yonetim/genel) Interactive setup, punishment hierarchy (`f.modpanel`, `f.kick`, `f.ban`, voice moderation, `f.nuke`), AutoMod (antispam, antiprofanity, antizalgo), [Permission Management](/yonetim/yetki-yonetimi), [Database Settings](/yonetim/veritabani-ayarlari), and [Logic Flows](/yonetim/flows) event automations.
 - [**3. Economy and Trade:**](/ekonomi/temel) Wallet/bank, work and gathering (`f.beg`, `f.crime`, `f.farm`), market and social economy (`f.marry`, `f.profile`, `f.sell`), [Games of Chance](/ekonomi/sans-oyunlari) (`f.roulette`, `f.blackjack`, `f.highlow`, `f.scratch`).
 - [**4. Leveling and XP:**](/seviye/genel) XP formula, Pillow rank card, voice leaderboard (`f.lb_vc`), role rewards, and admin XP management.
 - [**5. Special Systems:**](/ozel-sistemler/ozel-ses) Dynamic temporary voice channels (JTC), support tickets (`f.ticket`), dynamic forms (`/form_olustur`), giveaways, and forum management.
