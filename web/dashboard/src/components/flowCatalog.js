@@ -24,7 +24,7 @@ export const PARAM_KEYS = {
   stream_minutes_at_least: ['minutes'],
   send_message: ['template', 'channel_id'],
   // Phase-4 alert action: closed colour palette, no free-form hex.
-  send_embed: ['title', 'text', 'color', 'footer', 'channel_id'],
+  send_embed: ['title', 'template', 'color', 'footer', 'channel_id'],
   grant_role: ['role_id'],
   revoke_role: ['role_id'],
   timeout_member: ['minutes'],
@@ -81,7 +81,7 @@ export const defaultParams = (kind) => {
     case 'msg_burst': return { count: 20, window_seconds: 180 };
     case 'grant_xp': case 'grant_coins': return { amount: 10 };
     case 'send_message': case 'set_nickname': return { template: '' };
-    case 'send_embed': return { title: '', text: '', color: 'red', footer: '' };
+    case 'send_embed': return { title: '', template: '', color: 'red', footer: '' };
     case 'add_reaction': return { emoji: '' };
     case 'actor_has_role': case 'actor_lacks_role':
     case 'grant_role': case 'revoke_role': return { role_id: '' };
@@ -110,7 +110,8 @@ export const PARAM_LABEL_KEYS = {
   count: 'flows.graph_editor.param_count',
   window_seconds: 'flows.graph_editor.param_window_seconds',
   title: 'flows.graph_editor.param_title',
-  text: 'flows.graph_editor.param_text',
+  // send_embed's `template` param keeps the description label
+  // (flows.graph_editor.param_text); resolved kind-aware in the editor.
   color: 'flows.graph_editor.param_color',
   footer: 'flows.graph_editor.param_footer',
 };

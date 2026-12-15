@@ -10,7 +10,7 @@ test('phase-4 param keys: actor_is / msg_burst / voice+stream minutes / send_emb
   assert.deepEqual(PARAM_KEYS.msg_burst, ['count', 'window_seconds']);
   assert.deepEqual(PARAM_KEYS.voice_minutes_at_least, ['minutes']);
   assert.deepEqual(PARAM_KEYS.stream_minutes_at_least, ['minutes']);
-  assert.deepEqual(PARAM_KEYS.send_embed, ['title', 'text', 'color', 'footer', 'channel_id']);
+  assert.deepEqual(PARAM_KEYS.send_embed, ['title', 'template', 'color', 'footer', 'channel_id']);
   for (const k of ['count', 'window_seconds', 'minutes']) assert.ok(NUMERIC_PARAM_KEYS.has(k), k);
 });
 
@@ -21,7 +21,8 @@ test('defaults: msg_burst count/window, embed palette colour, actor snowflake em
   assert.deepEqual(defaultParams('actor_is'), { actor_id: '' });
   const embed = defaultParams('send_embed');
   assert.ok(EMBED_COLORS.includes(embed.color));
-  assert.equal(embed.title, ''); assert.equal(embed.text, ''); assert.equal(embed.footer, '');
+  assert.equal(embed.title, ''); assert.equal(embed.template, ''); assert.equal(embed.footer, '');
+  assert.ok(!('text' in embed));
 });
 
 test('degrade: unadvertised kinds never become creatable; fallback palette without catalog', () => {
