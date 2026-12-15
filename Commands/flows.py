@@ -69,11 +69,15 @@ def _suggest_flow_subcommand(word) -> str:
         token, _FLOW_SUBCOMMAND_WORDS, n=1, cutoff=0.6)
     return matches[0] if matches else ""
 
-_MENTION_RE = re.compile(r"<(?:@!?&|[@#])(\d+)>")
+_MENTION_RE = re.compile(r"<(?:@!?&|[@#])([0-9]+)>")
 # User mentions only (<@id> / <@!id>): a role mention (<@&id>) or a
 # channel mention (<#id>) must never resolve as an actor_is target.
-_USER_MENTION_RE = re.compile(r"<@!?(\d+)>")
-_ID_RE = re.compile(r"\d{5,32}")
+_USER_MENTION_RE = re.compile(r"<@!?([0-9]+)>")
+# Typed mentions for the channel/role extractors below (anchored via
+# fullmatch at the call sites, so junk<@id>junk rejects).
+_CHANNEL_MENTION_RE = re.compile(r"<#([0-9]+)>")
+_ROLE_MENTION_RE = re.compile(r"<@&([0-9]+)>")
+_ID_RE = re.compile(r"[0-9]{5,32}")
 # Comma-separated multi-action guess inside a text= template
 # (``text=hi, action=grant_xp ...``): the second action would be
 # silently swallowed into the message text (FLOW3 S10), so the parser
@@ -143,7 +147,7 @@ def _extract_id(token, guild=None) -> str:
     if token is None:
         return ""
     text = str(token).strip()
-    match = _MENTION_RE.search(text)
+    match = _MENTION_RE.fullmatch(text)
     if match:
         return match.group(1)
     if _ID_RE.fullmatch(text):
@@ -162,7 +166,7 @@ def _extract_id(token, guild=None) -> str:
         channel_name = str(getattr(channel, "name", "") or "")
         if channel_name == name or channel_name.lower() == lowered:
             return str(channel.id)
-    if text.isdigit():
+    if text.isascii() and text.isdigit():
         for role in getattr(guild, "roles", None) or ():
             if str(getattr(role, "id", "")) == text:
                 return text
@@ -174,6 +178,69 @@ def _extract_id(token, guild=None) -> str:
             except Exception:
                 pass
     return ""
+
+
+def _extract_typed_id(token, guild, mention_re, objects_attr) -> str:
+    """Snowflake for a typed slot (channel or role): only that kind's
+    mention, a bare ASCII id, or a name from that kind's guild objects.
+
+    A wrong-kind mention (``channel=<@&role>``, ``grant_role=<#chan>``),
+    a wrong-kind name (``channel=<role-name>``), or an embedded mention
+    (``junk<@id>junk`` — fullmatch, not search) rejects with ``""`` so
+    callers return their ``bad_channel``/``bad_role`` reason instead of
+    laundering one object type into another's snowflake slot. Bare
+    5-32 digit ids are type-agnostic by form and pass through (core's
+    typed preset regexes accept them the same way); short bare ids
+    (emulator fakes) only pass when they resolve to an object of the
+    requested kind.
+    """
+    if token is None:
+        return ""
+    text = str(token).strip()
+    if not text:
+        return ""
+    match = mention_re.fullmatch(text)
+    if match:
+        candidate = match.group(1)
+        return candidate if len(candidate) <= 32 else ""
+    if text.startswith("<@") or text.startswith("<#"):
+        return ""
+    if _ID_RE.fullmatch(text):
+        return text
+    if guild is None:
+        return ""
+    name = text.lstrip("@#").strip()
+    if not name:
+        return ""
+    lowered = name.lower()
+    for obj in getattr(guild, objects_attr, None) or ():
+        obj_name = str(getattr(obj, "name", "") or "")
+        if obj_name == name or obj_name.lower() == lowered:
+            candidate = str(getattr(obj, "id", "") or "")
+            return candidate if candidate.isascii() and candidate.isdigit() else ""
+    if text.isascii() and text.isdigit():
+        for obj in getattr(guild, objects_attr, None) or ():
+            if str(getattr(obj, "id", "")) == text:
+                return text
+        if objects_attr == "channels":
+            get_channel = getattr(guild, "get_channel", None)
+            if get_channel is not None:
+                try:
+                    if get_channel(int(text)) is not None:
+                        return text
+                except Exception:
+                    pass
+    return ""
+
+
+def _extract_channel_id(token, guild=None) -> str:
+    """Channel-typed snowflake: ``<#id>``, bare id, or channel name only."""
+    return _extract_typed_id(token, guild, _CHANNEL_MENTION_RE, "channels")
+
+
+def _extract_role_id(token, guild=None) -> str:
+    """Role-typed snowflake: ``<@&id>``, bare id, or role name only."""
+    return _extract_typed_id(token, guild, _ROLE_MENTION_RE, "roles")
 
 
 def _extract_actor_id(token, guild=None) -> str:
@@ -192,7 +259,7 @@ def _extract_actor_id(token, guild=None) -> str:
     text = str(token).strip()
     if not text:
         return ""
-    match = _USER_MENTION_RE.search(text)
+    match = _USER_MENTION_RE.fullmatch(text)
     if match:
         candidate = match.group(1)
         return candidate if candidate.isascii() and len(candidate) <= 32 else ""
@@ -234,9 +301,21 @@ _FLOW_PRESET_LOCALE_KEYS = {
 }
 
 # A ``from=`` token anywhere after the rule name selects the preset
-# grammar instead of the pipe grammar.
+# grammar instead of the pipe grammar — unless it sits inside a
+# ``text=``/``content_*=`` literal, which consumes the rest of its
+# segment (so ``text=hi from=there`` stays template text).
 _PRESET_FROM_RE = re.compile(r"(?i)(?:^|\s)from\s*=")
 _PRESET_TEXT_RE = re.compile(r"(?i)(?:^|\s)text=")
+_PRESET_LITERAL_RE = re.compile(
+    r"(?i)(?:^|\s)(?:text|content_exact|content_prefix|content_contains|content_word)\s*=")
+
+
+def _segment_selects_preset(segment) -> bool:
+    """True when a segment carries a selecting ``from=`` outside any
+    literal (``text=``/``content_*=`` consumes the rest of the segment)."""
+    literal = _PRESET_LITERAL_RE.search(segment)
+    head = segment[:literal.start()] if literal else segment
+    return bool(_PRESET_FROM_RE.search(head))
 
 
 def expand_flow_preset(name, preset, params=None, *, guild_id=None, guild=None):
@@ -251,22 +330,27 @@ def expand_flow_preset(name, preset, params=None, *, guild_id=None, guild=None):
     returned dict always carries ``cooldown_seconds`` (0 when the
     preset was given none), matching the full grammar's shape.
     """
-    params = {str(k).strip().lower(): str(v)
-              for k, v in dict(params or {}).items()}
+    normalised = {}
+    for k, v in dict(params or {}).items():
+        lowered_key = str(k).strip().lower()
+        if lowered_key in normalised:
+            return None, "unknown_option"
+        normalised[lowered_key] = str(v)
+    params = normalised
     preset_name = str(preset or "").strip().lower().replace("_", "-")
     if flow_core.preset_registry_entry(preset_name) is None:
         return None, "unknown_preset"
     resolved = dict(params)
     for key in ("channel", "channel_id"):
         if resolved.get(key):
-            channel_id = _extract_id(resolved[key], guild)
+            channel_id = _extract_channel_id(resolved[key], guild)
             if not channel_id:
                 return None, "bad_channel"
             resolved[key] = channel_id
     for key in ("revoke_role", "grant_role", "revoke_role_id",
                 "grant_role_id", "revoke", "grant", "old_role", "new_role"):
         if resolved.get(key):
-            role_id = _extract_id(resolved[key], guild)
+            role_id = _extract_role_id(resolved[key], guild)
             if not role_id or str(role_id) == str(guild_id or ""):
                 return None, "bad_role"
             resolved[key] = role_id
@@ -300,6 +384,8 @@ def _expand_preset_rest(name, segments, *, guild_id=None, guild=None):
         head = segment
         text_match = _PRESET_TEXT_RE.search(segment)
         if text_match:
+            if "text" in params:
+                return None, "unknown_option"
             params["text"] = segment[text_match.end():].strip()
             head = segment[:text_match.start()]
         for token in head.split():
@@ -310,8 +396,12 @@ def _expand_preset_rest(name, segments, *, guild_id=None, guild=None):
             if not key:
                 return None, "unknown_option"
             if key == "from":
+                if preset:
+                    return None, "unknown_option"
                 preset = value.strip()
             else:
+                if key in params:
+                    return None, "unknown_option"
                 params[key] = value.strip()
     return expand_flow_preset(
         name, preset, params, guild_id=guild_id, guild=guild)
@@ -359,7 +449,7 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
     name = segments[0].strip()
     if not name or len(name) > 64:
         return None, "bad_name"
-    if any(_PRESET_FROM_RE.search(segment) for segment in segments[1:]):
+    if any(_segment_selects_preset(segment) for segment in segments[1:]):
         return _expand_preset_rest(
             name, segments[1:], guild_id=guild_id, guild=guild)
     event_type = ""
@@ -385,17 +475,17 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
                 return None, "bad_level"
             conditions.append({"kind": "level_at_least", "level": level})
         elif lowered.startswith("has_role="):
-            role_id = _extract_id(segment.split("=", 1)[1], guild)
+            role_id = _extract_role_id(segment.split("=", 1)[1], guild)
             if not role_id or str(role_id) == str(guild_id or ""):
                 return None, "bad_role"
             conditions.append({"kind": "actor_has_role", "role_id": role_id})
         elif lowered.startswith("lacks_role="):
-            role_id = _extract_id(segment.split("=", 1)[1], guild)
+            role_id = _extract_role_id(segment.split("=", 1)[1], guild)
             if not role_id or str(role_id) == str(guild_id or ""):
                 return None, "bad_role"
             conditions.append({"kind": "actor_lacks_role", "role_id": role_id})
         elif lowered.startswith("channel_is=") or lowered.startswith("kanal="):
-            channel_id = _extract_id(segment.split("=", 1)[1], guild)
+            channel_id = _extract_channel_id(segment.split("=", 1)[1], guild)
             if not channel_id:
                 return None, "bad_channel"
             conditions.append({"kind": "channel_is", "channel_id": channel_id})
@@ -472,13 +562,13 @@ def _parse_action_segment(segment, *, guild_id=None, guild=None):
         template = text_value if text_value is not None else options.get("text", "")
         if not template.strip():
             return None, "bad_template"
-        channel_id = _extract_id(options.get("channel"), guild) if options.get("channel") else None
+        channel_id = _extract_channel_id(options.get("channel"), guild) if options.get("channel") else None
         action = {"kind": kind, "template": template.strip()}
         if channel_id:
             action["channel_id"] = channel_id
         return action, ""
     if kind in ("grant_role", "revoke_role"):
-        role_id = _extract_id(options.get("role"), guild)
+        role_id = _extract_role_id(options.get("role"), guild)
         if not role_id or str(role_id) == str(guild_id or ""):
             return None, "bad_role"
         return {"kind": kind, "role_id": role_id}, ""
@@ -501,7 +591,7 @@ def _parse_action_segment(segment, *, guild_id=None, guild=None):
         if not emoji or not flow_core._valid_emoji(emoji):
             return None, "bad_emoji"
         action = {"kind": "add_reaction", "emoji": emoji}
-        channel_id = _extract_id(options.get("channel"), guild) if options.get("channel") else None
+        channel_id = _extract_channel_id(options.get("channel"), guild) if options.get("channel") else None
         if channel_id:
             action["channel_id"] = channel_id
         return action, ""
@@ -538,7 +628,7 @@ def _parse_action_segment(segment, *, guild_id=None, guild=None):
             if target_opt.lower() == "actor":
                 flow_args["target_member_ref"] = "actor"
             else:
-                target_id = _extract_id(target_opt, guild)
+                target_id = _extract_actor_id(target_opt, guild)
                 if not target_id:
                     return None, "bad_invoke"
                 flow_args["target_member_ref"] = target_id
@@ -547,7 +637,7 @@ def _parse_action_segment(segment, *, guild_id=None, guild=None):
             if channel_opt.lower() == "event":
                 flow_args["target_channel_ref"] = "event"
             else:
-                channel_id = _extract_id(channel_opt, guild)
+                channel_id = _extract_channel_id(channel_opt, guild)
                 if not channel_id:
                     return None, "bad_invoke"
                 flow_args["target_channel_ref"] = channel_id
@@ -711,7 +801,17 @@ def _dry_run_member(ctx, record):
         if (condition or {}).get("kind") == "actor_is" \
                 and (condition or {}).get("actor_id"):
             guild = getattr(ctx, "guild", None)
-            target = str(condition["actor_id"])
+            # ASCII snowflake only (web/live parity): a tampered
+            # non-ASCII digit string must fail closed here too —
+            # int() would parse it and resolve the real member,
+            # previewing a condition live matching never satisfies.
+            target = flow_core._ascii_snowflake(condition["actor_id"])
+            if not target:
+                # Keep the author preview (web mirror parity): never
+                # resolve the tampered id, and do not fall through to
+                # _synthetic_member's owner substitution, which would
+                # pick another member as the preview actor.
+                return getattr(ctx, "author", None)
             for candidate in getattr(guild, "members", None) or ():
                 if str(getattr(candidate, "id", "")) == target:
                     return candidate
