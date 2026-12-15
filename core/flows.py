@@ -1579,6 +1579,12 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
         if rule.get("state") not in (LIVE_STATE,) and not (
                 dry_run and rule.get("state") in DRY_RUN_STATES):
             continue
+        # FLOW-P3 §5.5 (integration): content conditions are closed on
+        # internal hops — the hop carries no content view, so such a
+        # rule simply does not match (no decision), instead of the
+        # gateway feature_off denial below.
+        if is_internal_hop and _rule_has_content_condition(rule):
+            continue
         if content_feature_off and _rule_has_content_condition(rule):
             for _action in (rule.get("actions") or ()):
                 decisions.append(_decision(rule, _action, "denied_ceiling",
