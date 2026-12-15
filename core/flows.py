@@ -738,7 +738,8 @@ def validate_rule(data) -> tuple:
     # leave-thresholds — they may only ride a voice_leave trigger,
     # where the cog's session tracker has just closed the segment.
     if event_type != "voice_leave" and any(
-            c.get("kind") in VOICE_TIME_CONDITION_KINDS for c in conditions):
+            leaf.get("kind") in VOICE_TIME_CONDITION_KINDS
+            for c in conditions for leaf in _condition_leaves(c)):
         return False, "bad_condition", None
 
     name = str(data.get("name") or "").strip()[:64]
@@ -2316,7 +2317,9 @@ def find_cycle(rules, emitted_map=None):
         # target of an emitted-event edge. FLOW6 voice/stream-time
         # rules are likewise gateway-only in v1 (hops never carry
         # tracker totals), so they draw no hop edge either.
-        if _rule_has_content_condition(rule) or _rule_has_voice_time_condition(rule):
+        if _rule_has_content_condition(rule) \
+                or _rule_has_voice_time_condition(rule) \
+                or _rule_has_burst_condition(rule):
             continue
         by_event.setdefault(rule.get("event_type"), []).append(rule.get("id"))
     graph = {rule.get("id"): set() for rule in rules}

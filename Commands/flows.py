@@ -925,7 +925,30 @@ def _dry_run_member(ctx, record):
     unresolvable actor_is keeps the author preview and no-matches.
     """
     record = record or {}
-    for condition in record.get("conditions") or ():
+    # Positive-leaf walk (AND positions + OR first child; NOT-wrapped
+    # leaves never target an actor): a nested actor_is still previews
+    # as its configured user, a negated one never does.
+    _targeted = []
+
+    def _collect_actor(_entry, _negated=False):
+        if not isinstance(_entry, dict):
+            return
+        if "op" in _entry or "any_of" in _entry:
+            _op = _entry.get("op") or "or"
+            _children = (_entry.get("children") if "op" in _entry
+                         else _entry.get("any_of")) or ()
+            if _op == "not":
+                return
+            if _op == "or" and _children:
+                _collect_actor(_children[0], _negated)
+            return
+        if _negated or _entry.get("not") is True:
+            return
+        _targeted.append(_entry)
+
+    for _entry in record.get("conditions") or ():
+        _collect_actor(_entry)
+    for condition in _targeted:
         if (condition or {}).get("kind") == "actor_is" \
                 and (condition or {}).get("actor_id"):
             guild = getattr(ctx, "guild", None)
@@ -3763,13 +3786,27 @@ def _synthetic_event(record, ctx):
     # dispatcher still applies the feature gate/cooldown layers.
     _burst_counts = {}
     _burst_prev_counts = {}
-    for _cond in record.get("conditions") or ():
+    for _cond in positive:
         if (_cond or {}).get("kind") in flow_core.BURST_CONDITION_KINDS:
             _params = flow_core._burst_params(_cond)
             if _params is not None:
                 _threshold, _window = _params
                 _burst_prev_counts[_window] = _threshold - 1
                 _burst_counts[_window] = _threshold
+    # FLOW6 voice-time dry-run parity: synthesize cumulative totals
+    # meeting each targeted threshold (max wins when several leaves
+    # target the same total); the dispatcher still applies gates.
+    _voice_minutes = None
+    _stream_minutes = None
+    for _cond in positive:
+        if (_cond or {}).get("kind") == "voice_minutes_at_least":
+            _mins = flow_core._coerce_int((_cond or {}).get("minutes"), 0)
+            if _mins > 0:
+                _voice_minutes = max(_voice_minutes or 0, _mins)
+        elif (_cond or {}).get("kind") == "stream_minutes_at_least":
+            _mins = flow_core._coerce_int((_cond or {}).get("minutes"), 0)
+            if _mins > 0:
+                _stream_minutes = max(_stream_minutes or 0, _mins)
     return {
         "type": record.get("event_type"),
         "guild_id": str(guild.id),
@@ -3786,6 +3823,8 @@ def _synthetic_event(record, ctx):
         "_content_match_view": _content_view,
         "_burst_counts": _burst_counts or None,
         "_burst_prev_counts": _burst_prev_counts or None,
+        "voice_minutes": _voice_minutes,
+        "stream_minutes": _stream_minutes,
         "values": values,
     }
 

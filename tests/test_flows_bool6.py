@@ -434,6 +434,82 @@ class TestDryRunTruth(unittest.TestCase):
         self.assertEqual(blocked, [])
 
 
+class TestNestedLeafGates(unittest.TestCase):
+    """Param-audit M-B6: burst/voice/actor leaves nested inside bool
+    groups must not dodge feature-off, event-type, or cap gates."""
+
+    def test_nested_voice_leaf_rejected_off_voice_leave(self):
+        ok, reason, _ = validate(
+            [{"op": "not", "children": [
+                {"kind": "voice_minutes_at_least", "minutes": 30}]}],
+            event_type="level_up")
+        self.assertFalse(ok, reason)
+        ok, reason, _ = validate(
+            [{"op": "or", "children": [
+                {"kind": "stream_minutes_at_least", "minutes": 30},
+                {"kind": "level_at_least", "level": 5}]}],
+            event_type="message_created")
+        self.assertFalse(ok, reason)
+        ok, reason, _ = validate(
+            [{"op": "not", "children": [
+                {"kind": "voice_minutes_at_least", "minutes": 30}]}],
+            event_type="voice_leave")
+        self.assertTrue(ok, reason)
+
+    def test_nested_burst_leaf_rejected_off_message_created(self):
+        ok, reason, _ = validate(
+            [{"op": "not", "children": [
+                {"kind": "msg_burst", "count": 5, "window_seconds": 60}]}],
+            event_type="voice_join")
+        self.assertFalse(ok, reason)
+
+    def test_nested_burst_and_voice_feature_off_denied(self):
+        for kind_cond, event_type, gate in (
+                ({"kind": "msg_burst", "count": 5, "window_seconds": 60},
+                 "message_created", "burst_feature_off"),
+                ({"kind": "voice_minutes_at_least", "minutes": 30},
+                 "voice_leave", "voice_time_feature_off")):
+            rule = {
+                "id": "r-nested", "name": "N", "event_type": event_type,
+                "state": "enabled",
+                "conditions": [{"op": "not", "children": [kind_cond]}],
+                "actions": [dict(ACTION)], "created_by": ACTOR_ID,
+                "owner_role_ids_snapshot": [],
+            }
+            event = make_event(type=event_type, _burst_counts={60: 9},
+                               _burst_prev_counts={60: 9},
+                               voice_minutes=99, stream_minutes=99)
+            ctx = {
+                "owner_is_member": True, "owner_is_guild_owner": False,
+                "owner_top_position": 10, "owner_role_ids": set(),
+                "snapshot_owner_role_ids": set(),
+                "owner_permissions": set(), "bot_top_position": 20,
+                "bot_permissions": {"send_messages", "view_channel"},
+                "target_role_position": 0, "target_role_permissions": set(),
+                "target_member_top_position": 1,
+                "target_is_bot_owner": False, "target_is_guild_owner": False,
+                "panic_locked": False,
+            }
+            decisions, _ = fc.dispatch_decisions(
+                event, [rule], ctx_for=lambda r, a, e: dict(ctx),
+                limiter=fc.FlowLimiter(), **{gate: True})
+            self.assertTrue(
+                any(d.get("reason") == "feature_off" for d in decisions),
+                (kind_cond, decisions))
+
+    def test_graph_param_keys_union_all_phase4_kinds(self):
+        g = fc.GRAPH_PARAM_KEYS
+        self.assertLessEqual({"count", "window_seconds"},
+                             set(g["msg_burst"]))
+        self.assertLessEqual({"count", "window_seconds"},
+                             set(g["message_velocity_at_least"]))
+        self.assertLessEqual({"minutes"}, set(g["voice_minutes_at_least"]))
+        self.assertLessEqual({"minutes"}, set(g["stream_minutes_at_least"]))
+        self.assertLessEqual({"actor_id"}, set(g["actor_is"]))
+        self.assertLessEqual({"title", "template", "color", "footer"},
+                             set(g["send_embed"]))
+
+
 class TestLocales(unittest.TestCase):
     def test_bool_keys_and_help_tokens_all_locales(self):
         for lang in ("en", "tr", "de", "es", "fr"):
