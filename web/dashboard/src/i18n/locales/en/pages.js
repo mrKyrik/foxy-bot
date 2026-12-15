@@ -130,6 +130,7 @@ export default {
   'pages.formmgmt.create_form': 'Create New Form',
   'pages.formmgmt.delete_confirm': 'Are you sure you want to delete the {formId} form?',
   'pages.formmgmt.delete_form_title': 'Delete Form',
+  'pages.formmgmt.remove_question_aria': 'Remove question {number}',
   'pages.formmgmt.edit_form_heading': 'Edit Form',
   'pages.formmgmt.edit_settings_title': 'Edit Settings',
   'pages.formmgmt.empty_desc': 'You can create a new form using the button above.',

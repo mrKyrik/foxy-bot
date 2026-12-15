@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useId } from 'react';
 import { Clock } from 'lucide-react';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 
@@ -14,6 +14,9 @@ const GlobalTimePicker = ({ setFetchRange }) => {
   const [mode, setMode] = useState('preset'); // 'preset' or 'custom'
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
+  const uid = useId().replace(/:/g, '');
+  const startId = `${uid}-start`;
+  const endId = `${uid}-end`;
   
   // Custom date states
   const [customStart, setCustomStart] = useState(() => {
@@ -111,8 +114,8 @@ const GlobalTimePicker = ({ setFetchRange }) => {
             <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '8px', textTransform: 'uppercase' }}>{t('logs.timepicker.custom_range')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '4px' }}>{t('logs.timepicker.start')}</label>
-                <input 
+                <label htmlFor={startId} style={{ display: 'block', fontSize: '0.85rem', marginBottom: '4px' }}>{t('logs.timepicker.start')}</label>
+                <input id={startId} 
                   type="datetime-local" 
                   value={customStart}
                   onChange={(e) => setCustomStart(e.target.value)}
@@ -120,8 +123,8 @@ const GlobalTimePicker = ({ setFetchRange }) => {
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '4px' }}>{t('logs.timepicker.end')}</label>
-                <input 
+                <label htmlFor={endId} style={{ display: 'block', fontSize: '0.85rem', marginBottom: '4px' }}>{t('logs.timepicker.end')}</label>
+                <input id={endId} 
                   type="datetime-local" 
                   value={customEnd}
                   onChange={(e) => setCustomEnd(e.target.value)}

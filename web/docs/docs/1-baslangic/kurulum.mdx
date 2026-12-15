@@ -39,18 +39,30 @@ DB_USER=ADMIN
 DB_PASSWORD=SuperGucluSifreniz123!
 DB_DSN=kumihodb_high
 
-# Web & OAuth2
-CLIENT_ID=102456789012345678
-CLIENT_SECRET=Buraya_Client_Secret_Yazin
-REDIRECT_URI=https://kyrik.duckdns.org/auth/callback
+# Web & OAuth2 (names must match web/api/main.py exactly)
+DISCORD_CLIENT_ID=102456789012345678
+DISCORD_CLIENT_SECRET=Buraya_Client_Secret_Yazin
+DISCORD_REDIRECT_URI=https://admin-foxy.duckdns.org/auth/callback
 JWT_SECRET=super_secret_jwt_key
+
+# Oracle wallet directory (unzip your downloaded wallet here; if unset, core/wallet/ is used)
+KUMIHO_WALLET_DIR=/path/to/kumihodb_wallet
 ```
+
+> **Oracle wallet note:** `DB_DSN=kumihodb_high` is a TNS alias defined inside the wallet you download from your Oracle Autonomous Database console — it does not exist in a fresh clone. Download the wallet (Cloud TNS format), unzip it into one directory, and point `KUMIHO_WALLET_DIR` at that directory (the bot reads the wallet from there; the code passes `wallet_password` from the same `DB_PASSWORD` value). If `KUMIHO_WALLET_DIR` is unset, `core/wallet/` next to `core/database.py` is used instead.
 
 View source code: [core/database.py#L43-L52](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L43-L52)
 
 ---
 
 ## 3. Installing Dependencies and Running
+
+You need **Python 3.11+** (CI runs 3.12 — check with `python3 --version`) and `git`. First clone the repository:
+
+```bash
+git clone https://github.com/mrKyrik/foxy-bot.git
+cd foxy-bot
+```
 
 ### Local Environment (WSL / Linux Recommended)
 The project is optimized on the Linux kernel and WSL:
@@ -76,6 +88,20 @@ pm2 start ecosystem.config.js
 pm2 save
 pm2 logs kumiho-bot
 ```
+
+### Add the bot to your server (invite)
+
+The bot cannot answer commands until it is a member of your server. Build an invite URL with **your own** application client ID (the one from step 1 / `DISCORD_CLIENT_ID`) and open it in a browser while logged in to Discord; pick the server and approve. The docs navbar's invite link uses the deployment's own client ID, so it will not work for a self-hosted bot — substitute yours:
+
+```
+https://discord.com/oauth2/authorize?client_id=<DISCORD_CLIENT_ID>&permissions=8&scope=bot%20applications.commands
+```
+
+### First-command verification
+
+1. Start the bot (either way above) and wait for it to log in / print its ready message.
+2. In any channel of the server you invited it to, type **`f.ping`** (or use the `/ping` slash command). A pong reply with the gateway latency means the token, intents, invite and prefix all work.
+3. Only then continue with the interactive setup in step 4 below. If `f.ping` gets no reply, check the bot token, that the three privileged intents from step 1 are on, and the console/PM2 logs before debugging anything else.
 
 ---
 

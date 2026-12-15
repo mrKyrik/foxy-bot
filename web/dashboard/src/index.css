@@ -129,6 +129,8 @@ h1, h2, h3 {
 ::placeholder { color: var(--text-muted); }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.banner-file-input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.banner-dropzone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .glass-panel {
   background: var(--panel-bg);
@@ -526,6 +528,7 @@ input[type="text"]:focus, select:focus, textarea:focus {
   height: 15px;
 }
 .msg-dot:hover .msg-tooltip { display: block; }
+.msg-dot:focus .msg-tooltip, .msg-dot:focus-within .msg-tooltip { display: block; }
 
 .event-dot .tooltip {
   opacity: 0;
@@ -538,7 +541,13 @@ input[type="text"]:focus, select:focus, textarea:focus {
   pointer-events: auto;
   transform: translateX(-50%) translateY(0);
 }
+.event-dot:focus .tooltip, .event-dot:focus-within .tooltip {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
 .timeline-row:has(.msg-dot:hover) { z-index: 9999; }
+.timeline-row:has(.msg-dot:focus-within) { z-index: 9999; }
 
 .custom-slider input[type="range"] {
   -webkit-appearance: none;
@@ -606,6 +615,89 @@ input[type="text"]:focus, select:focus, textarea:focus {
   .ledger-cell { padding: 16px 18px 14px; }
   .ledger-value { font-size: 1.7rem; }
   .activity-row { gap: 10px; padding: 12px 2px; }
+}
+
+/* Mobile shell: hamburger topbar + off-canvas sidebar (rendered by
+   MainLayout/LogSystemLayout; only visible <=860px). */
+.mobile-topbar { display: none; }
+.mobile-nav-toggle { display: none; }
+.sidebar-backdrop { display: none; }
+
+@media (hover: none) {
+  /* Touch targets: shell controls + PanelAuth delete stay visible/usable
+     without hover. */
+  .dashboard-layout .nav-item { min-height: 44px; }
+  .dashboard-layout .guild-select { min-height: 44px; }
+  .dashboard-layout button { min-height: 44px; }
+  .panelauth-delete-btn {
+    opacity: 1 !important;
+    color: var(--accent-red) !important;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 860px) {
+  .dashboard-layout > .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    height: 100dvh;
+    width: min(280px, 85vw);
+    min-width: min(280px, 85vw);
+    padding: 22px 16px 16px;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.25s ease, visibility 0.25s ease;
+    z-index: 60;
+    box-shadow: 12px 0 32px rgba(17, 21, 8, 0.22);
+    overflow-y: auto;
+  }
+  .dashboard-layout > .sidebar.sidebar-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 21, 8, 0.45);
+    border: none;
+    padding: 0;
+    z-index: 55;
+    cursor: pointer;
+  }
+  .mobile-topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    padding-bottom: 14px;
+    margin-bottom: 4px;
+  }
+  .mobile-nav-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    flex: none;
+  }
+  .mobile-topbar-title {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+  .main-content {
+    overflow-x: auto;
+    overflow-y: auto;
+    padding: 18px 14px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

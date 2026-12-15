@@ -5,6 +5,7 @@ export default {
   'common.cancel': 'İptal',
   'common.saving': 'Kaydediliyor...',
   'common.clear': 'Temizle',
+  'common.close_aria': 'Kapat',
   'common.selected_channel_id': '✓ Seçili kanal ID: {id}',
   'common.toggle_switch': 'Şalteri aç/kapat',
   'common.no_channel_selected': '— Kanal Seçilmedi (Log Gönderilmez) —',

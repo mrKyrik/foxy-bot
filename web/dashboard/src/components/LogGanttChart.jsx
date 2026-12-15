@@ -113,6 +113,9 @@ const LogGanttChart = ({
   const wrapRef = useRef(null);
   const [wrapW, setWrapW] = useState(0);
   const [hover, setHover] = useState(null); // {rowIdx, seg, x, y}
+  // Touch tap pins the tooltip (tap same segment again / tap empty plot
+  // to dismiss); mouse hover keeps working as before.
+  const [pinned, setPinned] = useState(null);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -266,14 +269,14 @@ const LogGanttChart = ({
     return { left, width, background: grad };
   };
 
-  const onPointerMove = (e) => {
+  const computeHover = (clientX, clientY) => {
     const wrap = wrapRef.current;
-    if (!wrap) return;
+    if (!wrap) return null;
     const wr = wrap.getBoundingClientRect();
-    const x = e.clientX - wr.left;
-    const y = e.clientY - wr.top - HEADER_H;
+    const x = clientX - wr.left;
+    const y = clientY - wr.top - HEADER_H;
     const plotX = x - effLabelWidth;
-    if (plotX < 0 || plotX > plotW) { setHover(null); return; }
+    if (plotX < 0 || plotX > plotW) return null;
     const t = d0 + (plotX / Math.max(plotW, 1)) * span;
     // Find row by stored y within the scroll body.
     const bodyEl = wrap.querySelector('[data-gantt-body]');
@@ -285,19 +288,37 @@ const LogGanttChart = ({
       if (it.type === 'row' && yy >= acc && yy < acc + h) { found = it.row; }
       acc += h;
     });
-    if (!found) { setHover(null); return; }
+    if (!found) return null;
     const seg =
       found.segments.find((s) => t >= s.start && t <= s.end) ||
       found.segments.reduce((best, s) =>
         Math.abs(s.start - t) < Math.abs((best?.start ?? Infinity) - t) ? s : best, null);
-    setHover({ row: found, seg, x, y: e.clientY - wr.top, t });
+    return { row: found, seg, x, y: clientY - wr.top, t };
   };
 
-  const tooltipStyle = () => {
-    if (!hover) return null;
-    const w = 280;
-    const left = clamp(hover.x + 14, 8, Math.max(8, (wrapRef.current?.clientWidth || 0) - w - 8));
-    const top = clamp(hover.y - 20, HEADER_H + 4, Math.max(HEADER_H + 4, (wrapRef.current?.clientHeight || 0) - 190));
+  const onPointerMove = (e) => {
+    // Touch drags scroll the page; they must not drive hover tooltips.
+    if (e.pointerType === 'touch') return;
+    setHover(computeHover(e.clientX, e.clientY));
+  };
+
+  const onPointerDown = (e) => {
+    if (e.pointerType !== 'touch') return;
+    const hit = computeHover(e.clientX, e.clientY);
+    if (!hit || !hit.seg) { setPinned(null); return; }
+    const same = pinned && pinned.row?.id === hit.row.id
+      && pinned.seg?.start?.getTime?.() === hit.seg.start?.getTime?.();
+    setPinned(same ? null : hit);
+  };
+
+  const tip = hover?.seg ? hover : pinned;
+
+  const tooltipStyle = (active) => {
+    if (!active) return null;
+    const wrapWNow = wrapRef.current?.clientWidth || 0;
+    const w = Math.min(280, Math.max(200, wrapWNow - 16));
+    const left = clamp(active.x + 14, 8, Math.max(8, wrapWNow - w - 8));
+    const top = clamp(active.y - 20, HEADER_H + 4, Math.max(HEADER_H + 4, (wrapRef.current?.clientHeight || 0) - 190));
     return { left, top };
   };
 
@@ -338,6 +359,7 @@ const LogGanttChart = ({
     <div
       ref={wrapRef}
       onPointerMove={onPointerMove}
+      onPointerDown={onPointerDown}
       onPointerLeave={() => setHover(null)}
       style={{ position: 'relative', minWidth: 0, maxWidth: '100%', border: '1px solid var(--panel-border)', borderRadius: 2, background: 'var(--panel-bg)', fontFamily: 'var(--font-body)' }}
     >
@@ -369,7 +391,7 @@ const LogGanttChart = ({
             const row = it.row;
             const first = row.segments[0];
             const last = row.segments[row.segments.length - 1];
-            const isHoverRow = hover?.row?.id === row.id;
+            const isHoverRow = hover?.row?.id === row.id || pinned?.row?.id === row.id;
             return (
               <div key={row.id} style={{ display: 'flex', height: ROW_H, borderBottom: '1px solid rgba(17,21,8,0.05)', background: isHoverRow ? 'rgba(77,124,15,0.05)' : 'transparent' }}>
                 <div
@@ -434,21 +456,21 @@ const LogGanttChart = ({
       </div>
 
       {/* Tooltip */}
-      {hover && hover.seg && renderTooltip && (
+      {tip && tip.seg && renderTooltip && (
         // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
-        <div style={{ position: 'absolute', zIndex: 50, pointerEvents: 'none', ...tooltipStyle() }}>
+        <div style={{ position: 'absolute', zIndex: 50, pointerEvents: 'none', ...tooltipStyle(tip) }}>
           <div style={{ background: 'var(--chart-tooltip-background)', border: '1px solid var(--panel-border)', borderRadius: 12, boxShadow: '0 12px 32px rgba(17,21,8,0.18)', overflow: 'hidden' }}>
-            {renderTooltip({ event: hover.seg.event, row: hover.row, segment: { ...hover.seg, start: new Date(hover.seg.start), end: hover.seg.end != null ? new Date(hover.seg.end) : null }, date: new Date(hover.t) })}
+            {renderTooltip({ event: tip.seg.event, row: tip.row, segment: { ...tip.seg, start: new Date(tip.seg.start), end: tip.seg.end != null ? new Date(tip.seg.end) : null }, date: new Date(tip.t) })}
           </div>
         </div>
       )}
-      {hover && hover.seg && !renderTooltip && (
+      {tip && tip.seg && !renderTooltip && (
         // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
-        <div style={{ position: 'absolute', zIndex: 50, pointerEvents: 'none', ...tooltipStyle() }}>
+        <div style={{ position: 'absolute', zIndex: 50, pointerEvents: 'none', ...tooltipStyle(tip) }}>
           <div style={{ background: 'var(--chart-tooltip-background)', border: '1px solid var(--panel-border)', borderRadius: 12, boxShadow: '0 12px 32px rgba(17,21,8,0.18)', overflow: 'hidden', minWidth: 200 }}>
-            <TooltipHeader>{hover.seg.event?.username || hover.row.name}</TooltipHeader>
+            <TooltipHeader>{tip.seg.event?.username || tip.row.name}</TooltipHeader>
             <div style={{ padding: '10px 14px', fontSize: 13, color: 'var(--text-secondary)' }}>
-              {fmtDay.format(hover.seg.start)} — {hover.seg.end != null ? fmtDay.format(hover.seg.end) : t('logs.gantt.ongoing')}
+              {fmtDay.format(tip.seg.start)} — {tip.seg.end != null ? fmtDay.format(tip.seg.end) : t('logs.gantt.ongoing')}
             </div>
           </div>
         </div>
