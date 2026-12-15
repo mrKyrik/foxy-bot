@@ -24,11 +24,13 @@ export default defineConfig({
         // than app code, so returning visitors keep these chunks cached
         // when the app chunk rotates. Bytes are unchanged — the win is
         // cache lifetime, not size. Only deps used by the shell belong
-        // here: clsx/tailwind-merge (charts `cn` util) and d3-* stay out
-        // so they are not preloaded with the initial chunk — in fact the
-        // d3/motion chart components are currently unreachable from any
-        // page (only charts/tooltip/tooltip-content is imported, via
-        // LogGanttChart) and bundle to zero bytes.
+        // here: clsx/tailwind-merge (the `cn` util used by the one
+        // surviving charts file, tooltip/tooltip-content) stays out
+        // so it is not preloaded with the initial chunk. The rest of
+        // the vendored charts tree (incl. all d3-scale/d3-shape and
+        // motion chart components) was unreachable from any page —
+        // only charts/tooltip/tooltip-content is imported, via
+        // LogGanttChart and the log pages — and has been removed.
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined
           if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/.test(id)) {
