@@ -90,8 +90,11 @@ class TestM1CycleMap(unittest.TestCase):
     def test_M1_remaining_kinds_explicitly_emit_nothing(self):
         for kind in ("grant_coins", "add_reaction", "set_nickname",
                      "timeout_member", "untimeout_member",
-                     "send_message", "grant_role", "revoke_role"):
+                     "grant_role", "revoke_role"):
             self.assertEqual(fc.ACTION_EMITTED_EVENTS[kind], (), kind)
+        # FLOW-P3 §5.2: send_message declares its internal hop.
+        self.assertEqual(fc.ACTION_EMITTED_EVENTS["send_message"],
+                         ("message_created",))
         # Every allowlisted kind has an explicit entry.
         self.assertEqual(set(fc.ACTION_EMITTED_EVENTS), set(fc.ACTIONS))
         # A non-level_up grant_xp rule is not a cycle by itself... it
