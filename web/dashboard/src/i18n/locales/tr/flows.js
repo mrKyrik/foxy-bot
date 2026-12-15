@@ -268,6 +268,8 @@ export default {
   'flows.graph_editor.embed_channel_hint': 'Embed için bir kayıt/uyarı kanalı seçilmelidir; olay kanalı kullanılmaz.',
   'flows.graph_editor.actor_pick': 'Kullanıcı seçin…',
   'flows.graph_editor.actor_snowflake_placeholder': 'Kullanıcı snowflake kimliği',
+  'flows.graph_editor.actor_search_placeholder': 'İsme göre ara…',
+  'flows.graph_editor.actor_members_unavailable': 'Üye listesi kullanılamıyor — kullanıcı snowflake kimliğini elle girin.',
   'flows.presets_title': 'Hazır şablonlar',
   'flows.presets_hint': 'Hazır bir şablondan başlayın: Hızlı oluştur bu şablondan hemen bir taslak kural oluşturur (asla otomatik etkinleştirilmez) — zorunlu parametreleri doldurun, ardından kural listesinden test edip etkinleştirin. Şablonu kullan ise görsel düzenleyiciyi kaydedilmemiş bir taslakla doldurur.',
   'flows.presets_use': 'Şablonu kullan',

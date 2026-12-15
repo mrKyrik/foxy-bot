@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Workflow, Plus, Trash2, Play, Lock, FlaskConical, Save, X, Link2 } from 'lucide-react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
@@ -10,6 +10,7 @@ import {
   NUMERIC_PARAM_KEYS, embedColorsOf, isBoolOpKind, isBoolOpNode,
   creatableConditionKinds,
   defaultParams, cleanParams, catalogAdvertisesInvoke,
+  normalizeMembers, filterMembers,
 } from './flowCatalog.js';
 
 // Visual flow editor (FLOW-WEB-N8N-UI). The API stays the authority:
@@ -128,6 +129,14 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   const [lastDeleted, setLastDeleted] = useState(null);
   const [busy, setBusy] = useState('');
   const [dryResult, setDryResult] = useState(null);
+  // actor_is member picker (search-by-name over the members prop, which
+  // FlowsPage fills from GET /discord-members/{guild}); the manual
+  // snowflake input below it always remains as fallback. Search state is
+  // keyed by node id so one node's query never leaks to another (and no
+  // reset effect is needed when the inspected node changes).
+  const [actorSearch, setActorSearch] = useState({ nodeId: null, query: '', open: false });
+  const searchForNode = (id) => (actorSearch.nodeId === id ? actorSearch : { nodeId: id, query: '', open: false });
+  const memberOptions = useMemo(() => normalizeMembers(members), [members]);
   const dragRef = useRef(null);
   const nodeRefs = useRef(new Map());
   const idCounter = useRef(1);
@@ -456,17 +465,60 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   const renderParamField = (node, key) => {
     const value = node.params?.[key];
     const label = paramLabel(key, node.kind);
-    if (key === 'actor_id') return (
-      <span style={{ display: 'grid', gap: '6px' }}>
-        {members.length > 0 && (
-          <select style={inputStyle} value={(members.some((m) => String(m.id) === String(value || '')) ? value : '')} onChange={(e) => patchParams(node.id, { actor_id: e.target.value })} aria-label={label}>
-            <option value="">{t('flows.graph_editor.actor_pick')}</option>
-            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
-        )}
-        <input style={inputStyle} type="text" inputMode="numeric" pattern="[0-9]*" value={value ?? ''} placeholder={t('flows.graph_editor.actor_snowflake_placeholder')} onChange={(e) => patchParams(node.id, { actor_id: e.target.value.replace(/[^0-9]/g, '') })} aria-label={label} />
-      </span>
-    );
+    if (key === 'actor_id') {
+      // Member picker: search by name over the guild member list
+      // (GET /discord-members), storing only the snowflake in actor_id.
+      // The manual snowflake input stays below as fallback (stale/short
+      // list, member who left). An empty list says so explicitly instead
+      // of silently degrading to the bare snowflake field.
+      const search = searchForNode(node.id);
+      const filtered = filterMembers(memberOptions, search.query);
+      const chosen = memberOptions.find((m) => String(m.id) === String(value || ''));
+      const pickActor = (m) => {
+        patchParams(node.id, { actor_id: m.id });
+        setActorSearch({ nodeId: node.id, query: '', open: false });
+      };
+      return (
+        <span style={{ display: 'grid', gap: '6px' }}>
+          {memberOptions.length > 0 ? (
+            <>
+              <input
+                style={inputStyle} type="text" autoComplete="off"
+                value={search.query}
+                placeholder={t('flows.graph_editor.actor_search_placeholder')}
+                aria-label={label}
+                onFocus={() => setActorSearch({ nodeId: node.id, query: search.query, open: true })}
+                onChange={(e) => setActorSearch({ nodeId: node.id, query: e.target.value, open: true })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setActorSearch({ nodeId: node.id, query: search.query, open: false });
+                  else if (e.key === 'Enter' && filtered[0]) { e.preventDefault(); pickActor(filtered[0]); }
+                }}
+              />
+              {search.open && (
+                <div role="listbox" aria-label={label} style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--panel-border)', borderRadius: '8px', background: '#ffffff' }}>
+                  {filtered.length === 0 ? (
+                    <div style={{ padding: '8px 10px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t('pages.panelauth.no_results')}</div>
+                  ) : filtered.map((m) => (
+                    <button
+                      key={m.id} type="button" role="option"
+                      aria-selected={String(value || '') === String(m.id)}
+                      onClick={() => pickActor(m)}
+                      style={{ display: 'flex', width: '100%', justifyContent: 'space-between', gap: '8px', padding: '7px 10px', background: String(value || '') === String(m.id) ? 'rgba(17,21,8,0.08)' : 'transparent', border: 'none', borderBottom: '1px solid rgba(17,21,8,0.04)', color: 'var(--text-primary)', cursor: 'pointer', textAlign: 'left', fontSize: '0.85rem' }}
+                    >
+                      <span>{m.name}</span><span style={{ color: 'var(--text-muted)', fontFamily: 'monospace' }}>{m.id}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {chosen && <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>@{chosen.name}</span>}
+            </>
+          ) : (
+            <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{t('flows.graph_editor.actor_members_unavailable')}</span>
+          )}
+          <input style={inputStyle} type="text" inputMode="numeric" pattern="[0-9]*" value={value ?? ''} placeholder={t('flows.graph_editor.actor_snowflake_placeholder')} onChange={(e) => patchParams(node.id, { actor_id: e.target.value.replace(/[^0-9]/g, '') })} aria-label={label} />
+        </span>
+      );
+    }
     if (key === 'color' && node.kind === 'send_embed') return (
       <select style={inputStyle} value={value || 'red'} onChange={(e) => patchParams(node.id, { color: e.target.value })} aria-label={label}>
         {embedColorsOf(catalog).map((c) => <option key={c} value={c}>{c}</option>)}
