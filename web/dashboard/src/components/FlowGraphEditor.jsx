@@ -4,6 +4,11 @@ import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import {
+  PARAM_KEYS, CONTENT_CONDITION_KINDS, CONTENT_LITERAL_MAX_CHARS,
+  INVOKE_COMMAND_KIND, INVOKE_TIER, INVOKE_REGISTRY_V1, INVOKE_ARG_SCHEMAS,
+  defaultParams, cleanParams, catalogAdvertisesInvoke,
+} from './flowCatalog.js';
 
 // Visual flow editor (FLOW-WEB-N8N-UI). The API stays the authority:
 // this component only edits a graph document and sends it through the
@@ -16,24 +21,9 @@ const FLOW_OPTS = { skipForbiddenLogout: true };
 const NODE_W = 230;
 const NODE_H = 68;
 
-// Param keys per kind, mirroring core.flows.GRAPH_PARAM_KEYS. Kept in
-// sync deliberately: an unknown key must never be invented here, and
-// params the inspector does not render are preserved untouched.
-const PARAM_KEYS = {
-  level_at_least: ['level'],
-  channel_is: ['channel_id'],
-  actor_has_role: ['role_id'],
-  actor_lacks_role: ['role_id'],
-  send_message: ['template', 'channel_id'],
-  grant_role: ['role_id'],
-  revoke_role: ['role_id'],
-  timeout_member: ['minutes'],
-  untimeout_member: [],
-  set_nickname: ['template'],
-  add_reaction: ['emoji', 'channel_id'],
-  grant_xp: ['amount'],
-  grant_coins: ['amount'],
-};
+// Param keys / defaults / payload cleaning live in ./flowCatalog.js
+// (Phase-3 definitions mirroring core.flows.GRAPH_PARAM_KEYS and the
+// invoke registry; kept pure there so node tests can pin them).
 // i18n keys for node-kind labels; resolved through useLocale().t inside
 // the component so labels follow the active dashboard locale.
 const ACTION_LABEL_KEYS = {
@@ -46,18 +36,24 @@ const ACTION_LABEL_KEYS = {
   set_nickname: 'flows.graph_editor.action_set_nickname',
   grant_xp: 'flows.graph_editor.action_grant_xp',
   grant_coins: 'flows.graph_editor.action_grant_coins',
+  invoke_command: 'flows.graph_editor.action_invoke_command',
 };
 const CONDITION_LABEL_KEYS = {
   level_at_least: 'flows.graph_editor.condition_level_at_least',
   actor_has_role: 'flows.graph_editor.condition_actor_has_role',
   actor_lacks_role: 'flows.graph_editor.condition_actor_lacks_role',
   channel_is: 'flows.graph_editor.condition_channel_is',
+  content_exact: 'flows.graph_editor.condition_content_exact',
+  content_prefix: 'flows.graph_editor.condition_content_prefix',
+  content_contains: 'flows.graph_editor.condition_content_contains',
+  content_word: 'flows.graph_editor.condition_content_word',
 };
 const EVENT_LABEL_KEYS = {
   level_up: 'flows.graph_editor.event_level_up',
   voice_join: 'flows.graph_editor.event_voice_join',
   voice_leave: 'flows.graph_editor.event_voice_leave',
   member_join: 'flows.graph_editor.event_member_join',
+  message_created: 'flows.graph_editor.event_message_created',
 };
 const PARAM_LABEL_KEYS = {
   level: 'flows.graph_editor.param_level',
@@ -67,6 +63,11 @@ const PARAM_LABEL_KEYS = {
   emoji: 'flows.graph_editor.param_emoji',
   role_id: 'flows.graph_editor.param_role',
   channel_id: 'flows.graph_editor.param_channel',
+  literal: 'flows.graph_editor.param_literal',
+  flow_command_key: 'flows.graph_editor.param_flow_command_key',
+  flow_args: 'flows.graph_editor.param_flow_args',
+  target_member_ref: 'flows.graph_editor.param_target_member_ref',
+  target_channel_ref: 'flows.graph_editor.param_target_channel_ref',
 };
 const TYPE_COLORS = { trigger: '#2563eb', condition: '#d97706', action: '#16a34a' };
 const TYPE_LABEL_KEYS = {
@@ -75,19 +76,6 @@ const TYPE_LABEL_KEYS = {
   action: 'flows.graph_editor.type_action',
 };
 
-const defaultParams = (kind) => {
-  switch (kind) {
-    case 'level_at_least': return { level: 15 };
-    case 'timeout_member': return { minutes: 10 };
-    case 'grant_xp': case 'grant_coins': return { amount: 10 };
-    case 'send_message': case 'set_nickname': return { template: '' };
-    case 'add_reaction': return { emoji: '' };
-    case 'actor_has_role': case 'actor_lacks_role':
-    case 'grant_role': case 'revoke_role': return { role_id: '' };
-    case 'channel_is': return { channel_id: '' };
-    default: return {};
-  }
-};
 const blankGraph = () => ({
   nodes: [
     { id: 'trigger', type: 'trigger', kind: 'level_up', params: {}, position: { x: 20, y: 180 } },
@@ -95,25 +83,6 @@ const blankGraph = () => ({
   ],
   edges: [{ from: 'trigger', to: 'action1' }],
 });
-// Payload hygiene only (never widening): drop empty channel_id (the
-// "event channel" default) so the API's allowlist sees rule-shaped
-// params. Everything else is sent as-is for the server to judge.
-const cleanParams = (params) => {
-  const out = {};
-  for (const [k, v] of Object.entries(params || {})) {
-    if (v === undefined) continue;
-    if (k === 'channel_id' && (v === '' || v === null)) continue;
-    // Numeric params travel as numbers (validate_rule coerces too, but
-    // the stored graph should carry the rule-shaped value).
-    if ((k === 'level' || k === 'minutes' || k === 'amount') && v !== '') {
-      const n = parseInt(v, 10);
-      out[k] = Number.isNaN(n) ? v : n;
-      continue;
-    }
-    out[k] = v;
-  }
-  return out;
-};
 const cleanGraph = (nodes, edges) => ({
   nodes: nodes.map((n) => ({
     id: n.id, type: n.type, kind: n.kind, params: cleanParams(n.params),
@@ -336,7 +305,16 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
     setBusy('');
   };
 
-  const tierOfKind = (kind) => (catalog.actions || []).find((a) => a.kind === kind)?.tier || '';
+  const tierOfKind = (kind) => (catalog.actions || []).find((a) => a.kind === kind)?.tier
+    || (kind === INVOKE_COMMAND_KIND ? INVOKE_TIER : '');
+  // Palette actions: live catalog kinds, plus invoke_command rendered
+  // disabled-with-reason when the backend catalog does not advertise
+  // it yet (a pre-Phase-3 backend rejects it as bad_action_kind).
+  const invokeAdvertised = catalogAdvertisesInvoke(catalog);
+  const paletteActions = [
+    ...(catalog.actions || []).map((a) => ({ ...a, disabled: false })),
+    ...(invokeAdvertised ? [] : [{ kind: INVOKE_COMMAND_KIND, tier: INVOKE_TIER, disabled: true }]),
+  ];
   const graphTier = nodes.filter((n) => n.type === 'action').reduce((acc, n) => {
     const t = tierOfKind(n.kind);
     return (t === 'L2' || acc === 'L2') ? 'L2' : (t === 'L1' || acc === 'L1' ? 'L1' : (t || acc));
@@ -413,6 +391,61 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
     if (key === 'template') return (
       <textarea style={inputStyle} rows={3} maxLength={catalog.limits?.max_template_chars || 2000} value={value || ''} onChange={(e) => patchParams(node.id, { template: e.target.value })} aria-label={label} placeholder={t('flows.graph_editor.template_placeholder', { max: catalog.limits?.max_template_chars || 2000 })} />
     );
+    if (key === 'literal') {
+      const maxLiteral = catalog.limits?.content_literal_max_chars || CONTENT_LITERAL_MAX_CHARS;
+      return (
+        <input style={inputStyle} type="text" maxLength={maxLiteral} value={value || ''}
+          onChange={(e) => patchParams(node.id, { literal: e.target.value })}
+          aria-label={label} placeholder={t('flows.graph_editor.param_literal_hint', { max: maxLiteral })} />
+      );
+    }
+    if (key === 'flow_command_key') {
+      const known = INVOKE_REGISTRY_V1.map((e) => e.key);
+      const options = known.includes(value) ? INVOKE_REGISTRY_V1
+        : [{ key: value || 'rep_count', enabled: true }, ...INVOKE_REGISTRY_V1];
+      return (
+        <select style={inputStyle} value={value || 'rep_count'}
+          onChange={(e) => patchParams(node.id, {
+            flow_command_key: e.target.value,
+            flow_args: defaultParams(INVOKE_COMMAND_KIND).flow_args,
+          })} aria-label={label}>
+          {options.map((entry) => (
+            <option key={entry.key} value={entry.key} disabled={!entry.enabled}>
+              {entry.enabled
+                ? (entry.key === 'rep_count' ? t('flows.graph_editor.invoke_key_rep_count') : entry.key)
+                : t('flows.graph_editor.invoke_key_disabled_reason', { key: entry.key })}
+            </option>
+          ))}
+        </select>
+      );
+    }
+    if (key === 'flow_args') {
+      const args = (value && typeof value === 'object') ? value : {};
+      const schema = INVOKE_ARG_SCHEMAS[node.params?.flow_command_key || 'rep_count'] || {};
+      return (
+        <span style={{ display: 'grid', gap: '6px' }}>
+          {Object.entries(schema).map(([argKey, spec]) => (
+            <label key={argKey} style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
+              {paramLabel(argKey)}
+              <select style={inputStyle} value={args[argKey] || spec.default}
+                onChange={(e) => patchParams(node.id, { flow_args: { ...args, [argKey]: e.target.value } })}
+                aria-label={paramLabel(argKey)}>
+                {spec.enum.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {t(`flows.graph_editor.invoke_arg_${argKey}_${opt}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          {!invokeAdvertised && (
+            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              {t('flows.graph_editor.invoke_disabled_backend')}
+            </span>
+          )}
+        </span>
+      );
+    }
     const numeric = key === 'level' || key === 'minutes' || key === 'amount';
     return <input style={inputStyle} type={numeric ? 'number' : 'text'} min={numeric ? 0 : undefined} value={value ?? ''} onChange={(e) => patchParams(node.id, { [key]: numeric ? e.target.value : e.target.value })} aria-label={label} />;
   };
@@ -459,8 +492,13 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
             </div>
             <div style={{ display: 'grid', gap: '6px' }}>
               <strong style={{ fontSize: '12px', color: TYPE_COLORS.action }}>{t('flows.graph_editor.actions_heading', { max: catalog.limits?.max_actions_per_rule ?? 3 })}</strong>
-              {(catalog.actions || []).map((a) => (
-                <button key={a.kind} type="button" onClick={() => addNode('action', a.kind)} style={smallBtn}><Plus size={13} /> {actionLabel(a.kind)} <span style={{ color: 'var(--text-muted)' }}>({a.tier})</span></button>
+              {paletteActions.map((a) => (
+                <button key={a.kind} type="button" disabled={a.disabled}
+                  onClick={() => addNode('action', a.kind)} style={{ ...smallBtn, opacity: a.disabled ? 0.55 : 1, cursor: a.disabled ? 'not-allowed' : 'pointer' }}
+                  title={a.disabled ? t('flows.graph_editor.invoke_disabled_backend') : undefined}>
+                  <Plus size={13} /> {actionLabel(a.kind)} <span style={{ color: 'var(--text-muted)' }}>({a.tier})</span>
+                  {a.disabled && <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>— {t('flows.graph_editor.invoke_disabled_backend')}</span>}
+                </button>
               ))}
             </div>
           </div>
@@ -568,9 +606,15 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{typeLabel(selected.type)} · <code>{selected.id}</code></span>
               <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>{t('flows.graph_editor.kind_label')}
                 <select style={inputStyle} value={selected.kind} onChange={(e) => changeKind(selected, e.target.value)} aria-label={t('flows.graph_editor.node_kind_aria')}>
-                  {(selected.type === 'trigger' ? (catalog.events || []) : selected.type === 'condition' ? (catalog.condition_kinds || []) : (catalog.actions || []).map((a) => a.kind)).map((k) => (
-                    <option key={k} value={k}>{kindLabelForType(selected.type, k)}</option>
-                  ))}
+                  {(selected.type === 'trigger' ? (catalog.events || []) : selected.type === 'condition' ? (catalog.condition_kinds || []) : paletteActions.map((a) => a.kind)).map((k) => {
+                    const entry = paletteActions.find((a) => a.kind === k);
+                    const disabled = !!entry?.disabled && k !== selected.kind;
+                    return (
+                      <option key={k} value={k} disabled={disabled}>
+                        {kindLabelForType(selected.type, k)}{disabled ? ` — ${t('flows.graph_editor.invoke_disabled_backend')}` : ''}
+                      </option>
+                    );
+                  })}
                 </select>
               </label>
               {(PARAM_KEYS[selected.kind] || []).map((key) => (
@@ -593,6 +637,12 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, locked, kil
                     <button key={v} type="button" style={{ ...smallBtn, padding: '2px 8px', fontSize: '12px' }} onClick={() => patchParams(selected.id, { template: `${selected.params?.template || ''}{${v}}` })} title={t('flows.graph_editor.insert_var_title')}><code>{`{${v}}`}</code></button>
                   ))}
                 </div>
+              )}
+              {selected.type === 'condition' && CONTENT_CONDITION_KINDS.includes(selected.kind)
+                && nodes.find((n) => n.type === 'trigger')?.kind !== 'message_created' && (
+                <p style={{ margin: 0, color: '#b45309', fontSize: '12px' }} role="alert">
+                  {t('flows.graph_editor.content_condition_requires_message_created')}
+                </p>
               )}
               {selected.type === 'action' && tierOfKind(selected.kind) === 'L2' && (
                 <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }}>{t('flows.graph_editor.l2_note')}</p>
