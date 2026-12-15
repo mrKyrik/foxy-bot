@@ -3,22 +3,24 @@ import { Users, Shield, MessageSquare, AlertTriangle, Ticket, FileText, UserPlus
 import { motion } from 'framer-motion';
 import GlobalTagSelector from './GlobalTagSelector';
 import TailMark from './TailMark';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const LogSidebar = ({ availableTags, selectedTags, setSelectedTags }) => {
+  const { t } = useLocale();
   const getNavClass = ({ isActive }) => isActive ? "nav-item active" : "nav-item";
 
   const logItems = [
-    { to: "/logs/ses", icon: <Users size={18} />, label: "Ses Logları" },
-    { to: "/logs/mesaj", icon: <MessageSquare size={18} />, label: "Mesaj Logları" },
-    { to: "/logs/mod", icon: <Shield size={18} />, label: "Mod Logları" },
-    { to: "/logs/sunucu", icon: <Settings size={18} />, label: "Sunucu Logları" },
-    { to: "/logs/rol", icon: <Tag size={18} />, label: "Rol Logları" },
-    { to: "/logs/oda", icon: <Headphones size={18} />, label: "Oda Logları" },
-    { to: "/logs/uyari", icon: <AlertTriangle size={18} />, label: "Uyarı Logları" },
-    { to: "/logs/ticket", icon: <Ticket size={18} />, label: "Ticket Logları" },
-    { to: "/logs/basvuru", icon: <FileText size={18} />, label: "Başvuru Logları" },
-    { to: "/logs/davet", icon: <UserPlus size={18} />, label: "Davet Logları" },
-    { to: "/logs/settings", icon: <Settings size={18} />, label: "Log Ayarları" },
+    { to: "/logs/ses", icon: <Users size={18} />, label: t('logs.sidebar.nav_voice') },
+    { to: "/logs/mesaj", icon: <MessageSquare size={18} />, label: t('logs.sidebar.nav_message') },
+    { to: "/logs/mod", icon: <Shield size={18} />, label: t('logs.sidebar.nav_mod') },
+    { to: "/logs/sunucu", icon: <Settings size={18} />, label: t('logs.sidebar.nav_server') },
+    { to: "/logs/rol", icon: <Tag size={18} />, label: t('logs.sidebar.nav_role') },
+    { to: "/logs/oda", icon: <Headphones size={18} />, label: t('logs.sidebar.nav_room') },
+    { to: "/logs/uyari", icon: <AlertTriangle size={18} />, label: t('logs.sidebar.nav_warn') },
+    { to: "/logs/ticket", icon: <Ticket size={18} />, label: t('logs.sidebar.nav_ticket') },
+    { to: "/logs/basvuru", icon: <FileText size={18} />, label: t('logs.sidebar.nav_application') },
+    { to: "/logs/davet", icon: <UserPlus size={18} />, label: t('logs.sidebar.nav_invite') },
+    { to: "/logs/settings", icon: <Settings size={18} />, label: t('logs.sidebar.nav_settings') },
   ];
 
   return (
@@ -26,8 +28,8 @@ const LogSidebar = ({ availableTags, selectedTags, setSelectedTags }) => {
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
         <TailMark size={36} />
         <div>
-          <div className="sidebar-title" style={{ fontSize: '1.3rem' }}>Log Sistemi</div>
-          <div className="brand-sub" style={{ marginTop: '2px' }}>Zaman Çizelgesi</div>
+          <div className="sidebar-title" style={{ fontSize: '1.3rem' }}>{t('logs.sidebar.title')}</div>
+          <div className="brand-sub" style={{ marginTop: '2px' }}>{t('logs.sidebar.subtitle')}</div>
         </div>
       </div>
       
@@ -51,7 +53,7 @@ const LogSidebar = ({ availableTags, selectedTags, setSelectedTags }) => {
             whileTap={{ scale: 0.98 }}
           >
             <NavLink to="/" className="nav-item" style={{ background: 'rgba(17,21,8,0.05)', color: 'var(--text-secondary)', textDecoration: 'none' }}>
-              <ArrowLeft size={18} /> Ana Panele Dön
+              <ArrowLeft size={18} /> {t('common.back_to_main_panel')}
             </NavLink>
           </motion.div>
         </div>

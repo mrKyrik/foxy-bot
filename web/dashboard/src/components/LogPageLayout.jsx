@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import TimelineZoomArea from './TimelineZoomArea';
 import EventCheckboxFilter from './EventCheckboxFilter';
 import DitherFox from './DitherFox';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const LogPageLayout = ({ 
     title, 
@@ -19,6 +20,7 @@ const LogPageLayout = ({
     children,
     headerRight
 }) => {
+  const { t } = useLocale();
   return (
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
@@ -51,7 +53,7 @@ const LogPageLayout = ({
               style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '56px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '18px' }}
             >
               <DitherFox width={190} />
-              <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>{emptyMessage || "Seçilen zaman diliminde gösterilecek etkinlik yok."}</p>
+              <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>{emptyMessage || t('logs.common.empty_in_range')}</p>
             </motion.div>
           )}
           {hasAnyData && (

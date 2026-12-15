@@ -7,14 +7,16 @@
 // (jenerik mesaj) düşülür. Axios hata mesajı (err.message: "Network Error",
 // "Request failed with status code 401") da ham gösterilmez.
 
-export const GENERIC_API_ERROR = 'Bir hata oluştu. Lütfen tekrar deneyin.';
+import { t } from '../i18n/i18n.js';
+
+export const getGenericApiError = () => t('common.generic_error');
 
 // data: API yanıt gövdesi ({error} | {detail} | ...). fallback verilmezse
 // jenerik mesaj; açıkça null verilirse mesaj yoksa null döner.
 export const getApiError = (data, fallback) => {
   const msg = data?.error ?? data?.detail;
   if (typeof msg === 'string' && msg.trim()) return msg;
-  return fallback !== undefined ? fallback : GENERIC_API_ERROR;
+  return fallback !== undefined ? fallback : getGenericApiError();
 };
 
 // err: yakalanan axios hatası. Yanıttaki string mesajı kullanır; yoksa
@@ -22,5 +24,5 @@ export const getApiError = (data, fallback) => {
 // olarak asla kullanıcıya gösterilmez.
 export const getRequestError = (err, fallback) => {
   const msg = getApiError(err?.response?.data, null);
-  return msg ?? (fallback !== undefined ? fallback : GENERIC_API_ERROR);
+  return msg ?? (fallback !== undefined ? fallback : getGenericApiError());
 };
