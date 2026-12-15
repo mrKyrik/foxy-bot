@@ -1,51 +1,39 @@
 // Hafif panel i18n singleton'i (plan DASHBOARD-I18N-PLAN §4, karar A — paket yok).
 // Sozlesme bot core/i18n.py ile ayni: t('a.b.key', {param}) -> "{param}" interpolasyonu,
-// eksik anahtar: aktif dil -> en -> anahtarin kendisi.
-// Panel dili zinciri (§3.2): localStorage[kumiho_ui_lang] > navigator.language > 'en'.
+// eksik anahtar: aktif dil -> en -> tr -> anahtarin kendisi.
+// Panel dili zinciri (§3.2): localStorage[kumiho_ui_lang] > navigator.language > 'tr'.
 // Guild dili zincire GIRMEZ; bu modul yalniz panel (kullanicinin ekrani) dilidir.
+//
+// Async locale yukleme (bundle pass-2): tr varsayilan dildir ve ilk boyama icin
+// SENKRON yuklenir. en/de/fr/es initial chunk'a girmez; loadLocale() ile dynamic
+// import edilir (setLocale/resetLocale + modul acilisinda tespit edilen dil bunu
+// tetikler). Yukleme bitene kadar t() tr dizelerine duser (tr-kapsamli anahtarda
+// ham key asla render edilmez); yukleme tamamlaninca ayni subscribe/listener
+// mekanizmasiyla bildirim gonderilir ve UI yeniden render olur.
 
 import commonTr from './locales/tr/common.js';
-import commonEn from './locales/en/common.js';
-import commonDe from './locales/de/common.js';
-import commonFr from './locales/fr/common.js';
-import commonEs from './locales/es/common.js';
 import settingsTr from './locales/tr/settings.js';
-import settingsEn from './locales/en/settings.js';
-import settingsDe from './locales/de/settings.js';
-import settingsFr from './locales/fr/settings.js';
-import settingsEs from './locales/es/settings.js';
 import flowsTr from './locales/tr/flows.js';
-import flowsEn from './locales/en/flows.js';
-import flowsDe from './locales/de/flows.js';
-import flowsFr from './locales/fr/flows.js';
-import flowsEs from './locales/es/flows.js';
 import overviewTr from './locales/tr/overview.js';
-import overviewEn from './locales/en/overview.js';
-import overviewDe from './locales/de/overview.js';
-import overviewFr from './locales/fr/overview.js';
-import overviewEs from './locales/es/overview.js';
 import logsTr from './locales/tr/logs.js';
-import logsEn from './locales/en/logs.js';
-import logsDe from './locales/de/logs.js';
-import logsFr from './locales/fr/logs.js';
-import logsEs from './locales/es/logs.js';
 import pagesTr from './locales/tr/pages.js';
-import pagesEn from './locales/en/pages.js';
-import pagesDe from './locales/de/pages.js';
-import pagesFr from './locales/fr/pages.js';
-import pagesEs from './locales/es/pages.js';
 
 export const SUPPORTED_LOCALES = ['tr', 'en', 'de', 'fr', 'es'];
-export const DEFAULT_LOCALE = 'en';
+export const DEFAULT_LOCALE = 'tr';
 export const LANGUAGE_STORAGE_KEY = 'kumiho_ui_lang';
 export const LANGUAGE_NAMES = { tr: 'Türkçe', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español' };
 
+// tr her zaman senkron hazir; diger diller loadLocale() ile doldurulur.
 const DICTS = {
   tr: { ...commonTr, ...settingsTr, ...flowsTr, ...overviewTr, ...logsTr, ...pagesTr },
-  en: { ...commonEn, ...settingsEn, ...flowsEn, ...overviewEn, ...logsEn, ...pagesEn },
-  de: { ...commonDe, ...settingsDe, ...flowsDe, ...overviewDe, ...logsDe, ...pagesDe },
-  fr: { ...commonFr, ...settingsFr, ...flowsFr, ...overviewFr, ...logsFr, ...pagesFr },
-  es: { ...commonEs, ...settingsEs, ...flowsEs, ...overviewEs, ...logsEs, ...pagesEs },
+};
+const pendingLoads = new Map();
+
+const LOCALE_LOADERS = {
+  en: () => import('./locales/en/index.js'),
+  de: () => import('./locales/de/index.js'),
+  fr: () => import('./locales/fr/index.js'),
+  es: () => import('./locales/es/index.js'),
 };
 
 /** 'tr-TR' -> 'tr', 'EN_us' -> 'en'; desteklenmeyen/bos -> null (zincirde sonraki halka). */
@@ -77,14 +65,65 @@ let currentLocale = detectLocale({
 const listeners = new Set();
 const warnedKeys = new Set();
 
+// useSyncExternalStore snapshot'i: locale string'i tek basina degismediginde
+// (async yukleme bitisi) React'in yeniden render etmesi icin dict surumunu de tasir.
+let dictVersion = 0;
+let localeSnapshot = `${currentLocale}:${dictVersion}`;
+
+function notify() {
+  localeSnapshot = `${currentLocale}:${dictVersion}`;
+  listeners.forEach((fn) => fn(currentLocale));
+}
+
 export function getLocale() { return currentLocale; }
+
+/** LocaleContext'in useSyncExternalStore snapshot'i (locale + dict surumu). */
+export function getLocaleSnapshot() { return localeSnapshot; }
+
+export function isLocaleLoaded(code) {
+  const loc = normalizeLocale(code);
+  return !!loc && Object.prototype.hasOwnProperty.call(DICTS, loc);
+}
+
+/**
+ * Dili (gerekirse) lazy yukler; ayni yukleme icin ayni Promise doner.
+ * Basarisiz olursa null'a cozunur ve tekrar denenebilir (pending temizlenir);
+ * t() o sirada tr fallback vermeye devam eder.
+ */
+export function loadLocale(code) {
+  const loc = normalizeLocale(code);
+  if (!loc) return Promise.resolve(null);
+  if (isLocaleLoaded(loc)) return Promise.resolve(DICTS[loc]);
+  if (pendingLoads.has(loc)) return pendingLoads.get(loc);
+  const loader = LOCALE_LOADERS[loc];
+  if (!loader) return Promise.resolve(null);
+  const promise = loader()
+    .then((m) => {
+      const dict = { ...m.common, ...m.settings, ...m.flows, ...m.overview, ...m.logs, ...m.pages };
+      DICTS[loc] = dict;
+      pendingLoads.delete(loc);
+      dictVersion += 1;
+      notify();
+      return dict;
+    })
+    .catch((err) => {
+      pendingLoads.delete(loc);
+      if (typeof globalThis.console?.warn === 'function') {
+        console.warn(`i18n: locale ${loc} yuklenemedi`, err);
+      }
+      return null;
+    });
+  pendingLoads.set(loc, promise);
+  return promise;
+}
 
 export function setLocale(code) {
   const next = normalizeLocale(code);
   if (!next) return false;
   currentLocale = next;
   writeStored(next);
-  listeners.forEach((fn) => fn(next));
+  notify();
+  if (!isLocaleLoaded(next)) void loadLocale(next);
   return true;
 }
 
@@ -95,7 +134,8 @@ export function resetLocale() {
     stored: null,
     navigatorLanguage: globalThis.navigator?.language ?? null,
   });
-  listeners.forEach((fn) => fn(currentLocale));
+  notify();
+  if (!isLocaleLoaded(currentLocale)) void loadLocale(currentLocale);
   return currentLocale;
 }
 
@@ -109,7 +149,8 @@ function lookup(dict, key) {
 }
 
 export function t(key, params = {}) {
-  let text = lookup(DICTS[currentLocale], key) ?? lookup(DICTS[DEFAULT_LOCALE], key);
+  // aktif dil (yuklu ise) -> en (yuklu ise, eski eksik-anahtar sozlesmesi) -> tr (senkron fallback)
+  let text = lookup(DICTS[currentLocale], key) ?? lookup(DICTS.en, key) ?? lookup(DICTS.tr, key);
   if (text === undefined) {
     if (!warnedKeys.has(key) && typeof globalThis.console?.warn === 'function') {
       warnedKeys.add(key);
@@ -117,6 +158,12 @@ export function t(key, params = {}) {
     }
     text = key;
   }
-  return String(text).replace(/\{(\w+)\}/g, (m, name) =>
-    params[name] !== undefined ? String(params[name]) : m);
+  return String(text).replace(/\{\w+\}/g, (m) => {
+    const name = m.slice(1, -1);
+    return params[name] !== undefined ? String(params[name]) : m;
+  });
 }
+
+// Tespit edilen dil tr degilse ilk boyamada tr fallback kullanilir; dili arka
+// planda yukle, bitince notify() ile ayni mekanizmadan yeniden render edilir.
+if (!isLocaleLoaded(currentLocale)) void loadLocale(currentLocale);
