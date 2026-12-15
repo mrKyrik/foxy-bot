@@ -2631,6 +2631,241 @@ class Flows(commands.Cog):
 
 
 
+    # -- invoke_command grant management (FLOW-P3 3C surface) ----------
+    #
+    # invoke_command is L2-tiered (core.ACTION_TIERS["invoke_command"]).
+    # This surface only grants/revokes per-guild allowlist rows; it
+    # never enables a rule and never bypasses the dry-run/enable
+    # lifecycle or the M-12 L2 second-admin approval machinery (still
+    # absent on this base — see core/flows.py tier comment). Granting
+    # widens what may fire, so it is guild-owner only on top of the
+    # manager gate; revoking only narrows access, so managers may do
+    # it. Every grant/revoke outcome writes an audit row.
+
+    def _invoke_registry_keys_text(self) -> str:
+        return ", ".join(sorted(flow_core.INVOKE_REGISTRY))
+
+    @staticmethod
+    def _invoke_key_from_rest(rest) -> str:
+        tokens = str(rest or "").strip().split()
+        if not tokens:
+            return ""
+        return tokens[0].strip("`").lower()
+
+    def _is_guild_owner(self, ctx) -> bool:
+        guild = getattr(ctx, "guild", None)
+        author = getattr(ctx, "author", None)
+        if guild is None or author is None:
+            return False
+        owner_id = getattr(guild, "owner_id", None)
+        author_id = getattr(author, "id", None)
+        return bool(owner_id is not None and author_id is not None
+                    and str(author_id) == str(owner_id))
+
+    @staticmethod
+    def _invoke_grant_row_parts(row):
+        """(key, granted_by, granted_at) from a list-grants row, or None."""
+        if row is None:
+            return None
+        if isinstance(row, str):
+            return (row, None, None) if row else None
+        if isinstance(row, dict):
+            key = row.get("flow_command_key") or row.get("key") or row.get("name")
+            by = row.get("flow_granted_by") or row.get("granted_by") or row.get("by")
+            at = row.get("flow_granted_at") or row.get("granted_at") or row.get("at")
+            return (str(key), by, at) if key else None
+        key = getattr(row, "flow_command_key", None) or getattr(row, "key", None)
+        if key:
+            return (str(key), getattr(row, "flow_granted_by", None),
+                    getattr(row, "flow_granted_at", None))
+        try:
+            return (str(row[0]), row[1], row[2]) if row[0] else None
+        except Exception:
+            return None
+
+    async def _audit_invoke_grant(self, ctx, action_kind, key, outcome, reason):
+        """Audit one grant-management outcome (never raises)."""
+        db = getattr(self.bot, "db", None) if self.bot is not None else None
+        recorder = getattr(db, "record_flow_execution", None) if db is not None else None
+        guild = getattr(ctx, "guild", None)
+        if recorder is None or guild is None:
+            return
+        actor_id = str(getattr(getattr(ctx, "author", None), "id", "") or "")
+        try:
+            await recorder(str(guild.id), {
+                "execution_id": uuid.uuid4().hex,
+                "rule_id": None,
+                "rule_version": None,
+                "trigger_type": "flow_management",
+                "trigger_actor_id": actor_id or None,
+                "rule_owner_id": actor_id or None,
+                "action_kind": action_kind,
+                # L2, exactly like invoke_command itself (M-12 note in
+                # core/flows.py): recorded, never bypassed here.
+                "action_tier": flow_core.ACTION_TIERS.get("invoke_command"),
+                "flow_command_key": str(key) if key else None,
+                "outcome": outcome,
+                "reason_code": reason,
+            })
+        except Exception:
+            log.exception("flows: invoke grant audit failed (%s)", reason)
+
+    @akis.group(name="invoke", invoke_without_command=True)
+    async def akis_invoke(self, ctx):
+        """Per-guild invoke_command grants: grant / list / revoke."""
+        if not await self._require_manager(ctx):
+            return
+        loc = await self._loc(ctx)
+        await ctx.send(t("flows.invoke_help", loc,
+                         keys=self._invoke_registry_keys_text()))
+
+    @akis_invoke.command(name="grant", aliases=("allow", "ver"))
+    async def akis_invoke_grant(self, ctx, *, rest=""):
+        """Grant one registered invoke key for this guild (owner only)."""
+        if not await self._require_manager(ctx):
+            return
+        db = await self._db_or_none(ctx)
+        if db is None:
+            return
+        loc = await self._loc(ctx)
+        key = self._invoke_key_from_rest(rest)
+        if not self._is_guild_owner(ctx):
+            await ctx.send(t("flows.invoke_owner_only", loc, cmd=key))
+            await self._audit_invoke_grant(
+                ctx, "invoke_grant", key, "denied_ceiling",
+                "invoke_grant_owner_only")
+            return
+        if not key:
+            await ctx.send(t("flows.invoke_missing_key", loc))
+            return
+        if flow_core.invoke_registry_entry(key) is None:
+            await ctx.send(t("flows.invoke_unknown_key", loc, cmd=key,
+                             keys=self._invoke_registry_keys_text()))
+            await self._audit_invoke_grant(
+                ctx, "invoke_grant", key, "denied_ceiling",
+                "invoke_unknown_key")
+            return
+        granter = getattr(db, "grant_flow_command", None)
+        if granter is None:
+            await ctx.send(t("flows.db_unavailable", loc))
+            return
+        granted_checker = getattr(db, "flow_command_granted", None)
+        already = False
+        if granted_checker is not None:
+            try:
+                already = bool(await granted_checker(str(ctx.guild.id), key))
+            except Exception:
+                already = False
+        try:
+            granted = await granter(str(ctx.guild.id), key, str(ctx.author.id))
+        except Exception:
+            log.exception("flows: invoke grant failed")
+            await ctx.send(t("flows.db_unavailable", loc))
+            return
+        if not granted:
+            await ctx.send(t("flows.db_unavailable", loc))
+            return
+        await self._audit_invoke_grant(
+            ctx, "invoke_grant", key, "executed",
+            "invoke_grant_already" if already else "invoke_grant_granted")
+        await ctx.send(t(
+            "flows.invoke_already_granted" if already else "flows.invoke_granted_ok",
+            loc, cmd=key))
+
+    @akis_invoke.command(name="list", aliases=("liste", "ls"))
+    async def akis_invoke_list(self, ctx):
+        """List this guild's invoke_command grants."""
+        if not await self._require_manager(ctx):
+            return
+        db = await self._db_or_none(ctx)
+        if db is None:
+            return
+        loc = await self._loc(ctx)
+        records = []
+        lister = getattr(db, "list_flow_command_grants", None)
+        if lister is not None:
+            try:
+                raw_rows = await lister(str(ctx.guild.id))
+            except Exception:
+                raw_rows = []
+            for row in raw_rows or ():
+                parts = self._invoke_grant_row_parts(row)
+                if parts is not None:
+                    records.append(parts)
+        else:
+            # Backends predating list_flow_command_grants: probe the
+            # closed registry through the existing granted-check.
+            checker = getattr(db, "flow_command_granted", None)
+            if checker is not None:
+                for key in sorted(flow_core.INVOKE_REGISTRY):
+                    try:
+                        if await checker(str(ctx.guild.id), key):
+                            records.append((key, None, None))
+                    except Exception:
+                        continue
+        if not records:
+            await ctx.send(t("flows.invoke_list_empty", loc))
+            return
+        lines = [
+            t("flows.invoke_list_line", loc, cmd=key,
+              by=str(by) if by else "-",
+              at=str(at)[:19] if at else "-")
+            for key, by, at in records
+        ]
+        embed = discord.Embed(
+            title=t("flows.invoke_list_title", loc),
+            description="\n".join(lines)[:4000])
+        await ctx.send(embed=embed)
+
+    @akis_invoke.command(name="revoke", aliases=("remove", "iptal"))
+    async def akis_invoke_revoke(self, ctx, *, rest=""):
+        """Revoke one guild invoke grant (managers; narrows access only)."""
+        if not await self._require_manager(ctx):
+            return
+        db = await self._db_or_none(ctx)
+        if db is None:
+            return
+        loc = await self._loc(ctx)
+        key = self._invoke_key_from_rest(rest)
+        if not key:
+            await ctx.send(t("flows.invoke_missing_key", loc))
+            return
+        revoker = getattr(db, "revoke_flow_command", None)
+        revoked = False
+        try:
+            if revoker is not None:
+                revoked = bool(await revoker(str(ctx.guild.id), key))
+            else:
+                # Older backends: same DELETE the real DB accessor runs,
+                # guarded by the existing granted-check first.
+                checker = getattr(db, "flow_command_granted", None)
+                execute = getattr(db, "execute", None)
+                if checker is not None and execute is not None \
+                        and await checker(str(ctx.guild.id), key):
+                    await execute(
+                        "DELETE FROM flow_command_allowlist "
+                        "WHERE guild_id = ? AND flow_command_key = ?",
+                        str(ctx.guild.id), key)
+                    revoked = True
+        except Exception:
+            log.exception("flows: invoke revoke failed")
+            await ctx.send(t("flows.db_unavailable", loc))
+            return
+        if revoker is None and not revoked:
+            if getattr(db, "flow_command_granted", None) is None:
+                await ctx.send(t("flows.db_unavailable", loc))
+                return
+        if not revoked:
+            await ctx.send(t("flows.invoke_not_granted", loc, cmd=key))
+            await self._audit_invoke_grant(
+                ctx, "invoke_revoke", key, "denied_target",
+                "invoke_grant_not_found")
+            return
+        await self._audit_invoke_grant(
+            ctx, "invoke_revoke", key, "executed", "invoke_grant_revoked")
+        await ctx.send(t("flows.invoke_revoked_ok", loc, cmd=key))
+
+
 def _target_channel_id(action, event):
     if action.get("channel_id"):
         return str(action["channel_id"])
