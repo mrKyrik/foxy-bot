@@ -77,7 +77,7 @@ const FLOW_OPTS = { skipForbiddenLogout: true };
 
 const FlowsPage = () => {
   const { activeGuildId, guildPermission, channelMap, roleMap } = useContext(GuildContext);
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const eventLabel = (k) => (EVENT_LABEL_KEYS[k] ? t(EVENT_LABEL_KEYS[k]) : k);
   const actionLabel = (k) => (ACTION_LABEL_KEYS[k] ? t(ACTION_LABEL_KEYS[k]) : k);
   const conditionLabel = (k) => (CONDITION_LABEL_KEYS[k] ? t(CONDITION_LABEL_KEYS[k]) : k);
@@ -88,6 +88,8 @@ const FlowsPage = () => {
   const [presets, setPresets] = useState([]);
   const [presetDraft, setPresetDraft] = useState(null);
   const [presetDraftNonce, setPresetDraftNonce] = useState(0);
+  // Preset quick-create modal: { preset, values, name, error, busy, created }
+  const [presetCreate, setPresetCreate] = useState(null);
   const [secondaryNotice, setSecondaryNotice] = useState('');
   const [catalog, setCatalog] = useState(FALLBACK_CATALOG);
   const [statusInfo, setStatusInfo] = useState(null);
@@ -229,6 +231,13 @@ const FlowsPage = () => {
   const summarizeCondition = (c) => {
     if (c.kind === 'level_at_least') return `${conditionLabel(c.kind)}: ${c.level ?? '?'}`;
     if (c.kind === 'channel_is') return `${conditionLabel(c.kind)}: ${channelName(c.channel_id)}`;
+    if (c.actor_id) {
+      const member = members.find((m) => String(m.id) === String(c.actor_id));
+      return `${t('flows.graph_editor.param_actor_id')}: ${member ? member.name : String(c.actor_id)}`;
+    }
+    if (c.literal) return `${conditionLabel(c.kind)}: “${String(c.literal).slice(0, 40)}”`;
+    if (c.minutes != null) return `${conditionLabel(c.kind)}: ${c.minutes}`;
+    if (c.count != null) return `${conditionLabel(c.kind)}: ${c.count}`;
     return `${conditionLabel(c.kind)}: ${roleName(c.role_id)}`;
   };
   const summarizeAction = (a) => {
@@ -410,6 +419,84 @@ const FlowsPage = () => {
     setBusyId('');
   };
 
+  // Preset quick-create: the modal collects the preset's params
+  // (snowflake pickers reuse this page's members/roles/channels
+  // lists) and POSTs {preset, preset_params} to the EXISTING create
+  // endpoint; the server expands + validates and lands a draft rule
+  // (never auto-enabled — test/enable stay explicit on the rule card).
+  const PRESET_NUMERIC_PARAMS = ['min_level', 'count', 'window', 'minutes', 'cooldown'];
+  const PRESET_PARAM_LABEL_KEYS = {
+    user: 'flows.graph_editor.param_actor_id',
+    channel: 'flows.graph_editor.param_channel',
+    role: 'flows.graph_editor.param_role',
+    revoke_role: 'flows.preset_param_revoke_role',
+    grant_role: 'flows.preset_param_grant_role',
+    text: 'flows.graph_editor.param_text',
+    emoji: 'flows.graph_editor.param_emoji',
+    content_contains: 'flows.graph_editor.param_literal',
+    title: 'flows.graph_editor.param_title',
+    color: 'flows.graph_editor.param_color',
+    min_level: 'flows.graph_editor.param_level',
+    count: 'flows.graph_editor.param_count',
+    window: 'flows.graph_editor.param_window_seconds',
+    minutes: 'flows.graph_editor.param_minutes',
+    cooldown: 'flows.preset_param_cooldown',
+  };
+  const presetParamLabel = (param) => {
+    const key = PRESET_PARAM_LABEL_KEYS[param];
+    if (!key) return param;
+    const localized = t(key);
+    return localized && localized !== key ? localized : param;
+  };
+  const openPresetCreate = (preset) => {
+    const values = {};
+    (preset.params || []).forEach((p) => { values[p] = ''; });
+    setPresetCreate({ preset, values, name: '', error: '', busy: false, created: null });
+  };
+  const submitPresetCreate = async (e) => {
+    e.preventDefault();
+    if (!presetCreate || presetCreate.busy) return;
+    const { preset, values, name } = presetCreate;
+    const required = preset.required_params || [];
+    const missing = required.filter((p) => !String(values[p] ?? '').trim());
+    if (missing.length) {
+      setPresetCreate((s) => ({ ...s, error: t('flows.preset_create_required_missing', { params: missing.map(presetParamLabel).join(', ') }) }));
+      return;
+    }
+    const presetParams = {};
+    Object.entries(values).forEach(([k, v]) => {
+      const text = String(v ?? '').trim();
+      if (!text) return;
+      presetParams[k] = PRESET_NUMERIC_PARAMS.includes(k) && /^[0-9]+$/.test(text) ? parseInt(text, 10) : v;
+    });
+    const loc = String(locale || '').slice(0, 2);
+    if (loc) presetParams.locale = loc;
+    setPresetCreate((s) => ({ ...s, busy: true, error: '' }));
+    try {
+      const res = await axios.post(
+        `${API_BASE_URL}/flows/${activeGuildId}`,
+        { preset: preset.name, preset_params: presetParams, ...(name.trim() ? { name: name.trim() } : {}) },
+        FLOW_OPTS,
+      );
+      setPresetCreate((s) => ({ ...s, busy: false, created: res.data.rule || null }));
+      await fetchAll();
+    } catch (error) {
+      setPresetCreate((s) => ({ ...s, busy: false, error: getRequestError(error, t('flows.error_save')) }));
+    }
+  };
+  const goToCreatedRule = (testDryRun) => {
+    const created = presetCreate?.created;
+    setPresetCreate(null);
+    setViewTab('list');
+    if (testDryRun && created) {
+      handleDryRun(created);
+      return;
+    }
+    if (created) {
+      requestAnimationFrame(() => document.getElementById(`flow-rule-${created.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    }
+  };
+
   const updateCondition = (i, patch) => setFormData((f) => ({ ...f, conditions: f.conditions.map((c, idx) => (idx === i ? { ...c, ...patch } : c)) }));
   const updateAction = (i, patch) => setFormData((f) => ({ ...f, actions: f.actions.map((a, idx) => (idx === i ? { ...a, ...patch } : a)) }));
   const insertTemplateVar = (i, v) => updateAction(i, { template: `${formData.actions[i].template || ''}{${v}}` });
@@ -417,6 +504,54 @@ const FlowsPage = () => {
   const badge = (text, color) => (
     <span style={{ background: color, color: '#ffffff', borderRadius: '999px', padding: '2px 10px', fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap' }}>{text}</span>
   );
+  // One modal field per preset param: snowflake params get a picker
+  // over this page's lists plus a manual snowflake text input (the
+  // list may be stale/short); numeric params a number input; the
+  // rest plain text. Values live in presetCreate.values.
+  const presetParamInput = (param) => {
+    const value = presetCreate.values[param] ?? '';
+    const setValue = (v) => setPresetCreate((s) => ({ ...s, values: { ...s.values, [param]: v } }));
+    const snowflakeInput = (
+      <input style={inputStyle} type="text" inputMode="numeric" value={value} placeholder={param} onChange={(e) => setValue(e.target.value)} aria-label={presetParamLabel(param)} />
+    );
+    if (param === 'user' && members.length > 0) {
+      return (
+        <>
+          <select style={inputStyle} value={members.some((m) => String(m.id) === String(value)) ? value : ''} onChange={(e) => setValue(e.target.value)} aria-label={presetParamLabel(param)}>
+            <option value="">{t('flows.graph_editor.actor_pick')}</option>
+            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+          {snowflakeInput}
+        </>
+      );
+    }
+    if (param === 'channel' && channels.length > 0) {
+      return (
+        <>
+          <select style={inputStyle} value={channels.some((c) => String(c.id) === String(value)) ? value : ''} onChange={(e) => setValue(e.target.value)} aria-label={presetParamLabel(param)}>
+            <option value="">{t('flows.channel_select')}</option>
+            {channels.map((ch) => <option key={ch.id} value={ch.id}>#{ch.name} ({channelKindLabel(ch.kind)})</option>)}
+          </select>
+          {snowflakeInput}
+        </>
+      );
+    }
+    if ((param === 'role' || param === 'revoke_role' || param === 'grant_role') && roles.length > 0) {
+      return (
+        <>
+          <select style={inputStyle} value={roles.some((r) => String(r.id) === String(value)) ? value : ''} onChange={(e) => setValue(e.target.value)} aria-label={presetParamLabel(param)}>
+            <option value="">{t('flows.role_select')}</option>
+            {roles.map((r) => <option key={r.id} value={r.id}>@{r.name}</option>)}
+          </select>
+          {snowflakeInput}
+        </>
+      );
+    }
+    if (PRESET_NUMERIC_PARAMS.includes(param)) {
+      return <input style={inputStyle} type="number" min="0" value={value} onChange={(e) => setValue(e.target.value)} aria-label={presetParamLabel(param)} />;
+    }
+    return snowflakeInput;
+  };
   const inputStyle = { width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' };
   const smallBtn = { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--panel-border)', background: '#ffffff', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px' };
 
@@ -501,9 +636,12 @@ const FlowsPage = () => {
                     <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>{t('flows.presets_optional_params', { params: optional.join(', ') })}</p>
                   )}
                   {canWrite && (
-                    <div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <button type="button" onClick={() => openPresetCreate(preset)} style={{ ...smallBtn, background: '#5865F2', borderColor: '#5865F2', color: '#ffffff' }} title={t('flows.presets_quick_create_title')}>
+                        <Plus size={14} /> {t('flows.presets_quick_create')}
+                      </button>
                       <button type="button" onClick={() => applyPreset(preset)} style={smallBtn} title={t('flows.presets_use_title')}>
-                        <Plus size={14} /> {t('flows.presets_use')}
+                        <Workflow size={14} /> {t('flows.presets_use')}
                       </button>
                     </div>
                   )}
@@ -587,7 +725,7 @@ const FlowsPage = () => {
           {rules.map((rule) => {
             const isEnabled = rule.state === 'enabled';
             return (
-              <div key={rule.id} style={{ background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '16px', display: 'grid', gap: '8px' }}>
+              <div key={rule.id} id={`flow-rule-${rule.id}`} style={{ background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '16px', display: 'grid', gap: '8px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
                   <strong style={{ wordBreak: 'break-word' }}>{rule.name || t('flows.unnamed_rule')}</strong>
                   <span style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
@@ -839,6 +977,72 @@ const FlowsPage = () => {
         </div>
       )}
       </>
+      )}
+
+      {presetCreate && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '24px 12px', overflowY: 'auto', zIndex: 1000 }} role="presentation" onClick={() => { if (!presetCreate.busy) setPresetCreate(null); }}>
+          <div role="dialog" aria-modal="true" aria-label={t('flows.preset_create_title', { preset: presetCreate.preset.name })} style={{ background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '20px', width: 'min(560px, 100%)', display: 'grid', gap: '12px' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+              <strong style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Workflow size={18} /> {t('flows.preset_create_title', { preset: presetCreate.preset.name })}</strong>
+              <button type="button" onClick={() => setPresetCreate(null)} disabled={presetCreate.busy} style={smallBtn} title={t('flows.close')}><X size={14} /> {t('flows.close')}</button>
+            </div>
+            {presetCreate.created ? (
+              <div style={{ display: 'grid', gap: '10px' }}>
+                <p style={{ margin: 0, color: '#15803d' }} role="status">{t('flows.preset_create_success', { name: presetCreate.created.name || presetCreate.preset.name })}</p>
+                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{t('flows.preset_create_draft_note')}</p>
+                <div style={{ border: '1px solid var(--panel-border)', borderRadius: '10px', padding: '12px', display: 'grid', gap: '6px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                    <strong style={{ wordBreak: 'break-word' }}>{presetCreate.created.name}</strong>
+                    <span style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                      {presetCreate.created.tier && badge(presetCreate.created.tier, '#475569')}
+                      {badge(stateLabel(presetCreate.created.state), STATE_COLORS[presetCreate.created.state] || '#64748b')}
+                    </span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '13px' }}><strong>{t('flows.event_label')}</strong> {eventLabel(presetCreate.created.event_type)}</p>
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>
+                    <strong>{t('flows.conditions_label')}</strong> {(presetCreate.created.conditions || []).length ? presetCreate.created.conditions.map(summarizeCondition).join(' · ') : t('flows.conditions_none')}
+                  </p>
+                  {(presetCreate.created.actions || []).map((a, i) => (
+                    <p key={i} style={{ margin: 0, fontSize: '13px' }}>{summarizeAction(a)}</p>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button type="button" onClick={() => goToCreatedRule(true)} style={{ ...smallBtn, background: '#5865F2', borderColor: '#5865F2', color: '#ffffff' }}>
+                    <FlaskConical size={14} /> {t('flows.preset_create_test')}
+                  </button>
+                  <button type="button" onClick={() => goToCreatedRule(false)} style={smallBtn}>
+                    <Play size={14} /> {t('flows.preset_create_open_rule')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={submitPresetCreate} style={{ display: 'grid', gap: '12px' }}>
+                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{presetDescription(presetCreate.preset)}</p>
+                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{t('flows.preset_create_draft_note')}</p>
+                {presetCreate.error && <div style={{ color: '#dc2626' }} role="alert">{presetCreate.error}</div>}
+                <label style={{ display: 'grid', gap: '6px', fontSize: '13px' }}>
+                  {t('flows.preset_create_name_label')}
+                  <input style={inputStyle} value={presetCreate.name} placeholder={presetCreate.preset.name} onChange={(e) => setPresetCreate((s) => ({ ...s, name: e.target.value }))} aria-label={t('flows.preset_create_name_label')} />
+                </label>
+                {(presetCreate.preset.params || []).map((param) => {
+                  const required = (presetCreate.preset.required_params || []).includes(param);
+                  return (
+                    <label key={param} style={{ display: 'grid', gap: '6px', fontSize: '13px' }}>
+                      <span>{presetParamLabel(param)}{required ? ' *' : ''} <code>({param})</code></span>
+                      {presetParamInput(param)}
+                    </label>
+                  );
+                })}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button type="submit" disabled={presetCreate.busy} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '8px', border: 'none', background: '#5865F2', color: '#ffffff', cursor: presetCreate.busy ? 'wait' : 'pointer', opacity: presetCreate.busy ? 0.6 : 1 }}>
+                    <Plus size={16} /> {t('flows.preset_create_submit')}
+                  </button>
+                  <button type="button" onClick={() => setPresetCreate(null)} disabled={presetCreate.busy} style={smallBtn}><X size={14} /> {t('flows.close')}</button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
