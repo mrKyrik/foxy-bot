@@ -64,7 +64,7 @@ log = logging.getLogger(__name__)
 
 EVENTS = ("level_up", "voice_join", "voice_leave", "member_join", "message_created")
 ACTIONS = (
-    "send_message", "grant_role", "revoke_role", "timeout_member",
+    "send_message", "send_embed", "grant_role", "revoke_role", "timeout_member",
     # Phase 2 (FLOW-P2): reaction / nickname / capped rewards plus the
     # timeout undo path. Every kind stays closed and typed.
     "add_reaction", "set_nickname", "grant_xp", "grant_coins",
@@ -76,6 +76,10 @@ ACTIONS = (
 )
 ACTION_TIERS = {
     "send_message": "L0",
+    # FLOW6 send_embed: L1 per FLOW-PHASE4-DESIGN §6 recommendation
+    # (richer surface than send_message + embed_links gate; dry-run
+    # required before first enable, no L0 bypass).
+    "send_embed": "L1",
     "grant_role": "L1",
     "revoke_role": "L1",
     # The owner's "leave voice -> timeout" example ships capped in
@@ -187,6 +191,11 @@ CONDITION_PARAM_KEYS = {
     "stream_minutes_at_least": "minutes",
 }
 MAX_TEMPLATE_CHARS = 2000
+# Discord embed field caps (FLOW6 send_embed): literal (saved) lengths
+# are rejected past these; rendered overflow is clipped at fire time.
+EMBED_TITLE_MAX_CHARS = 256
+EMBED_DESCRIPTION_MAX_CHARS = 4096
+EMBED_FOOTER_MAX_CHARS = 2048
 MAX_NAME_CHARS = 100
 TIMEOUT_MAX_MINUTES = 60
 TIMEOUT_MIN_USER_COOLDOWN = 3600
@@ -215,7 +224,7 @@ MAX_RULES_PER_EVENT = 5
 # DM-send kind exists yet — a future one joins the set and shares
 # this one cap instead of getting its own budget).
 MAX_SENDS_PER_FIRE = 1
-SEND_MESSAGE_ACTIONS = frozenset({"send_message", "invoke_command"})
+SEND_MESSAGE_ACTIONS = frozenset({"send_message", "send_embed", "invoke_command"})
 # Dispatcher-side hard bound for a rule's actor cooldown (M-8):
 # a tampered/negative value can never zero the interval, and an
 # oversized one cannot exceed a day.
@@ -367,6 +376,7 @@ _COMMA_ACTION_RE = re.compile(r",\s*action\s*=", re.IGNORECASE)
 # any future edge here or `find_cycle` cannot see it.
 ACTION_EMITTED_EVENTS = {
     "send_message": ("message_created",),
+    "send_embed": ("message_created",),
     "grant_role": (),
     "revoke_role": (),
     "timeout_member": (),
@@ -379,6 +389,47 @@ ACTION_EMITTED_EVENTS = {
     # internal-emission edge (design §3.7) — invoke can never chain.
     "invoke_command": (),
 }
+
+
+# Closed embed colour whitelist (FLOW6): a name from this table, a
+# ``#RRGGBB`` / ``0xRRGGBB`` hex string, a decimal string, or an int in
+# 0..0xFFFFFF. Anything else is rejected at save (``bad_color``) and
+# denied at fire time for tampered rows — never passed through raw.
+EMBED_COLORS = {
+    "black": 0x000000, "white": 0xFFFFFF, "red": 0xED4245,
+    "green": 0x57F287, "blue": 0x5865F2, "blurple": 0x5865F2,
+    "yellow": 0xFEE75C, "gold": 0xF1C40F, "orange": 0xE67E22,
+    "purple": 0x9B59B6, "pink": 0xEB459E, "teal": 0x1ABC9C,
+    "grey": 0x95A5A6, "gray": 0x95A5A6, "dark": 0x232428,
+}
+_EMBED_HEX_RE = re.compile(r"^(?:#|0x)([0-9a-fA-F]{1,6})$")
+
+
+def parse_embed_color(value):
+    """Normalise an embed colour to an int in 0..0xFFFFFF, or None.
+
+    Accepts whitelisted names (case-insensitive), ``#RRGGBB`` /
+    ``0xRRGGBB`` hex strings, decimal digit strings, and ints.
+    Booleans, floats, containers and out-of-range values reject.
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if 0 <= value <= 0xFFFFFF else None
+    if not isinstance(value, str):
+        return None
+    text = value.strip().lower()
+    if not text:
+        return None
+    if text in EMBED_COLORS:
+        return EMBED_COLORS[text]
+    match = _EMBED_HEX_RE.match(text)
+    if match:
+        return int(match.group(1), 16)
+    if text.isdigit():
+        number = int(text, 10)
+        return number if 0 <= number <= 0xFFFFFF else None
+    return None
 
 
 def global_kill_switch_active(env=None) -> bool:
@@ -720,6 +771,55 @@ def _validate_action(kind, raw) -> tuple:
             "template": template,
             "channel_id": str(channel_id) if channel_id else None,
         }, "ok"
+    if kind == "send_embed":
+        # FLOW6: title/description(text=)/footer are templates rendered
+        # with the same closed variables + sanitiser as send_message.
+        # Saved (literal) lengths are rejected past the Discord caps;
+        # fire-time rendering clips any expansion overflow instead.
+        title = raw.get("title")
+        template = raw.get("template")
+        if template is None:
+            template = raw.get("text")
+        footer = raw.get("footer")
+        for field in (title, template, footer):
+            if field is not None and not isinstance(field, str):
+                return None, "bad_action_params"
+        title = title.strip() if isinstance(title, str) else ""
+        template = template.strip() if isinstance(template, str) else ""
+        footer = footer.strip() if isinstance(footer, str) else ""
+        if not title and not template:
+            return None, "bad_action_params"
+        if len(title) > EMBED_TITLE_MAX_CHARS \
+                or len(template) > EMBED_DESCRIPTION_MAX_CHARS \
+                or len(footer) > EMBED_FOOTER_MAX_CHARS:
+            return None, "template_too_long"
+        for field in (title, template, footer):
+            if field and _COMMA_ACTION_RE.search(field):
+                return None, "comma_action"
+        for field, cap in ((title, EMBED_TITLE_MAX_CHARS),
+                           (template, EMBED_DESCRIPTION_MAX_CHARS),
+                           (footer, EMBED_FOOTER_MAX_CHARS)):
+            if field:
+                ok, reason = validate_template(field, max_chars=cap)
+                if not ok:
+                    return None, reason
+        channel_id = raw.get("channel_id")
+        if channel_id is not None and not _is_snowflake(channel_id):
+            return None, "bad_action_params"
+        action = {"kind": kind}
+        if title:
+            action["title"] = title
+        if template:
+            action["template"] = template
+        if raw.get("color") is not None:
+            colour = parse_embed_color(raw.get("color"))
+            if colour is None:
+                return None, "bad_color"
+            action["color"] = colour
+        if footer:
+            action["footer"] = footer
+        action["channel_id"] = str(channel_id) if channel_id else None
+        return action, "ok"
     if kind in ("grant_role", "revoke_role"):
         role_id = raw.get("role_id")
         if not _is_snowflake(role_id):
@@ -1050,6 +1150,7 @@ GRAPH_PARAM_KEYS = {
     "not": frozenset({"op", "children"}),
     "any_of": frozenset({"any_of"}),
     "send_message": frozenset({"template", "channel_id"}),
+    "send_embed": frozenset({"title", "template", "color", "footer", "channel_id"}),
     "grant_role": frozenset({"role_id"}),
     "revoke_role": frozenset({"role_id"}),
     "timeout_member": frozenset({"minutes"}),
@@ -1395,11 +1496,15 @@ def graph_to_rule(graph, name="") -> tuple:
     return validate_rule(payload)
 
 
-def validate_template(template) -> tuple:
-    """Save-time template check: closed variables only (RES-1 §4.6.1)."""
+def validate_template(template, max_chars=None) -> tuple:
+    """Save-time template check: closed variables only (RES-1 §4.6.1).
+
+    ``max_chars`` overrides the send_message cap for embed fields
+    (title/description/footer carry their own Discord caps).
+    """
     if not isinstance(template, str) or not template.strip():
         return False, "bad_template"
-    if len(template) > MAX_TEMPLATE_CHARS:
+    if len(template) > (MAX_TEMPLATE_CHARS if max_chars is None else max_chars):
         return False, "template_too_long"
     for match in _TEMPLATE_VAR_RE.finditer(template):
         if match.group(1).strip() not in TEMPLATE_VARS:
@@ -1531,6 +1636,35 @@ def render_template(template, values) -> str:
 def rendered_too_long(rendered) -> bool:
     """Post-render length re-check (RES-1 §4.6.4)."""
     return len(str(rendered or "")) > MAX_TEMPLATE_CHARS
+
+
+def render_embed(action, values):
+    """Render a send_embed action to clipped embed fields (FLOW6).
+
+    Every field goes through ``render_template`` (the sec-render
+    sanitiser: literal mention markup/bidi neutralised, intended
+    {user}/{channel}/{role} mentions preserved). Rendered overflow
+    past the Discord caps is clipped safely instead of denying —
+    the literal saved lengths were already rejected at save time.
+    Returns ``{"title", "description", "footer", "color"}`` with
+    ``None`` for absent fields; ``color`` is the validated int.
+    """
+    action = action or {}
+    title_t = action.get("title")
+    desc_t = action.get("template")
+    if desc_t is None:
+        desc_t = action.get("text")
+    footer_t = action.get("footer")
+    title = render_template(title_t, values)[:EMBED_TITLE_MAX_CHARS] \
+        if isinstance(title_t, str) and title_t.strip() else None
+    description = render_template(desc_t, values)[:EMBED_DESCRIPTION_MAX_CHARS] \
+        if isinstance(desc_t, str) and desc_t.strip() else None
+    footer = render_template(footer_t, values)[:EMBED_FOOTER_MAX_CHARS] \
+        if isinstance(footer_t, str) and footer_t.strip() else None
+    colour = action.get("color")
+    color = parse_embed_color(colour) if colour is not None else None
+    return {"title": title or None, "description": description or None,
+            "footer": footer or None, "color": color}
 
 
 # ---------------------------------------------------------------------------
@@ -1982,7 +2116,7 @@ def ceiling_denial(rule, action, ctx):
     # (rewards/sends write through the bot; reactions bind via the live
     # perm check below plus this bound), fail closed unless the owner
     # is the guild owner, whose authority needs no role snapshot.
-    if kind in ("add_reaction", "grant_xp", "grant_coins", "send_message") \
+    if kind in ("add_reaction", "grant_xp", "grant_coins", "send_message", "send_embed") \
             and not ctx.get("owner_is_guild_owner") and not snapshot_roles:
         return "ceiling_owner_lost"
 
@@ -2084,13 +2218,17 @@ def ceiling_denial(rule, action, ctx):
         # constants re-checked in the dispatcher.
         return None
 
-    if kind == "send_message":
+    if kind in ("send_message", "send_embed"):
         # RT3-09: a dangling send target must fail the enable-time
         # ceiling loop too (web/bot enable call only ceiling_denial),
         # not just the fire-time target_denial.
         if ctx.get("target_channel_missing"):
             return "target_channel_missing"
         if "send_messages" not in bot_perms or "view_channel" not in bot_perms:
+            return "ceiling_bot_lost"
+        # Embeds additionally need the bot's embed_links in the
+        # concrete send channel (proven by the cog's _send_ctx).
+        if kind == "send_embed" and "embed_links" not in bot_perms:
             return "ceiling_bot_lost"
         return None
 
@@ -2130,7 +2268,7 @@ def target_denial(action, ctx):
         return "target_role_missing"
     # RT3-09: add_reaction lands in the triggering channel, so a
     # missing target channel is a dangling reference for it too.
-    if kind in ("send_message", "add_reaction") and ctx.get("target_channel_missing"):
+    if kind in ("send_message", "send_embed", "add_reaction") and ctx.get("target_channel_missing"):
         return "target_channel_missing"
     # FLOW-P3 3C: unresolved invoke target member / output channel
     # (prefetched by the cog from live objects) fails soft like other
@@ -2797,7 +2935,8 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
     # Render the send_message preview with the same sanitiser as live
     # sends, so what dry-run shows is what would send (§4.5/§4.6).
     rendered = None
-    if kind == "send_message":
+    embed_payload = None
+    if kind in ("send_message", "send_embed"):
         values = dict(event.get("values") or {})
         # Role-mention allowlist: {role} may only render a role this
         # rule itself configures (grant_role/revoke_role action). An
@@ -2816,10 +2955,30 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
         else:
             values.pop("role_id", None)
             values.pop("role_name", None)
-        rendered = render_template(action.get("template"), values)
-        if rendered_too_long(rendered):
-            return _decision(rule, action, "denied_target", "rendered_too_long",
-                             dry_run, None)
+        if kind == "send_message":
+            rendered = render_template(action.get("template"), values)
+            if rendered_too_long(rendered):
+                return _decision(rule, action, "denied_target", "rendered_too_long",
+                                 dry_run, None)
+        else:
+            # FLOW6 send_embed: render every field through the same
+            # sanitiser (clipped to Discord caps); a tampered colour
+            # denies like bad argv does for invoke. The combined
+            # ``rendered`` preview feeds audit hash/len + dry-run
+            # preview lines only (content is never stored).
+            if action.get("color") is not None \
+                    and parse_embed_color(action.get("color")) is None:
+                return _decision(rule, action, "denied_target", "bad_color",
+                                 dry_run, None)
+            embed_payload = render_embed(action, values)
+            if not (embed_payload["title"] or embed_payload["description"]
+                    or embed_payload["footer"]):
+                return _decision(rule, action, "denied_target", "bad_action_params",
+                                 dry_run, None)
+            rendered = "\n".join(
+                part for part in (embed_payload["title"],
+                                  embed_payload["description"],
+                                  embed_payload["footer"]) if part)[:EMBED_DESCRIPTION_MAX_CHARS]
     if kind == "set_nickname":
         values = dict(event.get("values") or {})
         rendered = sanitise_nickname(render_template(action.get("template"), values))
@@ -2847,8 +3006,13 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
         if ctx.get("reward_already_paid"):
             return _decision(rule, action, "denied_target", "already_paid",
                              dry_run, None)
-    return _decision(rule, action, "dry_run" if dry_run else "executed", "ok",
-                     dry_run, rendered)
+    decision = _decision(rule, action, "dry_run" if dry_run else "executed", "ok",
+                         dry_run, rendered)
+    if embed_payload is not None:
+        # Executor-only payload (already sanitised + clipped); audit
+        # rows hash ``rendered`` and never store this dict/content.
+        decision["embed"] = embed_payload
+    return decision
 
 
 def _reward_cap_denial(action, ctx):
