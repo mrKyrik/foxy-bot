@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException, Request, Depends, UploadFile, File, 
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import aiohttp
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt, model_validator
 import time
 import uuid
 import io
@@ -2562,7 +2562,25 @@ async def delete_custom_command(guild_id: str, trigger_name: str, _: dict = Depe
 
 class FlowActionIn(BaseModel):
     kind: str
+    # FLOW6 send_embed (core night/flow6-embed @5c797700): mirrors the
+    # core action params {title, template, color, footer, channel_id}
+    # (template/channel_id below/above are the shared send fields).
+    # Caps/colours stay in core validate_rule — title 256,
+    # description (template) 4096, footer 2048, color via
+    # core parse_embed_color palette name / #RRGGBB / 0xRRGGBB /
+    # decimal / int — transport-only here (same rule as FlowConditionIn
+    # leaves), so core is the sole authority and over-cap/bad-colour
+    # payloads surface its 400 reason, never a web-invented 422.
+    # INTEGRATION DEPENDENCY: this base's core has no send_embed kind
+    # yet (sibling night/flow6-embed), so validate_rule rejects it
+    # with its stable reason (400) until that slice merges; the same
+    # payload then validates/stores with no web change.
+    title: Optional[str] = None
     template: Optional[str] = None
+    # StrictInt: core parse_embed_color rejects bools/floats; lax int
+    # would silently coerce True -> 1.
+    color: Optional[Union[str, StrictInt]] = None
+    footer: Optional[str] = None
     channel_id: Optional[str] = None
     role_id: Optional[str] = None
     minutes: Optional[int] = None
@@ -2571,11 +2589,83 @@ class FlowActionIn(BaseModel):
     flow_args: Optional[Dict[str, Any]] = None
 
 
+# FLOW-PHASE4 (design b89407c9, FLOW-PHASE4-DESIGN §2.1/§4.2/§6.2):
+# a condition entry is either a leaf (today's shape) or a boolean
+# group {"op": ..., "children": [...]}. INTEGRATION DEPENDENCY: this
+# base's core.flows has no group/_validate_condition_node support and
+# none of the Phase-4 leaf kinds below (msg_burst on night/flow6-burst,
+# voice/stream minutes on night/flow6-voicetime, actor_is on
+# night/flow6-actoris — all sibling branches, not on
+# night/flow5-integration4). The web model therefore accepts these
+# shapes permissively and passes them through _flow_rule_payload()
+# unchanged to core.flows.validate_rule, which remains the sole
+# authority: on this base it rejects groups/new kinds with the stable
+# "bad_condition" reason (400), and once the core slices merge the
+# same payloads validate and store with no web change. No shape here
+# invents a core semantics — param spellings mirror the sibling core
+# implementations (msg_burst{count,window_seconds},
+# voice_minutes_at_least/stream_minutes_at_least{minutes}) and the
+# design ({op,children} groups).
+# Transport bound only (design §2.1 rule 2): at most 2 nested group
+# levels; "not" wraps exactly one child. Leaf-count caps stay in core.
+FLOW_CONDITION_MAX_GROUP_DEPTH = 2
+_FLOW_CONDITION_OPS = frozenset({"and", "or", "not"})
+
+
+def _flow_condition_group_depth(node) -> int:
+    """Nested group levels at/below ``node`` (leaf = 0, group = 1+)."""
+    if node is None or not getattr(node, "op", None):
+        return 0
+    return 1 + max(
+        (_flow_condition_group_depth(c) for c in (node.children or [])), default=0)
+
+
 class FlowConditionIn(BaseModel):
-    kind: str
+    # Leaf fields (kind required when op is absent).
+    kind: Optional[str] = None
     level: Optional[int] = None
     role_id: Optional[str] = None
     channel_id: Optional[str] = None
+    # Shipped core content leaves (content_* {literal}).
+    literal: Optional[str] = None
+    # Phase-4 leaves (see INTEGRATION DEPENDENCY above):
+    #   msg_burst / message_velocity_at_least {count, window_seconds}
+    #   voice_minutes_at_least / stream_minutes_at_least {minutes}
+    #     (voice_minutes/stream_minutes accepted as aliases below)
+    #   actor_is {actor_id} (event actor identity; core sibling shape)
+    count: Optional[int] = None
+    window_seconds: Optional[int] = None
+    minutes: Optional[int] = None
+    voice_minutes: Optional[int] = None
+    stream_minutes: Optional[int] = None
+    actor_id: Optional[str] = None
+    # Boolean group fields (design §2.1): {"op": "or", "children": [...]}
+    op: Optional[str] = None
+    children: Optional[List["FlowConditionIn"]] = Field(default=None, max_length=16)
+
+    @model_validator(mode="after")
+    def _check_leaf_or_group(self):
+        op = str(self.op or "").strip().lower() or None
+        self.op = op
+        if op is not None:
+            if op not in _FLOW_CONDITION_OPS:
+                raise ValueError(f"unknown condition op: {op}")
+            if self.kind:
+                raise ValueError("boolean group must not carry a leaf kind")
+            if not self.children:
+                raise ValueError("boolean group requires non-empty children")
+            if op == "not" and len(self.children) != 1:
+                raise ValueError("not group requires exactly one child")
+            if _flow_condition_group_depth(self) > FLOW_CONDITION_MAX_GROUP_DEPTH:
+                raise ValueError(
+                    f"condition group nesting exceeds depth "
+                    f"{FLOW_CONDITION_MAX_GROUP_DEPTH}")
+        else:
+            if not str(self.kind or "").strip():
+                raise ValueError("leaf condition requires a kind")
+            if self.children:
+                raise ValueError("leaf condition must not carry children")
+        return self
 
 
 class FlowRuleCreate(BaseModel):
@@ -2667,27 +2757,65 @@ def _flow_switches(guild_id) -> dict:
     }
 
 
+def _flow_condition_payload(cond) -> dict:
+    """Shape one condition (leaf or group) for ``validate_rule``.
+
+    Groups serialise as the design's ``{"op", "children"}`` tree;
+    leaves keep only their non-None params. Voice/stream duration
+    leaves normalise their ``voice_minutes``/``stream_minutes``
+    aliases onto the sibling core's ``minutes`` param (explicit
+    ``minutes`` wins) so both spellings reach core in its shape.
+    """
+    if cond.op:
+        return {
+            "op": cond.op,
+            "children": [_flow_condition_payload(c) for c in (cond.children or [])],
+        }
+    minutes = cond.minutes
+    if minutes is None:
+        kind = str(cond.kind or "")
+        if "stream" in kind:
+            minutes = cond.stream_minutes
+        elif "voice" in kind:
+            minutes = cond.voice_minutes
+    return {k: v for k, v in (
+        ("kind", cond.kind), ("level", cond.level),
+        ("role_id", cond.role_id), ("channel_id", cond.channel_id),
+        ("literal", cond.literal), ("count", cond.count),
+        ("window_seconds", cond.window_seconds), ("minutes", minutes),
+        ("actor_id", cond.actor_id),
+    ) if v is not None}
+
+
+def _flow_action_payload(action) -> dict:
+    """Shape one action for ``validate_rule``.
+
+    Counterpart of ``_flow_condition_payload``: keeps only non-None
+    params (a ``color`` of ``0`` — black — is kept, core normalises
+    palette/hex colours at save). send_embed fields (title, template
+    as description, color, footer) pass through unchanged; core
+    validate_rule stays sole authority for caps/colour shape.
+    """
+    return {k: v for k, v in (
+        ("kind", action.kind), ("title", action.title),
+        ("template", action.template), ("color", action.color),
+        ("footer", action.footer), ("channel_id", action.channel_id),
+        ("role_id", action.role_id), ("minutes", action.minutes),
+        ("flow_command_key", action.flow_command_key),
+        ("flow_args", action.flow_args),
+    ) if v is not None}
+
+
 def _flow_rule_payload(req: FlowRuleCreate) -> dict:
     """Shape a request body for ``core.flows.validate_rule``."""
     return {
         "name": req.name or "",
         "event_type": req.event_type,
         "conditions": [
-            {k: v for k, v in (
-                ("kind", c.kind), ("level", c.level),
-                ("role_id", c.role_id), ("channel_id", c.channel_id),
-            ) if v is not None}
-            for c in (req.conditions or [])
+            _flow_condition_payload(c) for c in (req.conditions or [])
         ],
         "actions": [
-            {k: v for k, v in (
-                ("kind", a.kind), ("template", a.template),
-                ("channel_id", a.channel_id), ("role_id", a.role_id),
-                ("minutes", a.minutes),
-                ("flow_command_key", a.flow_command_key),
-                ("flow_args", a.flow_args),
-            ) if v is not None}
-            for a in (req.actions or [])
+            _flow_action_payload(a) for a in (req.actions or [])
         ],
     }
 
