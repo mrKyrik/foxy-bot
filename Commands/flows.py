@@ -819,7 +819,10 @@ class Flows(commands.Cog):
             if kind == "add_reaction":
                 return await self._execute_reaction(
                     action, guild, channel, event or {}, message)
-            if member is None:
+            # L-2: member-targeting kinds share core's one constant.
+            if kind in flow_core.MEMBER_TARGET_ACTIONS and member is None:
+                return False
+            if kind not in flow_core.MEMBER_TARGET_ACTIONS:
                 return False
             if kind in ("grant_role", "revoke_role"):
                 role = guild.get_role(int(action["role_id"]))
@@ -1011,6 +1014,9 @@ class Flows(commands.Cog):
             return
         record = {
             "id": uuid.uuid4().hex[:32],
+            # M-8: guild_id is part of rule_version; stamp it at
+            # create so the stored hash matches DB-reloaded records.
+            "guild_id": str(ctx.guild.id),
             "name": normalised["name"],
             "event_type": normalised["event_type"],
             "conditions": normalised["conditions"],
@@ -1387,8 +1393,13 @@ class Flows(commands.Cog):
         db = getattr(self.bot, "db", None)
         upsert = getattr(db, "upsert_flow_actor_stamp", None) if db else None
         actor_id = event.get("actor_id") if event else None
-        if upsert is None or not actor_id:
+        upsert_actor = actor_id
+        if upsert is None:
             return
+        # M-4: no-actor fires stamp under core's synthetic system key
+        # so the timeout floor survives restarts like any real actor.
+        if not upsert_actor:
+            upsert_actor = flow_core.NONE_ACTOR_ID
         fired = []
         for decision in decisions or ():
             rule_id = decision.get("rule_id")
@@ -1400,7 +1411,7 @@ class Flows(commands.Cog):
             if stamp is None:
                 continue
             try:
-                await upsert(str(guild.id), str(rule_id), str(actor_id), stamp)
+                await upsert(str(guild.id), str(rule_id), str(upsert_actor), stamp)
             except Exception:
                 log.exception("flows: actor stamp persist failed (rule=%s)",
                               rule_id)
@@ -1419,20 +1430,22 @@ class Flows(commands.Cog):
         if db is None:
             return
         actor_id = event.get("actor_id") if event else None
-        if actor_id:
-            key = (str(guild.id), str(actor_id))
+        # M-4: seed the synthetic system key on no-actor events too.
+        seed_actor = actor_id or flow_core.NONE_ACTOR_ID
+        if seed_actor:
+            key = (str(guild.id), str(seed_actor))
             if key not in self._actor_seeded:
                 self._actor_seeded.add(key)
                 getter = getattr(db, "get_flow_actor_stamps", None)
                 if getter is not None:
                     try:
-                        stamps = await getter(str(guild.id), str(actor_id))
+                        stamps = await getter(str(guild.id), str(seed_actor))
                     except Exception:
                         log.exception("flows: actor stamp seed failed")
                         stamps = {}
                     for rule_id, stamp_ts in (stamps or {}).items():
                         self.limiter.seed_actor_stamp(
-                            guild.id, rule_id, actor_id, stamp_ts)
+                            guild.id, rule_id, seed_actor, stamp_ts)
         pending = [r for r in (rules or ())
                    if r.get("id") and (str(guild.id), str(r["id"]))
                    not in self._breaker_loaded]
