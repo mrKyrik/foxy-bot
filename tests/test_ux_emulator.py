@@ -2323,3 +2323,122 @@ def test_web_started_giveaway_end_and_reroll_read_fixture_reaction_users(
             s.member.id, reactor_other.id}
 
     _HANDLE.run(scenario())
+
+
+def test_tick_sent_giveaway_announcement_in_state_reaction_act_draws(
+        emu, tmp_path, monkeypatch, request):
+    # FLOW12-EMUSTATE (emu-scenarios §11 leg 2): a tick-created
+    # giveaway announcement (web-start drain -> fixtures
+    # FakeChannel.send) got no STATE row, so a later session reaction
+    # act on the real message id was refused ("bilinmeyen mesaj:
+    # 9701") and winner seeding was impossible in emu. Tick/cog sends
+    # now mirror into the active session STATE exactly like act-sent
+    # ones (same record shape, same fake<->row binding), and the
+    # reaction act resolves both the STATE id and the real numeric
+    # id onto the one FakeSentMessage (_users single store).
+    s = emu.create_session("p2", "tr")
+    # Same locale-cache teardown isolation as the tick tests above:
+    # _resolve_loc caches guild 3001 == "tr" module-globally and a
+    # stale entry would shadow a later FakeDB's guild locale.
+    def _drop_locale_caches():
+        from core import i18n_store
+
+        i18n_store.invalidate_guild_locale(s.server.guild.id)
+        i18n_store.invalidate_user_locale(s.member.id)
+        i18n_store.invalidate_guild_overrides(s.server.guild.id)
+
+    request.addfinalizer(_drop_locale_caches)
+    bot = _HANDLE.bot
+    cog = bot.get_cog("Giveaways")
+    assert cog is not None
+    gw = sys.modules[type(cog).__module__]
+
+    db_file = tmp_path / "giveaways.json"
+    requests_dir = tmp_path / "giveaway_requests"
+    requests_dir.mkdir()
+    db_file.write_text(json.dumps({"active": [], "history": []}),
+                       encoding="utf-8")
+    monkeypatch.setattr(gw, "DB_FILE", db_file)
+    monkeypatch.setattr(gw, "REQUESTS_DIR", requests_dir)
+    monkeypatch.setattr(gw, "REQUESTS_FILE",
+                        tmp_path / "giveaway_requests.json")
+    guild_id = s.server.guild.id
+    channel_id = s.server.kanal_genel.id
+    req_path = requests_dir / "req-0000000000003-emustate.json"
+    req_path.write_text(json.dumps({
+        "guild_id": str(guild_id), "channel_id": str(channel_id),
+        "prize": "EmuStatePrize", "winners_count": 1,
+        "duration_minutes": 60, "action": "start",
+        "requested_by": str(s.member.id), "requested_at": 123.0,
+    }), encoding="utf-8")
+    monkeypatch.setenv("FLOW_GIVEAWAY_WEB_START_ENABLED", "1")
+
+    async def _tick():
+        await cog.check_active_giveaways.coro(cog)
+
+    _HANDLE.run(_tick())
+    data = json.loads(db_file.read_text(encoding="utf-8"))
+    assert len(data["active"]) == 1 and not req_path.exists()
+    rec = data["active"][0]
+    real_id = rec["message_id"]
+
+    # The tick-created announcement appears in STATE as a bot row of
+    # the act-sent shape, carrying the prize.
+    state = s.state()
+
+    def _row_text(m):
+        parts = [m["content"]]
+        for e in m["embeds"]:
+            parts.append(e["title"] + e["description"])
+            parts.extend(f["name"] + f["value"] for f in e["fields"])
+        return "\n".join(parts)
+
+    row = next(
+        (m for m in state["messages"]
+         if m["author"]["bot"] and "EmuStatePrize" in _row_text(m)),
+        None)
+    assert row is not None, "tick announcement must appear in STATE"
+    assert set(row) >= {"id", "author", "content", "embeds", "timestamp"}
+    state_id = row["id"]
+
+    # An unknown numeric id is still refused (numeric resolution is
+    # a fallback onto the binding, not a blanket pass).
+    EMULATOR.act(s, {"type": "reaction",
+                     "message_id": "4242424242", "emoji": "🎉"})
+    assert s._last_act["ok"] is False
+
+    # Reaction act by the session member on the REAL message id
+    # (the §11 attempted form, refused pre-fix) succeeds.
+    EMULATOR.act(s, {"type": "reaction",
+                     "message_id": str(real_id), "emoji": "🎉"})
+    assert s._last_act["ok"] is True, s._last_act
+
+    # It lands in the single store: the fetched FakeSentMessage's
+    # 🎉 FakeReaction._users (bot seed from _create_giveaway + the
+    # member), and in the STATE row's reactions list.
+    async def _check_reaction():
+        import discord
+
+        announcement = await s.server.kanal_genel.fetch_message(real_id)
+        reaction = discord.utils.get(announcement.reactions, emoji="🎉")
+        assert reaction is not None
+        return reaction
+
+    reaction = _HANDLE.run(_check_reaction())
+    assert [u.id for u in reaction._users] == [
+        s.server.guild.me.id, s.member.id]
+    state_row = next(m for m in s.state()["messages"]
+                     if m["id"] == state_id)
+    assert any(r["emoji"] == "🎉" and r["user_id"] == str(s.member.id)
+               for r in state_row.get("reactions", []))
+
+    # _end_giveaway draws that member (the only non-bot entrant).
+    async def _end():
+        data = gw._load()
+        outcome = await cog._end_giveaway(data["active"][0], data)
+        return outcome, data
+
+    outcome, data = _HANDLE.run(_end())
+    assert outcome is None
+    assert len(data["history"]) == 1
+    assert data["history"][0]["winners"] == [s.member.id]
