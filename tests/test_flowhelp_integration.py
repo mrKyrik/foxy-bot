@@ -91,13 +91,23 @@ class TestAksAliasAndDoublePrefix(unittest.TestCase):
             bot = commands.Bot(
                 command_prefix="f.", intents=discord.Intents.default())
             store = []
+            # load_extension re-execs Commands.flows into a fresh module
+            # object; remember the original so tests can restore it in
+            # finally (later suites patch Commands.flows.* by name and
+            # would otherwise patch the orphaned re-exec'd module).
+            orig = sys.modules.get("Commands.flows")
             await bot.load_extension("Commands.flows")
-            return bot, store
+            return bot, store, orig
         return _go
+
+    @staticmethod
+    def _restore(orig):
+        if orig is not None:
+            sys.modules["Commands.flows"] = orig
 
     def test_akis_turkish_alias_registered(self):
         async def _go():
-            bot, _store = await self._setup()()
+            bot, _store, orig = await self._setup()()
             try:
                 cmd = bot.get_command("akış")
                 self.assertIsNotNone(cmd)
@@ -105,11 +115,12 @@ class TestAksAliasAndDoublePrefix(unittest.TestCase):
                 self.assertIn("akış", cmd.aliases)
             finally:
                 await bot.close()
+                self._restore(orig)
         run(_go())
 
     def test_help_double_prefix_and_akis_spelling(self):
         async def _go():
-            bot, store = await self._setup()()
+            bot, store, orig = await self._setup()()
             try:
                 for query in ("f.flow", "/akış", "f.akış templates"):
                     store.clear()
@@ -128,6 +139,7 @@ class TestAksAliasAndDoublePrefix(unittest.TestCase):
                     self.assertIn("AKIS", (embed.title or "").upper(), query)
             finally:
                 await bot.close()
+                self._restore(orig)
         run(_go())
 
 
