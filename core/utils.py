@@ -145,6 +145,17 @@ def role_menu_web_publish_enabled(env=None) -> bool:
     env = os.environ if env is None else env
     return str(env.get("FLOW_ROLE_MENU_WEB_PUBLISH_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
 
+def poll_web_end_enabled(env=None) -> bool:
+    """True only when ``FLOW_POLL_WEB_END_ENABLED`` is explicitly on.
+
+    Shared by the web API (queues an end request) and the bot's
+    poll cog (drains the queue) so both processes read the same
+    gate the same way. Default OFF: with it off the API refuses
+    with ``feature_disabled`` and the bot ignores queued requests.
+    """
+    env = os.environ if env is None else env
+    return str(env.get("FLOW_POLL_WEB_END_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
+
 
 # ---------------------------------------------------------------------------
 # Duration parser

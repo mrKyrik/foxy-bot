@@ -283,13 +283,17 @@ const SettingsPage = () => {
   const [roleMenus, setRoleMenus] = useState([]);
   const [roleMenusLoaded, setRoleMenusLoaded] = useState(false);
   const [roleMenuError, setRoleMenuError] = useState("");
-  // Active polls block: read-only mirror of Discord's `/poll list`
-  // (Data/polls.json active entries). Creating/voting/ending a poll
-  // posts and edits a Discord message, so there is deliberately no
-  // write action here.
+  // Active polls block: mirror of Discord's `/poll list`
+  // (Data/polls.json active entries). Creating/voting a poll posts a
+  // Discord message and stays Discord-only; ending one is bot-mediated
+  // through the web queue (gate default OFF, write/owner only).
   const [polls, setPolls] = useState([]);
   const [pollsLoaded, setPollsLoaded] = useState(false);
   const [pollError, setPollError] = useState("");
+  const [pollEndConfirmId, setPollEndConfirmId] = useState("");
+  const [pollEndBusyId, setPollEndBusyId] = useState("");
+  const [pollEndSuccess, setPollEndSuccess] = useState("");
+  const [pollEndError, setPollEndError] = useState("");
   const [roleMenuPublishChannelId, setRoleMenuPublishChannelId] = useState("");
   const [roleMenuPublishMode, setRoleMenuPublishMode] = useState("select");
   const [roleMenuPublishRoleIds, setRoleMenuPublishRoleIds] = useState([]);
@@ -426,6 +430,10 @@ const SettingsPage = () => {
     setPolls([]);
     setPollsLoaded(false);
     setPollError("");
+    setPollEndConfirmId("");
+    setPollEndBusyId("");
+    setPollEndSuccess("");
+    setPollEndError("");
     setLevelRewardsLoaded(false);
     setLevelRewardError("");
     setAutoModLoaded(false);
@@ -600,6 +608,27 @@ const SettingsPage = () => {
       }
     } finally {
       setGiveawayRerollBusyId("");
+    }
+  };
+
+  const handlePollEnd = async (poll) => {
+    const messageId = String(poll.message_id);
+    setPollEndBusyId(messageId);
+    setPollEndSuccess("");
+    setPollEndError("");
+    try {
+      await axios.post(`${API_BASE_URL}/settings/polls/${activeGuildId}/end`, { message_id: messageId });
+      setPollEndConfirmId("");
+      setPollEndSuccess(t('settings.polls.end_queued'));
+      setPolls(prev => prev.filter(p => String(p.message_id) !== messageId));
+    } catch (err) {
+      if (err?.response?.status === 503 || err?.response?.data?.detail === 'feature_disabled') {
+        setPollEndError(t('settings.polls.end_feature_disabled'));
+      } else {
+        setPollEndError(getRequestError(err, t('settings.polls.end_failed')));
+      }
+    } finally {
+      setPollEndBusyId("");
     }
   };
 
@@ -1168,6 +1197,7 @@ const SettingsPage = () => {
   const isReadOnlyLevelSettings = guildPermission !== 'write' && guildPermission !== 'owner';
   const canSaveLevelSettings = levelSettingsLoaded && !isReadOnlyLevelSettings && !levelSettingsSaving;
   const isReadOnlyGiveaways = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyPolls = guildPermission !== 'write' && guildPermission !== 'owner';
   const isReadOnlyGiveawayStart = guildPermission !== 'write' && guildPermission !== 'owner';
   const isReadOnlyRoleMenuPublish = guildPermission !== 'write' && guildPermission !== 'owner';
 
@@ -2123,7 +2153,7 @@ const SettingsPage = () => {
         </p>
       </div>
 
-      {/* ── Active polls (read-only; independent of category) ── */}
+      {/* ── Active polls (list + web end; independent of category) ── */}
       <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.polls.title')}
@@ -2131,6 +2161,16 @@ const SettingsPage = () => {
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
           {t('settings.polls.desc')}
         </p>
+        {pollEndSuccess && (
+          <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+            {pollEndSuccess}
+          </div>
+        )}
+        {pollEndError && (
+          <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+            {pollEndError}
+          </div>
+        )}
 
         {!pollsLoaded ? (
           <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
@@ -2152,6 +2192,58 @@ const SettingsPage = () => {
                 {' • '}{t('settings.polls.ends_at')}: {endsAt}
                 {' • '}{t('settings.polls.options')}: {options.length > 0 ? options.join(', ') : '—'}
                 {' • '}{t('settings.polls.votes')}: {poll.total_votes ?? 0}
+                {!isReadOnlyPolls && (
+                  <div style={{ marginTop: '10px' }}>
+                    {pollEndConfirmId === String(poll.message_id) ? (
+                      <>
+                        <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '10px' }}>
+                          {t('settings.polls.end_confirm')}
+                        </div>
+                        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            onClick={() => handlePollEnd(poll)}
+                            disabled={pollEndBusyId === String(poll.message_id)}
+                            style={{
+                              padding: '8px 16px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--accent-red)', fontWeight: 600,
+                              border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: '8px',
+                              cursor: pollEndBusyId === String(poll.message_id) ? 'not-allowed' : 'pointer',
+                              opacity: pollEndBusyId === String(poll.message_id) ? 0.6 : 1,
+                            }}
+                          >
+                            {pollEndBusyId === String(poll.message_id) ? t('common.loading') : t('settings.polls.end_button')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPollEndConfirmId("")}
+                            disabled={pollEndBusyId === String(poll.message_id)}
+                            style={{
+                              padding: '8px 16px', background: 'transparent', color: 'var(--text-secondary)', fontWeight: 600,
+                              border: '1px solid var(--panel-border)', borderRadius: '8px',
+                              cursor: pollEndBusyId === String(poll.message_id) ? 'not-allowed' : 'pointer',
+                              opacity: pollEndBusyId === String(poll.message_id) ? 0.6 : 1,
+                            }}
+                          >
+                            {t('common.cancel')}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { setPollEndConfirmId(String(poll.message_id)); setPollEndSuccess(""); setPollEndError(""); }}
+                        disabled={pollEndBusyId === String(poll.message_id)}
+                        style={{
+                          padding: '8px 16px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--accent-red)', fontWeight: 600,
+                          border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: '8px',
+                          opacity: pollEndBusyId === String(poll.message_id) ? 0.6 : 1,
+                        }}
+                      >
+                        {t('settings.polls.end_button')}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })
