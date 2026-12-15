@@ -5,8 +5,9 @@ menus the bot posts in Discord (f.setup -> Role Menu): storage is
 the existing role_menus + role_menu_roles rows via
 Database.list_role_menus (which delegates to the canonical
 get_role_menu, menu_mode column). No name column exists, so the
-payload surfaces name=None; create/publish/edit stay Discord-only
-(the bot posts the message). Pattern:
+payload surfaces name=None. Publishing from the web is covered
+separately (bot-mediated queue, tests/test_role_menu_web_publish_api.py).
+Pattern:
 tests/test_settings_giveaways_api.py (real JWT + fake auth
 connection + fake shared_db); no live DB is touched.
 """
@@ -248,7 +249,8 @@ class TestSettingsRoleMenusAPI(unittest.IsolatedAsyncioTestCase):
     # ------------------------------------------------------------ no writes
 
     async def test_no_write_route_exists(self):
-        # Publishing/editing needs the bot; the API surface is GET-only.
+        # The bare collection URL stays GET-only; the bot-mediated
+        # publish lives at .../publish (see the publish API tests).
         shared = _FakeSharedDb(FIXTURE)
         p1, p2, p3 = self._patch_all(shared)
         with p1, p2, p3:
