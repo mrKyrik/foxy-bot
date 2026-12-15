@@ -6231,3 +6231,13 @@ this log.
 - `python -m compileall -q core Commands Events main.py` → COMPILE_OK.
 - Full `pytest -q`: **2894 passed, 8 skipped, 690 subtests passed, 0 failed** — no new failures (docs-only change; baseline grew via wave-2 merges).
 - No locale changes (no user-visible text in a design doc); the impl-card locale deltas are specified in the design (§7). No push. Implementation remains gated on owner approval of D1–D6 (design §9).
+
+## FIX-SEC-COG (t_4b197491) — step 0: merge main + plan
+
+- `git merge main` first (local main c8fa16b, no conflicts). Findings M-2/M-9/M-10/M-11/M-13 read in FLOW-SECURITY-REVIEW.md §3 rows + §5 FIX-4/5/7/8 (+ FIX-1 M-13 note). Scope: Commands/flows.py + new tests/test_flows_sec_cog.py only; core/flows.py untouched.
+- Impact double-pass: emission funnel emit_flow_event->build_event->handle_event; dispatcher core dispatch_decisions (origin suppression, decision shape without version — binding token computed via core rule_version); executor _apply_decision/_execution_recheck/_execute under per-guild lock; FLOW-LOAD pin (<=1 get_flow_rule/event) constrains the M-2 fresh load to once per rule per event.
+
+## FIX-SEC-COG — step 1: M-13 seed guard
+
+- `_seed_guard_state`: actor/breaker keys marked seeded/loaded only after a successful DB read (ok-flag, None-returning backends still count as success); transient failure leaves keys unmarked and logs "retrying on next event".
+- Regression: test_m13_transient_seed_failure_retried_on_next_event + test_m13_successful_seed_reads_once_per_process.

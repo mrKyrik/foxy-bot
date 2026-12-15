@@ -1422,30 +1422,44 @@ class Flows(commands.Cog):
         if actor_id:
             key = (str(guild.id), str(actor_id))
             if key not in self._actor_seeded:
-                self._actor_seeded.add(key)
+                # M-13: mark seeded only after a successful read. A
+                # transient DB failure must retry on the next event
+                # instead of permanently zeroing this actor's stamps
+                # for the process lifetime (fail-open).
                 getter = getattr(db, "get_flow_actor_stamps", None)
                 if getter is not None:
+                    read_ok = False
                     try:
                         stamps = await getter(str(guild.id), str(actor_id))
+                        read_ok = True
                     except Exception:
-                        log.exception("flows: actor stamp seed failed")
-                        stamps = {}
-                    for rule_id, stamp_ts in (stamps or {}).items():
-                        self.limiter.seed_actor_stamp(
-                            guild.id, rule_id, actor_id, stamp_ts)
+                        log.exception("flows: actor stamp seed failed; "
+                                      "retrying on next event")
+                    if read_ok:
+                        self._actor_seeded.add(key)
+                        for rule_id, stamp_ts in (stamps or {}).items():
+                            self.limiter.seed_actor_stamp(
+                                guild.id, rule_id, actor_id, stamp_ts)
+                else:
+                    self._actor_seeded.add(key)
         pending = [r for r in (rules or ())
                    if r.get("id") and (str(guild.id), str(r["id"]))
                    not in self._breaker_loaded]
         if pending:
-            for record in pending:
-                self._breaker_loaded.add((str(guild.id), str(record["id"])))
             getter = getattr(db, "get_flow_breaker_states", None)
             if getter is not None:
+                read_ok = False
                 try:
                     states = await getter(str(guild.id))
+                    read_ok = True
                 except Exception:
-                    log.exception("flows: breaker state seed failed")
-                    states = {}
+                    log.exception("flows: breaker state seed failed; "
+                                  "retrying on next event")
+                if not read_ok:
+                    # M-13: leave every pending key unloaded so the
+                    # next event re-reads; marking now would silently
+                    # zero breaker state for the process lifetime.
+                    return
                 for rule_id, snapshot in (states or {}).items():
                     key = _breaker_key(guild.id, rule_id)
                     self.breakers.restore(key, snapshot)
@@ -1455,6 +1469,10 @@ class Flows(commands.Cog):
                     self._breaker_persisted[key] = (
                         tuple(restored["denial_stamps"]),
                         restored["error_streak"], restored["target_streak"])
+            # Successful read (or no getter to read from): only now
+            # may the pending keys count as loaded.
+            for record in pending:
+                self._breaker_loaded.add((str(guild.id), str(record["id"])))
 
     async def _modlog_channel(self, guild):
         """Resolved mod-log channel, or None when not configured/found."""
