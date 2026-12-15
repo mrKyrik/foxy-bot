@@ -410,8 +410,12 @@ class TestLimiterBreakerLifecycle(unittest.TestCase):
         self.assertEqual(fc.can_enable(make_rule(state="draft"),
                                        dry_runs_for_version=5)[1], "not_tested")
         l0 = make_rule(state="testing", actions=[{"kind": "send_message", "template": "hi"}])
-        self.assertTrue(fc.can_enable({**l0, "_l0_bypass": True},
-                                      dry_runs_for_version=0)[0])
+        # RT3-04: a _l0_bypass flag inside the rule dict must not
+        # self-grant; only the explicit caller argument bypasses.
+        self.assertFalse(fc.can_enable({**l0, "_l0_bypass": True},
+                                       dry_runs_for_version=0)[0])
+        self.assertTrue(fc.can_enable(l0, dry_runs_for_version=0,
+                                      allow_l0_bypass=True)[0])
         self.assertFalse(fc.can_enable(l0, dry_runs_for_version=0)[0])
 
     def test_edit_returns_enabled_rule_to_testing(self):

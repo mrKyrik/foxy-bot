@@ -3615,10 +3615,11 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
     dry_runs = await shared_db.count_flow_dry_runs(
         str(guild_id), str(record["id"]), str(record.get("version") or ""))
     candidate = dict(record)
-    bypass = bool(req and req.l0_bypass) and record.get("tier") == "L0"
-    if bypass:
-        candidate["_l0_bypass"] = True
-    # M-12: L2 (timeout/untimeout) enable needs a second-admin
+    candidate.pop("_l0_bypass", None)
+    # RT3-04: bypass is an explicit caller argument, never a flag
+    # inside the (tamperable) rule dict.
+    bypass = bool(req and req.l0_bypass) and flow_core.rule_tier(record) == "L0"
+    # M-12: L2 (timeout/untimeout/invoke) enable needs a second-admin
     # approval — approver must differ from the rule author, must be
     # the authenticated enabler, and must be bound to the current
     # content hash. Explicit approval fields win when presented;
@@ -3637,7 +3638,8 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
         }
     allowed, reason = flow_core.can_enable(
         candidate, dry_runs_for_version=dry_runs,
-        enabler_id=enabler_id, approval=l2_approval)
+        enabler_id=enabler_id, approval=l2_approval,
+        allow_l0_bypass=bypass)
     if not allowed:
         raise HTTPException(status_code=400,
                             detail=f"Enable denied ({reason}).")
@@ -3686,21 +3688,22 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
     # (guild grant + owner-as-invoker) and are subset-checked against
     # the FRESH snapshot being stored, so a stale synced role the
     # owner no longer holds live fails closed here instead of
-    # passing on a vacuous/old snapshot.
+    # passing on a vacuous/old snapshot (RT3-01: the fresh snapshot
+    # also lands on the candidate that will be persisted).
     invoke_facts = await _flow_invoke_gate_facts(guild_id, record, facts)
+    candidate["owner_role_ids_snapshot"] = snapshot
     snapshot_record = dict(record)
     snapshot_record["owner_role_ids_snapshot"] = snapshot
     for action in record.get("actions") or ():
         ctx_record = (snapshot_record
-                      if action.get("kind") == "invoke_command" else record)
+                      if action.get("kind") == "invoke_command" else candidate)
         denial = flow_core.ceiling_denial(
-            record, action,
+            ctx_record, action,
             _flow_ceiling_ctx(facts, ctx_record, action,
                               invoke_facts=invoke_facts))
         if denial:
             raise HTTPException(status_code=403,
                                 detail=f"Enable denied ({denial}).")
-    candidate["owner_role_ids_snapshot"] = snapshot
     candidate["state"] = "enabled"
     await shared_db.update_flow_rule(str(guild_id), str(rule_id), candidate)
     if l2_approval is not None:

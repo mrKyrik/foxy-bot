@@ -199,8 +199,13 @@ class TestL2ApprovalCore(unittest.TestCase):
                                   "template": "hi"}])
         self.assertEqual(fc.rule_tier(l0), "L0")
         self.assertTrue(fc.can_enable(l0, dry_runs_for_version=1)[0])
-        self.assertTrue(fc.can_enable(
+        # RT3-04 supersedes the old dict-flag bypass: a flag inside
+        # the tamperable rule dict must not self-grant; only the
+        # explicit caller argument opens the L0 bypass.
+        self.assertFalse(fc.can_enable(
             {**l0, "_l0_bypass": True}, dry_runs_for_version=0)[0])
+        self.assertTrue(fc.can_enable(
+            l0, dry_runs_for_version=0, allow_l0_bypass=True)[0])
 
     def test_missing_author_fails_closed(self):
         rule = make_rule(created_by="")
