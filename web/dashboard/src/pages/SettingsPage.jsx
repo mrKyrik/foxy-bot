@@ -213,7 +213,19 @@ const SettingsPage = () => {
   const [welcomeSaving, setWelcomeSaving] = useState(false);
   const [welcomeSuccess, setWelcomeSuccess] = useState("");
   const [welcomeError, setWelcomeError] = useState("");
-  
+  // Join-verification block: same saved-vs-editable pattern as Welcome.
+  // Enabled is not its own field: the API derives it from the gate
+  // channel (exactly like the Discord setup panel), so clearing the
+  // channel is how verification is turned off.
+  const [joinVerifySaved, setJoinVerifySaved] = useState(null);
+  const [joinVerifyChannelId, setJoinVerifyChannelId] = useState("");
+  const [joinVerifyRoleId, setJoinVerifyRoleId] = useState("");
+  const [joinVerifyHoldSeconds, setJoinVerifyHoldSeconds] = useState("86400");
+  const [joinVerifyLoaded, setJoinVerifyLoaded] = useState(false);
+  const [joinVerifySaving, setJoinVerifySaving] = useState(false);
+  const [joinVerifySuccess, setJoinVerifySuccess] = useState("");
+  const [joinVerifyError, setJoinVerifyError] = useState("");
+
   // Discord Channels for Manual Private Voice Setup
   const [discordCats, setDiscordCats] = useState([]);
   const [discordVoices, setDiscordVoices] = useState([]);
@@ -229,6 +241,8 @@ const SettingsPage = () => {
     setLanguageLoaded(false);
     setWelcomeLoaded(false);
     setWelcomeSaved(null);
+    setJoinVerifyLoaded(false);
+    setJoinVerifySaved(null);
 
     if (!activeGuildId) { setLoading(false); return; }
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
@@ -282,7 +296,22 @@ const SettingsPage = () => {
       })
       .catch(err => setWelcomeError(getRequestError(err, t('settings.welcome.load_failed'))));
 
-    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome])
+    const fetchJoinVerification = axios.get(`${API_BASE_URL}/settings/join-verification/${activeGuildId}`)
+      .then(res => {
+        const saved = {
+          channel_id: res.data.channel_id || "",
+          verified_role_id: res.data.verified_role_id || "",
+          hold_seconds: String(res.data.hold_seconds ?? 86400),
+        };
+        setJoinVerifySaved(saved);
+        setJoinVerifyChannelId(saved.channel_id);
+        setJoinVerifyRoleId(saved.verified_role_id);
+        setJoinVerifyHoldSeconds(saved.hold_seconds);
+        setJoinVerifyLoaded(true);
+      })
+      .catch(err => setJoinVerifyError(getRequestError(err, t('settings.join_verify.load_failed'))));
+
+    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchJoinVerification])
       .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))))
       .finally(() => setLoading(false));
   }, [activeGuildId, t]);
@@ -435,6 +464,34 @@ const SettingsPage = () => {
     }
   };
 
+  const handleJoinVerifySave = async () => {
+    setJoinVerifySaving(true);
+    setJoinVerifySuccess("");
+    setJoinVerifyError("");
+    try {
+      const res = await axios.post(`${API_BASE_URL}/settings/join-verification/${activeGuildId}`, {
+        channel_id: joinVerifyChannelId || "",
+        verified_role_id: joinVerifyRoleId || "",
+        hold_seconds: Number(joinVerifyHoldSeconds),
+      });
+      const saved = {
+        channel_id: res.data.channel_id || "",
+        verified_role_id: res.data.verified_role_id || "",
+        hold_seconds: String(res.data.hold_seconds ?? 86400),
+      };
+      setJoinVerifySaved(saved);
+      setJoinVerifyChannelId(saved.channel_id);
+      setJoinVerifyRoleId(saved.verified_role_id);
+      setJoinVerifyHoldSeconds(saved.hold_seconds);
+      setJoinVerifySuccess(t('settings.join_verify.saved'));
+    } catch (err) {
+      console.error(err);
+      setJoinVerifyError(getRequestError(err, t('settings.join_verify.save_failed')));
+    } finally {
+      setJoinVerifySaving(false);
+    }
+  };
+
   const toggleSetting = async (settingName) => {
     const current  = settings[settingName] || 'off';
     const newState = current === 'on' ? 'off' : 'on';
@@ -483,6 +540,13 @@ const SettingsPage = () => {
     welcomeMessage !== welcomeSaved.message
   );
   const canSaveWelcome = welcomeLoaded && !isReadOnlyWelcome && welcomeDirty && !welcomeSaving && !welcomeChannelUnresolved;
+  const isReadOnlyJoinVerify = guildPermission !== 'write' && guildPermission !== 'owner';
+  const joinVerifyDirty = joinVerifyLoaded && !!joinVerifySaved && (
+    joinVerifyChannelId !== (joinVerifySaved.channel_id || "") ||
+    joinVerifyRoleId !== (joinVerifySaved.verified_role_id || "") ||
+    joinVerifyHoldSeconds !== (joinVerifySaved.hold_seconds || "86400")
+  );
+  const canSaveJoinVerify = joinVerifyLoaded && !isReadOnlyJoinVerify && joinVerifyDirty && !joinVerifySaving;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -708,6 +772,111 @@ const SettingsPage = () => {
               }}
             >
               {welcomeSaving ? t('common.loading') : t('settings.welcome.save')}
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* ── Join verification (independent of category, always visible) ── */}
+      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+          {t('settings.join_verify.title')}
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+          {t('settings.join_verify.desc')}
+        </p>
+
+        {!joinVerifyLoaded ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {loading ? t('common.loading') : t('settings.join_verify.not_loaded')}
+          </div>
+        ) : (
+          <>
+            <label htmlFor="settings-join-verify-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.join_verify.channel')}
+            </label>
+            <select
+              id="settings-join-verify-channel"
+              value={joinVerifyChannelId}
+              disabled={isReadOnlyJoinVerify}
+              onChange={(e) => { setJoinVerifyChannelId(e.target.value); setJoinVerifySuccess(""); setJoinVerifyError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '16px' }}
+            >
+              <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.join_verify.channel_none')}</option>
+              {availableChannels.map(ch => (
+                <option key={ch.channel_id} value={ch.channel_id} style={{ background: 'var(--bg-color)' }}>
+                  # {ch.channel_name}
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor="settings-join-verify-role" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.join_verify.role')}
+            </label>
+            <select
+              id="settings-join-verify-role"
+              value={joinVerifyRoleId}
+              disabled={isReadOnlyJoinVerify}
+              onChange={(e) => { setJoinVerifyRoleId(e.target.value); setJoinVerifySuccess(""); setJoinVerifyError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '16px' }}
+            >
+              <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.join_verify.role_none')}</option>
+              {discordRoles.map(role => (
+                <option key={role.id} value={role.id} style={{ background: 'var(--bg-color)' }}>
+                  {role.name}
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor="settings-join-verify-hold" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.join_verify.hold')}
+            </label>
+            <select
+              id="settings-join-verify-hold"
+              value={joinVerifyHoldSeconds}
+              disabled={isReadOnlyJoinVerify}
+              onChange={(e) => { setJoinVerifyHoldSeconds(e.target.value); setJoinVerifySuccess(""); setJoinVerifyError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '16px' }}
+            >
+              <option value="3600" style={{ background: 'var(--bg-color)' }}>{t('settings.join_verify.hold_3600')}</option>
+              <option value="21600" style={{ background: 'var(--bg-color)' }}>{t('settings.join_verify.hold_21600')}</option>
+              <option value="86400" style={{ background: 'var(--bg-color)' }}>{t('settings.join_verify.hold_86400')}</option>
+              <option value="259200" style={{ background: 'var(--bg-color)' }}>{t('settings.join_verify.hold_259200')}</option>
+              <option value="0" style={{ background: 'var(--bg-color)' }}>{t('settings.join_verify.hold_never')}</option>
+            </select>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+              {t('settings.join_verify.hint')}
+            </p>
+
+            {isReadOnlyJoinVerify && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.join_verify.read_only')}
+              </div>
+            )}
+            {!isReadOnlyJoinVerify && !joinVerifyDirty && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.join_verify.save_hint')}
+              </div>
+            )}
+            {joinVerifySuccess && (
+              <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {joinVerifySuccess}
+              </div>
+            )}
+            {joinVerifyError && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {joinVerifyError}
+              </div>
+            )}
+            <button
+              onClick={handleJoinVerifySave}
+              disabled={!canSaveJoinVerify}
+              style={{
+                padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
+                border: 'none', borderRadius: '8px', cursor: canSaveJoinVerify ? 'pointer' : 'not-allowed', opacity: canSaveJoinVerify ? 1 : 0.6,
+              }}
+            >
+              {joinVerifySaving ? t('common.loading') : t('settings.join_verify.save')}
             </button>
           </>
         )}
