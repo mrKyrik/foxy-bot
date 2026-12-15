@@ -270,6 +270,83 @@ class TestDatabaseAccessors(unittest.IsolatedAsyncioTestCase):
         menu = await db.get_role_menu("m1", 999)
         self.assertEqual(menu["role_ids"], ["41", "42"])
         self.assertEqual(menu["mode"], "select")
+        self.assertEqual(menu["menu_mode"], "select")
+
+    async def test_get_menu_selects_canonical_menu_mode_column(self):
+        # Regression pin: the SELECT must name the canonical column
+        # (menu_mode, per DDL + create INSERT), not bare ``mode`` --
+        # mocks ignore SQL, so this asserts the SQL string itself.
+        db = self.make_db()
+        db.fetchone = AsyncMock(return_value={
+            "menu_id": "m1", "guild_id": "999", "channel_id": "555",
+            "message_id": "777", "menu_mode": "buttons",
+        })
+        menu = await db.get_role_menu("m1", 999)
+        sql = db.fetchone.await_args.args[0]
+        self.assertIn("menu_mode", sql)
+        self.assertNotIn(", mode ", sql)
+        self.assertNotIn(" mode FROM", sql)
+        self.assertEqual(menu["mode"], "buttons")
+        self.assertEqual(menu["menu_mode"], "buttons")
+
+    async def test_get_menu_legacy_row_old_mode_key(self):
+        # Legacy row keyed by the old column name (no menu_mode key)
+        # must still read correctly via the dual-read fallback.
+        db = self.make_db()
+        db.fetchone = AsyncMock(return_value={
+            "menu_id": "m2", "guild_id": "999", "channel_id": "555",
+            "message_id": "777", "mode": "buttons",
+        })
+        menu = await db.get_role_menu("m2", 999)
+        self.assertEqual(menu["mode"], "buttons")
+        self.assertEqual(menu["menu_mode"], "buttons")
+        self.assertEqual(menu["role_ids"], ["41", "42"])
+
+    async def test_create_get_roundtrip_both_modes_real_sqlite(self):
+        # True set->get round-trip through the REAL Database SQL path
+        # (sqlite-backed fake pool): mock-only tests passed while the
+        # live SELECT named a nonexistent column.
+        tests_dir = os.path.dirname(os.path.abspath(__file__))
+        if tests_dir not in sys.path:
+            sys.path.insert(0, tests_dir)
+        from test_db_execute_rowcount_contract import make_sqlite_database
+
+        db, _raw = make_sqlite_database()
+        await db._ensure_role_menu_tables()
+        for mode in ("select", "buttons"):
+            await db.create_role_menu(f"m-{mode}", 999, 555, 777, mode, 111, [41, 42])
+            menu = await db.get_role_menu(f"m-{mode}", 999)
+            self.assertIsNotNone(menu)
+            self.assertEqual(menu["mode"], mode)
+            self.assertEqual(menu["menu_mode"], mode)
+            self.assertEqual(menu["role_ids"], ["41", "42"])
+
+    async def test_get_menu_legacy_table_old_mode_column(self):
+        # Pre-rename table (old ``mode`` column only, sqlite dev DB):
+        # canonical SELECT fails, legacy SELECT fallback must read it.
+        tests_dir = os.path.dirname(os.path.abspath(__file__))
+        if tests_dir not in sys.path:
+            sys.path.insert(0, tests_dir)
+        from test_db_execute_rowcount_contract import make_sqlite_database
+
+        db, raw = make_sqlite_database()
+        raw.executescript(
+            "CREATE TABLE role_menus (menu_id TEXT PRIMARY KEY, guild_id TEXT,"
+            " channel_id TEXT, message_id TEXT, mode TEXT, created_by TEXT,"
+            " created_at TEXT);"
+            "CREATE TABLE role_menu_roles (menu_id TEXT, guild_id TEXT,"
+            " role_id TEXT, PRIMARY KEY (menu_id, role_id));"
+        )
+        raw.execute(
+            "INSERT INTO role_menus VALUES ('old1', '999', '555', '777', 'buttons', '111', NULL)"
+        )
+        raw.execute("INSERT INTO role_menu_roles VALUES ('old1', '999', '41')")
+        raw.commit()
+        menu = await db.get_role_menu("old1", 999)
+        self.assertIsNotNone(menu)
+        self.assertEqual(menu["mode"], "buttons")
+        self.assertEqual(menu["menu_mode"], "buttons")
+        self.assertEqual(menu["role_ids"], ["41"])
 
     async def test_auto_role_get_set(self):
         db = self.make_db()
