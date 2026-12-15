@@ -10,6 +10,7 @@ import { useLocale } from '../i18n/LocaleContext.jsx';
 const FlowGraphEditor = lazy(() => import('../components/FlowGraphEditor'));
 import { useModalDialog } from '../hooks/useModalDialog';
 import { presetDraftGraph, normalizeMembers } from '../components/flowCatalog';
+import { flowGateState, mergeSwitchSources, recentExecutionsByRule } from '../components/flowObservability';
 
 // Logic flows (event -> conditions -> allowlisted actions). The API is
 // the authority: closed vocabularies + caps come from the live catalog
@@ -111,6 +112,8 @@ const FlowsPage = () => {
   const [catalog, setCatalog] = useState(FALLBACK_CATALOG);
   const [statusInfo, setStatusInfo] = useState(null);
   const [executions, setExecutions] = useState([]);
+  const [recentExecutions, setRecentExecutions] = useState([]);
+  const [recentLoaded, setRecentLoaded] = useState(false);
   const [auditRuleFilter, setAuditRuleFilter] = useState('');
   const [roles, setRoles] = useState([]);
   const [channels, setChannels] = useState([]);
@@ -142,6 +145,20 @@ const FlowsPage = () => {
       setLoadError(getRequestError(error, t('flows.error_executions_load')));
     }
   }, [activeGuildId, t]);
+
+  // Unfiltered copy for the per-rule mini-lists (rule cards, form
+  // editor, graph editor inspector). Kept separate from `executions`
+  // so the history filter never starves the cards; same existing GET.
+  const fetchRecentExecutions = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API_BASE_URL}/flows/${activeGuildId}/executions?limit=100`, FLOW_OPTS);
+      setRecentExecutions(res.data.executions || []);
+      setRecentLoaded(true);
+    } catch (error) {
+      if (error?.response?.status === 403) { setAccessDenied(true); return; }
+      setRecentLoaded(false);
+    }
+  }, [activeGuildId]);
 
   const fetchAll = useCallback(async () => {
     if (!activeGuildId) return;
@@ -188,7 +205,12 @@ const FlowsPage = () => {
           guild_suspended: s.guild_suspended || !!catalogRes.data.guild_suspended,
         }));
       }
-      if (statusRes?.data) setStatusInfo(statusRes.data);
+      if (statusRes?.data) {
+        setStatusInfo(statusRes.data);
+        // Status carries the same switches; fold them in without
+        // losing a blocking signal already seen on list/catalog.
+        setSwitches((s) => mergeSwitchSources(s, statusRes.data));
+      }
       if (presetsRes?.data) setPresets(presetsRes.data.presets || []);
       setAccessDenied(false);
       setLoadError('');
@@ -224,7 +246,8 @@ const FlowsPage = () => {
     }
     setLoading(false);
     await fetchExecutions(auditRuleFilter);
-  }, [activeGuildId, auditRuleFilter, fetchExecutions, t]);
+    await fetchRecentExecutions();
+  }, [activeGuildId, auditRuleFilter, fetchExecutions, fetchRecentExecutions, t]);
 
   useEffect(() => {
     if (activeGuildId) {
@@ -236,6 +259,8 @@ const FlowsPage = () => {
   const limits = catalog.limits || FALLBACK_CATALOG.limits;
   const tierOf = (kind) => (catalog.actions || []).find((a) => a.kind === kind)?.tier || FALLBACK_CATALOG.actions.find((a) => a.kind === kind)?.tier || '';
   const locked = !!switches.kill_switch_global || !!switches.guild_suspended;
+  const gate = flowGateState(switches);
+  const recentByRule = recentExecutionsByRule(recentExecutions, 5);
 
   const roleName = (roleId) => {
     if (!roleId) return '—';
@@ -538,6 +563,32 @@ const FlowsPage = () => {
   const badge = (text, color) => (
     <span style={{ background: color, color: '#ffffff', borderRadius: '999px', padding: '2px 10px', fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap' }}>{text}</span>
   );
+  // Per-rule recent executions (newest first, already per-rule capped
+  // by recentExecutionsByRule). Hidden until the unfiltered fetch
+  // lands so a failed load never masquerades as "no executions".
+  const renderRecentExecutions = (ruleId) => {
+    if (!recentLoaded || !ruleId) return null;
+    const rows = recentByRule[String(ruleId)] || [];
+    return (
+      <div style={{ display: 'grid', gap: '4px' }}>
+        <strong style={{ fontSize: '13px' }}>{t('flows.recent_executions_title')}</strong>
+        {rows.length === 0 ? (
+          <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>{t('flows.recent_executions_empty')}</p>
+        ) : (
+          <ul style={{ margin: 0, paddingLeft: '16px', display: 'grid', gap: '2px' }}>
+            {rows.map((ex) => (
+              <li key={ex.execution_id || `${ex.rule_id}-${ex.created_at}`} style={{ fontSize: '12px' }}>
+                <span style={{ color: 'var(--text-muted)' }}>{ex.created_at ? String(ex.created_at).replace('T', ' ').slice(0, 19) : '—'}</span>
+                {' · '}{badge(ex.outcome || '—', ex.outcome === 'executed' ? '#16a34a' : ex.outcome === 'dry_run' ? '#d97706' : '#dc2626')}
+                {ex.action_kind ? ` · ${actionLabel(ex.action_kind)}` : ''}
+                {ex.reason_code ? ` · ${ex.reason_code}` : ''}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  };
   // One modal field per preset param: snowflake params get a picker
   // over this page's lists plus a manual snowflake text input (the
   // list may be stale/short); numeric params a number input; the
@@ -614,6 +665,15 @@ const FlowsPage = () => {
         {t('flows.subtitle')}
       </p>
       <p style={{ color: 'var(--text-muted)', maxWidth: '820px', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('flows.discord_note')}</p>
+
+      {!loading && (
+        <p role="status" style={{ border: '1px solid var(--panel-border)', borderRadius: '8px', padding: '8px 12px', maxWidth: '820px', fontSize: '13px', color: 'var(--text-muted)' }}>
+          <strong style={{ color: 'var(--text-primary)' }}>{t('flows.gate_title')}:</strong>{' '}
+          <span style={{ color: gate.flowEnabled ? '#16a34a' : '#dc2626', fontWeight: 600 }}>{gate.flowEnabled ? t('flows.gate_flow_enabled_on') : t('flows.gate_flow_enabled_off')}</span>
+          {' · '}
+          <span style={{ color: gate.guildSuspended ? '#d97706' : 'inherit', fontWeight: gate.guildSuspended ? 600 : 400 }}>{gate.guildSuspended ? t('flows.gate_guild_suspended_yes') : t('flows.gate_guild_suspended_no')}</span>
+        </p>
+      )}
 
       {switches.kill_switch_global && (
         <div style={{ border: '1px solid #fecaca', background: 'rgba(220, 38, 38, 0.06)', borderRadius: '12px', padding: '14px 18px', marginBottom: '12px', display: 'flex', gap: '10px', alignItems: 'flex-start' }} role="alert">
@@ -757,6 +817,8 @@ const FlowsPage = () => {
           killSwitchGlobal={switches.kill_switch_global}
           guildSuspended={switches.guild_suspended}
           initialRuleId={editorRuleId}
+          recentExecutions={recentExecutions}
+          recentLoaded={recentLoaded}
           initialDraftGraph={presetDraft}
           onRuleChange={setEditorRuleId}
           onAfterChange={fetchAll}
@@ -798,6 +860,7 @@ const FlowsPage = () => {
                   {rule.created_by ? t('flows.meta_owner', { owner: String(rule.created_by).slice(0, 10) }) : ''}
                   {t('flows.meta_snapshot', { count: (rule.owner_role_ids_snapshot || []).length })}
                 </p>
+                {renderRecentExecutions(rule.id)}
                 {locked && !isEnabled && (
                   <p style={{ margin: 0, fontSize: '12px', color: '#b45309', display: 'flex', gap: '6px', alignItems: 'center' }}>
                     <Lock size={13} /> {switches.kill_switch_global ? t('flows.locked_kill_switch') : t('flows.locked_suspended')}
@@ -862,6 +925,7 @@ const FlowsPage = () => {
             <span style={{ color: 'var(--text-muted)', fontSize: '13px', fontWeight: 400 }}>{t('flows.rule_count', { count: rules.length, max: limits.max_rules_per_guild ?? 50 })}</span>
           </h3>
           {editingId && <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '13px' }}>{t('flows.editing_note')}</p>}
+          {editingId && renderRecentExecutions(editingId)}
           {formError && <div style={{ color: '#dc2626' }} role="alert">{formError}</div>}
 
           <input style={inputStyle} placeholder={t('flows.name_placeholder')} value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required />
