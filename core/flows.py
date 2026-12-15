@@ -1686,7 +1686,8 @@ def _graph_clean_bool_entry(entry, group_depth):
         if set(entry) != {"any_of"} or group_depth + 1 > MAX_BOOL_GROUP_DEPTH:
             return None
         children = entry.get("any_of")
-        if not isinstance(children, (list, tuple)) or len(children) < 2:
+        if not isinstance(children, (list, tuple)) or len(children) < 2 \
+                or len(children) > MAX_LEAF_CONDITIONS_PER_RULE:
             return None
         clean = [_graph_clean_bool_entry(c, group_depth + 1) for c in children]
         if any(c is None for c in clean):
@@ -1702,6 +1703,12 @@ def _graph_clean_bool_entry(entry, group_depth):
         if entry["op"] == "not" and len(children) != 1:
             return None
         if entry["op"] == "or" and len(children) < 2:
+            return None
+        # sec-int6 F-3: breadth cap at the graph layer, mirroring
+        # _validate_bool_group -- without it packing 5000 leaves into
+        # one or-node sidesteps GRAPH_MAX_CONDITIONS/MAX_GRAPH_NODES.
+        if entry["op"] == "or" \
+                and len(children) > MAX_LEAF_CONDITIONS_PER_RULE:
             return None
         clean = [_graph_clean_bool_entry(c, group_depth + 1) for c in children]
         if any(c is None for c in clean):
@@ -2247,6 +2254,12 @@ def _leaf_base_matches(condition, event) -> bool:
         # a chained rule can never match a stale snapshot. Missing /
         # non-numeric / bool values fail closed; plain >= semantics
         # (no crossing requirement, unlike level_at_least).
+        # Fire-time re-check (sec-int6 F-1): mirror the content/burst
+        # branches -- a tampered/misrouted rule whose event_type is not
+        # voice_leave (validate_rule rejects it at save) must not match
+        # merely because the cog enriches every event with the totals.
+        if event.get("type") != "voice_leave":
+            return False
         if event.get("internal_hop"):
             return False
         cap = (VOICE_MINUTES_MAX if kind == "voice_minutes_at_least"
