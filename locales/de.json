@@ -2148,11 +2148,11 @@
     "bad_color": "send_embed braucht color=<ein Palettenname (red, green, blue...) oder #RRGGBB>.",
     "preset_level_swap": "`level-swap` — entfernt beim Levelaufstieg die alte Rolle und gibt die neue: `from=level-swap revoke_role=@Alt grant_role=@Neu [min_level=10]`",
     "preset_selam_reaction": "`selam-reaction` — reagiert auf Nachrichten mit `selam` in einem Kanal: `from=selam-reaction channel=#kanal [emoji=👋] [content=selam]`",
-    "preset_welcome_voice": "`welcome-voice` — begrüßt, wer einen Sprachkanal betritt: `from=welcome-voice [text=Willkommen {user}!] [channel=#kanal]`",
+    "preset_welcome_voice": "`welcome-voice` — begrüßt, wer einen Sprachkanal betritt: `from=welcome-voice [channel=#kanal] [text=Willkommen {user}!]`",
     "templates_title": "Flow-Vorlagen",
     "templates_usage": "Erstellen Sie einen Entwurf aus einer Vorlage: `f.akıs ekle <name> from=<preset> [Parameter]` — das Ergebnis ist eine normale Flow-Regel, die die reguläre Validierung besteht.",
     "unknown_preset": "Unbekannte Vorlage **{preset}**. Führen Sie `f.akıs templates` aus, um sie zu sehen.",
-    "preset_person_watch": "`person-watch` — sendet eine Nachricht, wenn eine bestimmte Person einem Sprachkanal beitritt: `from=person-watch user=@Benutzer [text={user} beigetreten!] [channel=#kanal]`",
+    "preset_person_watch": "`person-watch` — sendet eine Nachricht, wenn eine bestimmte Person einem Sprachkanal beitritt: `from=person-watch user=@Benutzer [channel=#kanal] [text={user} beigetreten!]`",
     "preset_person_speak": "`person-speak` — reagiert, wenn eine bestimmte Person eine Nachricht sendet: `from=person-speak user=@Benutzer [emoji=👀] [content_contains=selam]`"
   },
   "forms": {

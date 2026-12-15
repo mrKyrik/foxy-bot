@@ -2148,11 +2148,11 @@
     "bad_color": "send_embed requiert color=<un nom de la palette (red, green, blue...) ou #RRGGBB>.",
     "preset_level_swap": "`level-swap` — au passage de niveau, retire l'ancien rôle et donne le nouveau : `from=level-swap revoke_role=@Ancien grant_role=@Nouveau [min_level=10]`",
     "preset_selam_reaction": "`selam-reaction` — réagit aux messages contenant `selam` dans un salon : `from=selam-reaction channel=#salon [emoji=👋] [content=selam]`",
-    "preset_welcome_voice": "`welcome-voice` — accueille qui rejoint un salon vocal : `from=welcome-voice [text=Bienvenue {user} !] [channel=#salon]`",
+    "preset_welcome_voice": "`welcome-voice` — accueille qui rejoint un salon vocal : `from=welcome-voice [channel=#salon] [text=Bienvenue {user} !]`",
     "templates_title": "Modèles de flux",
     "templates_usage": "Créez un brouillon depuis un modèle : `f.akıs ekle <name> from=<preset> [paramètres]` — le résultat est une règle de flux normale qui passe la validation habituelle.",
     "unknown_preset": "Modèle inconnu **{preset}**. Lancez `f.akıs templates` pour les lister.",
-    "preset_person_watch": "`person-watch` — envoie un message quand une personne précise rejoint un salon vocal : `from=person-watch user=@Utilisateur [text={user} a rejoint !] [channel=#salon]`",
+    "preset_person_watch": "`person-watch` — envoie un message quand une personne précise rejoint un salon vocal : `from=person-watch user=@Utilisateur [channel=#salon] [text={user} a rejoint !]`",
     "preset_person_speak": "`person-speak` — réagit quand une personne précise envoie un message : `from=person-speak user=@Utilisateur [emoji=👀] [content_contains=selam]`"
   },
   "forms": {
