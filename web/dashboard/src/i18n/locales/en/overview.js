@@ -1,0 +1,15 @@
+export default {
+  'overview.setup.title': 'First-Run Setup',
+  'overview.setup.subtitle': 'This server is not fully configured yet. Once the steps below are done, this card disappears.',
+  'overview.setup.done': 'Done',
+  'overview.setup.log_channels.label': 'Set the Log Channels',
+  'overview.setup.log_channels.desc': 'Choose the Discord log channels events are written to.',
+  'overview.setup.language.label': 'Choose the Server Language',
+  'overview.setup.language.desc': 'Pick the language the bot speaks in this server.',
+  'overview.setup.panel_access.label': 'Review Panel Access',
+  'overview.setup.panel_access.desc': 'Grant panel access to the right people from the Panel Access page.',
+  'overview.setup.welcome.label': 'Set the Welcome Message',
+  'overview.setup.welcome.desc': 'In Discord, use the f.setup command to edit the welcome channel and message. (External step: cannot be verified from the panel.)',
+  'overview.setup.flows.label': 'Create Your First Flow',
+  'overview.setup.flows.desc': 'Set up your first automation from a preset on the Flows page.',
+};
