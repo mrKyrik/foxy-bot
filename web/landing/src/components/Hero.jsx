@@ -46,7 +46,13 @@ const Hero = () => {
             <a href="#features" className="link-action">
               Explore features
             </a>
+            <a href="https://admin-foxy.duckdns.org" className="link-action">
+              Log in to panel <ArrowUpRight size={16} />
+            </a>
           </div>
+          <p className="cta-note">
+            The invite asks Discord for Administrator permission (permissions=8), shown on Discord's consent screen — needed for setup, moderation and channel/role management.
+          </p>
         </motion.div>
 
         {/* Right: square-framed logo */}

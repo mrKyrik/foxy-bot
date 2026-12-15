@@ -15,6 +15,12 @@ const Footer = () => {
           <a href="https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands" className="btn btn-primary cta-btn" target="_blank" rel="noreferrer">
             Add Kumiho to your server <ArrowUpRight size={16} />
           </a>
+          <p className="cta-note">
+            The invite asks Discord for Administrator permission (permissions=8), shown on Discord's consent screen — needed for setup, moderation and channel/role management.
+          </p>
+          <a href="https://admin-foxy.duckdns.org" className="link-action">
+            Log in to panel <ArrowUpRight size={16} />
+          </a>
         </div>
 
         {/* Actual Footer Area */}
@@ -32,7 +38,7 @@ const Footer = () => {
               <a href="#hero">Home</a>
               <a href="#features">Features</a>
               <a href="#commands">Commands</a>
-              <a href="https://admin-foxy.duckdns.org">Admin Panel</a>
+              <a href="https://admin-foxy.duckdns.org">Log in to panel</a>
             </div>
 
             <div className="footer-links">
