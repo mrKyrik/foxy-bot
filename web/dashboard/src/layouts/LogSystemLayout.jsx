@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useContext } from 'react';
+import { useState, useEffect, useRef, useContext, lazy, Suspense } from 'react';
 import axios from 'axios';
 import { Routes, Route, useLocation, Navigate, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -20,7 +20,10 @@ import AppLogPage from '../pages/AppLogPage';
 import InviteLogPage from '../pages/InviteLogPage';
 import RoleLogPage from '../pages/RoleLogPage';
 import OdaLogPage from '../pages/OdaLogPage';
-import SettingsPage from '../pages/SettingsPage';
+// SettingsPage is by far the largest log-area page (93kB source) and is
+// only reached at /logs/settings — keep it out of the log chunk that
+// every other log route loads.
+const SettingsPage = lazy(() => import('../pages/SettingsPage'));
 
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
@@ -274,7 +277,7 @@ const LogSystemLayout = () => {
               <Route path="davet" element={<InviteLogPage logs={logs} viewWindow={viewWindow} setViewWindow={setViewWindow} globalRange={globalRange} selectedTags={selectedTags} onUserClick={setSelectedUserForLook} />} />
               <Route path="rol" element={<RoleLogPage logs={logs} viewWindow={viewWindow} setViewWindow={setViewWindow} globalRange={globalRange} selectedTags={selectedTags} onUserClick={setSelectedUserForLook} />} />
               <Route path="oda" element={<OdaLogPage logs={logs} viewWindow={viewWindow} setViewWindow={setViewWindow} globalRange={globalRange} selectedTags={selectedTags} onUserClick={setSelectedUserForLook} />} />
-              <Route path="settings" element={<SettingsPage />} />
+              <Route path="settings" element={<Suspense fallback={<div style={{ padding: '48px 32px', color: 'var(--text-secondary)' }} role="status">{t('common.loading')}</div>}><SettingsPage /></Suspense>} />
             </Routes>
             )}
           </div>
