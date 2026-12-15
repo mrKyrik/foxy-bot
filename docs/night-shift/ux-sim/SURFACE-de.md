@@ -230,7 +230,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Automatisierung & Flows Befehle.**
 
 **Befehlsliste:**
-- `f.[akıs|akis|akış|flow|flows] [rest]`: Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
+- `f.[akıs|akis|akış|flow|flows] [rest]`: Logische Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> wird nur für diesen Nutzer ausgelöst (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es wird nur beim Erreichen der Schwelle ausgelöst (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Bewerbungen & Formulare — Seite 1
 **📝 Bewerbungen & Formulare 📝**
@@ -387,7 +387,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **🔀 Automatisierung & Flows 🔀**
 **Logic flows: rule management commands and the live executor.**
-- `f.[akıs|akis|akış|flow|flows] [rest]`: Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
+- `f.[akıs|akis|akış|flow|flows] [rest]`: Logische Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> wird nur für diesen Nutzer ausgelöst (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es wird nur beim Erreichen der Schwelle ausgelöst (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 
 **📝 Bewerbungen & Formulare 📝**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -592,12 +592,12 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 ### Gruppenseiten
 #### `f.akıs`
 **🔀 AKIS 🔀**
-Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
+Logische Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> wird nur für diesen Nutzer ausgelöst (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es wird nur beim Erreichen der Schwelle ausgelöst (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 - Basissignatur der Gruppe: ```json
 f.[akıs|akis|akış|flow|flows] [rest]```
-- Verfügbare Unterbefehle: `akıs disable` - Deaktiviert eine Flow-Regel (bleibt erhalten, feuert nie).
+- Verfügbare Unterbefehle: `akıs disable` - Deaktiviert eine Flow-Regel (bleibt erhalten, wird nie ausgelöst).
 `akıs ekle` - Entwurf erstellen: f.akıs ekle <name> | on=... | action=...
-`akıs enable` - Aktiviert eine getestete Regel (Snapshot-Decke + Graph-Prüfung).
+`akıs enable` - Aktiviert eine getestete Regel (Momentaufnahme-Obergrenze + Graph-Prüfung).
 `akıs invoke` - Per-guild invoke_command grants: grant / list / revoke.
 `akıs istatistik` - Zeigt Zähler pro Regel: f.akıs istatistik [Regel].
 `akıs liste` - Listet die Flow-Regeln dieses Servers.
@@ -1272,7 +1272,7 @@ Nur berechtigte Mitglieder nutzen dies; wenn du keine Berechtigung hast, sagt di
 - `f.purge`: Nachrichten in Masse löschen (Berechtigung erforderlich).
 - `f.warn`: Verwarnt ein Mitglied; eine falsche Verwarnung wird mit Rückgängig zurückgenommen (Berechtigung erforderlich).
 - `f.modlogs`: Zeigt den Moderationsverlauf; nach Zeitraum (letzte 7/30 Tage oder alle) filtern (Berechtigung erforderlich).
-- `f.flow`: Logic Flows: Admins automatisieren Ereignis -> Bedingung -> Aktion (Berechtigung „Server verwalten“ nötig).
+- `f.flow`: Logische Flows: Admins automatisieren Ereignis -> Bedingung -> Aktion (Berechtigung „Server verwalten“ nötig).
 - `f.automod`: Automatische Filter (Anti-Link, Anti-Spam, Profanität und Zalgo) samt Whitelist werden über ein Panel oder Unterbefehle ein- und ausgeschaltet (Berechtigung erforderlich).
 *Du kannst dir mit Beispiel ausprobieren ein sicheres Beispiel ansehen • Kumiho Tour*
 **Steuerung:**
@@ -1337,12 +1337,12 @@ f.[about|botinfo|stats] ```
 
 #### `f.akıs`
 **🔀 AKIS 🔀**
-Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
+Logische Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> wird nur für diesen Nutzer ausgelöst (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es wird nur beim Erreichen der Schwelle ausgelöst (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 - Basissignatur der Gruppe: ```json
 f.[akıs|akis|akış|flow|flows] [rest]```
-- Verfügbare Unterbefehle: `akıs disable` - Deaktiviert eine Flow-Regel (bleibt erhalten, feuert nie).
+- Verfügbare Unterbefehle: `akıs disable` - Deaktiviert eine Flow-Regel (bleibt erhalten, wird nie ausgelöst).
 `akıs ekle` - Entwurf erstellen: f.akıs ekle <name> | on=... | action=...
-`akıs enable` - Aktiviert eine getestete Regel (Snapshot-Decke + Graph-Prüfung).
+`akıs enable` - Aktiviert eine getestete Regel (Momentaufnahme-Obergrenze + Graph-Prüfung).
 `akıs invoke` - Per-guild invoke_command grants: grant / list / revoke.
 `akıs istatistik` - Zeigt Zähler pro Regel: f.akıs istatistik [Regel].
 `akıs liste` - Listet die Flow-Regeln dieses Servers.
@@ -1359,7 +1359,7 @@ f.[akıs|akis|akış|flow|flows] [rest]```
 
 #### `f.akıs disable`
 **🔀 akıs disable 🔀**
-Deaktiviert eine Flow-Regel (bleibt erhalten, feuert nie).
+Deaktiviert eine Flow-Regel (bleibt erhalten, wird nie ausgelöst).
 - Syntaxformat: ```
 f.akıs [disable|kapat|pasif] [name]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1377,7 +1377,7 @@ f.akıs [ekle|add|create|kur] [rest]```
 
 #### `f.akıs enable`
 **🔀 akıs enable 🔀**
-Aktiviert eine getestete Regel (Snapshot-Decke + Graph-Prüfung).
+Aktiviert eine getestete Regel (Momentaufnahme-Obergrenze + Graph-Prüfung).
 - Syntaxformat: ```
 f.akıs [enable|ac|etkinlestir] [rest]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -6345,15 +6345,15 @@ f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
 
 ### Einstieg zum Moderationspanel
 **🛡️ Moderator-Steuerungspanel**
-Bitte wähle unten die gewünschte Aktion aus. Zerstörerische Aktionen durchlaufen einen Bestätigungsschritt.
-- Mitgliederaktionen: Kicken • Sperren • Softban • Stumm/Stumm aufheben • Sperre aufheben • Verwarnen • Verlauf
+Bitte wählen Sie unten die gewünschte Aktion aus. Zerstörerische Aktionen durchlaufen einen Bestätigungsschritt.
+- Mitgliederaktionen: Kicken • Bannen • Softban • Timeout / Timeout aufheben • Sperre aufheben • Verwarnen • Verlauf
 - Kanalaktionen: Bereinigen • Nuke • Sperren/Entsperren • Slowmode
 *Kumiho • /modpanel*
 **Steuerung:**
 - 👢 Kicken
-- 🔨 Sperren
+- 🔨 Bannen
 - 🧹 Softban
-- ⏱️ Stumm/Stumm aufheben
+- ⏱️ Timeout / Timeout aufheben
 - ✅ Sperre aufheben
 - 🧹 Bereinigen
 - ☢️ Nuke
@@ -6503,7 +6503,7 @@ Viele dieser Einstellungen gibt es auch im Web-Panel (Einstellungen unter dem Lo
   - 🎉 Giveaway-System — Einstellungen des Giveaway-Managers
   - 🌐 Sprache — Standardsprache des Servers
   - 👋 Begrüßung — Willkommenstext und -kanal für neue Mitglieder
-  - 🔑 Permissions — Special command permissions for roles
+  - 🔑 Berechtigungen — Spezielle Befehlsberechtigungen für Rollen
   - 🎭 Rollenmenüs — Selbstbedienungs-Rollenpanels und die Beitritts-Auto-Rolle
   - ✅ Beitritts-Verifizierung — Verifizierungs-Button, Tor-Kanal und Wartezeit
 - 🌐 Web-Panel öffnen (https://admin-foxy.duckdns.org)
@@ -6511,7 +6511,7 @@ Viele dieser Einstellungen gibt es auch im Web-Panel (Einstellungen unter dem Lo
 #### Unteransichten der Einrichtung
 **📝 Log-System**
 **📝 Log-System einrichten**
-**Schnelleinrichtung** erstellt alle Kanäle automatisch, oder verwalte mit **Detaileinstellungen** die einzelnen Schalter.
+**Schnelleinrichtung** erstellt alle Kanäle automatisch, oder verwalten Sie mit **Detaileinstellungen** die einzelnen Schalter.
 
 Viele dieser Einstellungen gibt es auch im Web-Panel (Einstellungen unter dem Log-System): Log-Kanäle & Schalter, Begrüßung, Serversprache, Tickets, private Sprachräume, Formulare, Panel-Zugriff (/auth) und Flows (/flows).
 **Steuerung:**
@@ -6680,12 +6680,12 @@ Viele dieser Einstellungen gibt es auch im Web-Panel (Einstellungen unter dem Lo
 - 🔙 Zurück zum Hauptmenü
 **👋 Begrüßung**
 **👋 Begrüßungseinstellungen**
-Richte die Begrüßung für neue Mitglieder ein. Ist ein Kanal gesetzt, geht die Begrüßung dorthin; sonst wird zuerst eine DM versucht, dann ein automatischer Kanal.
+Richten Sie die Begrüßung für neue Mitglieder ein. Ist ein Kanal gesetzt, geht die Begrüßung dorthin; sonst wird zuerst eine DM versucht, dann ein automatischer Kanal.
 
 Kanal: **Automatisch** (Systemkanal / erster geeigneter Kanal)
 Text: **Standard** fester Begrüßungstext
 
-Tipp: Du kannst member-, guild- und mention-Platzhalter in geschweiften Klammern im Text verwenden (z. B. {member}).
+Tipp: Sie können member-, guild- und mention-Platzhalter in geschweiften Klammern im Text verwenden (z. B. {member}).
 
 💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.
 **Steuerung:**
@@ -6696,21 +6696,21 @@ Tipp: Du kannst member-, guild- und mention-Platzhalter in geschweiften Klammern
 - 💾 Speichern [disabled]
 - 🗑️
 **Begrüßungstext**
-- Eigener Begrüßungstext — Leer lassen für Standardtext. Du kannst die member-, guild- und mention-Platzhalter verwenden.
+- Eigener Begrüßungstext — Leer lassen für Standardtext. Sie können die member-, guild- und mention-Platzhalter verwenden.
 **Beispiel nach dem Speichern**
 **Begrüßung gespeichert**
 ✅ Begrüßungseinstellung gespeichert.
-**🔑 Permissions**
-**🔑 Command Permissions**
-Grant a role permission to use a command here: pick the role, pick the command, and press Save. This writes the same command permission the `permission add` command writes; it does not grant web-panel access, which stays under `panel-permission add`.
+**🔑 Berechtigungen**
+**🔑 Befehlsberechtigungen**
+Gewähren Sie einer Rolle hier die Berechtigung, einen Befehl zu verwenden: Wählen Sie die Rolle, wählen Sie den Befehl und drücken Sie Speichern. Dies schreibt dieselbe Befehlsberechtigung wie der Befehl `permission add`; es gewährt keinen Zugriff auf das Web-Panel, der bleibt unter `panel-permission add`.
 
-**Special Command Permissions**
-No special command permission has been granted yet.
+**Spezielle Befehlsberechtigungen**
+Noch wurde keine spezielle Befehlsberechtigung gewährt.
 
 💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.
 **Steuerung:**
-- 🎭 Select a Role
-- 🔑 Select a Command
+- 🎭 Wählen Sie eine Rolle
+- 🔑 Wählen Sie einen Befehl
   - /purge
   - /modpanel
   - /warn
@@ -6761,7 +6761,7 @@ Veröffentliche ein Panel, in dem Mitglieder ihre Rollen aus einem Dropdown oder
 - ↩️ 🔙 Zurück zum Hauptmenü
 **✅ Beitritts-Verifizierung**
 **Beitritts-Verifizierung**
-Wähle Tor-Kanal, verifizierte Rolle und Wartezeit und drücke Speichern. Mitglieder, die die Beitrittsfilter passieren, müssen vor Ablauf den Button in diesem Kanal drücken.
+Wählen Sie Tor-Kanal, verifizierte Rolle und Wartezeit und drücken Sie Speichern. Mitglieder, die die Beitrittsfilter passieren, müssen vor Ablauf den Button in diesem Kanal drücken.
 
 Tor-Kanal: Noch kein Kanal gewählt
 
