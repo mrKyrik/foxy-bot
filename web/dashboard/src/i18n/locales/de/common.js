@@ -66,4 +66,9 @@ export default {
   'common.login_failed_title': 'Anmeldung fehlgeschlagen',
   'common.back_to_login': 'Zurück zur Anmeldeseite',
   'common.connecting_with_discord': 'Verbindung mit Discord wird hergestellt...',
+  "common.generic_error": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+  "common.guilds_load_error": "Serverliste konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
+  "common.permission_load_error": "Berechtigungsinformationen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+  "common.tagline_title": "Kumiho · Nachtbuch",
+  "common.tagline_subtitle": "der Server ist ruhig, der Fuchs ist wach.",
 };

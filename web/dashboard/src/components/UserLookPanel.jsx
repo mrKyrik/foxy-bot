@@ -7,9 +7,11 @@ import { formatTime } from '../utils/time';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const UserLookPanel = ({ user, allLogs, onClose }) => {
   const { activeGuildId } = useContext(GuildContext);
+  const { t } = useLocale();
   const [notes, setNotes] = useState([]);
   const [currentAdminId, setCurrentAdminId] = useState(null);
   const [isOwner, setIsOwner] = useState(false);
@@ -56,7 +58,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       setCurrentRoles(res.data.roles || []);
       setLoadError("");
     } catch (err) {
-      setLoadError(getRequestError(err, 'Kullanıcı rolleri yüklenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(err, t('logs.userlook.roles_load_error')));
     } finally {
       setLoadingRoles(false);
     }
@@ -72,7 +74,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       if (res.data.current_admin_id) setCurrentAdminId(res.data.current_admin_id);
       if (res.data.is_owner !== undefined) setIsOwner(res.data.is_owner);
     } catch (err) {
-      setLoadError(getRequestError(err, 'Notlar yüklenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(err, t('logs.userlook.notes_load_error')));
     } finally {
       setLoadingNotes(false);
     }
@@ -109,23 +111,23 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       fetchNotes(); // Notları yenile
     } catch (err) {
       console.error("Not eklenemedi:", err);
-      alert(getRequestError(err, 'Not eklenirken bir hata oluştu.'));
+      alert(getRequestError(err, t('logs.userlook.note_add_error')));
     }
   };
 
   const handleDeleteNote = async (noteId) => {
-    if (!window.confirm("Bu notu silmek istediğinize emin misiniz?")) return;
+    if (!window.confirm(t('logs.userlook.note_delete_confirm'))) return;
     try {
       await axios.delete(`${API_BASE_URL}/notes/${activeGuildId}/${noteId}`);
       fetchNotes();
     } catch (err) {
       console.error("Not silinemedi:", err);
-      alert(getRequestError(err, 'Not silinirken bir hata oluştu.'));
+      alert(getRequestError(err, t('logs.userlook.note_delete_error')));
     }
   };
 
   const handleAction = async (actionType) => {
-    if (!window.confirm(`Kullanıcıya '${actionType}' işlemi uygulamak istediğinize emin misiniz?`)) return;
+    if (!window.confirm(t('logs.userlook.action_confirm', { action: actionType }))) return;
     
     setActionLoading(true);
     try {
@@ -133,12 +135,12 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       await axios.post(`${API_BASE_URL}/actions/${activeGuildId}`, {
         target_user_id: user.id,
         action_type: actionType,
-        reason: "Dashboard üzerinden işlem yapıldı."
+        reason: t('logs.userlook.action_reason')
       });
-      alert('İşlem başarıyla sıraya alındı!');
+      alert(t('logs.userlook.action_queued'));
     } catch (err) {
       console.error("İşlem başarısız:", err);
-      alert('İşlem başarısız oldu.');
+      alert(t('logs.userlook.action_failed'));
     } finally {
       setActionLoading(false);
     }
@@ -159,11 +161,11 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
   const parseDetails = (log) => {
       if (log.details_obj) {
           if (log.details_obj.content) return log.details_obj.content;
-          if (log.details_obj.new_content) return "Mesajı Düzenledi: " + log.details_obj.new_content;
+          if (log.details_obj.new_content) return t('logs.userlook.edited_message', { content: log.details_obj.new_content });
           if (log.details_obj.channel_name) return log.details_obj.channel_name;
           if (log.details_obj.role_name) return log.details_obj.role_name;
       }
-      return log.details || "Detay yok";
+      return log.details || t('logs.userlook.no_detail');
   };
 
   return createPortal(
@@ -202,9 +204,9 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
         {/* Current Roles */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'center' }}>
           {loadingRoles ? (
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Roller yükleniyor...</span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('logs.userlook.roles_loading')}</span>
           ) : currentRoles.length === 0 ? (
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Rol bulunamadı</span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('logs.userlook.role_not_found')}</span>
           ) : (
             currentRoles.map((role) => (
               <div key={role.role_id} style={{
@@ -234,28 +236,28 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       {/* Aksiyon Butonları (Moderasyon) */}
       <div style={{ padding: '16px 24px', display: 'flex', gap: '8px', borderBottom: '1px solid var(--panel-border)', background: 'rgba(17,21,8,0.02)' }}>
         <button disabled={actionLoading} onClick={() => handleAction('mute')} style={{ flex: 1, background: 'rgba(234, 179, 8, 0.1)', border: '1px solid var(--accent-yellow)', color: 'var(--accent-yellow)', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
-          <ShieldAlert size={14} /> Sustur
+          <ShieldAlert size={14} /> {t('logs.userlook.action_mute')}
         </button>
         <button disabled={actionLoading} onClick={() => handleAction('kick')} style={{ flex: 1, background: 'rgba(249, 115, 22, 0.1)', border: '1px solid #f97316', color: '#f97316', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
-          <ShieldX size={14} /> At
+          <ShieldX size={14} /> {t('logs.userlook.action_kick')}
         </button>
         <button disabled={actionLoading} onClick={() => handleAction('ban')} style={{ flex: 1, background: 'rgba(244, 63, 94, 0.1)', border: '1px solid var(--accent-red)', color: 'var(--accent-red)', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
-          <Hammer size={14} /> Banla
+          <Hammer size={14} /> {t('logs.userlook.action_ban')}
         </button>
       </div>
 
       {/* Mini İstatistikler */}
       <div style={{ padding: '20px 24px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', borderBottom: '1px solid var(--panel-border)' }}>
         <div style={{ background: 'rgba(17,21,8,0.03)', borderRadius: '12px', padding: '12px', textAlign: 'center', border: '1px solid var(--panel-border)' }}>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '4px', textTransform: 'uppercase' }}>Ses İşlemi</div>
+          <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '4px', textTransform: 'uppercase' }}>{t('logs.userlook.stat_voice')}</div>
           <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--accent-blue)' }}>{stats.voiceCount}</div>
         </div>
         <div style={{ background: 'rgba(17,21,8,0.03)', borderRadius: '12px', padding: '12px', textAlign: 'center', border: '1px solid var(--panel-border)' }}>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '4px', textTransform: 'uppercase' }}>Mesaj S/D</div>
+          <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '4px', textTransform: 'uppercase' }}>{t('logs.userlook.stat_message')}</div>
           <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--accent-yellow)' }}>{stats.msgCount}</div>
         </div>
         <div style={{ background: 'rgba(17,21,8,0.03)', borderRadius: '12px', padding: '12px', textAlign: 'center', border: '1px solid var(--panel-border)' }}>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '4px', textTransform: 'uppercase' }}>Kural İhlali</div>
+          <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '4px', textTransform: 'uppercase' }}>{t('logs.userlook.stat_rule_violation')}</div>
           <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--accent-red)' }}>{stats.modCount}</div>
         </div>
       </div>
@@ -265,14 +267,14 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
         {/* Admin Notları (Watchlist) */}
         <div style={{ padding: '24px', borderBottom: '1px solid var(--panel-border)' }}>
           <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-            <Edit3 size={16} /> Admin Notları (Gözlem)
+            <Edit3 size={16} /> {t('logs.userlook.admin_notes_title')}
           </h3>
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px', maxHeight: '150px', overflowY: 'auto' }}>
             {loadingNotes ? (
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Notlar yükleniyor...</div>
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t('logs.userlook.notes_loading')}</div>
             ) : notes.length === 0 ? (
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontStyle: 'italic' }}>Bu kullanıcı için henüz not eklenmemiş.</div>
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontStyle: 'italic' }}>{t('logs.userlook.no_notes')}</div>
             ) : (
               notes.map((n, i) => (
                 <div key={i} style={{ background: 'rgba(59, 130, 246, 0.1)', borderLeft: '3px solid var(--accent-blue)', padding: '8px 12px', borderRadius: '4px', position: 'relative' }}>
@@ -282,7 +284,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
                     <button 
                       onClick={() => handleDeleteNote(n.id)}
                       style={{ position: 'absolute', top: '8px', right: '8px', background: 'transparent', border: 'none', color: 'var(--accent-red)', cursor: 'pointer', padding: '4px' }}
-                      title="Notu Sil"
+                      title={t('logs.userlook.delete_note_title')}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -297,7 +299,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
               type="text" 
               value={newNote} 
               onChange={(e) => setNewNote(e.target.value)} 
-              placeholder="Yeni not ekle..." 
+              placeholder={t('logs.userlook.new_note_placeholder')} 
               style={{ flex: 1, background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', padding: '10px 12px', borderRadius: '8px', fontSize: '0.9rem', outline: 'none' }} 
             />
             <button type="submit" style={{ background: 'var(--accent-blue)', border: 'none', color: '#fff', padding: '0 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -309,11 +311,11 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
         {/* Timeline Gövdesi */}
         <div style={{ padding: '24px' }}>
           <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '20px' }}>
-            <Calendar size={16} /> Son Hareketler
+            <Calendar size={16} /> {t('logs.userlook.recent_activity')}
           </h3>
           
           {userLogs.length === 0 ? (
-            <div style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '20px' }}>Bu kullanıcıya ait log bulunamadı.</div>
+            <div style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '20px' }}>{t('logs.userlook.no_logs')}</div>
           ) : (
             <div style={{ position: 'relative', paddingLeft: '20px' }}>
               {/* Timeline çizgisi */}
@@ -332,7 +334,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
                     <div style={{ background: 'rgba(17,21,8,0.02)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '12px', marginLeft: '12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                         <span style={{ fontSize: '0.8rem', color: meta.color, display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', textTransform: 'uppercase' }}>
-                          {meta.icon} {log.event_type?.replace(/_/g, ' ') || 'bilinmeyen'}
+                          {meta.icon} {log.event_type?.replace(/_/g, ' ') || t('logs.userlook.unknown_event')}
                         </span>
                         <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatTime(log.timestamp)}</span>
                       </div>
@@ -345,7 +347,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
               })}
               {userLogs.length > 100 && (
                   <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '10px' }}>
-                      ...ve {userLogs.length - 100} işlem daha.
+                      {t('logs.userlook.more_actions', { count: userLogs.length - 100 })}
                   </div>
               )}
             </div>

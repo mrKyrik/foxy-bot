@@ -262,7 +262,7 @@ const FlowsPage = () => {
       setGraphByRule((g) => ({ ...g, [rule.id]: res.data }));
     } catch (error) {
       if (error?.response?.status === 403) { setAccessDenied(true); }
-      else { setActionError(getRequestError(error, 'Düğüm grafı yüklenemedi. Lütfen tekrar deneyin.')); }
+      else { setActionError(getRequestError(error, t('flows.error_graph_load'))); }
     }
     setBusyId('');
   };
@@ -517,13 +517,13 @@ const FlowsPage = () => {
       {/* List is the fallback/read-only surface; the visual editor tab
           exists only for write-permitted members (the APIs re-check
           the same gates server-side regardless). */}
-      <div role="tablist" aria-label="Akış görünümü" style={{ display: 'flex', gap: '8px', marginBottom: '18px' }}>
+      <div role="tablist" aria-label={t('flows.view_aria')} style={{ display: 'flex', gap: '8px', marginBottom: '18px' }}>
         <button type="button" role="tab" aria-selected={viewTab === 'list'} onClick={() => setViewTab('list')} style={{ ...smallBtn, fontWeight: viewTab === 'list' ? 700 : 400, borderColor: viewTab === 'list' ? '#5865F2' : 'var(--panel-border)' }}>
-          Liste ve Form
+          {t('flows.view_list_form')}
         </button>
         {canWrite && (
           <button type="button" role="tab" aria-selected={viewTab === 'editor'} onClick={() => setViewTab('editor')} style={{ ...smallBtn, fontWeight: viewTab === 'editor' ? 700 : 400, borderColor: viewTab === 'editor' ? '#5865F2' : 'var(--panel-border)' }}>
-            <Workflow size={14} /> Görsel Düzenleyici
+            <Workflow size={14} /> {t('flows.view_visual_editor')}
           </button>
         )}
       </div>
@@ -618,8 +618,8 @@ const FlowsPage = () => {
                   </p>
                 )}
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  <button disabled={busyId === rule.id} onClick={() => toggleGraph(rule)} style={smallBtn} title="Düğüm grafını göster/gizle">
-                    <Workflow size={14} /> {graphByRule[rule.id] ? 'Grafı Gizle' : 'Düğüm Grafı'}
+                  <button disabled={busyId === rule.id} onClick={() => toggleGraph(rule)} style={smallBtn} title={t('flows.graph_toggle_title')}>
+                    <Workflow size={14} /> {graphByRule[rule.id] ? t('flows.graph_hide') : t('flows.graph_show')}
                   </button>
                 </div>
                 {graphByRule[rule.id] && (
@@ -635,7 +635,7 @@ const FlowsPage = () => {
                       ))}
                     </div>
                     <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '11px' }}>
-                      Kaynak: {graphByRule[rule.id].source === 'stored' ? 'kayıtlı graf' : 'kuraldan üretilmiş yerleşim'} · düzenlenebilir graf API üzerinden yazılır; bu görünüm değiştiremez.
+                      {t('flows.graph_source', { source: graphByRule[rule.id].source === 'stored' ? t('flows.graph_source_stored') : t('flows.graph_source_generated') })}
                     </p>
                   </div>
                 )}
@@ -659,7 +659,7 @@ const FlowsPage = () => {
                       <FlaskConical size={14} /> {t('flows.preview_button')}
                     </button>
                     <button onClick={() => startEdit(rule)} style={smallBtn} title={t('flows.edit_title')}><Pencil size={14} /> {t('flows.edit')}</button>
-                    <button onClick={() => { setPresetDraft(null); setPresetDraftNonce(0); setEditorRuleId(rule.id); setViewTab('editor'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={smallBtn} title="Görsel düzenleyicide aç"><Workflow size={14} /> Graf Editörü</button>
+                    <button onClick={() => { setPresetDraft(null); setPresetDraftNonce(0); setEditorRuleId(rule.id); setViewTab('editor'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={smallBtn} title={t('flows.open_in_visual_editor_title')}><Workflow size={14} /> {t('flows.graph_editor_button')}</button>
                     <button onClick={() => handleDelete(rule)} style={{ ...smallBtn, color: '#dc2626', borderColor: '#fecaca' }} title={t('flows.delete_title')}><Trash2 size={14} /> {t('flows.delete')}</button>
                   </div>
                 )}
