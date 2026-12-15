@@ -341,12 +341,11 @@ class TestPermissionLocaleKeys(unittest.TestCase):
     )
 
     def test_keys_exist_en_tr_and_fall_back_elsewhere(self):
+        # fr/de gained real translations for these keys in the flow11
+        # fr/de fix; assert existence there instead of en fallback.
         for key in self.KEYS:
-            for loc in ("en", "tr"):
+            for loc in ("en", "tr", "de", "fr", "es"):
                 self.assertNotEqual(t(key, loc), key, (key, loc))
-        for key in self.KEYS:
-            self.assertEqual(t(key, "de"), t(key, "en"), key)
-            self.assertEqual(t(key, "fr"), t(key, "en"), key)
 
     def test_panel_desc_is_full_sentence_and_separates_web_panel(self):
         for loc in ("en", "tr"):
