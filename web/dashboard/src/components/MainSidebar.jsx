@@ -2,42 +2,53 @@ import { useContext } from 'react';
 import axios from 'axios';
 import { NavLink } from 'react-router-dom';
 import { API_BASE_URL } from '../config';
-import { LayoutDashboard, Terminal, LogOut, Activity, Server, Shield, ShieldAlert, FileText, Keyboard, Type, BarChart3, Award, Ticket, Workflow } from 'lucide-react';
+import {
+  LayoutDashboard, Terminal, LogOut, Activity, Server, Shield, ShieldAlert,
+  FileText, Keyboard, Type, BarChart3, Award, Ticket, Workflow, Settings, Globe,
+} from 'lucide-react';
 import { motion } from 'framer-motion';
 import { GuildContext } from '../GuildContext';
+import { useLocale } from '../i18n/LocaleContext.jsx';
+import { SUPPORTED_LOCALES, LANGUAGE_NAMES } from '../i18n/i18n.js';
+import { buildMainNavGroups } from './mainNav.js';
 import TailMark from './TailMark';
 
+const NAV_ICONS = {
+  overview: <LayoutDashboard size={18} />,
+  commands: <Terminal size={18} />,
+  forms: <FileText size={18} />,
+  customCommands: <Keyboard size={18} />,
+  strings: <Type size={18} />,
+  flows: <Workflow size={18} />,
+  analytics: <BarChart3 size={18} />,
+  rep: <Award size={18} />,
+  ticketDepth: <Ticket size={18} />,
+  antiNuke: <ShieldAlert size={18} />,
+  logs: <Activity size={18} />,
+  settings: <Settings size={18} />,
+  auth: <Shield size={18} />,
+};
+
 const MainSidebar = ({ setAuthToken }) => {
-  const { guilds, activeGuildId, changeGuild, guildPermission } = useContext(GuildContext);
+  const { guilds, activeGuildId, changeGuild } = useContext(GuildContext);
+  const { locale, setLocale, t } = useLocale();
   const getNavClass = ({ isActive }) => isActive ? "nav-item active" : "nav-item";
 
-  const navItems = [
-    { to: "/", icon: <LayoutDashboard size={18} />, label: "Genel Bakış" },
-    { to: "/commands", icon: <Terminal size={18} />, label: "Komut Yönetimi" },
-    { to: "/forms", icon: <FileText size={18} />, label: "Form Yönetimi" },
-    { to: "/custom-commands", icon: <Keyboard size={18} />, label: "Özel Komutlar" },
-    { to: "/strings", icon: <Type size={18} />, label: "Özel Metinler" },
-    { to: "/anti-nuke", icon: <ShieldAlert size={18} />, label: "Anti-Nuke" },
-    { to: "/analytics", icon: <BarChart3 size={18} />, label: "Topluluk Analitiği" },
-    { to: "/rep", icon: <Award size={18} />, label: "İtibar Ödülleri" },
-    { to: "/ticket-depth", icon: <Ticket size={18} />, label: "Destek ve Öneriler" },
-    { to: "/flows", icon: <Workflow size={18} />, label: "Akışlar" },
-    { to: "/logs/ses", icon: <Activity size={18} />, label: "Log Sistemi" },
-  ];
-
-  if (guildPermission === 'owner') {
-    navItems.splice(2, 0, { to: "/auth", icon: <Shield size={18} />, label: "Yetkilendirme" });
-  }
+  const hasGuild = Array.isArray(guilds) && guilds.length > 0;
+  const navGroups = buildMainNavGroups({ hasGuild });
+  // Pre-compute 1-based display indexes so render callbacks stay pure.
+  const navIndexes = new Map();
+  navGroups.forEach((group) => group.items.forEach((item) => navIndexes.set(item.to, navIndexes.size + 1)));
 
   const handleLogout = async () => {
-    // Sunucudaki oturumu sil + HttpOnly cookie'yi temizle (best-effort).
+    // Delete the server session + clear the HttpOnly cookie (best effort).
     try {
       await axios.post(`${API_BASE_URL}/auth/logout`, {}, {
         headers: { 'X-Kumiho-Refresh': '1' },
         withCredentials: true,
       });
     } catch {
-      // Sunucu oturumu zaten dusmus olabilir; yerel temizlik yine yapilir.
+      // The server session may already be gone; local cleanup still runs.
     } finally {
       localStorage.removeItem('kumiho_token');
       setAuthToken(null);
@@ -50,20 +61,40 @@ const MainSidebar = ({ setAuthToken }) => {
         <TailMark size={44} />
         <div>
           <div className="sidebar-title">Kumiho</div>
-          <div className="brand-sub" style={{ marginTop: '3px' }}>Yönetim Paneli</div>
+          <div className="brand-sub" style={{ marginTop: '3px' }}>{t('nav.panel_subtitle')}</div>
         </div>
       </div>
 
-      {guilds && guilds.length > 0 && (
+      {/* Panel language switcher: LocaleProvider#setLocale persists the
+          choice to localStorage (kumiho_ui_lang) via the i18n singleton. */}
+      <div>
+        <div className="kicker" style={{ marginBottom: '8px' }}>
+          <Globe size={12} /> {t('nav.language')}
+        </div>
+        <select
+          className="guild-select"
+          value={locale}
+          onChange={(e) => setLocale(e.target.value)}
+          aria-label={t('nav.language')}
+        >
+          {SUPPORTED_LOCALES.map((code) => (
+            <option key={code} value={code}>
+              {LANGUAGE_NAMES[code] || code}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {hasGuild && (
         <div>
           <div className="kicker" style={{ marginBottom: '8px' }}>
-            <Server size={12} /> Seçili Sunucu
+            <Server size={12} /> {t('nav.selected_server')}
           </div>
           <select
             className="guild-select"
             value={activeGuildId || ''}
             onChange={(e) => changeGuild(e.target.value)}
-            aria-label="Seçili sunucu"
+            aria-label={t('nav.selected_server')}
           >
             {guilds.map(g => (
               <option key={g.id} value={g.id}>
@@ -74,24 +105,32 @@ const MainSidebar = ({ setAuthToken }) => {
         </div>
       )}
 
-      <nav aria-label="Ana menü" style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, overflowY: 'auto' }}>
-        {navItems.map((item, i) => (
-          <motion.div
-            key={item.to}
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: i * 0.05, duration: 0.25 }}
-          >
-            <NavLink
-              to={item.to}
-              className={getNavClass}
-              end={item.to === "/"}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-              <span className="nav-index">{String(i + 1).padStart(2, '0')}</span>
-            </NavLink>
-          </motion.div>
+      <nav aria-label={t('nav.main_menu')} style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, overflowY: 'auto' }}>
+        {navGroups.map((group) => (
+          <div key={group.key} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div className="kicker" style={{ margin: '10px 0 4px' }}>{t(group.labelKey)}</div>
+            {group.items.map((item) => {
+              const index = navIndexes.get(item.to) || 0;
+              return (
+                <motion.div
+                  key={item.to}
+                  initial={{ opacity: 0, x: -12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.03, duration: 0.25 }}
+                >
+                  <NavLink
+                    to={item.to}
+                    className={getNavClass}
+                    end={item.to === "/"}
+                  >
+                    {NAV_ICONS[item.icon]}
+                    <span>{t(item.labelKey)}</span>
+                    <span className="nav-index">{String(index).padStart(2, '0')}</span>
+                  </NavLink>
+                </motion.div>
+              );
+            })}
+          </div>
         ))}
 
         <div style={{ marginTop: 'auto', paddingTop: '18px', borderTop: '1px solid var(--panel-border)' }}>
@@ -108,7 +147,7 @@ const MainSidebar = ({ setAuthToken }) => {
               fontFamily: 'inherit'
             }}
           >
-            <LogOut size={18} /> Çıkış Yap
+            <LogOut size={18} /> {t('nav.logout')}
           </button>
           <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', padding: '10px 14px 0', lineHeight: 1.5 }}>
             Kumiho · gece defteri<br />sunucu sakin, tilki uyanık.
