@@ -96,6 +96,7 @@ This is the most sensitive built-in action, so it carries an extra gate on top o
 | `lacks_role=@Role` | The member does **not** have this role | `lacks_role=@Muted` |
 | `channel_is=#channel` | The event happened in this channel (`kanal=` is accepted as a legacy alias) | `channel_is=#genel` |
 | `content_exact=<literal>` / `content_prefix=<literal>` / `content_contains=<literal>` / `content_word=<literal>` | Case-sensitive closed literal match against a `message_created` message (exact = whole trimmed message, prefix = starts with, contains = substring, word = whole-word). Maximum 128 chars; matched content is never stored. | `content_contains=!sos` |
+| `voice_minutes_at_least=<minutes>` / `stream_minutes_at_least=<minutes>` | Cumulative voice/stream minutes this process lifetime (in-memory; reset on bot restart) at least this many minutes (1–10080; `voice_leave` rules only, evaluated when the session ends) | `voice_minutes_at_least=60` |
 | `cooldown=<seconds>` | Minimum seconds between two firings of this rule for the same member (0–86400; this can only slow a rule down, never speed it past the built-in limits below) | `cooldown=60` |
 
 ### Actions (repeat the `action=` segment to add more, up to 3)

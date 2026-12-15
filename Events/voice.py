@@ -453,6 +453,16 @@ class VoiceEvents(commands.Cog):
                 await emit_flow_event(self.bot, "voice_join", member.guild, member, after.channel)
             except Exception:
                 log.exception("flows: voice_join emission failed (voice listener unaffected)")
+            # FLOW6 v1: the switch's voice_leave closed any stream
+            # segment; reopen it when the member is still streaming
+            # in the new channel (no self_stream transition fires).
+            try:
+                from Commands.flows import note_voice_stream_transition
+
+                note_voice_stream_transition(
+                    self.bot, member.guild, member, bool(after.self_stream))
+            except Exception:
+                log.exception("flows: voice-stream transition note failed (voice listener unaffected)")
             
             if send_embed and settings["ses_switch_on"]:
                 embed.title = t("events.voice.switch_title", loc)
@@ -469,6 +479,16 @@ class VoiceEvents(commands.Cog):
         if before.self_stream != after.self_stream:
             # Open/closed event depending on the new state
             event_name = "ses_stream_on" if after.self_stream else "ses_stream_off"
+
+            # FLOW6 v1: feed the Flows cog's in-memory stream-time
+            # tracker (stream segments also close on voice_leave).
+            try:
+                from Commands.flows import note_voice_stream_transition
+
+                note_voice_stream_transition(
+                    self.bot, member.guild, member, bool(after.self_stream))
+            except Exception:
+                log.exception("flows: voice-stream transition note failed (voice listener unaffected)")
 
             # DB log
             db_details = {
