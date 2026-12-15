@@ -19,6 +19,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
   - 🛡️ Berechtigungen — 5 Befehle in Berechtigungen.
   - 📊 Allgemeine Tools — 17 Befehle in Allgemeine Tools.
   - 💰 Wachstum & Wirtschaft — 18 Befehle in Wachstum & Wirtschaft.
+  - 🔀 Automatisierung & Flows — 1 Befehle in Automatisierung & Flows.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
   - 🎮 Spaß & Tools — 38 Befehle in Spaß & Tools.
   - 🎙️ Private Voice-Räume — 1 Befehle in Private Voice-Räume.
@@ -28,6 +29,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - Seite 1/1 [disabled]
 - ➡️ Weiter [disabled]
 - 🤖 Zu deinem Server hinzufügen (https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands)
+- 🌐 Web-Panel öffnen (https://admin-foxy.duckdns.org)
 ### Kategorieseiten
 #### Verwaltung & Einstellungen — Seite 1
 **⚙️ Verwaltung & Einstellungen ⚙️**
@@ -158,21 +160,21 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **Befehlsliste:**
 - `f.[about|botinfo|stats] `: Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
-- `f.[akıs|akis|flow|flows] [rest]`: Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 - `f.analytics `: Community analytics and activity roles.
 - `f.[avatar|pfp|profile picture] [member]`: Zeigt das Profilbild eines Benutzers.
 - `f.banner [member]`: Zeigt das Profilbanner-Bild eines Benutzers.
 - `f.[giveaway|gway|cekilis] `: Startet und verwaltet Gewinnspiele.
+- `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Allgemeine Tools — Seite 2
 **📊 Allgemeine Tools 📊**
 **Allgemeine Tools Befehle.**
 
 **Befehlsliste:**
-- `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
 - `f.[oneripanel|suggestpanel] `: Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
 - `f.owners `: Listet die Bot-Besitzer auf.
 - `f.ozelkomut `: Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
+- `f.panel `: Zeigt die Web-Panel-(Dashboard-)Adresse.
 - `f.ping `: Misst die Antwortlatenz des Bots.
 - `f.[poll|anket] [text]`: Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
 *Nutze f.help [command] für genaue Argumentregeln.*
@@ -222,6 +224,13 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.social `: Soziale Wirtschafts-Befehle: Raub und Heirat.
 - `f.[wallet|balance|bal] [kullanici]`: Zeigt dein Brieftaschen- und Bankguthaben.
 - `f.work `: Verdient Geld durch Arbeit.
+*Nutze f.help [command] für genaue Argumentregeln.*
+#### Automatisierung & Flows — Seite 1
+**🔀 Automatisierung & Flows 🔀**
+**Automatisierung & Flows Befehle.**
+
+**Befehlsliste:**
+- `f.[akıs|akis|akış|flow|flows] [rest]`: Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Bewerbungen & Formulare — Seite 1
 **📝 Bewerbungen & Formulare 📝**
@@ -376,9 +385,9 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.[wallet|balance|bal] [kullanici]`: Zeigt dein Brieftaschen- und Bankguthaben.
 - `f.work `: Verdient Geld durch Arbeit.
 
-**🔀 Allgemeine Tools 🔀**
+**🔀 Automatisierung & Flows 🔀**
 **Logic flows: rule management commands and the live executor.**
-- `f.[akıs|akis|flow|flows] [rest]`: Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
+- `f.[akıs|akis|akış|flow|flows] [rest]`: Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 
 **📝 Bewerbungen & Formulare 📝**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -499,6 +508,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **🧭 Allgemeine Tools 🧭**
 **Button help tour (f.tur / /tur).**
+- `f.panel `: Zeigt die Web-Panel-(Dashboard-)Adresse.
 - `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 
 
@@ -584,7 +594,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **🔀 AKIS 🔀**
 Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 - Basissignatur der Gruppe: ```json
-f.[akıs|akis|flow|flows] [rest]```
+f.[akıs|akis|akış|flow|flows] [rest]```
 - Verfügbare Unterbefehle: `akıs disable` - Deaktiviert eine Flow-Regel (bleibt erhalten, feuert nie).
 `akıs ekle` - Entwurf erstellen: f.akıs ekle <name> | on=... | action=...
 `akıs enable` - Aktiviert eine getestete Regel (Snapshot-Decke + Graph-Prüfung).
@@ -596,7 +606,7 @@ f.[akıs|akis|flow|flows] [rest]```
 `akıs templates` - List the preset templates usable via ``ekle ... from=...``.
 `akıs test` - Führt einen Trockenlauf mit synthetischem Ereignis aus (keine Discord-Änderung).
 
-- Kurzform-Aliase: `akis` `flow` `flows`
+- Kurzform-Aliase: `akis` `akış` `flow` `flows`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.analytics`
@@ -1148,6 +1158,7 @@ Eine ausführliche Liste findest du auch mit `f.help`.
 - 🎫 Tickets
 - 🛡️ Moderation
 - 🤖 Zu deinem Server hinzufügen (https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands)
+- 🌐 Web-Panel öffnen (https://admin-foxy.duckdns.org)
 ### Kategorieschritt: 🔧
 **🔧 Allgemeines Befehle🔧**
 Sichere Informationen zum Status des Bots und zu deinem eigenen Profil.
@@ -1279,6 +1290,8 @@ Allein das Öffnen des Panels betrifft niemanden; Aktionen laufen über separate
 ### Tour-Abschluss
 **🎉 Tour fertig!**
 Die Tour endet hier vorerst. Tippe jetzt `/` und probiere die Befehle selbst aus; wenn du nicht weiterkommst, schau in `f.help`. Du kannst jederzeit über die Tour zu einer Kategorie zurückkehren.
+
+Web-Panel, in dem du Servereinstellungen im Browser verwalten kannst: https://admin-foxy.duckdns.org
 *Antworten sind nur für dich sichtbar • Kumiho Tour*
 ### Zweig mit nicht gemessener Latenz (Offline-Beispiel)
 **▶️ Beispiel ausprobieren: 🔧 Allgemeines**
@@ -1326,7 +1339,7 @@ f.[about|botinfo|stats] ```
 **🔀 AKIS 🔀**
 Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 - Basissignatur der Gruppe: ```json
-f.[akıs|akis|flow|flows] [rest]```
+f.[akıs|akis|akış|flow|flows] [rest]```
 - Verfügbare Unterbefehle: `akıs disable` - Deaktiviert eine Flow-Regel (bleibt erhalten, feuert nie).
 `akıs ekle` - Entwurf erstellen: f.akıs ekle <name> | on=... | action=...
 `akıs enable` - Aktiviert eine getestete Regel (Snapshot-Decke + Graph-Prüfung).
@@ -1338,7 +1351,7 @@ f.[akıs|akis|flow|flows] [rest]```
 `akıs templates` - List the preset templates usable via ``ekle ... from=...``.
 `akıs test` - Führt einen Trockenlauf mit synthetischem Ereignis aus (keine Discord-Änderung).
 
-- Kurzform-Aliase: `akis` `flow` `flows`
+- Kurzform-Aliase: `akis` `akış` `flow` `flows`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
@@ -4717,6 +4730,18 @@ f.ozelkomut sil <trigger>```
 - Slash-Verwendung: `/ozelkomut sil <trigger>`
   - `trigger`: …
 
+#### `f.panel`
+**🧭 panel 🧭**
+Zeigt die Web-Panel-(Dashboard-)Adresse.
+- Syntaxformat: ```
+f.panel ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/panel`
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Ergebnis**
+  - - `panel` wurde ausgeführt; das Ergebnis wurde gezeigt.
+
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
 Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
@@ -6481,6 +6506,7 @@ Viele dieser Einstellungen gibt es auch im Web-Panel (Einstellungen unter dem Lo
   - 🔑 Permissions — Special command permissions for roles
   - 🎭 Rollenmenüs — Selbstbedienungs-Rollenpanels und die Beitritts-Auto-Rolle
   - ✅ Beitritts-Verifizierung — Verifizierungs-Button, Tor-Kanal und Wartezeit
+- 🌐 Web-Panel öffnen (https://admin-foxy.duckdns.org)
 
 #### Unteransichten der Einrichtung
 **📝 Log-System**
