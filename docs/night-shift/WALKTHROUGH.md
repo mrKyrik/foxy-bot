@@ -6247,3 +6247,10 @@ this log.
 - `build_event`: `bot_initiated=True` -> origin "flow" even on a user member (bot flag no longer masks flow-caused events); plain bot member stays "bot", user stays "user". Core layer-1 suppression unchanged.
 - Suppressed visibility: per-guild `suppressed_bot_origin_counts`/`_last` always incremented on dispatch suppression (_apply_decision), empty-rules bot drops, and in-flight drops; decision-less in-flight drops also leave a sampled audit row (first, then every 100th, sub-counted). Dispatch suppressions keep exactly one decision audit row (fuzz rows==decisions invariant preserved).
 - Regression: test_m11_* (3 tests: flow-origin tagging end-to-end, bot/user control, counter+sampled-audit counts).
+
+## FIX-SEC-COG — step 3: M-9 suspend persistence
+
+- `_suspend_rule`: memory-held first (`_memory_suspended`), released only on successful persist; failure logs an error and posts a rate-limited mod-log/owner notice (`suspend_persist_failed:<why>`, reusing the breaker notice locale — no new keys). Ceiling suspensions now post the notice too (§4.1.2).
+- `_write_suspended`: fresh-loads the rule and merges only `state` (M-2 lost-update companion); getter-present-but-gone fails closed instead of resurrecting a stale record.
+- Dispatcher consultation: `_handle_event_inner` filters memory-suspended rules out of every live dispatch and retries the write per event; `_execution_recheck` refuses with `suspend_unpersisted` as backstop. Enable/disable/delete success discards the memory entry.
+- Regression: test_m9_* (3 tests: failure held+surfaced+retried-to-success, fresh-merge preserves concurrent rename, ceiling notice).

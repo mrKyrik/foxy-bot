@@ -395,6 +395,11 @@ class Flows(commands.Cog):
         # drives sampled auditing independently of dispatch-path
         # suppressions (those already get one decision audit row).
         self._suppressed_sampled_counts = {}
+        # M-9: (guild, rule) pairs whose suspension could not be
+        # persisted yet. Consulted by the dispatcher (and the
+        # execution recheck) until the suspend write succeeds, so a
+        # persist failure can never silently re-enable a rule.
+        self._memory_suspended = set()
 
     # -- locale / gate ------------------------------------------------------
 
@@ -569,6 +574,11 @@ class Flows(commands.Cog):
 
         if not dry_run:
             await self._seed_guard_state(guild, event, rules)
+            # M-9: rules under an unpersisted suspension stay out of
+            # dispatch (with a persist retry) until the write lands.
+            rules = await self._apply_memory_suspensions(guild, rules)
+            if not rules:
+                return []
 
         # Phase 2 reward caps are decided in core.flows from ledger
         # totals; prefetch them here (the dispatcher context builder
@@ -807,23 +817,96 @@ class Flows(commands.Cog):
         except Exception:
             return None
 
+    def _memory_suspended_set(self):
+        """The unpersisted-suspension set, created lazily (M-9)."""
+        mem = getattr(self, "_memory_suspended", None)
+        if mem is None:
+            mem = self._memory_suspended = set()
+        return mem
+
+    async def _write_suspended(self, guild, rule) -> bool:
+        """Persist ``state=suspended`` onto the freshest rule copy.
+
+        Reloads the rule first and merges only the state change, so
+        a concurrent admin disable/edit is never overwritten by a
+        stale whole-record write (M-2 companion lost-update). When a
+        ``get_flow_rule`` getter exists but the row is gone or
+        unreadable, returns False instead of resurrecting the stale
+        copy. Getter-less backends fall back to the supplied record.
+        """
+        db = getattr(self.bot, "db", None) if self.bot is not None else None
+        updater = getattr(db, "update_flow_rule", None) if db is not None else None
+        if updater is None or not rule or not rule.get("id"):
+            return False
+        getter = getattr(db, "get_flow_rule", None)
+        if getter is not None:
+            fresh = await self._load_rule(guild.id, rule["id"])
+            if fresh is None:
+                return False
+            record = dict(fresh)
+        else:
+            record = dict(rule)
+        record["state"] = "suspended"
+        try:
+            await updater(str(guild.id), str(record["id"]), record)
+        except Exception:
+            log.exception("flows: suspend persist failed for rule %s",
+                          record.get("id"))
+            return False
+        return True
+
+    async def _apply_memory_suspensions(self, guild, rules):
+        """Exclude unpersisted-suspended rules from dispatch (M-9).
+
+        Retries the suspend write against each freshly loaded copy;
+        the rule is held out of this event either way, and drops out
+        of the in-memory set once the write lands.
+        """
+        mem = self._memory_suspended_set()
+        if not mem:
+            return rules
+        kept = []
+        for rule in rules or ():
+            key = (str(guild.id), str(rule.get("id")))
+            if key not in mem:
+                kept.append(rule)
+                continue
+            if await self._write_suspended(guild, rule):
+                mem.discard(key)
+            else:
+                log.warning(
+                    "flows: rule %s still held by unpersisted suspension "
+                    "in guild %s", rule.get("id"), guild.id)
+        return kept
+
     async def _suspend_rule(self, guild, rule, why):
         if not rule:
-            return
+            return False
         log.warning("flows: rule %s suspended (%s) in guild %s", rule.get("id"), why, guild.id)
-        rule = dict(rule)
-        rule["state"] = "suspended"
-        updater = getattr(self.bot.db, "update_flow_rule", None)
-        if updater is not None:
-            try:
-                await updater(str(guild.id), str(rule["id"]), rule)
-            except Exception:
-                log.exception("flows: suspend persist failed for rule %s", rule.get("id"))
+        # M-9: hold the suspension in memory first; it is released
+        # only when the DB write succeeds. A persist failure is
+        # surfaced (error log + rate-limited mod-log notice), never
+        # silent, and the dispatcher keeps withholding the rule.
+        key = (str(guild.id), str(rule.get("id")))
+        self._memory_suspended_set().add(key)
+        persisted = await self._write_suspended(guild, rule)
+        if persisted:
+            self._memory_suspended_set().discard(key)
+        else:
+            log.error(
+                "flows: SUSPEND PERSIST FAILED for rule %s in guild %s "
+                "(why=%s); rule held by in-memory suspension until a "
+                "retry succeeds", rule.get("id"), guild.id, why)
         # Breaker trips must never suspend silently (§4.3): post the
-        # rate-limited notice. Ceiling suspensions are audit-visible
-        # via the denied_ceiling row; only breaker reasons notify here.
-        if why in flow_core.BREAKER_SUSPEND_REASONS:
+        # rate-limited notice. Ceiling-loss suspensions post the
+        # §4.1.2 log+owner notice too (M-9) — they stop a rule whose
+        # owner lost authority, which must be visible.
+        if why in flow_core.BREAKER_SUSPEND_REASONS or why == "ceiling":
             await self._notify_safeguard(guild, rule, "breaker", why)
+        if not persisted:
+            await self._notify_safeguard(
+                guild, rule, "breaker", f"suspend_persist_failed:{why}")
+        return persisted
 
     async def _audit(self, guild, rule, action, outcome, reason, decision, event, member):
         recorder = getattr(self.bot.db, "record_flow_execution", None)
@@ -1164,6 +1247,10 @@ class Flows(commands.Cog):
             deleted = await db.delete_flow_rule(str(ctx.guild.id), str(record["id"]))
         except Exception:
             deleted = False
+        if deleted:
+            # M-9: a deleted rule carries no pending suspension.
+            self._memory_suspended_set().discard(
+                (str(ctx.guild.id), str(record["id"])))
         await ctx.send(t("flows.deleted_ok" if deleted else "flows.not_found", loc, name=name))
 
     @akis.command(name="test", aliases=("dryrun", "deneme"))
@@ -1287,6 +1374,9 @@ class Flows(commands.Cog):
             log.exception("flows: enable persist failed")
             await ctx.send(t("flows.db_unavailable", loc))
             return
+        # M-9: a successful enable supersedes any memory-held suspension.
+        self._memory_suspended_set().discard(
+            (str(ctx.guild.id), str(record["id"])))
         if bypass:
             await self._audit_enable_bypass(ctx.guild, record)
         await ctx.send(t("flows.enabled_ok", loc, name=record.get("name") or name))
@@ -1314,6 +1404,9 @@ class Flows(commands.Cog):
         except Exception:
             await ctx.send(t("flows.db_unavailable", loc))
             return
+        # M-9: persisted disable supersedes a memory-held suspension.
+        self._memory_suspended_set().discard(
+            (str(ctx.guild.id), str(record["id"])))
         await ctx.send(t("flows.disabled_ok", loc, name=record.get("name") or name))
 
     async def _find_rule(self, db, guild_id, name):
@@ -1375,6 +1468,10 @@ class Flows(commands.Cog):
             # Cannot rebuild the ceiling without the rule (owner,
             # snapshot): fail closed instead of executing blind.
             return "denied_ceiling", "rule_unavailable", False
+        if (str(guild.id), str(rule_id)) in self._memory_suspended_set():
+            # M-9: suspension held in memory (persist pending/failed)
+            # blocks execution exactly like a persisted suspension.
+            return "denied_ceiling", "suspend_unpersisted", False
         if action.get("kind") == "send_message":
             ctx, _ch = self._send_ctx(guild, rule, action, channel)
         else:

@@ -92,6 +92,8 @@ class FakeGuild:
             roles=[self._role],
             guild_permissions=perms(manage_guild=True, manage_roles=True,
                                     moderate_members=True))
+        ap = self._owner
+        ap.send = AsyncMock()
         self.me = SimpleNamespace(
             top_role=SimpleNamespace(position=20),
             guild_permissions=perms(manage_roles=True, moderate_members=True,
@@ -136,6 +138,10 @@ class FakeDB:
         self.breaker_reads = 0
         self.stamps = {}
         self.breaker_states = {}
+        self.fail_updates = 0
+
+    async def fetchone(self, sql, *params):
+        return None
 
     async def get_flow_rules(self, guild_id, states=None):
         rows = list(self.rules.values())
@@ -168,6 +174,9 @@ class FakeDB:
         return 0
 
     async def update_flow_rule(self, guild_id, rule_id, record):
+        if self.fail_updates > 0:
+            self.fail_updates -= 1
+            raise RuntimeError("transient DB failure")
         self.rules[str(rule_id)] = dict(record)
 
 
@@ -305,6 +314,82 @@ class TestM11OriginTagging(unittest.TestCase):
                 if a.get("reason_code") == "flow_in_flight"), 1)
         # Suppression itself is kept: no Discord action fired.
         actor.add_roles.assert_not_awaited()
+
+
+class TestM9SuspendPersistence(unittest.TestCase):
+    def setUp(self):
+        self._env = patch.dict(os.environ, {"FLOW_ENABLED": "1"})
+        self._env.start()
+        self.addCleanup(self._env.stop)
+
+    def _notice_texts(self, guild):
+        texts = []
+        for call in guild._owner.send.await_args_list:
+            texts.append(str(call.kwargs.get("content") or
+                             (call.args[0] if call.args else "")))
+        return texts
+
+    def test_m9_persist_failure_held_in_memory_surfaced_and_retried(self):
+        rule = make_rule()
+        db = FakeDB([rule])
+        db.fail_updates = 1
+        cog = Flows(SimpleNamespace(db=db))
+        guild = FakeGuild()
+        actor = fake_actor()
+
+        async def _scenario():
+            with patch("core.anti_nuke.is_guild_locked",
+                       new=AsyncMock(return_value=False)):
+                persisted = await cog._suspend_rule(guild, dict(rule), "ceiling")
+                self.assertFalse(persisted)
+                # DB still says enabled — but memory now holds the rule.
+                self.assertEqual(db.rules["rule-1"]["state"], "enabled")
+                self.assertIn((GUILD_ID, "rule-1"), cog._memory_suspended)
+                # Next event retries the write (fails again), and the
+                # rule is withheld from dispatch either way.
+                db.fail_updates = 1
+                decisions = await cog.handle_event(
+                    make_event(trace_id="m9-a"), guild, actor)
+                self.assertEqual(decisions, [])
+                self.assertIn((GUILD_ID, "rule-1"), cog._memory_suspended)
+                # DB recovers: the retry lands, memory clears, and the
+                # rule stays out of this event (now suspended in DB).
+                decisions = await cog.handle_event(
+                    make_event(trace_id="m9-b"), guild, actor)
+                self.assertEqual(decisions, [])
+                self.assertEqual(db.rules["rule-1"]["state"], "suspended")
+                self.assertNotIn((GUILD_ID, "rule-1"), cog._memory_suspended)
+
+        run(_scenario())
+        actor.add_roles.assert_not_awaited()
+        texts = self._notice_texts(guild)
+        self.assertTrue(any("suspend_persist_failed:ceiling" in t
+                            for t in texts), texts)
+        self.assertTrue(any("ceiling" in t for t in texts), texts)
+
+    def test_m9_successful_suspend_persists_fresh_merge_and_clears(self):
+        rule = make_rule()
+        db = FakeDB([rule])
+        cog = Flows(SimpleNamespace(db=db))
+        guild = FakeGuild()
+        # A concurrent admin rename landed in the DB after dispatch
+        # loaded its copy; the suspend merge must preserve it.
+        db.rules["rule-1"]["name"] = "Renamed by admin"
+        persisted = run(cog._suspend_rule(guild, dict(rule), "breaker_denials"))
+        self.assertTrue(persisted)
+        self.assertEqual(db.rules["rule-1"]["state"], "suspended")
+        self.assertEqual(db.rules["rule-1"]["name"], "Renamed by admin")
+        self.assertEqual(cog._memory_suspended, set())
+
+    def test_m9_ceiling_suspension_posts_notice(self):
+        rule = make_rule()
+        db = FakeDB([rule])
+        cog = Flows(SimpleNamespace(db=db))
+        guild = FakeGuild()
+        persisted = run(cog._suspend_rule(guild, dict(rule), "ceiling"))
+        self.assertTrue(persisted)
+        texts = self._notice_texts(guild)
+        self.assertTrue(any("ceiling" in t for t in texts), texts)
 
 
 if __name__ == "__main__":
