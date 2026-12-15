@@ -430,7 +430,7 @@ const CommandManagementPage = () => {
   }
 
   return (
-    <div style={{ padding: '32px', height: '100%', overflowY: 'auto' }}>
+    <div className="cmd-page" style={{ padding: '32px', height: '100%', overflowY: 'auto' }}>
       {saveError && (
         <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
           {saveError}
@@ -462,7 +462,7 @@ const CommandManagementPage = () => {
       </header>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '12px', marginBottom: '24px', borderBottom: '1px solid var(--panel-border)' }}>
+      <div className="cmd-category-rail" style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '12px', marginBottom: '24px', borderBottom: '1px solid var(--panel-border)' }}>
         {categoryNames.map(cat => (
           <button
             key={cat}
@@ -539,7 +539,7 @@ const CommandManagementPage = () => {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px' }}>
+          <div className="cmd-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: '20px' }}>
             <AnimatePresence>
               {activeCommands.map(cmd => (
                 <motion.div 

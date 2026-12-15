@@ -29,7 +29,7 @@ const NAV_ICONS = {
   auth: <Shield size={18} />,
 };
 
-const MainSidebar = ({ setAuthToken }) => {
+const MainSidebar = ({ setAuthToken, isOpen = false, onClose }) => {
   const { guilds, activeGuildId, changeGuild } = useContext(GuildContext);
   const { locale, setLocale, t } = useLocale();
   const getNavClass = ({ isActive }) => isActive ? "nav-item active" : "nav-item";
@@ -56,7 +56,7 @@ const MainSidebar = ({ setAuthToken }) => {
   };
 
   return (
-    <aside className="sidebar">
+    <aside id="main-sidebar" className={`sidebar${isOpen ? ' sidebar-open' : ''}`}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
         <TailMark size={44} />
         <div>
@@ -122,6 +122,7 @@ const MainSidebar = ({ setAuthToken }) => {
                     to={item.to}
                     className={getNavClass}
                     end={item.to === "/"}
+                    onClick={() => onClose?.()}
                   >
                     {NAV_ICONS[item.icon]}
                     <span>{t(item.labelKey)}</span>
