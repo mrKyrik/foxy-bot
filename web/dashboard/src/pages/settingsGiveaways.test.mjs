@@ -27,6 +27,11 @@ const GIVEAWAY_KEYS = [
   'settings.giveaways.history_ended_at',
   'settings.giveaways.history_winners',
   'settings.giveaways.history_no_winners',
+  'settings.giveaways.cancel_button',
+  'settings.giveaways.cancel_confirm',
+  'settings.giveaways.cancel_queued',
+  'settings.giveaways.cancel_feature_disabled',
+  'settings.giveaways.cancel_failed',
 ];
 
 test('giveaway keys exist in all five locales', () => {
@@ -39,7 +44,7 @@ test('giveaway keys exist in all five locales', () => {
   }
 });
 
-test('SettingsPage wires the read-only giveaways section to the API', () => {
+test('SettingsPage wires the giveaways section to the API', () => {
   assert.match(settingsPageSource, /settings\.giveaways\.title/);
   assert.match(settingsPageSource, /axios\.get\(`\$\{API_BASE_URL\}\/settings\/giveaways\/\$\{activeGuildId\}\?include_history=true`\)/);
   assert.match(settingsPageSource, /setGiveaways\(Array\.isArray\(res\.data\.active\)/);
@@ -52,6 +57,27 @@ test('SettingsPage wires the read-only giveaways section to the API', () => {
   assert.match(settingsPageSource, /settings\.giveaways\.history_winners/);
   assert.match(settingsPageSource, /settings\.giveaways\.history_no_winners/);
   assert.match(settingsPageSource, /giveawayHistory\.slice\(0, 20\)/);
-  // Read-only by design: no write call against the giveaways endpoint.
-  assert.doesNotMatch(settingsPageSource, /axios\.(post|put|delete|patch)\(`\$\{API_BASE_URL\}\/settings\/giveaways\//);
+});
+
+test('SettingsPage wires the write-gated giveaway cancel action', () => {
+  // Same read-only gating pattern as the neighbouring sections.
+  assert.match(settingsPageSource, /const isReadOnlyGiveaways = guildPermission !== 'write' && guildPermission !== 'owner';/);
+  assert.match(settingsPageSource, /\{!isReadOnlyGiveaways && \(/);
+  // Inline confirm state (no modal), keyed by the giveaway message id.
+  assert.match(settingsPageSource, /giveawayCancelConfirmId === String\(gw\.message_id\)/);
+  assert.match(settingsPageSource, /settings\.giveaways\.cancel_confirm/);
+  assert.match(settingsPageSource, /settings\.giveaways\.cancel_button/);
+  assert.match(settingsPageSource, /setGiveawayCancelConfirmId\(""\)/);
+  // POST to the bot-mediated cancel endpoint with the message id.
+  assert.match(settingsPageSource, /axios\.post\(`\$\{API_BASE_URL\}\/settings\/giveaways\/\$\{activeGuildId\}\/cancel`, \{ message_id: messageId \}\)/);
+  assert.match(settingsPageSource, /handleGiveawayCancel/);
+  // Success: localized queued message + refetch of the list.
+  assert.match(settingsPageSource, /settings\.giveaways\.cancel_queued/);
+  assert.match(settingsPageSource, /fetchGiveawaysList\(\);/);
+  // 503 / feature_disabled gate: localized feature-disabled message.
+  assert.match(settingsPageSource, /err\?\.response\?\.status === 503/);
+  assert.match(settingsPageSource, /'feature_disabled'/);
+  assert.match(settingsPageSource, /settings\.giveaways\.cancel_feature_disabled/);
+  // Other errors fall back to the localized cancel-failed message.
+  assert.match(settingsPageSource, /getRequestError\(err, t\('settings\.giveaways\.cancel_failed'\)\)/);
 });
