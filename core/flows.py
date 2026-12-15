@@ -1777,6 +1777,12 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
         if rule.get("state") not in (LIVE_STATE,) and not (
                 dry_run and rule.get("state") in DRY_RUN_STATES):
             continue
+        # Internal hops carry no message content (§5.5): a content
+        # rule on a hop is closed silently (conditions_match below
+        # also fails it), never a feature_off denial - the hop is
+        # not a gateway message the switch could ever admit.
+        if is_internal_hop and _rule_has_content_condition(rule):
+            continue
         if content_feature_off and _rule_has_content_condition(rule):
             for _action in (rule.get("actions") or ()):
                 decisions.append(_decision(rule, _action, "denied_ceiling",
