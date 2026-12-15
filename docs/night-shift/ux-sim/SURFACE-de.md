@@ -59,9 +59,9 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **Befehlsliste:**
 - `f.[language|dil] `: Öffnet das Sprach-Panel (nur für dich sichtbar).
-- `f.log `: Öffnet das Panel zur Einrichtung des Log-Systems.
+- `f.log `: Öffnet das Log-System-Panel. Kanäle & Schalter gibt es auch im Web-Panel.
 - `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.setup `: Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
+- `f.setup `: Öffnet die Server-Einrichtung. Viele Einstellungen gibt es auch im Web-Panel.
 - `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
 - `f.[sync_roles|rol_senkronize|rolesync] `: Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg).
 *Nutze f.help [command] für genaue Argumentregeln.*
@@ -546,11 +546,11 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.log `: Öffnet das Panel zur Einrichtung des Log-Systems.
+- `f.log `: Öffnet das Log-System-Panel. Kanäle & Schalter gibt es auch im Web-Panel.
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.setup `: Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
+- `f.setup `: Öffnet die Server-Einrichtung. Viele Einstellungen gibt es auch im Web-Panel.
 
 **⭐ Allgemeine Tools ⭐**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -866,7 +866,7 @@ f.level ```
 
 #### `f.log`
 **⚙️ LOG ⚙️**
-Öffnet das Panel zur Einrichtung des Log-Systems.
+Öffnet das Log-System-Panel. Kanäle & Schalter gibt es auch im Web-Panel.
 - Basissignatur der Gruppe: ```json
 f.log ```
 - Verfügbare Unterbefehle: `log app` - Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
@@ -1003,7 +1003,7 @@ f.ses ```
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
-Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
+Öffnet die Server-Einrichtung. Viele Einstellungen gibt es auch im Web-Panel.
 - Basissignatur der Gruppe: ```json
 f.setup ```
 - Verfügbare Unterbefehle: `setup sync-roles` - Synchronisiert die Mitgliederrollen mit der Datenbank.
@@ -4076,7 +4076,7 @@ f.lick [member]```
 
 #### `f.log`
 **⚙️ LOG ⚙️**
-Öffnet das Panel zur Einrichtung des Log-Systems.
+Öffnet das Log-System-Panel. Kanäle & Schalter gibt es auch im Web-Panel.
 - Basissignatur der Gruppe: ```json
 f.log ```
 - Verfügbare Unterbefehle: `log app` - Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
@@ -5250,7 +5250,7 @@ f.ses [unmute|vunmute] <user> [reason]```
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
-Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
+Öffnet die Server-Einrichtung. Viele Einstellungen gibt es auch im Web-Panel.
 - Basissignatur der Gruppe: ```json
 f.setup ```
 - Verfügbare Unterbefehle: `setup sync-roles` - Synchronisiert die Mitgliederrollen mit der Datenbank.
@@ -6450,6 +6450,8 @@ Falls das ein Fehler war, kannst du die Stummschaltung unten mit **Rückgängig*
 **⚙️ Kumiho System-Einrichtungsmenü**
 Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
 
+Viele dieser Einstellungen gibt es auch im Web-Panel (Einstellungen unter dem Log-System): Log-Kanäle & Schalter, Begrüßung, Serversprache, Tickets, private Sprachräume, Formulare, Panel-Zugriff (/auth) und Flows (/flows).
+
 📊 Systemstatus
 
 - Log-System: ⬜ Nicht installiert
@@ -6484,6 +6486,8 @@ Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
 **📝 Log-System**
 **📝 Log-System einrichten**
 **Schnelleinrichtung** erstellt alle Kanäle automatisch, oder verwalte mit **Detaileinstellungen** die einzelnen Schalter.
+
+Viele dieser Einstellungen gibt es auch im Web-Panel (Einstellungen unter dem Log-System): Log-Kanäle & Schalter, Begrüßung, Serversprache, Tickets, private Sprachräume, Formulare, Panel-Zugriff (/auth) und Flows (/flows).
 **Steuerung:**
 - ⚙️ Welchen Log-Schalter möchtest du verwalten?
   - 📝 Nachrichten-Log — Logs zu gelöschten und bearbeiteten Nachrichten
@@ -6641,6 +6645,8 @@ Wähle die Standardsprache des Servers. Mitglieder ohne Präferenz sehen diese S
 **Aktive Sprache:** de (`de`)
 
 Hinweis: Die Werkseinstellungen (Reset) löschen die Server-Sprache **nicht**; die Sprache wird in einer eigenen Tabelle `guild_preferences` gespeichert und ist vom Reset nicht betroffen. Mitglieder können ihre eigene Sprache mit `/language` wählen.
+
+Viele dieser Einstellungen gibt es auch im Web-Panel (Einstellungen unter dem Log-System): Log-Kanäle & Schalter, Begrüßung, Serversprache, Tickets, private Sprachräume, Formulare, Panel-Zugriff (/auth) und Flows (/flows).
 **Steuerung:**
 - 🌐 Server-Sprache auswählen
   - 🇬🇧 English — Server-Standard: Englisch

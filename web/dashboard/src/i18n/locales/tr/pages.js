@@ -182,6 +182,7 @@ export default {
   'pages.panelauth.delete_confirm': 'Bu yetkiyi silmek istediğinize emin misiniz?',
   'pages.panelauth.delete_error': 'Yetki silinirken hata oluştu.',
   'pages.panelauth.description': 'Kumiho Web Paneli\'ne kimlerin erişebileceğini ve hangi düzeyde müdahale edebileceğini buradan güvenle yönetin.',
+  'pages.panelauth.discord_note': 'Aynı panel erişim izinleri Discord’dan da yönetilebilir: `f.panel-permission add|remove|list` veya `/yetki panel-ekle|panel-sil|panel-liste`.',
   'pages.panelauth.discord_role': 'Discord Rolü',
   'pages.panelauth.discord_user': 'Discord Kullanıcısı',
   'pages.panelauth.empty_rules': 'Henüz özel bir yetki kuralı eklenmemiş.',
