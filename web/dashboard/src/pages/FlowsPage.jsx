@@ -592,6 +592,7 @@ const FlowsPage = () => {
       <p style={{ color: 'var(--text-muted)', maxWidth: '820px' }}>
         {t('flows.subtitle')}
       </p>
+      <p style={{ color: 'var(--text-muted)', maxWidth: '820px', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('flows.discord_note')}</p>
 
       {switches.kill_switch_global && (
         <div style={{ border: '1px solid #fecaca', background: 'rgba(220, 38, 38, 0.06)', borderRadius: '12px', padding: '14px 18px', marginBottom: '12px', display: 'flex', gap: '10px', alignItems: 'flex-start' }} role="alert">

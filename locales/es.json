@@ -852,7 +852,7 @@
       "help": "Lista el historial de acciones de moderación del servidor"
     },
     "log": {
-      "help": "Abre el panel de configuración del sistema de registros."
+      "help": "Abre el panel del sistema de registros. Canales e interruptores también en el panel web."
     },
     "log-app": {
       "help": "Interruptor para los registros de solicitudes (subcomandos: accept/create/reject)."
@@ -1184,7 +1184,7 @@
       "help": "Aplica la sobrescritura de visibilidad de un rol a la categoría y a todos los canales que contiene."
     },
     "setup": {
-      "help": "Abre el panel de configuración y gestión del servidor."
+      "help": "Abre el panel de configuración del servidor. Muchos ajustes también están en el panel web."
     },
     "sil": {
       "help": "Elimina permanentemente el canal de texto indicado"
@@ -4081,6 +4081,7 @@
       "quick_setup": "✨ Configuración rápida",
       "save": "💾 Guardar",
       "save_hint": "💾 Guardar empieza desactivado; se activa cuando haces tus selecciones arriba.",
+      "web_panel_hint": "Muchos de estos ajustes también están en el panel web (Ajustes en el sistema de registros): canales e interruptores de registro, bienvenida, idioma del servidor, tickets, salas de voz privadas, formularios, acceso al panel (/auth) y flujos (/flows).",
       "web_dashboard_option_desc": "Los ajustes avanzados están en el panel web",
       "web_dashboard_option_label": "Ajustes del panel web",
       "web_dashboard_title": "🌐 Panel web"

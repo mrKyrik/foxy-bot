@@ -852,7 +852,7 @@
       "help": "Liste l'historique des actions de modération du serveur"
     },
     "log": {
-      "help": "Ouvre le panneau de configuration du système de journaux."
+      "help": "Ouvre le panneau du système de journaux. Canaux et interrupteurs aussi dans le panneau web."
     },
     "log-app": {
       "help": "Bascule pour les journaux de candidatures (sous-commandes : accept/create/reject)."
@@ -1184,7 +1184,7 @@
       "help": "Applique la visibilité d'un rôle à la catégorie et à tous ses salons."
     },
     "setup": {
-      "help": "Ouvre le panneau de configuration et de gestion du serveur."
+      "help": "Ouvre le panneau de configuration du serveur. Beaucoup de réglages sont aussi dans le panneau web."
     },
     "sil": {
       "help": "Supprime définitivement le salon texte indiqué"
@@ -4081,6 +4081,7 @@
       "quick_setup": "✨ Configuration rapide",
       "save": "💾 Enregistrer",
       "save_hint": "💾 Enregistrer est d'abord désactivé ; il s'active dès que tu fais tes sélections ci-dessus.",
+      "web_panel_hint": "Plusieurs de ces paramètres sont aussi dans le panneau web (Paramètres sous le système de journaux) : canaux et interrupteurs de journaux, accueil, langue du serveur, tickets, salons vocaux privés, formulaires, accès au panneau (/auth) et flux (/flows).",
       "web_dashboard_option_desc": "Les paramètres avancés sont dans le panneau web",
       "web_dashboard_option_label": "Paramètres du tableau de bord web",
       "web_dashboard_title": "🌐 Tableau de bord web"
