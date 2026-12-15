@@ -17,6 +17,11 @@ import flowsEn from './locales/en/flows.js';
 import flowsDe from './locales/de/flows.js';
 import flowsFr from './locales/fr/flows.js';
 import flowsEs from './locales/es/flows.js';
+import pagesTr from './locales/tr/pages.js';
+import pagesEn from './locales/en/pages.js';
+import pagesDe from './locales/de/pages.js';
+import pagesFr from './locales/fr/pages.js';
+import pagesEs from './locales/es/pages.js';
 
 test('normalizeLocale: bolge kodu ve buyuk harf indirgenir', () => {
   assert.equal(normalizeLocale('tr-TR'), 'tr');
@@ -142,6 +147,21 @@ test('flows.graph_editor Phase-3 keys exist in all five locales', () => {
     for (const k of phase3) {
       assert.equal(typeof dict[k], 'string', `${k} must exist`);
       assert.ok(dict[k].trim().length > 0, `${k} must not be empty`);
+    }
+  }
+});
+
+test('pages parity: identical key sets across tr/en/de/fr/es, non-empty', () => {
+  const pages = { tr: pagesTr, en: pagesEn, de: pagesDe, fr: pagesFr, es: pagesEs };
+  const sorted = (o) => Object.keys(o).sort();
+  assert.ok(sorted(pages.tr).length > 0, 'pages keys exist');
+  for (const loc of ['en', 'de', 'fr', 'es']) assert.deepEqual(sorted(pages[loc]), sorted(pages.tr), loc);
+  const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  for (const [loc, dict] of Object.entries(pages)) {
+    for (const [k, v] of Object.entries(dict)) {
+      assert.equal(typeof v, 'string', `${loc} ${k} must be a string`);
+      assert.ok(v.trim().length > 0, `${loc} ${k} must not be empty`);
+      assert.deepEqual(ph(v), ph(pages.tr[k]), `${loc} ${k} placeholders`);
     }
   }
 });
