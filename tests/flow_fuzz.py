@@ -564,9 +564,14 @@ class FakeMember:
 
     async def add_roles(self, role, reason=None):
         self._maybe_fail("grant_role")
+        if str(getattr(role, "id", "")) not in {
+                str(getattr(r, "id", "")) for r in self.roles}:
+            self.roles.append(role)
 
     async def remove_roles(self, role, reason=None):
-        self._maybe_fail("revoke_role")
+        self._maybe_fail("remove_roles")
+        self.roles = [r for r in self.roles
+                      if str(getattr(r, "id", "")) != str(getattr(role, "id", ""))]
 
     async def timeout(self, until, reason=None):
         self._maybe_fail("timeout_member")
@@ -677,6 +682,8 @@ async def run_level_b(seed, events, rule_count):
                               if r["state"] == "enabled"}
             audit_before = len(db.audit)
             successes_before = discord_successes()
+            held_before = {mid: {str(getattr(r, "id", "")) for r in m.roles}
+                           for mid, m in members.items()}
             env = {"FLOW_ENABLED": "" if global_off else "1",
                    "FLOW_SUSPENDED_GUILDS": GUILD_ID if guild_suspended else ""}
             try:
@@ -712,9 +719,30 @@ async def run_level_b(seed, events, rule_count):
                 1 for r in new_rows if r["outcome"] == "discord_error")
             # Successful Discord calls == executed audit rows (this event).
             delta = discord_successes() - successes_before
-            if delta != len(executed_rows):
-                violate(f"discord successes {delta} != executed audit "
-                        f"{len(executed_rows)}", step, new_rows)
+            # Already-satisfied grant/revoke ops are deliberate no-ops
+            # (red-team F6): executed audit, no Discord call. Count
+            # them via the pre-event role shadow so phantom executions
+            # (executed with neither a call nor a satisfied state)
+            # still trip the invariant.
+            shadow = {mid: set(ids) for mid, ids in held_before.items()}
+            expected_calls = 0
+            for row in executed_rows:
+                kind = row.get("action_kind")
+                t_member = str(row.get("target_member_id") or "")
+                t_role = str(row.get("target_role_id") or "")
+                if kind == "grant_role" and t_member in shadow:
+                    if t_role in shadow[t_member]:
+                        continue
+                    shadow[t_member].add(t_role)
+                elif kind == "revoke_role" and t_member in shadow:
+                    if t_role not in shadow[t_member]:
+                        continue
+                    shadow[t_member].discard(t_role)
+                expected_calls += 1
+            if delta != expected_calls:
+                violate(f"discord successes {delta} != expected calls "
+                        f"{expected_calls} (executed audit "
+                        f"{len(executed_rows)})", step, new_rows)
             for dec in decisions:
                 if dec["outcome"] == "executed":
                     if dec["rule_id"] not in enabled_before:
