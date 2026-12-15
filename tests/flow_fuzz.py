@@ -194,7 +194,7 @@ def make_dispatcher_rules(rng, count):
 
 
 def random_event(rng, step):
-    etype = rng.choices(list(fc.EVENTS), weights=[35, 25, 20, 20])[0]
+    etype = rng.choices(list(fc.EVENTS), weights=[35, 25, 20, 20, 20])[0]
     actor = rng.choice(ACTORS)
     is_bot = rng.random() < 0.08
     if is_bot:

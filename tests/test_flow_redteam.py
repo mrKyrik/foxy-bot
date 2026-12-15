@@ -249,14 +249,26 @@ class CogCase(unittest.TestCase):
 
 class TestLoopAttacks(unittest.TestCase):
     def test_self_triggering_send_message_cannot_refire(self):
-        # A voice-join rule whose bot message contains the "trigger phrase"
-        # pattern. Phase 1 has no message-content trigger at all, and the
-        # bot's own message arrives bot-originated, so it can never refire.
+        # FLOW-P3A: message_created is now a real event, but the bot's
+        # own output arriving bot/flow-originated is suppressed at the
+        # dispatcher (R13/R27) — a send_message can never refire itself
+        # through a content rule.
         ok, reason, _ = fc.validate_rule({
             "event_type": "message_created",
+            "conditions": [{"kind": "content_contains", "literal": "meow"}],
             "actions": [{"kind": "send_message", "template": "meow {user}"}],
         })
-        self.assertEqual((ok, reason), (False, "bad_event"))
+        self.assertEqual((ok, reason), (True, "ok"))
+        content_rule = make_rule(
+            event_type="message_created",
+            conditions=[{"kind": "content_contains", "literal": "meow"}],
+            actions=[{"kind": "send_message", "template": "meow {user}"}])
+        for spoof in ({"actor_is_bot": True},
+                      {"origin": "bot"},
+                      {"origin": "flow"}):
+            decisions = decide(make_event(type="message_created", **spoof),
+                               [content_rule])
+            self.assertEqual(decisions[0]["outcome"], "suppressed_bot_origin")
         rule = make_rule(event_type="voice_join", conditions=[],
                          actions=[{"kind": "send_message",
                                    "template": "meow {user}"}])
