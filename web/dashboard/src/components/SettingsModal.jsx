@@ -4,6 +4,7 @@ import { X, Settings, Shield, Server, Video, Ticket } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 const getSettingsMap = (t) => [
   {
@@ -69,6 +70,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
   const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const dialogRef = useModalDialog(isOpen, onClose);
 
   useEffect(() => {
     if (isOpen) {
@@ -146,7 +148,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
         }
       `}</style>
       
-      <div className="glass-panel" style={{
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={t('pages.settingsmodal.title')} tabIndex={-1} className="glass-panel" style={{
         width: '75%', maxHeight: '80vh',
         display: 'flex', flexDirection: 'column',
         animation: 'slideUp 0.4s ease',

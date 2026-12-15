@@ -6,6 +6,7 @@ import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import FlowGraphEditor from '../components/FlowGraphEditor';
+import { useModalDialog } from '../hooks/useModalDialog';
 import { presetDraftGraph } from '../components/flowCatalog';
 
 // Logic flows (event -> conditions -> allowlisted actions). The API is
@@ -90,6 +91,7 @@ const FlowsPage = () => {
   const [presetDraftNonce, setPresetDraftNonce] = useState(0);
   // Preset quick-create modal: { preset, values, name, error, busy, created }
   const [presetCreate, setPresetCreate] = useState(null);
+  const presetDialogRef = useModalDialog(!!presetCreate, () => { if (!presetCreate?.busy) setPresetCreate(null); });
   const [secondaryNotice, setSecondaryNotice] = useState('');
   const [catalog, setCatalog] = useState(FALLBACK_CATALOG);
   const [statusInfo, setStatusInfo] = useState(null);
@@ -996,7 +998,7 @@ const FlowsPage = () => {
 
       {presetCreate && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '24px 12px', overflowY: 'auto', zIndex: 1000 }} role="presentation" onClick={() => { if (!presetCreate.busy) setPresetCreate(null); }}>
-          <div role="dialog" aria-modal="true" aria-label={t('flows.preset_create_title', { preset: presetCreate.preset.name })} style={{ background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '20px', width: 'min(560px, 100%)', display: 'grid', gap: '12px' }} onClick={(e) => e.stopPropagation()}>
+          <div ref={presetDialogRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label={t('flows.preset_create_title', { preset: presetCreate.preset.name })} style={{ background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '20px', width: 'min(560px, 100%)', display: 'grid', gap: '12px' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
               <strong style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Workflow size={18} /> {t('flows.preset_create_title', { preset: presetCreate.preset.name })}</strong>
               <button type="button" onClick={() => setPresetCreate(null)} disabled={presetCreate.busy} style={smallBtn} title={t('flows.close')}><X size={14} /> {t('flows.close')}</button>

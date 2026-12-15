@@ -8,6 +8,7 @@ import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 const UserLookPanel = ({ user, allLogs, onClose }) => {
   const { activeGuildId } = useContext(GuildContext);
@@ -88,12 +89,8 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
     }
   }, [user, activeGuildId]);
 
-  // ESC ile kapat (settings-panel-fix; fetch effect'i dashboard-audit deseninde korundu)
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose && onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  // Escape close + initial/return focus + Tab trap (shared dialog hook)
+  const dialogRef = useModalDialog(!!user, onClose);
 
 
 
@@ -172,7 +169,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
     <div data-panel="user-look" onClick={onClose} style={{
       position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 1000,
     }}>
-    <div onClick={(e) => e.stopPropagation()} style={{
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={user.name || undefined} tabIndex={-1} onClick={(e) => e.stopPropagation()} style={{
       position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(450px, 100vw)',
       background: '#ffffff',
       borderLeft: '1px dashed rgba(17,21,8,0.3)', zIndex: 1000,
