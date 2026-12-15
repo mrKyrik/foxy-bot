@@ -1525,12 +1525,34 @@ def find_cycle(rules, emitted_map=None):
     """Return a cycle (list of rule ids) in the rule graph, or None.
 
     Edge R1 -> R2 exists when an action of R1 can emit R2's trigger
-    event under ``emitted_map``. A self-loop counts as a cycle.
+    event under ``emitted_map`` *as an internal hop*. A self-loop
+    counts as a cycle.
+
+    Gateway vs. hop entry (persona-p3 D1): a rule carrying a
+    ``content_*`` condition can only fire on the gateway
+    ``message_created`` entry (a real member message carrying an
+    in-memory content view). Content conditions are closed on
+    internal hops (``condition_matches`` / ``dispatch_decisions``:
+    a hop has ``origin="flow"`` + ``internal_hop=True``, carries no
+    content view, and such a rule is skipped), so no action emission
+    can ever reach a content rule — draw no hop edge into it. In
+    particular the canonical ``message_created + content_* ->
+    send_message`` rule is not a self-loop: its own
+    ``send_message`` hop cannot re-fire it, and the runtime
+    ``origin="flow"`` suppression is the backstop for any other
+    re-entry. Plain (non-content) ``message_created`` rules remain
+    hop targets, so genuine cycles through them (including
+    self-loops and A->B->A) are still rejected.
     """
     emitted_map = ACTION_EMITTED_EVENTS if emitted_map is None else emitted_map
     rules = list(rules or ())
     by_event = {}
     for rule in rules:
+        # Content-conditioned rules are gateway-only targets: they
+        # are never hop-reachable, so they must not appear as the
+        # target of an emitted-event edge.
+        if _rule_has_content_condition(rule):
+            continue
         by_event.setdefault(rule.get("event_type"), []).append(rule.get("id"))
     graph = {rule.get("id"): set() for rule in rules}
     for rule in rules:

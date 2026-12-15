@@ -156,6 +156,79 @@ class TestChainDeclaration(unittest.TestCase):
                 "actions": [{"kind": "grant_xp", "amount": 10}]}
         self.assertEqual(fc.find_cycle([rule]), ["a", "a"])
 
+    def test_canonical_content_send_message_is_not_a_self_loop(self):
+        # Persona-p3 D1: message_created + content_* + send_message is
+        # the canonical rule the surfaces teach. send_message emits a
+        # message_created *hop*, but content conditions are closed on
+        # hops, so the rule (gateway-only) can never be hop-reached —
+        # statically or at runtime. It must not be rejected at save.
+        for kind in ("content_exact", "content_prefix",
+                     "content_contains", "content_word"):
+            rule = {"id": "sos", "name": "SOS",
+                    "event_type": "message_created",
+                    "conditions": [{"kind": kind, "literal": "help"}],
+                    "actions": [{"kind": "send_message", "template": "hi"}]}
+            self.assertIsNone(fc.find_cycle([rule]), kind)
+
+    def test_plain_message_created_send_message_self_loop_still_caught(self):
+        # Without a content condition the rule *is* hop-reachable, so
+        # send_message -> message_created remains a true self-loop.
+        rule = {"id": "a", "event_type": "message_created",
+                "conditions": [],
+                "actions": [{"kind": "send_message", "template": "hi"}]}
+        self.assertEqual(fc.find_cycle([rule]), ["a", "a"])
+
+    def test_content_rule_does_not_close_a_real_cycle_through_others(self):
+        # A (content, gateway-only) -> B -> would-be-A is NOT a cycle:
+        # the B->A hop edge is undrawable because A cannot fire on a
+        # hop. The plain-message_created variant of the same shape
+        # (A without content) IS a true A->B->A cycle and is rejected.
+        hop_target_b = {"id": "B", "name": "B", "event_type": "level_up",
+                        "conditions": [],
+                        "actions": [{"kind": "send_message",
+                                     "template": "hi"}]}
+        content_a = {"id": "A", "name": "A",
+                     "event_type": "message_created",
+                     "conditions": [{"kind": "content_word",
+                                     "literal": "help"}],
+                     "actions": [{"kind": "grant_xp", "amount": 10}]}
+        self.assertIsNone(fc.find_cycle([content_a, hop_target_b]))
+        plain_a = dict(content_a, conditions=[])
+        cycle = fc.find_cycle([plain_a, hop_target_b])
+        self.assertIsNotNone(cycle)
+        self.assertIn("A", cycle)
+        self.assertIn("B", cycle)
+
+    def test_runtime_self_trigger_of_canonical_content_rule_suppressed(self):
+        # Runtime backstop for the static exemption: the canonical
+        # rule fires once on the gateway (real member) message; its
+        # own send_message hop (origin="flow", internal_hop, no
+        # content view) does not re-fire it, and a bare flow-origin
+        # event with no hop flag is suppressed outright.
+        condition = {"kind": "content_word", "literal": "help"}
+        rule = make_rule(
+            id="sos", name="SOS", event_type="message_created",
+            conditions=[condition],
+            actions=[{"kind": "send_message", "template": "help is coming"}])
+        gateway = make_event(
+            type="message_created", origin="user",
+            _content_match_view="please help me")
+        fired = decide(gateway, [rule], content_feature_off=False)
+        self.assertEqual([d["outcome"] for d in fired], ["executed"])
+        hop = fc.build_hop_event(gateway, "message_created",
+                                 channel_id=CHANNEL_ID,
+                                 drop_message_ref=True)
+        self.assertEqual(hop["origin"], "flow")
+        self.assertTrue(hop["internal_hop"])
+        self.assertNotIn("_content_match_view", hop)
+        self.assertEqual(decide(hop, [rule], content_feature_off=False), [])
+        bare_flow = decide(make_event(type="message_created",
+                                      origin="flow",
+                                      _content_match_view="please help me"),
+                           [rule], content_feature_off=False)
+        self.assertEqual([d["outcome"] for d in bare_flow],
+                         ["suppressed_bot_origin"])
+
     def test_chaining_kill_switch_default_off(self):
         self.assertFalse(fc.chaining_enabled({}))
         self.assertFalse(fc.chaining_enabled({"FLOW_CHAINING_ENABLED": "0"}))
