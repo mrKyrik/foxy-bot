@@ -2142,7 +2142,7 @@ def test_flow5_content_rule_fires_from_plain_chat_act(emu, monkeypatch):
 
 
 def test_cog_tick_loops_survive_and_drain_web_giveaway_start(
-        emu, tmp_path, monkeypatch):
+        emu, tmp_path, monkeypatch, request):
     # FLOW12-EMUTICK (emu-scenarios §9): cog tick loops used to die
     # permanently at load -- the emu bot never logs in, so
     # bot.wait_until_ready() raised RuntimeError (Client._ready is
@@ -2153,6 +2153,29 @@ def test_cog_tick_loops_survive_and_drain_web_giveaway_start(
     # its loop task is alive, a tick executes without dying, and a
     # queued web-start request drains into an active record.
     s = emu.create_session("p2", "tr")
+    # Teardown isolation (test pollution): the manual tick below
+    # drains the web-start request through _create_giveaway, which
+    # resolves the guild locale via bot.db (the session FakeDB:
+    # locale "tr", no guild row -> get_guild_locale falls back to
+    # "tr"). i18n_store then TTL-caches
+    # _guild_locale_cache["3001"] == "tr" (GUILD_TTL) in its
+    # module-global cache. This is the last test in the file, so no
+    # later create_session clears it (engine clears user/guild
+    # caches only on session creation), and the stale entry shadows
+    # a later FakeDB's direct set_guild_locale("3001", "de"):
+    # resolve_locale returns "tr" where
+    # test_fakedb_locale_none_and_delete_sync expects "de".
+    # Drop this session's user/guild/override entries via the public
+    # invalidators on teardown; monkeypatch restores the gw module
+    # attrs (DB_FILE/REQUESTS_*) and the env gate itself.
+    def _drop_locale_caches():
+        from core import i18n_store
+
+        i18n_store.invalidate_guild_locale(s.server.guild.id)
+        i18n_store.invalidate_user_locale(s.member.id)
+        i18n_store.invalidate_guild_overrides(s.server.guild.id)
+
+    request.addfinalizer(_drop_locale_caches)
     bot = _HANDLE.bot
     assert bot.is_ready()
     cog = bot.get_cog("Giveaways")
