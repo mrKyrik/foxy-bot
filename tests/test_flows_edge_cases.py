@@ -75,6 +75,7 @@ def make_rule(**overrides):
 def decide(event, rules, ctx=None, limiter=None, **kwargs):
     kwargs.setdefault("ctx_for", lambda rule, action, ev: dict(ctx or ceiling_ctx()))
     kwargs.setdefault("limiter", limiter or fc.FlowLimiter())
+    kwargs.setdefault("panic_locked", False)  # L-1: dispatcher arg is authoritative
     decisions, _ = fc.dispatch_decisions(event, rules, **kwargs)
     return decisions
 
