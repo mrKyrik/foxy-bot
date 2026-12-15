@@ -83,3 +83,5 @@ Wallet_*
 kumiho.db
 pyarmor.bug.log
 
+
+.worktrees/
