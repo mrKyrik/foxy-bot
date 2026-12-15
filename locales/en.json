@@ -221,6 +221,34 @@
     "about": {
       "help": "Shows the bot's version, latency and system usage info."
     },
+    "akıs": {
+      "desc": "Logic flows: event -> condition -> action automations.",
+      "help": "Logic flows: event -> condition -> action automations. Template variables for send_message text: {user} {user.id} {user.name} {server.name} (every event); {channel} (level_up, voice_join, voice_leave); {role} (only this rule's configured grant/revoke role); {level} (level_up only); {duration} (voice_leave only, minutes). Unprovided variables render empty; message sends never ping @everyone/@here or any role/user."
+    },
+    "akıs-ekle": {
+      "help": "Create a draft rule: f.akıs ekle <name> | on=... | action=..."
+    },
+    "akıs-liste": {
+      "help": "List this guild's flow rules."
+    },
+    "akıs-sil": {
+      "help": "Delete a flow rule by name."
+    },
+    "akıs-test": {
+      "help": "Dry-run a rule with a synthetic event (no Discord change)."
+    },
+    "akıs-enable": {
+      "help": "Enable a tested rule (snapshot ceiling + graph re-check)."
+    },
+    "akıs-disable": {
+      "help": "Disable a flow rule (preserved, never fires)."
+    },
+    "akıs-istatistik": {
+      "help": "Show per-rule counters: f.akıs istatistik [rule]."
+    },
+    "akıs-son": {
+      "help": "Show recent flow runs: f.akıs son [N] [rule]."
+    },
     "anti-nuke": {
       "desc": "Anti-nuke panic lock settings and status.",
       "help": "Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds."
@@ -2064,8 +2092,10 @@
     "duplicate_name": "A flow named **{name}** already exists. Pick another name or delete the old one with `f.akıs sil {name}`.",
     "enable_denied": "Cannot enable yet ({reason}). Run `f.akıs test <name>` to check the rule, fix the cause, then enable again.",
     "enabled_ok": "Flow **{name}** enabled.",
+    "bare_no_permission": "You need the Manage Server permission to manage logic flows. Ask the server owner or an admin with Manage Server if you need one set up.",
+    "did_you_mean": "Did you mean **{suggestion}**?",
     "guild_only": "Logic flows can only be managed inside a server.",
-    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft (max 50/server, 3 actions, 3 conditions); `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs disable <name>` disables; `f.akıs liste` lists; `f.akıs sil <name>` deletes. Events: level_up, voice_join, voice_leave, member_join. Conditions: min_level=, has_role=, lacks_role=, channel_is=, cooldown=. Actions: send_message channel= text= (vars: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (owner needs Moderate Members; max once per hour per user), add_reaction emoji= (reacts to the triggering message; needs a message-carrying event), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Recent runs/counters: `f.akıs son [N] [rule]`, `f.akıs istatistik [rule]`. A flow can never do more than you + the bot could do right now; roles must be below yours and the bot's.",
+    "help": "Logic flows — event -> condition -> action automations.\nCreate: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` (draft; max 50/server, 3 actions, 3 conditions)\nLifecycle: `f.akıs test <name>` dry-runs -> `f.akıs enable <name>` enables -> `f.akıs disable <name>` disables (preserved, will not fire)\nManage: `f.akıs liste` · `f.akıs sil <name>`\nRecent/counters: `f.akıs son [N] [rule]` · `f.akıs istatistik [rule]`\nEvents: level_up, voice_join, voice_leave, member_join\nConditions: min_level=, has_role=, lacks_role=, channel_is=, cooldown=\nActions: send_message channel= text= (vars: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (owner needs Moderate Members; max once per hour per user), add_reaction emoji= (reacts to the triggering message; needs a message-carrying event), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout\nTiers: L0 = send_message only (dry-run before enable, or audited bypass `f.akıs enable <name> bypass`); L1 = grant_role, revoke_role, add_reaction, set_nickname, grant_xp, grant_coins (dry-run required before first enable); L2 = timeout, untimeout (dry-run required)\nA flow can never do more than you + the bot could do right now; roles must be below yours and the bot's.",
     "invalid_rule": "Rule rejected ({reason}).",
     "list_empty": "No flow rules in this server yet.",
     "list_line": "**{name}** — {event} (state: {state}, tier: {tier})",
@@ -2091,7 +2121,7 @@
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Dry-run matched nothing (conditions not met for the synthetic event).",
     "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=.",
-    "unknown_subcommand": "Unknown flow subcommand **{name}**. Use ekle, liste, sil, test, enable, disable, son or istatistik."
+    "unknown_subcommand": "Unknown flow subcommand **{name}**. Use ekle (add/create/kur), liste (list), sil (delete/remove), test (dryrun/deneme), enable (ac/etkinlestir), disable (kapat/pasif), son (recent/executions/gecmis) or istatistik (stats/counters/sayac)."
   },
   "forms": {
     "admin_settings": {
@@ -4747,6 +4777,7 @@
     "entry_8ball": "Fortune answers to yes/no questions.",
     "entry_about": "The bot's version and status.",
     "entry_automod": "Automatic filters (anti-link, anti-spam, profanity and zalgo) plus a whitelist, toggled from one panel or with subcommands (permission required).",
+    "entry_flow": "Logic flows: admins automate an event -> condition -> action (Manage Server permission required).",
     "entry_avatar": "See your own avatar enlarged.",
     "entry_balance": "See your own balance (you can look at others' too).",
     "entry_ban": "Ban a member (permission required).",
