@@ -6,3 +6,4 @@ MY_TWITCH_ACCOUNT= <twitch/youtube account link>
 # CORS_ORIGINS= https://kyrik.duckdns.org   (virgul-ayrik; prod'da localhost'u kapatmak icin setle, bos/set'siz ise varsayilan liste gecerli)
 # FLOW_GIVEAWAY_WEB_CANCEL_ENABLED=1   (web panelden cekilis iptal kuyrugu; bos/set'siz ise kapali, API 503 feature_disabled doner)
 # FLOW_GIVEAWAY_WEB_START_ENABLED=1   (web panelden cekilis baslatma kuyrugu; bos/set'siz ise kapali, API 503 feature_disabled doner)
+# FLOW_GIVEAWAY_WEB_REROLL_ENABLED=1   (web panelden bitmis cekilis yeniden cekme kuyrugu; bos/set'siz ise kapali, API 503 feature_disabled doner)
