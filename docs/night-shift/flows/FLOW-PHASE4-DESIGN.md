@@ -921,3 +921,54 @@ only after its dry-run/test pass, per slice, never bundled.
 ---
 
 *End of design. Implementation begins only on owner approval of §7.*
+
+---
+
+## 13. As-implemented status — 2026-12-15 (Phase-4 ship notes)
+
+Appended 2026-12-15. This section records Phase 4 **as implemented**,
+per slice branch, and supersedes the §11 gate proposals where the
+implemented names differ. It is documentation only; the slice branches
+below are not yet a single integrated tip on this ship-notes branch
+(`night/flow6-shipnotes4`, branched from the design at
+`night/flow6-p4design @b89407c9`). Test counts are the agent-report
+counts supplied for these ship notes, not rerun here, except where a
+row says otherwise.
+
+| Slice | Branch @ commit | Grammar (as implemented) | Kill-switch env | Caps | Tests |
+|---|---|---|---|---|---|
+| bool | `night/flow6-bool @cef91974` | Canonical stored shapes: leaf unchanged; `{op: or\|not, children}` groups. Chat parser: `group=any … group=end`, `not_<key>=`; aliases `any_of=` / `or=` / `!` map to canonical, and alias stored shapes (`any_of` group, `not:true` leaf) are accepted and normalised at validate/fire/graph time. Graph: one condition node per boolean entry (`kind=op`, params `op`+`children`), re-validated on conversion. | **None dedicated** (see Residuals). Only the pre-existing global `FLOW_ENABLED` gate applies. | ≤3 leaves total, *counting group leaves* (design D3); group nesting depth ≤2; fail-closed on unknown keys/ops/caps/depth, with a malformed sentinel so NOT/OR over garbage or hop-closed content never rescues. | 30 |
+| burst | `night/flow6-burst @134e0ac2` | `msg_burst=<count>[/<window>]` (alias `message_velocity_at_least=`), on `message_created` only; window is bare seconds or `s`/`m`-suffixed. Crossing-only firing from a cog-owned in-memory rolling window per (guild, actor), monotonic injectable clock, timestamps only. | `FLOW_BURST_CONDITIONS_ENABLED`, **default OFF**; rules using the leaf deny `feature_off` while off. (Implemented name; the §11 proposal was `FLOW_VELOCITY_ENABLED`.) | count 1–100, window 1–600 s (core defaults 20 / 180 s for stored shapes missing a field); tracker ≤4096 actors (LRU-evicted), ≤100 timestamps per actor. | 22 |
+| actoris | `night/flow6-actoris @ad293ab0` | `actor_is=<user>`: user mention, bare ASCII snowflake, or member name. Role/channel names and role mentions do **not** resolve as a user (`bad_actor`). Stored `{kind: actor_is, actor_id}`; fail-closed on missing/DM actor and on a tampered configured id. | None dedicated; global `FLOW_ENABLED` only. | `MAX_ACTOR_IS_PER_RULE = 3` (on top of the landing base's `MAX_CONDITIONS_PER_RULE = 3`). Non-ASCII digits in a snowflake are rejected. | 19 |
+| voicetime | `night/flow6-voicetime @41e2bfdb` | `voice_minutes_at_least=<minutes>` / `stream_minutes_at_least=<minutes>`, on `voice_leave` only. Cumulative totals from the Flows cog's in-memory `VoiceTimeTracker` (no DB schema); internal hops strip the totals and never match. `levels.voice_time` is deliberately not reused (eligibility-filtered, per-segment truncation, flush-timing races, no stream counterpart). | `FLOW_VOICE_TIME_CONDITIONS_ENABLED`, **default OFF** (implemented name; §11 proposed `FLOW_VOICE_DURATION_ENABLED`). | 1–10080 minutes hard cap per kind (`VOICE_MINUTES_MAX` / `STREAM_MINUTES_MAX`), enforced identically in parser, `validate_rule`, `condition_matches`, and graph. | 29 |
+| embed | `night/flow6-embed @5c797700` | Action `send_embed` (tier **L1**): `action=send_embed title= text= color= footer= channel=`; the same template variables render in `title=`/`text=`/`footer=`. Colour: closed palette names (`EMBED_COLORS`), `#RRGGBB` / `0xRRGGBB`, decimal string, or int 0–0xFFFFFF; anything else is `bad_color` at save. | None dedicated; global `FLOW_ENABLED` only. (The §11-proposed `FLOW_EMBED_SEND_ENABLED` was not implemented.) | Save-time literal caps: title ≤256 chars, description (`text=`) ≤4096, footer ≤2048; the same caps clip at render. Shares the existing `MAX_SENDS_PER_FIRE = 1` send bucket with `send_message`/`invoke_command`. | 11 |
+| presets | `night/flow6-presets @61c41c5d` (stacked on embed `5c797700`) | Parser sugar only: `f.akıs ekle <name> from=<preset> [params…]` (pipes optional) expands to a plain rule dict through the normal validation/storage path — no new stored shape, no preset marker. `f.akıs templates` lists them. Shipped presets: `selam-reaction` (`channel= [emoji=] [content=]`), `level-swap` (`revoke_role= grant_role= [min_level=]`), `welcome-voice` (`[text=] [channel=]`). Burst/voice-time presets are deliberately **not** listed (their kinds live on sibling branches). | None dedicated; the expanded rule sits under the normal gates. | Inherits the normal rule caps; the shared preset `cooldown=` is 0–86400 s. | 20 |
+| editor | `night/flow6-editor-p4 @1ef5e007` | Graph-editor catalog (`flowCatalog.js`, new): `PARAM_KEYS`+defaults for `actor_is` (`actor_id`), `msg_burst` (`count`/`window_seconds`), voice/stream minutes (`minutes`), and `send_embed` (`title`/`text`/`color`/`footer`/`channel_id`), with a closed `EMBED_COLORS` palette overridable via `catalog.embed_colors`. `or`/`not` are recognised for round-trip. Degrade-by-catalog: only kinds the live catalog advertises are shown/addable; `FALLBACK_CATALOG` is deliberately unchanged, so a failed/old catalog never advertises Phase-4 kinds; existing unadvertised nodes render as a disabled orphan + `kind_unavailable`. | None (frontend only; it surfaces the server's `FLOW_ENABLED` error, it does not set gates). | Boolean groups are **read-only (D4)**: op badge + flat child summaries on canvas and inspector, no palette entry, kind/param/delete/connect edits blocked — the editor cannot create malformed trees. Voice/stream minutes show a `voice_leave`-only hint when the trigger differs; `send_embed` shows a required-channel hint. | — not in the agent-report list supplied; the commit itself reports `flowCatalog.test.mjs` (4 tests) wired into `npm test`, 19/19 pass, vite build ok. |
+| webbool | `night/flow6-webbool @a986d24e` | REST `FlowConditionIn` becomes leaf-or-group: `{op, children}` groups (`op ∈ {and, or, not}`, `not` = exactly 1 child; a group must not carry a leaf `kind`, a leaf must not carry `children`) plus Phase-4 leaf params `literal`, `count`, `window_seconds`, `minutes` (with `voice_minutes`/`stream_minutes` aliases), `actor_id`. `_flow_rule_payload` recurses; core `validate_rule` stays the sole authority on create/update. | None dedicated; global `FLOW_ENABLED` only. | Web model: group nesting depth ≤2 (`FLOW_CONDITION_MAX_GROUP_DEPTH = 2`); `children` list capped at 16 at the model layer. Ultimate leaf/depth validity is core `validate_rule` once integrated (see Residuals). | — not in the agent-report list supplied; the commit adds cases to `tests/test_flows_api.py`. |
+
+### Known residuals (2026-12-15)
+
+- **REST flat-create is leaf-only until webbool.** Before `webbool`,
+  REST create/update accepted only flat leaf conditions. `webbool`
+  adds the group + Phase-4 leaf shapes to the *web model*, but on its
+  own base the core lacks boolean groups / `msg_burst` / voice-stream
+  minutes / `actor_is` (sibling branches), so those payloads return
+  `400 bad_condition` with nothing stored until webbool is integrated
+  with the core slices — its tests assert the round-trip once core
+  accepts.
+- **Editor base lineage differs.** `editor @1ef5e007` is branched from
+  `night/flow5-killswitch @4dbf2093` (the base the bool/actoris/design
+  branches used), not from `b2415ec6` (`night/flow5-integration4`,
+  the requested base, absent in that clone) and not directly from the
+  design commit. For the same reason the slice parents are not uniform:
+  burst/voicetime/embed/webbool sit on `b2415ec6`, presets is stacked
+  on embed `5c797700`, and bool/actoris/editor/design sit on
+  `4dbf2093`. Integration has to reconcile these lineages.
+- **Voicetime in-memory restart loss.** Voice/stream totals live only
+  in the Flows cog's in-memory `VoiceTimeTracker` (no DB schema), so a
+  restart loses accumulated totals and any open segment.
+- **Bool no kill-switch.** No dedicated env gate was implemented for
+  boolean combinators (the §11-proposed `FLOW_BOOLEAN_CONDITIONS_ENABLED`
+  is proposal only): combinators cannot be disabled independently of
+  the global `FLOW_ENABLED` gate. Content leaves inside a combinator
+  still stay hop-closed and behind `FLOW_CONTENT_TRIGGERS_ENABLED`.
