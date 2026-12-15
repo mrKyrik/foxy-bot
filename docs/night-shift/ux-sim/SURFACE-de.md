@@ -158,7 +158,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **Befehlsliste:**
 - `f.[about|botinfo|stats] `: Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
-- `f.[akıs|akis|flow|flows] [rest]`: Logic flows: event -> condition -> action automations.
+- `f.[akıs|akis|flow|flows] [rest]`: Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 - `f.analytics `: Community analytics and activity roles.
 - `f.[avatar|pfp|profile picture] [member]`: Zeigt das Profilbild eines Benutzers.
 - `f.banner [member]`: Zeigt das Profilbanner-Bild eines Benutzers.
@@ -378,7 +378,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **🔀 Allgemeine Tools 🔀**
 **Logic flows: rule management commands and the live executor.**
-- `f.[akıs|akis|flow|flows] [rest]`: Logic flows: event -> condition -> action automations.
+- `f.[akıs|akis|flow|flows] [rest]`: Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 
 **📝 Bewerbungen & Formulare 📝**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -582,32 +582,39 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 ### Gruppenseiten
 #### `f.akıs`
 **🔀 AKIS 🔀**
-Logic flows: event -> condition -> action automations.
-
-Template variables for send_message text: {user} {user.id}
-{user.name} {server.name} (every event); {channel} (level_up,
-voice_join, voice_leave); {role} (only this rule's configured
-grant/revoke role); {level} (level_up only); {duration}
-(voice_leave only, minutes). Unprovided variables render empty;
-message sends never ping @everyone/@here or any role/user.
+Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 - Basissignatur der Gruppe: ```json
 f.[akıs|akis|flow|flows] [rest]```
-- Verfügbare Unterbefehle: `akıs disable` - Disable a flow rule (preserved, never fires).
-`akıs ekle` - Create a draft rule: f.flow add <name> | on=... | action=...
-`akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
-`akıs istatistik` - Per-rule counters derived from the audit table (no silent state).
-`akıs liste` - List this guild's flow rules.
-`akıs sil` - Delete a flow rule by name.
-`akıs son` - Show recent flow runs (rule, event, action, outcome, reason).
-`akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
+- Verfügbare Unterbefehle: `akıs disable` - Deaktiviert eine Flow-Regel (bleibt erhalten, feuert nie).
+`akıs ekle` - Entwurf erstellen: f.akıs ekle <name> | on=... | action=...
+`akıs enable` - Aktiviert eine getestete Regel (Snapshot-Decke + Graph-Prüfung).
+`akıs invoke` - Per-guild invoke_command grants: grant / list / revoke.
+`akıs istatistik` - Zeigt Zähler pro Regel: f.akıs istatistik [Regel].
+`akıs liste` - Listet die Flow-Regeln dieses Servers.
+`akıs sil` - Löscht eine Flow-Regel mit Namen.
+`akıs son` - Zeigt aktuelle Flow-Läufe: f.akıs son [N] [Regel].
+`akıs templates` - List the preset templates usable via ``ekle ... from=...``.
+`akıs test` - Führt einen Trockenlauf mit synthetischem Ereignis aus (keine Discord-Änderung).
 
 - Kurzform-Aliase: `akis` `flow` `flows`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.analytics`
-**📊 Allgemeine Tools 📊**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 ANALYTICS 📊**
+Show the busiest channels. Usage: `{prefix}analytics`
+- Basissignatur der Gruppe: ```json
+f.analytics ```
+- Verfügbare Unterbefehle: `analytics activity` - Show the activity-role configuration.
+`analytics activity-clear` - Clear the activity-role configuration.
+`analytics activity-disable` - Turn activity roles off.
+`analytics activity-enable` - Turn activity roles on.
+`analytics activity-set-active` - Set the active-member role and window.
+`analytics activity-set-inactive` - Set the inactive-member role and window.
+`analytics activity-sync` - Reconcile activity roles now.
+`analytics channels` - Show the busiest channels by message count.
+`analytics member` - Show one member's level, balance and channel split.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
@@ -623,10 +630,24 @@ f.anti-nuke ```
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.automod`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ AUTOMOD 🛡️**
+Verwaltet die Auto-Moderations-Filter.
+- Basissignatur der Gruppe: ```json
+f.automod ```
+- Verfügbare Unterbefehle: `automod anticaps` - Schaltet den Großschreibungs-Filter ein oder aus.
+`automod antiduplicate` - Schaltet den Duplikat-Filter ein oder aus.
+`automod antilink` - Schaltet den Anti-Link-Filter ein oder aus.
+`automod antimention` - Schaltet den Filter für das Erwähnungslimit ein oder aus.
+`automod antiprofanity` - Schaltet den Schimpfwort-Filter ein oder aus.
+`automod antispam` - Schaltet den Anti-Spam-Filter ein oder aus.
+`automod antizalgo` - Schaltet den Zalgo-Filter (verunstaltete Zeichen) ein oder aus.
+`automod exemptchannel` - Exempts (or un-exempts) a channel from one filter.
+`automod exemptrole` - Exempts (or un-exempts) a role from one filter.
+`automod ladder` - Zeigt die AutoMod-Strafleitertabelle.
+`automod punishment` - Setzt oder zeigt die Strafe eines AutoMod-Filters.
+`automod whitelist` - Verwaltet die Link-Whitelist.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.ban`
 **🔨 BAN 🔨**
@@ -768,9 +789,24 @@ f.invite ```
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.joingate`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ JOINGATE 🛡️**
+Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Basissignatur der Gruppe: ```json
+f.joingate ```
+- Verfügbare Unterbefehle: `joingate action` - Wählt, ob blockierte Beitritte festgehalten oder gekickt werden.
+`joingate age` - Legt das Mindest-Kontoalter für Beitritte fest.
+`joingate avatar` - Schaltet den Standard-Avatar-Filter ein oder aus.
+`joingate disable` - Schaltet das Beitritts-Gate für diesen Server aus.
+`joingate enable` - Schaltet das Beitritts-Gate für diesen Server ein.
+`joingate holdrole` - Legt die Quarantäne-Rolle für festgehaltene Mitglieder fest.
+`joingate holds` - Listet die derzeit durch das Beitritts-Gate festgehaltenen Mitglieder.
+`joingate pattern` - Fügt blockierte Namensmuster hinzu, entfernt sie oder zeigt sie an.
+`joingate release` - Gibt ein festgehaltenes Mitglied aus dem Beitritts-Gate frei.
+`joingate spike` - Schaltet den Beitritts-Spike-Schutz ein oder aus und stellt ihn ein.
+`joingate status` - Zeigt die aktuellen Beitritts-Gate-Einstellungen.
+`joingate verify` - Neue Mitglieder müssen einen Button im Tor-Kanal drücken.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.kanal`
 **🔨 KANAL 🔨**
@@ -858,21 +894,28 @@ f.[market|shop|store] ```
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.nsfw`
-**🔞 Spaß & Tools 🔞**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+**🔞 NSFW 🔞**
+Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+- Basissignatur der Gruppe: ```json
+f.nsfw ```
+- Verfügbare Unterbefehle: `nsfw bdsm` - Fordert die Kategorie BDSM an (gibt eine scherzhafte Antwort zurück)
+`nsfw feet` - Fordert die Kategorie Füße an (gibt eine scherzhafte Antwort zurück)
+`nsfw hentai` - Fordert die Kategorie Hentai an (gibt eine scherzhafte Antwort zurück)
+`nsfw rule34` - Sucht nach rule34 (gibt eine scherzhafte Antwort zurück)
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.owner`
-**⚙️ Verwaltung & Einstellungen ⚙️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+**⚙️ OWNER ⚙️**
+Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
+- Basissignatur der Gruppe: ```json
+f.owner ```
+- Verfügbare Unterbefehle: `owner ban` - Bant oder entbannt einen Nutzer im Economy- oder Bot-System.
+`owner eco-give` - Fügt einem Benutzer Wirtschafts-Guthaben hinzu.
+`owner eco-take` - Entfernt Wirtschafts-Guthaben von einem Benutzer.
+`owner intent-summary` - Zeigt die häufigsten verpassten Absichten aus Phase 0 (nur Eigentümer).
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.ozelkomut`
 **⌨️ OZELKOMUT ⌨️**
@@ -979,9 +1022,15 @@ f.social ```
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.starboard`
-**⭐ Allgemeine Tools ⭐**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.starboard `: Starboard settings (Manage Server).
+**⭐ STARBOARD ⭐**
+Show the starboard settings. Usage: `{prefix}starboard`
+- Basissignatur der Gruppe: ```json
+f.starboard ```
+- Verfügbare Unterbefehle: `starboard channel` - Set the starboard channel.
+`starboard disable` - Disable the starboard.
+`starboard threshold` - Set the ⭐ threshold.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
@@ -1026,9 +1075,16 @@ f.timeout [user] [minutes] [reason]```
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.voiceroles`
-**🎧 Allgemeine Tools 🎧**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+**🎧 VOICEROLES 🎧**
+Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+- Basissignatur der Gruppe: ```json
+f.voiceroles ```
+- Verfügbare Unterbefehle: `voiceroles add` - Ordnet einen Sprachkanal einer Rolle zu, die beim Beitreten vergeben wird.
+`voiceroles disable` - Deaktiviert Sprachrollen für diesen Server.
+`voiceroles enable` - Aktiviert Sprachrollen für diesen Server.
+`voiceroles remove` - Entfernt eine Kanal-zu-Rolle-Zuordnung.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.wallet`
 **💰 WALLET 💰**
@@ -1205,6 +1261,7 @@ Nur berechtigte Mitglieder nutzen dies; wenn du keine Berechtigung hast, sagt di
 - `f.purge`: Nachrichten in Masse löschen (Berechtigung erforderlich).
 - `f.warn`: Verwarnt ein Mitglied; eine falsche Verwarnung wird mit Rückgängig zurückgenommen (Berechtigung erforderlich).
 - `f.modlogs`: Zeigt den Moderationsverlauf; nach Zeitraum (letzte 7/30 Tage oder alle) filtern (Berechtigung erforderlich).
+- `f.flow`: Logic Flows: Admins automatisieren Ereignis -> Bedingung -> Aktion (Berechtigung „Server verwalten“ nötig).
 - `f.automod`: Automatische Filter (Anti-Link, Anti-Spam, Profanität und Zalgo) samt Whitelist werden über ein Panel oder Unterbefehle ein- und ausgeschaltet (Berechtigung erforderlich).
 *Du kannst dir mit Beispiel ausprobieren ein sicheres Beispiel ansehen • Kumiho Tour*
 **Steuerung:**
@@ -1267,24 +1324,19 @@ f.[about|botinfo|stats] ```
 
 #### `f.akıs`
 **🔀 AKIS 🔀**
-Logic flows: event -> condition -> action automations.
-
-Template variables for send_message text: {user} {user.id}
-{user.name} {server.name} (every event); {channel} (level_up,
-voice_join, voice_leave); {role} (only this rule's configured
-grant/revoke role); {level} (level_up only); {duration}
-(voice_leave only, minutes). Unprovided variables render empty;
-message sends never ping @everyone/@here or any role/user.
+Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist. Burst/Sprachzeit: msg_burst=<Anzahl>[/<Zeitfenster>], z. B. msg_burst=20/3m (Standard count=20 window=180s; braucht FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<Minuten> (nur voice_leave; braucht FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 - Basissignatur der Gruppe: ```json
 f.[akıs|akis|flow|flows] [rest]```
-- Verfügbare Unterbefehle: `akıs disable` - Disable a flow rule (preserved, never fires).
-`akıs ekle` - Create a draft rule: f.flow add <name> | on=... | action=...
-`akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
-`akıs istatistik` - Per-rule counters derived from the audit table (no silent state).
-`akıs liste` - List this guild's flow rules.
-`akıs sil` - Delete a flow rule by name.
-`akıs son` - Show recent flow runs (rule, event, action, outcome, reason).
-`akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
+- Verfügbare Unterbefehle: `akıs disable` - Deaktiviert eine Flow-Regel (bleibt erhalten, feuert nie).
+`akıs ekle` - Entwurf erstellen: f.akıs ekle <name> | on=... | action=...
+`akıs enable` - Aktiviert eine getestete Regel (Snapshot-Decke + Graph-Prüfung).
+`akıs invoke` - Per-guild invoke_command grants: grant / list / revoke.
+`akıs istatistik` - Zeigt Zähler pro Regel: f.akıs istatistik [Regel].
+`akıs liste` - Listet die Flow-Regeln dieses Servers.
+`akıs sil` - Löscht eine Flow-Regel mit Namen.
+`akıs son` - Zeigt aktuelle Flow-Läufe: f.akıs son [N] [Regel].
+`akıs templates` - List the preset templates usable via ``ekle ... from=...``.
+`akıs test` - Führt einen Trockenlauf mit synthetischem Ereignis aus (keine Discord-Änderung).
 
 - Kurzform-Aliase: `akis` `flow` `flows`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -1294,7 +1346,7 @@ f.[akıs|akis|flow|flows] [rest]```
 
 #### `f.akıs disable`
 **🔀 akıs disable 🔀**
-Disable a flow rule (preserved, never fires).
+Deaktiviert eine Flow-Regel (bleibt erhalten, feuert nie).
 - Syntaxformat: ```
 f.akıs [disable|kapat|pasif] [name]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1303,7 +1355,7 @@ f.akıs [disable|kapat|pasif] [name]```
 
 #### `f.akıs ekle`
 **🔀 akıs ekle 🔀**
-Create a draft rule: f.flow add <name> | on=... | action=...
+Entwurf erstellen: f.akıs ekle <name> | on=... | action=...
 - Syntaxformat: ```
 f.akıs [ekle|add|create|kur] [rest]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1312,16 +1364,54 @@ f.akıs [ekle|add|create|kur] [rest]```
 
 #### `f.akıs enable`
 **🔀 akıs enable 🔀**
-Enable a tested rule (snapshot ceiling + graph re-check).
+Aktiviert eine getestete Regel (Snapshot-Decke + Graph-Prüfung).
 - Syntaxformat: ```
 f.akıs [enable|ac|etkinlestir] [rest]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `ac` `etkinlestir`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
+#### `f.akıs invoke`
+**🔀 AKIS INVOKE 🔀**
+Per-guild invoke_command grants: grant / list / revoke.
+- Basissignatur der Gruppe: ```json
+f.akıs invoke ```
+- Verfügbare Unterbefehle: `akıs invoke grant` - Grant one registered invoke key for this guild (owner only).
+`akıs invoke list` - List this guild's invoke_command grants.
+`akıs invoke revoke` - Revoke one guild invoke grant (managers; narrows access only).
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
+#### `f.akıs invoke grant`
+**🔀 akıs invoke grant 🔀**
+Grant one registered invoke key for this guild (owner only).
+- Syntaxformat: ```
+f.akıs invoke [grant|allow|ver] [rest]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `allow` `ver`
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.akıs invoke list`
+**🔀 akıs invoke list 🔀**
+List this guild's invoke_command grants.
+- Syntaxformat: ```
+f.akıs invoke [list|liste|ls] ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `liste` `ls`
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.akıs invoke revoke`
+**🔀 akıs invoke revoke 🔀**
+Revoke one guild invoke grant (managers; narrows access only).
+- Syntaxformat: ```
+f.akıs invoke [revoke|remove|iptal] [rest]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `remove` `iptal`
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
 #### `f.akıs istatistik`
 **🔀 akıs istatistik 🔀**
-Per-rule counters derived from the audit table (no silent state).
+Zeigt Zähler pro Regel: f.akıs istatistik [Regel].
 - Syntaxformat: ```
 f.akıs [istatistik|stats|counters|sayac] [name]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1330,7 +1420,7 @@ f.akıs [istatistik|stats|counters|sayac] [name]```
 
 #### `f.akıs liste`
 **🔀 akıs liste 🔀**
-List this guild's flow rules.
+Listet die Flow-Regeln dieses Servers.
 - Syntaxformat: ```
 f.akıs [liste|list] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1339,7 +1429,7 @@ f.akıs [liste|list] ```
 
 #### `f.akıs sil`
 **🔀 akıs sil 🔀**
-Delete a flow rule by name.
+Löscht eine Flow-Regel mit Namen.
 - Syntaxformat: ```
 f.akıs [sil|delete|remove] [name]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1348,16 +1438,25 @@ f.akıs [sil|delete|remove] [name]```
 
 #### `f.akıs son`
 **🔀 akıs son 🔀**
-Show recent flow runs (rule, event, action, outcome, reason).
+Zeigt aktuelle Flow-Läufe: f.akıs son [N] [Regel].
 - Syntaxformat: ```
 f.akıs [son|recent|executions|gecmis] [rest]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `recent` `executions` `gecmis`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
+#### `f.akıs templates`
+**🔀 akıs templates 🔀**
+List the preset templates usable via ``ekle ... from=...``.
+- Syntaxformat: ```
+f.akıs [templates|template|preset|presets|hazir|sablon|şablon] ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `template` `preset` `presets` `hazir` `sablon` `şablon`
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
 #### `f.akıs test`
 **🔀 akıs test 🔀**
-Dry-run a rule with a synthetic event (no Discord mutation).
+Führt einen Trockenlauf mit synthetischem Ereignis aus (keine Discord-Änderung).
 - Syntaxformat: ```
 f.akıs [test|dryrun|deneme] [name]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1365,72 +1464,111 @@ f.akıs [test|dryrun|deneme] [name]```
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.analytics`
-**📊 Allgemeine Tools 📊**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 ANALYTICS 📊**
+Show the busiest channels. Usage: `{prefix}analytics`
+- Basissignatur der Gruppe: ```json
+f.analytics ```
+- Verfügbare Unterbefehle: `analytics activity` - Show the activity-role configuration.
+`analytics activity-clear` - Clear the activity-role configuration.
+`analytics activity-disable` - Turn activity roles off.
+`analytics activity-enable` - Turn activity roles on.
+`analytics activity-set-active` - Set the active-member role and window.
+`analytics activity-set-inactive` - Set the inactive-member role and window.
+`analytics activity-sync` - Reconcile activity roles now.
+`analytics channels` - Show the busiest channels by message count.
+`analytics member` - Show one member's level, balance and channel split.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/analytics`
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
   - - `analytics` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.analytics activity`
-**📊 Allgemeine Tools 📊**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity 📊**
+Usage: `{prefix}analytics activity`
+- Syntaxformat: ```
+f.analytics activity ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/analytics activity`
 
 #### `f.analytics activity-clear`
-**📊 Allgemeine Tools 📊**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-clear 📊**
+Usage: `{prefix}analytics activity-clear`
+- Syntaxformat: ```
+f.analytics activity-clear ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/analytics activity-clear`
 
 #### `f.analytics activity-disable`
-**📊 Allgemeine Tools 📊**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-disable 📊**
+Usage: `{prefix}analytics activity-disable`
+- Syntaxformat: ```
+f.analytics activity-disable ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/analytics activity-disable`
 
 #### `f.analytics activity-enable`
-**📊 Allgemeine Tools 📊**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-enable 📊**
+Usage: `{prefix}analytics activity-enable`
+- Syntaxformat: ```
+f.analytics activity-enable ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/analytics activity-enable`
 
 #### `f.analytics activity-set-active`
-**📊 Allgemeine Tools 📊**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-set-active 📊**
+Usage: `{prefix}analytics activity-set-active <@role> [days] [min]`
+- Syntaxformat: ```
+f.analytics activity-set-active <role> [days=30] [min_messages=1]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/analytics activity-set-active <role> [days] [min_messages]` (leer → Panel/Verwendung öffnet sich)
   - `role`: …
   - `days`: …
   - `min_messages`: …
 
 #### `f.analytics activity-set-inactive`
-**📊 Allgemeine Tools 📊**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-set-inactive 📊**
+Usage: `{prefix}analytics activity-set-inactive <@role> [days]`
+- Syntaxformat: ```
+f.analytics activity-set-inactive <role> [days=30]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/analytics activity-set-inactive <role> [days]` (leer → Panel/Verwendung öffnet sich)
   - `role`: …
   - `days`: …
 
 #### `f.analytics activity-sync`
-**📊 Allgemeine Tools 📊**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-sync 📊**
+Usage: `{prefix}analytics activity-sync`
+- Syntaxformat: ```
+f.analytics activity-sync ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/analytics activity-sync`
 
 #### `f.analytics channels`
-**📊 Allgemeine Tools 📊**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics channels 📊**
+Usage: `{prefix}analytics channels [limit]`
+- Syntaxformat: ```
+f.analytics channels [limit=10]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/analytics channels [limit]` (leer → Panel/Verwendung öffnet sich)
   - `limit`: …
 
 #### `f.analytics member`
-**📊 Allgemeine Tools 📊**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics member 📊**
+Usage: `{prefix}analytics member [@user]`
+- Syntaxformat: ```
+f.analytics member [member]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/analytics member [member]` (leer → Panel/Verwendung öffnet sich)
   - `member`: …
 
@@ -1503,109 +1641,172 @@ f.anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]```
   - `channel_delete`: Schwellenwert für Kanal-Löschungen im Fenster (0 schaltet aus)
 
 #### `f.automod`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ AUTOMOD 🛡️**
+Verwaltet die Auto-Moderations-Filter.
+- Basissignatur der Gruppe: ```json
+f.automod ```
+- Verfügbare Unterbefehle: `automod anticaps` - Schaltet den Großschreibungs-Filter ein oder aus.
+`automod antiduplicate` - Schaltet den Duplikat-Filter ein oder aus.
+`automod antilink` - Schaltet den Anti-Link-Filter ein oder aus.
+`automod antimention` - Schaltet den Filter für das Erwähnungslimit ein oder aus.
+`automod antiprofanity` - Schaltet den Schimpfwort-Filter ein oder aus.
+`automod antispam` - Schaltet den Anti-Spam-Filter ein oder aus.
+`automod antizalgo` - Schaltet den Zalgo-Filter (verunstaltete Zeichen) ein oder aus.
+`automod exemptchannel` - Exempts (or un-exempts) a channel from one filter.
+`automod exemptrole` - Exempts (or un-exempts) a role from one filter.
+`automod ladder` - Zeigt die AutoMod-Strafleitertabelle.
+`automod punishment` - Setzt oder zeigt die Strafe eines AutoMod-Filters.
+`automod whitelist` - Verwaltet die Link-Whitelist.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/automod`
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
   - - `automod` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.automod anticaps`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod anticaps 🛡️**
+Schaltet den Großschreibungs-Filter ein oder aus.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod anticaps [action] [threshold] [timeout_minutes]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod anticaps [action: Aktivieren|Deaktivieren] [threshold] [timeout_minutes]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
   - `threshold`: Maximal erlaubter Wert für diesen Filter
   - `timeout_minutes`: Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)
 
 #### `f.automod antiduplicate`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod antiduplicate 🛡️**
+Schaltet den Duplikat-Filter ein oder aus.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod antiduplicate [action] [threshold] [timeout_minutes]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod antiduplicate [action: Aktivieren|Deaktivieren] [threshold] [timeout_minutes]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
   - `threshold`: Maximal erlaubter Wert für diesen Filter
   - `timeout_minutes`: Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)
 
 #### `f.automod antilink`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod antilink 🛡️**
+Schaltet den Anti-Link-Filter ein oder aus.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod antilink [action]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod antilink [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
 #### `f.automod antimention`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod antimention 🛡️**
+Schaltet den Filter für das Erwähnungslimit ein oder aus.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod antimention [action] [threshold] [timeout_minutes]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod antimention [action: Aktivieren|Deaktivieren] [threshold] [timeout_minutes]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
   - `threshold`: Maximal erlaubter Wert für diesen Filter
   - `timeout_minutes`: Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)
 
 #### `f.automod antiprofanity`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod antiprofanity 🛡️**
+Schaltet den Schimpfwort-Filter ein oder aus.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod antiprofanity [action]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod antiprofanity [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
 #### `f.automod antispam`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod antispam 🛡️**
+Schaltet den Anti-Spam-Filter ein oder aus.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod antispam [action]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod antispam [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
 #### `f.automod antizalgo`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod antizalgo 🛡️**
+Schaltet den Zalgo-Filter (verunstaltete Zeichen) ein oder aus.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod antizalgo [action]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod antizalgo [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
 #### `f.automod exemptchannel`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod exemptchannel 🛡️**
+Exempts (or un-exempts) a channel from one filter.
+
+**Usage:** `{prefix}automod exemptchannel <filter> <add|remove> <#channel>` • `/automod exemptchannel rule:<filter> mode:<add|remove> channel:<#channel>`
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod exemptchannel [rule] [mode=add] [channel]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod exemptchannel [rule] [mode] [channel]` (leer → Panel/Verwendung öffnet sich)
   - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `mode`: Modus: add oder remove
   - `channel`: Von diesem Filter auszunehmender Kanal
 
 #### `f.automod exemptrole`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod exemptrole 🛡️**
+Exempts (or un-exempts) a role from one filter.
+
+**Usage:** `{prefix}automod exemptrole <filter> <add|remove> <@role>` • `/automod exemptrole rule:<filter> mode:<add|remove> role:<@role>`
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod exemptrole [rule] [mode=add] [role]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod exemptrole [rule] [mode] [role]` (leer → Panel/Verwendung öffnet sich)
   - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `mode`: Modus: add oder remove
   - `role`: Von diesem Filter auszunehmende Rolle
 
 #### `f.automod ladder`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ AUTOMOD LADDER 🛡️**
+Zeigt die AutoMod-Strafleitertabelle.
+- Basissignatur der Gruppe: ```json
+f.automod ladder ```
+- Verfügbare Unterbefehle: `automod ladder add` - Fügt einem AutoMod-Filter eine Strafleiterstufe hinzu.
+`automod ladder remove` - Entfernt eine Strafleiterstufe.
+`automod ladder reset` - Setzt den AutoMod-Verstoßzähler eines Mitglieds für einen Filter zurück.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/automod ladder`
 
 #### `f.automod ladder add`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod ladder add 🛡️**
+Fügt einem AutoMod-Filter eine Strafleiterstufe hinzu.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod ladder add [rule] [count] [action] [timeout_minutes]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod ladder add [rule] [count] [action] [timeout_minutes]` (leer → Panel/Verwendung öffnet sich)
   - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `count`: Verstoßzahl, ab der diese Stufe gilt
@@ -1613,53 +1814,77 @@ f.anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]```
   - `timeout_minutes`: Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)
 
 #### `f.automod ladder remove`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod ladder remove 🛡️**
+Entfernt eine Strafleiterstufe.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod ladder remove [rule] [count]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod ladder remove [rule] [count]` (leer → Panel/Verwendung öffnet sich)
   - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `count`: Verstoßzahl, ab der diese Stufe gilt
 
 #### `f.automod ladder reset`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod ladder reset 🛡️**
+Setzt den AutoMod-Verstoßzähler eines Mitglieds für einen Filter zurück.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod ladder reset [rule] [user]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod ladder reset [rule] [user]` (leer → Panel/Verwendung öffnet sich)
   - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `user`: Mitglied, dessen Zähler zurückgesetzt wird
 
 #### `f.automod punishment`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod punishment 🛡️**
+Setzt oder zeigt die Strafe eines AutoMod-Filters.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod punishment [rule] [action] [timeout_minutes]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod punishment [rule] [action] [timeout_minutes]` (leer → Panel/Verwendung öffnet sich)
   - `rule`: Filtername: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `action`: Strafe: delete, warn, timeout oder kick
   - `timeout_minutes`: Optionaler Timeout in Minuten nach einem Verstoß (0 = kein Timeout)
 
 #### `f.automod whitelist`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ AUTOMOD WHITELIST 🛡️**
+Verwaltet die Link-Whitelist.
+- Basissignatur der Gruppe: ```json
+f.automod whitelist ```
+- Verfügbare Unterbefehle: `automod whitelist add` - Fügt eine Domain zur Whitelist hinzu.
+`automod whitelist remove` - Entfernt eine Domain von der Whitelist.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/automod whitelist`
 
 #### `f.automod whitelist add`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod whitelist add 🛡️**
+Fügt eine Domain zur Whitelist hinzu.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod whitelist add [domain]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod whitelist add [domain]` (leer → Panel/Verwendung öffnet sich)
   - `domain`: Domain, die erlaubt werden soll (z. B. google.com)
 
 #### `f.automod whitelist remove`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
+**🛡️ automod whitelist remove 🛡️**
+Entfernt eine Domain von der Whitelist.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.automod whitelist remove [domain]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/automod whitelist remove [domain]` (leer → Panel/Verwendung öffnet sich)
   - `domain`: Domain, die entfernt werden soll (z. B. google.com)
 
@@ -3209,79 +3434,144 @@ f.iq [member]```
   - - `iq` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.joingate`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ JOINGATE 🛡️**
+Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+- Basissignatur der Gruppe: ```json
+f.joingate ```
+- Verfügbare Unterbefehle: `joingate action` - Wählt, ob blockierte Beitritte festgehalten oder gekickt werden.
+`joingate age` - Legt das Mindest-Kontoalter für Beitritte fest.
+`joingate avatar` - Schaltet den Standard-Avatar-Filter ein oder aus.
+`joingate disable` - Schaltet das Beitritts-Gate für diesen Server aus.
+`joingate enable` - Schaltet das Beitritts-Gate für diesen Server ein.
+`joingate holdrole` - Legt die Quarantäne-Rolle für festgehaltene Mitglieder fest.
+`joingate holds` - Listet die derzeit durch das Beitritts-Gate festgehaltenen Mitglieder.
+`joingate pattern` - Fügt blockierte Namensmuster hinzu, entfernt sie oder zeigt sie an.
+`joingate release` - Gibt ein festgehaltenes Mitglied aus dem Beitritts-Gate frei.
+`joingate spike` - Schaltet den Beitritts-Spike-Schutz ein oder aus und stellt ihn ein.
+`joingate status` - Zeigt die aktuellen Beitritts-Gate-Einstellungen.
+`joingate verify` - Neue Mitglieder müssen einen Button im Tor-Kanal drücken.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/joingate`
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
   - - `joingate` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.joingate action`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate action 🛡️**
+Wählt, ob blockierte Beitritte festgehalten oder gekickt werden.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate action [value]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate action [value: zur Prüfung festgehalten|vom Server gekickt]` (leer → Panel/Verwendung öffnet sich)
   - `value`: Was mit einem blockierten Beitritt passiert: festhalten oder kicken
 
 #### `f.joingate age`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate age 🛡️**
+Legt das Mindest-Kontoalter für Beitritte fest.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate age <days>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate age <days>`
   - `days`: Mindest-Kontoalter in Tagen (0 schaltet den Filter aus)
 
 #### `f.joingate avatar`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate avatar 🛡️**
+Schaltet den Standard-Avatar-Filter ein oder aus.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate avatar [action]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate avatar [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Aktiviere oder deaktiviere den Filter
 
 #### `f.joingate disable`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate disable 🛡️**
+Schaltet das Beitritts-Gate für diesen Server aus.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate disable ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate disable`
 
 #### `f.joingate enable`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate enable 🛡️**
+Schaltet das Beitritts-Gate für diesen Server ein.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate enable ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate enable`
 
 #### `f.joingate holdrole`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate holdrole 🛡️**
+Legt die Quarantäne-Rolle für festgehaltene Mitglieder fest.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate holdrole [role]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate holdrole [role]` (leer → Panel/Verwendung öffnet sich)
   - `role`: Das freizugebende festgehaltene Mitglied
 
 #### `f.joingate holds`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate holds 🛡️**
+Listet die derzeit durch das Beitritts-Gate festgehaltenen Mitglieder.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate holds ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate holds`
 
 #### `f.joingate pattern`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate pattern 🛡️**
+Fügt blockierte Namensmuster hinzu, entfernt sie oder zeigt sie an.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate pattern [action] [pattern]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate pattern [action: Muster hinzufügen|Muster entfernen|Muster anzeigen] [pattern]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Namensmuster hinzufügen, entfernen oder anzeigen
   - `pattern`: Namepattern zum Hinzufügen oder Entfernen
 
 #### `f.joingate release`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate release 🛡️**
+Gibt ein festgehaltenes Mitglied aus dem Beitritts-Gate frei.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate release [member]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate release [member]` (leer → Panel/Verwendung öffnet sich)
   - `member`: Das freizugebende festgehaltene Mitglied
 
 #### `f.joingate spike`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate spike 🛡️**
+Schaltet den Beitritts-Spike-Schutz ein oder aus und stellt ihn ein.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate spike [action] [threshold] [window] [pause]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate spike [action: Aktivieren|Deaktivieren] [threshold] [window] [pause]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Aktiviere oder deaktiviere den Filter
   - `threshold`: Beitritte im Fenster, die eine Pause auslösen
@@ -3289,15 +3579,25 @@ f.iq [member]```
   - `pause`: Pausendauer in Sekunden
 
 #### `f.joingate status`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate status 🛡️**
+Zeigt die aktuellen Beitritts-Gate-Einstellungen.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate status ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate status`
 
 #### `f.joingate verify`
-**🛡️ Moderation 🛡️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.joingate `: Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.
+**🛡️ joingate verify 🛡️**
+Neue Mitglieder müssen einen Button im Tor-Kanal drücken.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.joingate verify [action] [channel] [role] [hold_seconds] [remind_seconds]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/joingate verify [action: Aktivieren|Deaktivieren] [channel] [role] [hold_seconds] [remind_seconds]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Aktiviere oder deaktiviere den Filter
   - `channel`: Tor-Kanal, in dem der Button gepostet wird
@@ -3479,9 +3779,13 @@ f.kiss [member]```
   - - `kiss` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.language`
-**⚙️ Verwaltung & Einstellungen ⚙️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.[language|dil] `: Öffnet das Sprach-Panel (nur für dich sichtbar).
+**⚙️ language ⚙️**
+Öffnet das Sprach-Panel (nur für dich sichtbar).
+- Syntaxformat: ```
+f.[language|dil] ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `dil`
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/language`
 - **Beispielergebnis (statische Fixture):**
   - **🌐 Sprache**
@@ -4218,36 +4522,55 @@ f.[modpanel|mod_panel] ```
   - - Button-Panel geöffnet; Aktionen laufen über Mitgliederauswahl und Bestätigung.
 
 #### `f.nsfw`
-**🔞 Spaß & Tools 🔞**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+**🔞 NSFW 🔞**
+Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+- Basissignatur der Gruppe: ```json
+f.nsfw ```
+- Verfügbare Unterbefehle: `nsfw bdsm` - Fordert die Kategorie BDSM an (gibt eine scherzhafte Antwort zurück)
+`nsfw feet` - Fordert die Kategorie Füße an (gibt eine scherzhafte Antwort zurück)
+`nsfw hentai` - Fordert die Kategorie Hentai an (gibt eine scherzhafte Antwort zurück)
+`nsfw rule34` - Sucht nach rule34 (gibt eine scherzhafte Antwort zurück)
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/nsfw`
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
   - - `nsfw` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.nsfw bdsm`
-**🔞 Spaß & Tools 🔞**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+**🔞 nsfw bdsm 🔞**
+Fordert die Kategorie BDSM an (gibt eine scherzhafte Antwort zurück)
+- Syntaxformat: ```
+f.nsfw bdsm ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/nsfw bdsm`
 
 #### `f.nsfw feet`
-**🔞 Spaß & Tools 🔞**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+**🔞 nsfw feet 🔞**
+Fordert die Kategorie Füße an (gibt eine scherzhafte Antwort zurück)
+- Syntaxformat: ```
+f.nsfw feet ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/nsfw feet`
 
 #### `f.nsfw hentai`
-**🔞 Spaß & Tools 🔞**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+**🔞 nsfw hentai 🔞**
+Fordert die Kategorie Hentai an (gibt eine scherzhafte Antwort zurück)
+- Syntaxformat: ```
+f.nsfw hentai ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/nsfw hentai`
 
 #### `f.nsfw rule34`
-**🔞 Spaß & Tools 🔞**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+**🔞 nsfw rule34 🔞**
+Sucht nach rule34 (gibt eine scherzhafte Antwort zurück)
+- Syntaxformat: ```
+f.nsfw rule34 ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/nsfw rule34`
 
 #### `f.nuke`
@@ -4278,78 +4601,64 @@ f.[oneripanel|suggestpanel] ```
   - - `oneripanel` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.owner`
-**⚙️ Verwaltung & Einstellungen ⚙️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+**⚙️ OWNER ⚙️**
+Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
+- Basissignatur der Gruppe: ```json
+f.owner ```
+- Verfügbare Unterbefehle: `owner ban` - Bant oder entbannt einen Nutzer im Economy- oder Bot-System.
+`owner eco-give` - Fügt einem Benutzer Wirtschafts-Guthaben hinzu.
+`owner eco-take` - Entfernt Wirtschafts-Guthaben von einem Benutzer.
+`owner intent-summary` - Zeigt die häufigsten verpassten Absichten aus Phase 0 (nur Eigentümer).
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/owner`
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
   - - `owner` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.owner ban`
-**⚙️ Verwaltung & Einstellungen ⚙️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+**⚙️ owner ban ⚙️**
+Bant oder entbannt einen Nutzer im Economy- oder Bot-System.
+- Syntaxformat: ```
+f.owner ban [target] [system=eco] [action=ban]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/owner ban [target] [system: eco|bot] [action: ban|unban]` (leer → Panel/Verwendung öffnet sich)
   - `target`: Zielbenutzer (vom Server auswählen)
   - `system`: Ban-System: eco oder bot
   - `action`: ban oder unban
 
 #### `f.owner eco-give`
-**⚙️ Verwaltung & Einstellungen ⚙️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+**⚙️ owner eco-give ⚙️**
+Fügt einem Benutzer Wirtschafts-Guthaben hinzu.
+- Syntaxformat: ```
+f.owner [eco-give|ecogive|mint] [target] [amount]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `ecogive` `mint`
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/owner eco-give [target] [amount]` (leer → Panel/Verwendung öffnet sich)
   - `target`: Zielbenutzer (vom Server auswählen)
   - `amount`: Hinzuzufügender Betrag (ganze Zahl größer als 0)
 
 #### `f.owner eco-take`
-**⚙️ Verwaltung & Einstellungen ⚙️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+**⚙️ owner eco-take ⚙️**
+Entfernt Wirtschafts-Guthaben von einem Benutzer.
+- Syntaxformat: ```
+f.owner [eco-take|ecotake] [target] [amount]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+- Kurzform-Aliase: `ecotake`
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/owner eco-take [target] [amount]` (leer → Panel/Verwendung öffnet sich)
   - `target`: Zielbenutzer (vom Server auswählen)
   - `amount`: Zu entfernender Betrag (ganze Zahl größer als 0)
 
 #### `f.owner intent-summary`
-**⚙️ Verwaltung & Einstellungen ⚙️**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+**⚙️ owner intent-summary ⚙️**
+Zeigt die häufigsten verpassten Absichten aus Phase 0 (nur Eigentümer).
+- Syntaxformat: ```
+f.owner intent-summary ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/owner intent-summary`
 
 #### `f.owners`
@@ -5059,31 +5368,46 @@ f.softban [user] [days=7] [reason]```
   - - alex wurde gebannt und seine letzten Nachrichten gelöscht.
 
 #### `f.starboard`
-**⭐ Allgemeine Tools ⭐**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.starboard `: Starboard settings (Manage Server).
+**⭐ STARBOARD ⭐**
+Show the starboard settings. Usage: `{prefix}starboard`
+- Basissignatur der Gruppe: ```json
+f.starboard ```
+- Verfügbare Unterbefehle: `starboard channel` - Set the starboard channel.
+`starboard disable` - Disable the starboard.
+`starboard threshold` - Set the ⭐ threshold.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/starboard`
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
   - - `starboard` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.starboard channel`
-**⭐ Allgemeine Tools ⭐**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.starboard `: Starboard settings (Manage Server).
+**⭐ starboard channel ⭐**
+Set the starboard channel. Usage: `{prefix}starboard channel <#channel>`
+- Syntaxformat: ```
+f.starboard channel <channel>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/starboard channel <channel>`
   - `channel`: …
 
 #### `f.starboard disable`
-**⭐ Allgemeine Tools ⭐**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.starboard `: Starboard settings (Manage Server).
+**⭐ starboard disable ⭐**
+Disable the starboard. Usage: `{prefix}starboard disable`
+- Syntaxformat: ```
+f.starboard disable ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/starboard disable`
 
 #### `f.starboard threshold`
-**⭐ Allgemeine Tools ⭐**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.starboard `: Starboard settings (Manage Server).
+**⭐ starboard threshold ⭐**
+Set the ⭐ threshold. Usage: `{prefix}starboard threshold <count>`
+- Syntaxformat: ```
+f.starboard threshold <threshold>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/starboard threshold <threshold>`
   - `threshold`: …
 
@@ -5544,38 +5868,57 @@ f.vmute <user> [reason]```
   - - `vmute` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.voiceroles`
-**🎧 Allgemeine Tools 🎧**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+**🎧 VOICEROLES 🎧**
+Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+- Basissignatur der Gruppe: ```json
+f.voiceroles ```
+- Verfügbare Unterbefehle: `voiceroles add` - Ordnet einen Sprachkanal einer Rolle zu, die beim Beitreten vergeben wird.
+`voiceroles disable` - Deaktiviert Sprachrollen für diesen Server.
+`voiceroles enable` - Aktiviert Sprachrollen für diesen Server.
+`voiceroles remove` - Entfernt eine Kanal-zu-Rolle-Zuordnung.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/voiceroles`
 - **Beispielergebnis (statische Fixture):**
   - **🎙️ Sprache**
   - - `voiceroles` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.voiceroles add`
-**🎧 Allgemeine Tools 🎧**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+**🎧 voiceroles add 🎧**
+Ordnet einen Sprachkanal einer Rolle zu, die beim Beitreten vergeben wird.
+- Syntaxformat: ```
+f.voiceroles add <channel> <role>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/voiceroles add <channel> <role>`
   - `channel`: …
   - `role`: …
 
 #### `f.voiceroles disable`
-**🎧 Allgemeine Tools 🎧**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+**🎧 voiceroles disable 🎧**
+Deaktiviert Sprachrollen für diesen Server.
+- Syntaxformat: ```
+f.voiceroles disable ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/voiceroles disable`
 
 #### `f.voiceroles enable`
-**🎧 Allgemeine Tools 🎧**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+**🎧 voiceroles enable 🎧**
+Aktiviert Sprachrollen für diesen Server.
+- Syntaxformat: ```
+f.voiceroles enable ```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/voiceroles enable`
 
 #### `f.voiceroles remove`
-**🎧 Allgemeine Tools 🎧**
-*Keine Kategorie-Beschreibung angegeben.*
-- `f.voiceroles `: Sprachgebundene Rollen: ordne einem festen Sprachkanal eine Rolle zu; Mitglieder erhalten sie im Kanal.
+**🎧 voiceroles remove 🎧**
+Entfernt eine Kanal-zu-Rolle-Zuordnung.
+- Syntaxformat: ```
+f.voiceroles remove <channel> <role>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/voiceroles remove <channel> <role>`
   - `channel`: …
   - `role`: …
