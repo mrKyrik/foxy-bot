@@ -3,66 +3,69 @@ import axios from 'axios';
 import { X, Settings, Shield, Server, Video, Ticket } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
-const SETTINGS_MAP = [
+const getSettingsMap = (t) => [
   {
-    category: "Mesaj Logları",
+    category: t('pages.settingsmodal.category_message_logs'),
     icon: <Settings size={18} color="var(--accent-steel)" />,
     items: [
-      { id: "msg_delete_on", label: "Mesaj Silinme", desc: "Üyelerin kendi mesajlarını silmesi." },
-      { id: "msg_edit_on", label: "Mesaj Düzenlenme", desc: "Üyelerin mesajlarını düzenlemesi." }
+      { id: "msg_delete_on", label: t('pages.settingsmodal.msg_delete_on_label'), desc: t('pages.settingsmodal.msg_delete_on_desc') },
+      { id: "msg_edit_on", label: t('pages.settingsmodal.msg_edit_on_label'), desc: t('pages.settingsmodal.msg_edit_on_desc') }
     ]
   },
   {
-    category: "Ses Logları",
+    category: t('pages.settingsmodal.category_voice_logs'),
     icon: <Video size={18} color="var(--accent-green)" />,
     items: [
-      { id: "ses_join_on", label: "Kanala Giriş", desc: "Kullanıcıların ses kanalına katılması." },
-      { id: "ses_leave_on", label: "Kanaldan Çıkış", desc: "Kullanıcıların ses kanalından ayrılması." },
-      { id: "ses_change_on", label: "Kanal Değiştirme", desc: "Kullanıcıların bir ses kanalından diğerine geçmesi." },
-      { id: "ses_stream_on", label: "Kamera/Yayın", desc: "Ses kanalında kamera açma veya yayın başlatma." }
+      { id: "ses_join_on", label: t('pages.settingsmodal.ses_join_on_label'), desc: t('pages.settingsmodal.ses_join_on_desc') },
+      { id: "ses_leave_on", label: t('pages.settingsmodal.ses_leave_on_label'), desc: t('pages.settingsmodal.ses_leave_on_desc') },
+      { id: "ses_change_on", label: t('pages.settingsmodal.ses_change_on_label'), desc: t('pages.settingsmodal.ses_change_on_desc') },
+      { id: "ses_stream_on", label: t('pages.settingsmodal.ses_stream_on_label'), desc: t('pages.settingsmodal.ses_stream_on_desc') }
     ]
   },
   {
-    category: "Moderatör Logları",
+    category: t('pages.settingsmodal.category_moderator_logs'),
     icon: <Shield size={18} color="var(--accent-red)" />,
     items: [
-      { id: "mod_role_on", label: "Yetkili Rol Verme/Alma", desc: "Yetkililerin diğer üyelere rol vermesi/alması." },
-      { id: "mod_channel_on", label: "Yetkili Kanal İşlemleri", desc: "Kanal oluşturma, silme veya düzenleme olayları." },
-      { id: "mod_msg_on", label: "Başkasının Mesajını Silme", desc: "Yetkili birinin başka birinin mesajını silmesi." }
+      { id: "mod_role_on", label: t('pages.settingsmodal.mod_role_on_label'), desc: t('pages.settingsmodal.mod_role_on_desc') },
+      { id: "mod_channel_on", label: t('pages.settingsmodal.mod_channel_on_label'), desc: t('pages.settingsmodal.mod_channel_on_desc') },
+      { id: "mod_msg_on", label: t('pages.settingsmodal.mod_msg_on_label'), desc: t('pages.settingsmodal.mod_msg_on_desc') }
     ]
   },
   {
-    category: "Sunucu Logları",
+    category: t('pages.settingsmodal.category_server_logs'),
     icon: <Server size={18} color="var(--accent)" />,
     items: [
-      { id: "srv_update_on", label: "Sunucu Güncelleme", desc: "İsim veya ikon değişiklikleri." },
-      { id: "srv_emoji_on", label: "Emoji İşlemleri", desc: "Sunucuya yeni emoji eklenmesi veya silinmesi." },
-      { id: "srv_role_on", label: "Rol Oluşturma/Silme", desc: "Sunucuda köklü rol değişiklikleri." },
-      { id: "srv_perm_on", label: "Kanal İzinleri", desc: "Kanal izinlerinin değiştirilmesi." }
+      { id: "srv_update_on", label: t('pages.settingsmodal.srv_update_on_label'), desc: t('pages.settingsmodal.srv_update_on_desc') },
+      { id: "srv_emoji_on", label: t('pages.settingsmodal.srv_emoji_on_label'), desc: t('pages.settingsmodal.srv_emoji_on_desc') },
+      { id: "srv_role_on", label: t('pages.settingsmodal.srv_role_on_label'), desc: t('pages.settingsmodal.srv_role_on_desc') },
+      { id: "srv_perm_on", label: t('pages.settingsmodal.srv_perm_on_label'), desc: t('pages.settingsmodal.srv_perm_on_desc') }
     ]
   },
   {
-    category: "Davet ve Başvuru",
+    category: t('pages.settingsmodal.category_invite_and_application'),
     icon: <Ticket size={18} color="var(--accent-yellow)" />,
     items: [
-      { id: "invite_use_on", label: "Davet Kullanımı", desc: "Kullanıcıların sunucuya kimin davetiyle girdiği." },
-      { id: "app_accept_on", label: "Başvuru Kabul", desc: "Forumda onaylanan yetkili başvuruları." },
-      { id: "app_reject_on", label: "Başvuru Ret", desc: "Forumda reddedilen yetkili başvuruları." }
+      { id: "invite_use_on", label: t('pages.settingsmodal.invite_use_on_label'), desc: t('pages.settingsmodal.invite_use_on_desc') },
+      { id: "app_accept_on", label: t('pages.settingsmodal.app_accept_on_label'), desc: t('pages.settingsmodal.app_accept_on_desc') },
+      { id: "app_reject_on", label: t('pages.settingsmodal.app_reject_on_label'), desc: t('pages.settingsmodal.app_reject_on_desc') }
     ]
   },
   {
-    category: "Diğer Ayarlar",
+    category: t('pages.settingsmodal.category_other_settings'),
     icon: <Settings size={18} color="var(--accent-purple)" />,
     items: [
-      { id: "ticket_on", label: "Ticket Logları", desc: "Ticket oluşturma ve kapatma olayları." },
-      { id: "role_add_on", label: "Genel Rol Ekleme", desc: "Kullanıcılara otomatik eklenen genel roller." },
-      { id: "role_remove_on", label: "Genel Rol Alınma", desc: "Kullanıcılardan otomatik alınan genel roller." }
+      { id: "ticket_on", label: t('pages.settingsmodal.ticket_on_label'), desc: t('pages.settingsmodal.ticket_on_desc') },
+      { id: "role_add_on", label: t('pages.settingsmodal.role_add_on_label'), desc: t('pages.settingsmodal.role_add_on_desc') },
+      { id: "role_remove_on", label: t('pages.settingsmodal.role_remove_on_label'), desc: t('pages.settingsmodal.role_remove_on_desc') }
     ]
   }
 ];
 
 const SettingsModal = ({ isOpen, onClose, guildId }) => {
+  const { t } = useLocale();
+  const SETTINGS_MAP = getSettingsMap(t);
   const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -77,7 +80,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
           setLoadError('');
           setSettings(res.data.settings || {});
         })
-        .catch(err => setLoadError(getRequestError(err, 'Ayarlar yüklenemedi. Lütfen tekrar deneyin.')))
+        .catch(err => setLoadError(getRequestError(err, t('pages.settingsmodal.load_error_fallback'))))
         .finally(() => setLoading(false));
     }
   }, [isOpen, guildId]);
@@ -96,7 +99,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
       });
       setLoadError('');
     } catch (err) {
-      setLoadError(getRequestError(err, 'Ayar güncellenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(err, t('pages.settingsmodal.update_error_fallback')));
       // Revert on failure
       setSettings(prev => ({ ...prev, [settingName]: currentState }));
     }
@@ -163,8 +166,8 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
               <Settings size={28} color="#111508" />
             </div>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text-primary)' }}>Sistem Ayarları</h2>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Veritabanı loglama seçeneklerini yapılandırın</span>
+              <h2 style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text-primary)' }}>{t('pages.settingsmodal.title')}</h2>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{t('pages.settingsmodal.subtitle')}</span>
             </div>
           </div>
           <button onClick={onClose} style={{
@@ -193,7 +196,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
             </div>
           )}
           {loading ? (
-            <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px' }}>Ayarlar Yükleniyor...</div>
+            <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px' }}>{t('pages.settingsmodal.loading')}</div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '32px' }}>
               {SETTINGS_MAP.map((group, idx) => (

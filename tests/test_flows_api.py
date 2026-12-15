@@ -831,6 +831,78 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(tiers["timeout_member"], "L2")
             self.assertEqual(body["limits"]["max_rules_per_guild"], 50)
 
+    async def test_presets_listing_query_guild_and_alias(self):
+        # GET /api/flows/presets?guild_id=... mirrors the registry;
+        # the /{guild_id}/presets alias agrees, and the plain list
+        # route is not shadowed by the literal "presets" segment.
+        with self._env():
+            res = await self.client.get(
+                f"/api/flows/presets?guild_id={GUILD_ID}",
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 200)
+            body = res.json()
+            self.assertEqual(body["count"], 7)
+            self.assertEqual(len(body["presets"]), 7)
+            self.assertEqual(
+                [p["name"] for p in body["presets"]],
+                list(flow_core.PRESET_REGISTRY))
+            for preset in body["presets"]:
+                entry = flow_core.PRESET_REGISTRY[preset["name"]]
+                self.assertTrue(preset["description"])
+                self.assertEqual(
+                    preset["description_key"],
+                    f"flows.preset_{preset['name'].replace('-', '_')}")
+                self.assertEqual(preset["event_type"],
+                                 entry["event_type"])
+                self.assertEqual(preset["params"], list(entry["params"]))
+                self.assertEqual(preset["required_params"],
+                                 list(entry["required_params"]))
+                self.assertLessEqual(set(preset["required_params"]),
+                                     set(preset["params"]))
+                for param in preset["params"]:
+                    self.assertEqual(
+                        preset["params_schema"][param]["required"],
+                        param in preset["required_params"])
+                self.assertEqual(preset["aliases"], entry["aliases"])
+            self.assertIn("flow_enabled", body)
+            self.assertIn("kill_switch_global", body)
+            self.assertIn("guild_suspended", body)
+
+            res = await self.client.get(f"/api/flows/{GUILD_ID}/presets",
+                                        headers=_owner_headers())
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.json()["count"], 7)
+
+            res = await self.client.get(f"/api/flows/{GUILD_ID}",
+                                        headers=_owner_headers())
+            self.assertEqual(res.status_code, 200)
+            self.assertIn("rules", res.json())
+
+    async def test_presets_auth_gates(self):
+        api_main.ip_request_counts.clear()
+        res = await self.client.get(
+            f"/api/flows/presets?guild_id={GUILD_ID}")
+        self.assertEqual(res.status_code, 401)
+        res = await self.client.get(f"/api/flows/{GUILD_ID}/presets")
+        self.assertEqual(res.status_code, 401)
+
+        token = _make_token(allowed_guilds=[OTHER_GUILD_ID],
+                            owned_guilds=[OTHER_GUILD_ID])
+        headers = {"Authorization": f"Bearer {token}"}
+        res = await self.client.get(
+            f"/api/flows/presets?guild_id={GUILD_ID}", headers=headers)
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(res.json().get("detail"), GUILD_FORBIDDEN_DETAIL)
+
+        # Read-only members may list presets (static metadata), like
+        # catalog/status; no write permission is required.
+        self.panel.user_permission = "read"
+        res = await self.client.get(
+            f"/api/flows/presets?guild_id={GUILD_ID}",
+            headers=_member_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["count"], 7)
+
     async def test_guild_suspended_env_flag(self):
         with self._env(FLOW_SUSPENDED_GUILDS=f"other,{GUILD_ID}"):
             res = await self.client.get(f"/api/flows/{GUILD_ID}/status",

@@ -8,6 +8,7 @@ import commonTr from './locales/tr/common.js';
 import commonEn from './locales/en/common.js';
 import commonDe from './locales/de/common.js';
 import commonFr from './locales/fr/common.js';
+import commonEs from './locales/es/common.js';
 import settingsTr from './locales/tr/settings.js';
 import settingsEn from './locales/en/settings.js';
 import settingsDe from './locales/de/settings.js';
@@ -17,6 +18,21 @@ import flowsEn from './locales/en/flows.js';
 import flowsDe from './locales/de/flows.js';
 import flowsFr from './locales/fr/flows.js';
 import flowsEs from './locales/es/flows.js';
+import overviewTr from './locales/tr/overview.js';
+import overviewEn from './locales/en/overview.js';
+import overviewDe from './locales/de/overview.js';
+import overviewFr from './locales/fr/overview.js';
+import overviewEs from './locales/es/overview.js';
+import logsTr from './locales/tr/logs.js';
+import logsEn from './locales/en/logs.js';
+import logsDe from './locales/de/logs.js';
+import logsFr from './locales/fr/logs.js';
+import logsEs from './locales/es/logs.js';
+import pagesTr from './locales/tr/pages.js';
+import pagesEn from './locales/en/pages.js';
+import pagesDe from './locales/de/pages.js';
+import pagesFr from './locales/fr/pages.js';
+import pagesEs from './locales/es/pages.js';
 
 test('normalizeLocale: bolge kodu ve buyuk harf indirgenir', () => {
   assert.equal(normalizeLocale('tr-TR'), 'tr');
@@ -69,7 +85,17 @@ test('tum desteklenen dillerde settings anahtarlari eksiksiz + endonym adlar', (
     'common.loading', 'common.save', 'common.saved',
     'common.cancel', 'common.saving', 'common.clear', 'common.selected_channel_id',
     'common.toggle_switch', 'common.no_channel_selected', 'common.channel_list_empty',
-    'common.not_found_or_loading',
+    'common.not_found_or_loading', 'common.back_to_main_panel',
+    'nav.overview', 'nav.commands', 'nav.forms', 'nav.custom_commands',
+    'nav.strings', 'nav.flows', 'nav.analytics', 'nav.rep',
+    'nav.ticket_depth', 'nav.anti_nuke', 'nav.logs', 'nav.settings', 'nav.auth',
+    'nav.group_main', 'nav.group_manage', 'nav.group_community', 'nav.group_system',
+    'nav.logout', 'nav.main_menu', 'nav.selected_server',
+    'nav.panel_subtitle', 'nav.language',
+    'guild.loading', 'guild.none_title', 'guild.none_desc', 'guild.none_hint',
+    'logs.title', 'logs.subtitle',
+    'panel_auth.title', 'panel_auth.your_level', 'panel_auth.read_only_notice',
+    'panel_auth.ask_owner',
     'settings.page.title', 'settings.page.subtitle', 'settings.page.settings_loading',
     'settings.page.log_switches', 'settings.page.switches_desc',
     'settings.category.mesaj', 'settings.category.oda',
@@ -91,17 +117,22 @@ test('locale parity: identical key sets across tr/en/de/fr (common + settings)',
   const commons = { tr: commonTr, en: commonEn, de: commonDe, fr: commonFr };
   const settings = { tr: settingsTr, en: settingsEn, de: settingsDe, fr: settingsFr };
   const flows = { tr: flowsTr, en: flowsEn, de: flowsDe, fr: flowsFr };
+  const overviews = { tr: overviewTr, en: overviewEn, de: overviewDe, fr: overviewFr };
   const sorted = (o) => Object.keys(o).sort();
   assert.deepEqual(sorted(commons.en), sorted(commons.tr));
   assert.deepEqual(sorted(commons.de), sorted(commons.tr));
   assert.deepEqual(sorted(commons.fr), sorted(commons.tr));
+  assert.deepEqual(sorted(commonEs), sorted(commons.tr), 'es common keys match tr');
   assert.deepEqual(sorted(settings.en), sorted(settings.tr));
   assert.deepEqual(sorted(settings.de), sorted(settings.tr));
   assert.deepEqual(sorted(settings.fr), sorted(settings.tr));
   assert.deepEqual(sorted(flows.en), sorted(flows.tr));
   assert.deepEqual(sorted(flows.de), sorted(flows.tr));
   assert.deepEqual(sorted(flows.fr), sorted(flows.tr));
-  for (const dict of [...Object.values(commons), ...Object.values(settings), ...Object.values(flows)]) {
+  assert.deepEqual(sorted(overviews.en), sorted(overviews.tr));
+  assert.deepEqual(sorted(overviews.de), sorted(overviews.tr));
+  assert.deepEqual(sorted(overviews.fr), sorted(overviews.tr));
+  for (const dict of [...Object.values(commons), ...Object.values(settings), ...Object.values(flows), ...Object.values(overviews)]) {
     for (const [k, v] of Object.entries(dict)) {
       assert.equal(typeof v, 'string', `${k} must be a string`);
       assert.ok(v.trim().length > 0, `${k} must not be empty`);
@@ -140,6 +171,144 @@ test('flows.graph_editor Phase-3 keys exist in all five locales', () => {
   ];
   for (const dict of [flowsTr, flowsEn, flowsDe, flowsFr, flowsEs]) {
     for (const k of phase3) {
+      assert.equal(typeof dict[k], 'string', `${k} must exist`);
+      assert.ok(dict[k].trim().length > 0, `${k} must not be empty`);
+    }
+  }
+});
+
+test('overview + common additions parity: identical key sets across tr/en/de/fr/es', () => {
+  const pickParams = (v) => [...String(v).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  const dicts = [overviewTr, overviewEn, overviewDe, overviewFr, overviewEs];
+  const baseKeys = Object.keys(overviewTr).sort();
+  assert.ok(baseKeys.length > 0, 'overview keys exist');
+  for (const d of dicts) assert.deepEqual(Object.keys(d).sort(), baseKeys);
+  for (const k of baseKeys) {
+    assert.deepEqual(pickParams(overviewEn[k]), pickParams(overviewTr[k]), `${k} placeholders en`);
+    assert.deepEqual(pickParams(overviewDe[k]), pickParams(overviewTr[k]), `${k} placeholders de`);
+    assert.deepEqual(pickParams(overviewFr[k]), pickParams(overviewTr[k]), `${k} placeholders fr`);
+    assert.deepEqual(pickParams(overviewEs[k]), pickParams(overviewTr[k]), `${k} placeholders es`);
+  }
+  // es/common.js carries only the new common additions; older keys fall back to en via t().
+  const additions = [
+    'common.refresh', 'common.back_to_home', 'common.login_kicker', 'common.login_subtitle',
+    'common.login_with_discord', 'common.login_totals_aria', 'common.total_servers',
+    'common.total_users', 'common.stats_unavailable', 'common.login_terms_before',
+    'common.login_terms_of_service', 'common.login_terms_and', 'common.login_privacy_policy',
+    'common.login_terms_after', 'common.login_foot_note', 'common.login_start_failed',
+    'common.callback_no_code', 'common.callback_state_mismatch', 'common.callback_no_token',
+    'common.login_failed', 'common.login_failed_title', 'common.back_to_login',
+    'common.connecting_with_discord',
+  ];
+  for (const k of additions) {
+    assert.equal(typeof commonTr[k], 'string', `${k} tr`);
+    assert.equal(typeof commonEn[k], 'string', `${k} en`);
+    assert.equal(typeof commonDe[k], 'string', `${k} de`);
+    assert.equal(typeof commonFr[k], 'string', `${k} fr`);
+    assert.equal(typeof commonEs[k], 'string', `${k} es`);
+    assert.ok(commonEs[k].trim().length > 0, `${k} es not empty`);
+    assert.deepEqual(pickParams(commonEs[k]), pickParams(commonTr[k]), `${k} placeholders es`);
+  }
+  for (const loc of SUPPORTED_LOCALES) {
+    setLocale(loc);
+    for (const k of [...baseKeys, ...additions]) assert.notEqual(t(k), k, `${loc}: ${k}`);
+  }
+  resetLocale();
+});
+
+test('logs parity: identical key sets across tr/en/de/fr/es, non-empty strings', () => {
+  const dicts = { tr: logsTr, en: logsEn, de: logsDe, fr: logsFr, es: logsEs };
+  const sorted = (o) => Object.keys(o).sort();
+  assert.ok(sorted(logsTr).length > 0, 'logs keys exist');
+  for (const loc of ['en', 'de', 'fr', 'es']) {
+    assert.deepEqual(sorted(dicts[loc]), sorted(logsTr), `${loc} logs keys must match tr`);
+  }
+  for (const [loc, dict] of Object.entries(dicts)) {
+    for (const [k, v] of Object.entries(dict)) {
+      assert.equal(typeof v, 'string', `${loc}:${k} must be a string`);
+      assert.ok(v.trim().length > 0, `${loc}:${k} must not be empty`);
+    }
+  }
+});
+
+test('logs placeholders: identical {param} sets across all five locales', () => {
+  const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  const dicts = [logsEn, logsDe, logsFr, logsEs];
+  for (const [k, trVal] of Object.entries(logsTr)) {
+    for (const d of dicts) assert.deepEqual(placeholders(d[k]), placeholders(trVal), `${k} placeholders`);
+  }
+});
+
+test('logs t(): chrome + empty-state keys resolve in every locale; interpolation works', () => {
+  for (const loc of SUPPORTED_LOCALES) {
+    setLocale(loc);
+    assert.notEqual(t('logs.chrome.title'), 'logs.chrome.title', `${loc} chrome title`);
+    assert.notEqual(t('logs.common.empty_dual_cause'), 'logs.common.empty_dual_cause', `${loc} empty dual-cause`);
+    assert.notEqual(t('logs.common.empty_settings_link'), 'logs.common.empty_settings_link', `${loc} empty settings link`);
+    assert.ok(t('logs.message.deleted_by', { username: 'mod1' }).includes('mod1'), `${loc} deleted_by interpolation`);
+    assert.ok(t('logs.common.event_count', { count: 3 }).includes('3'), `${loc} event_count interpolation`);
+    assert.ok(t('logs.oda.rooms_of', { name: 'ahmet' }).includes('ahmet'), `${loc} rooms_of interpolation`);
+  }
+  resetLocale();
+});
+
+test('logs parity (half B: role/server/ticket/voice/warn): identical key sets + placeholders across tr/en/de/fr/es', () => {
+  const dicts = { tr: logsTr, en: logsEn, de: logsDe, fr: logsFr, es: logsEs };
+  const sorted = (o) => Object.keys(o).sort();
+  const base = sorted(logsEn);
+  assert.ok(base.length > 0, 'logs keys exist');
+  for (const [loc, dict] of Object.entries(dicts)) {
+    assert.deepEqual(sorted(dict), base, `${loc}: logs key set differs`);
+    for (const [k, v] of Object.entries(dict)) {
+      assert.equal(typeof v, 'string', `${loc}:${k} must be a string`);
+      assert.ok(v.trim().length > 0, `${loc}:${k} must not be empty`);
+      const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+      assert.deepEqual(ph(v), ph(logsEn[k]), `${loc}:${k} placeholders differ from en`);
+    }
+    // half B scopes only in this branch (sibling half A merges at integration)
+    for (const k of base) {
+      assert.ok(!/^logs\.(appLog|inviteLog|messageLog|modLog|odaLog)\./.test(k), `${k} belongs to half A`);
+    }
+  }
+  for (const loc of SUPPORTED_LOCALES) {
+    setLocale(loc);
+    for (const k of ['logs.roleLog.title', 'logs.serverLog.title', 'logs.ticketLog.title', 'logs.voiceLog.title', 'logs.warnLog.title', 'logs.roleLog.empty', 'logs.warnLog.empty']) {
+      assert.notEqual(t(k), k, `${loc}: ${k}`);
+    }
+  }
+  setLocale('en');
+  assert.equal(t('logs.ticketLog.tooltip_title', { action: 'Closed' }), 'Ticket Closed');
+  assert.equal(t('logs.warnLog.tooltip_sentence', { admin: 'A', user: 'U' }), 'Admin A warned user U.');
+  resetLocale();
+});
+test('pages parity: identical key sets across tr/en/de/fr/es, non-empty', () => {
+  const pages = { tr: pagesTr, en: pagesEn, de: pagesDe, fr: pagesFr, es: pagesEs };
+  const sorted = (o) => Object.keys(o).sort();
+  assert.ok(sorted(pages.tr).length > 0, 'pages keys exist');
+  for (const loc of ['en', 'de', 'fr', 'es']) assert.deepEqual(sorted(pages[loc]), sorted(pages.tr), loc);
+  const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  for (const [loc, dict] of Object.entries(pages)) {
+    for (const [k, v] of Object.entries(dict)) {
+      assert.equal(typeof v, 'string', `${loc} ${k} must be a string`);
+      assert.ok(v.trim().length > 0, `${loc} ${k} must not be empty`);
+      assert.deepEqual(ph(v), ph(pages.tr[k]), `${loc} ${k} placeholders`);
+    }
+  }
+});
+
+test('flows presets keys exist in all five locales', () => {
+  const presetKeys = [
+    'flows.presets_title', 'flows.presets_hint', 'flows.presets_use',
+    'flows.presets_use_title', 'flows.presets_required_params',
+    'flows.presets_optional_params', 'flows.error_catalog_load',
+    'flows.error_status_load', 'flows.error_presets_load',
+    'flows.preset_person_watch', 'flows.preset_person_speak',
+    'flows.preset_selam_reaction', 'flows.preset_level_swap',
+    'flows.preset_welcome_voice', 'flows.preset_burst_alert',
+    'flows.preset_voice_vip',
+  ];
+  for (const dict of [flowsTr, flowsEn, flowsDe, flowsFr, flowsEs]) {
+    for (const k of presetKeys) {
       assert.equal(typeof dict[k], 'string', `${k} must exist`);
       assert.ok(dict[k].trim().length > 0, `${k} must not be empty`);
     }

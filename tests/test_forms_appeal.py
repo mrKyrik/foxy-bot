@@ -201,12 +201,22 @@ class TestPanelAppealTemplatePin(unittest.TestCase):
         with open(path, encoding="utf-8") as fh:
             src = fh.read()
         self.assertIn("openAppealTemplate", src)
-        self.assertIn("İtiraz Şablonunu Kur", src)
+        # Post flow8-i18n-pages the visible strings live in the tr pages
+        # locale (single-sourced via t()); pin the keys here and the
+        # literal Turkish texts in locales/tr/pages.js.
+        self.assertIn("pages.formmgmt.appeal_template_button", src)
+        self.assertIn("pages.formmgmt.appeal_question", src)
+        tr_pages_path = os.path.join(
+            PROJECT_ROOT, "web", "dashboard", "src", "i18n", "locales", "tr", "pages.js"
+        )
+        with open(tr_pages_path, encoding="utf-8") as fh:
+            tr_pages = fh.read()
+        self.assertIn("İtiraz Şablonunu Kur", tr_pages)
         self.assertIn("form_id: 'appeal-1'", src)
         self.assertIn("auto_approve: 0", src)
         # Panel questions must match the Turkish bot template exactly.
         for q in forms.appeal_template("tr")["questions"]:
-            self.assertIn(q["question_text"], src)
+            self.assertIn(q["question_text"], tr_pages)
 
 
 if __name__ == "__main__":

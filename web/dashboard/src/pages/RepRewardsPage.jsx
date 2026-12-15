@@ -4,6 +4,7 @@ import { GuildContext } from '../GuildContext';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 // GAP G20: rep threshold role rewards. The same definitions are
 // manageable in Discord via rep reward_add/reward_remove/reward_list
@@ -12,6 +13,7 @@ import { getRequestError } from '../utils/apiError';
 // additionally runs an immediate retroactive sweep.
 const RepRewardsPage = () => {
   const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { t } = useLocale();
   const canWrite = guildPermission === 'owner' || guildPermission === 'write';
   const [rewards, setRewards] = useState([]);
   const [roles, setRoles] = useState([]);
@@ -31,10 +33,10 @@ const RepRewardsPage = () => {
       setRoles(rolesRes.data.roles || []);
       setLoadError('');
     } catch (error) {
-      setLoadError(getRequestError(error, 'İtibar ödülleri yüklenemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(error, t('pages.reprewards.load_error')));
     }
     setLoading(false);
-  }, [activeGuildId]);
+  }, [activeGuildId, t]);
 
   useEffect(() => {
     if (activeGuildId) {
@@ -59,17 +61,17 @@ const RepRewardsPage = () => {
       setForm({ min_rep: '', role_id: '' });
       await fetchData();
     } catch (error) {
-      setFormError(getRequestError(error, 'İtibar ödülü kaydedilemedi. Lütfen tekrar deneyin.'));
+      setFormError(getRequestError(error, t('pages.reprewards.create_error')));
     }
   };
 
   const handleDelete = async (minRep) => {
-    if (!window.confirm(`${minRep} itibar eşiğindeki ödül silinsin mi?`)) return;
+    if (!window.confirm(t('pages.reprewards.delete_confirm', { minRep }))) return;
     try {
       await axios.delete(`${API_BASE_URL}/rep-rewards/${activeGuildId}/${minRep}`);
       await fetchData();
     } catch (error) {
-      setLoadError(getRequestError(error, 'İtibar ödülü silinemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(error, t('pages.reprewards.delete_error')));
     }
   };
 
@@ -78,26 +80,24 @@ const RepRewardsPage = () => {
   return (
     <div style={{ padding: '24px' }}>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <Award size={22} /> İtibar Ödülleri
+        <Award size={22} /> {t('pages.reprewards.title')}
       </h2>
       <p style={{ color: 'var(--text-muted)' }}>
-        Belirli itibar toplamına ulaşan üyeye rol verin. Aynı tanımları Discord içinde
-        {' '}<code>rep reward_add/reward_remove/reward_list</code> ile de yönetebilirsiniz.
-        Buradan eklenen roller, üyenin bir sonraki itibar alımında verilir.
+        {t('pages.reprewards.desc_before')}<code>rep reward_add/reward_remove/reward_list</code>{t('pages.reprewards.desc_after')}
       </p>
 
       {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
       {loading ? (
-        <p>Yükleniyor...</p>
+        <p>{t('common.loading')}</p>
       ) : rewards.length === 0 ? (
-        <p style={{ color: 'var(--text-muted)' }}>Bu sunucuda henüz itibar ödülü tanımlı değil.</p>
+        <p style={{ color: 'var(--text-muted)' }}>{t('pages.reprewards.empty')}</p>
       ) : (
         <div style={{ display: 'grid', gap: '10px', maxWidth: '560px', marginBottom: '24px' }}>
           {rewards.map((reward) => (
             <div key={reward.min_rep} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '12px 16px' }}>
-              <span><strong>{reward.min_rep} itibar</strong> → {roleName(reward.role_id)}</span>
+              <span><strong>{t('pages.reprewards.rep_count', { minRep: reward.min_rep })}</strong> → {roleName(reward.role_id)}</span>
               {canWrite && (
-                <button onClick={() => handleDelete(reward.min_rep)} title="Sil" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}>
+                <button onClick={() => handleDelete(reward.min_rep)} title={t('pages.reprewards.delete_title')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}>
                   <Trash2 size={18} />
                 </button>
               )}
@@ -109,20 +109,20 @@ const RepRewardsPage = () => {
       {canWrite && (
         <form onSubmit={handleCreate} style={{ display: 'flex', gap: '10px', maxWidth: '560px', alignItems: 'end' }}>
           <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }} htmlFor="rep-min">En az itibar</label>
-            <input id="rep-min" style={inputStyle} type="number" min="1" placeholder="örn. 10" value={form.min_rep} onChange={(e) => setForm({ ...form, min_rep: e.target.value })} required />
+            <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }} htmlFor="rep-min">{t('pages.reprewards.min_rep_label')}</label>
+            <input id="rep-min" style={inputStyle} type="number" min="1" placeholder={t('pages.reprewards.min_rep_placeholder')} value={form.min_rep} onChange={(e) => setForm({ ...form, min_rep: e.target.value })} required />
           </div>
           <div style={{ flex: 2 }}>
-            <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }} htmlFor="rep-role">Rol</label>
+            <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }} htmlFor="rep-role">{t('pages.reprewards.role_label')}</label>
             <select id="rep-role" style={inputStyle} value={form.role_id} onChange={(e) => setForm({ ...form, role_id: e.target.value })} required>
-              <option value="">Rol seçin</option>
+              <option value="">{t('pages.reprewards.role_select')}</option>
               {roles.filter((r) => !r.managed).map((role) => (
                 <option key={role.id} value={role.id}>@{role.name}</option>
               ))}
             </select>
           </div>
           <button type="submit" style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 16px', borderRadius: '8px', border: 'none', background: '#5865F2', color: '#ffffff', cursor: 'pointer' }}>
-            <Plus size={16} /> Ekle
+            <Plus size={16} /> {t('pages.reprewards.add')}
           </button>
         </form>
       )}
