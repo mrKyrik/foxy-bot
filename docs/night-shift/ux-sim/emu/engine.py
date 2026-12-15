@@ -236,6 +236,26 @@ class _BotHandle:
         bot = main_module.bot
         bot.db = fx.FakeDB(locale="tr")
         fx.pin_fake_latency(bot)
+        # FLOW12-EMUTICK: the emu bot never logs in, so discord.py's
+        # Client._ready stays MISSING and Client.wait_until_ready()
+        # raises RuntimeError("Client has not been properly
+        # initialised"). tasks.Loop re-raises non-valid exceptions,
+        # so every cog tick loop starting at load (giveaways, polls,
+        # ...) died permanently on its first iteration and
+        # bot-mediated drains (web giveaway start/cancel) never ran
+        # in emu (flow12-emu-scenarios §9). The emu bot is ready by
+        # construction (user/guild/caches are seeded fakes below,
+        # never a gateway), so install a set ready-event BEFORE
+        # load_cogs() starts the loops: the real wait_until_ready()
+        # then returns immediately and the loops survive. Harness
+        # only -- on a live bot login() creates/sets _ready itself.
+        try:
+            if not bot.is_ready():
+                _ready = asyncio.Event()
+                _ready.set()
+                bot._ready = _ready
+        except Exception:
+            pass
         await main_module.load_cogs()
         # EMU-HB2: pin the polls JSON store to the emu fixture file so
         # seeded/live poll records resolve identically regardless of

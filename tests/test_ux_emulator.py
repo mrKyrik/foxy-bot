@@ -2139,3 +2139,68 @@ def test_flow5_content_rule_fires_from_plain_chat_act(emu, monkeypatch):
     _act(s, {"type": "message", "content": "yardim ikinci kez"})
     assert _pin_count() == 1
     assert "act hatasi" not in emu.transcript(s)
+
+
+def test_cog_tick_loops_survive_and_drain_web_giveaway_start(
+        emu, tmp_path, monkeypatch):
+    # FLOW12-EMUTICK (emu-scenarios §9): cog tick loops used to die
+    # permanently at load -- the emu bot never logs in, so
+    # bot.wait_until_ready() raised RuntimeError (Client._ready is
+    # MISSING until login) and tasks.Loop re-raised it, killing e.g.
+    # Giveaways.check_active_giveaways before any tick ran. The
+    # harness now installs a set ready-event before load_cogs().
+    # Prove at the fake-harness level (no Discord): the cog loads,
+    # its loop task is alive, a tick executes without dying, and a
+    # queued web-start request drains into an active record.
+    s = emu.create_session("p2", "tr")
+    bot = _HANDLE.bot
+    assert bot.is_ready()
+    cog = bot.get_cog("Giveaways")
+    assert cog is not None
+    loop = cog.check_active_giveaways
+    # The first tick already fired while cogs were loading; the loop
+    # task must still be alive (pre-fix it finished with RuntimeError).
+    assert loop.is_running()
+
+    # Patch the COG's own module globals, not a plain import's:
+    # discord.py's extension loader can instantiate a distinct
+    # Commands.giveaways module object from an earlier plain import
+    # (e.g. test_giveaway_web_start_bot collected in the same
+    # process), and the tick reads DB_FILE/REQUESTS_* from its own
+    # module object.
+    gw = sys.modules[type(cog).__module__]
+
+    db_file = tmp_path / "giveaways.json"
+    requests_dir = tmp_path / "giveaway_requests"
+    requests_dir.mkdir()
+    db_file.write_text(json.dumps({"active": [], "history": []}),
+                       encoding="utf-8")
+    monkeypatch.setattr(gw, "DB_FILE", db_file)
+    monkeypatch.setattr(gw, "REQUESTS_DIR", requests_dir)
+    monkeypatch.setattr(gw, "REQUESTS_FILE",
+                        tmp_path / "giveaway_requests.json")
+    guild_id = s.server.guild.id
+    channel_id = s.server.kanal_genel.id
+    req_path = requests_dir / "req-0000000000001-emutick.json"
+    req_path.write_text(json.dumps({
+        "guild_id": str(guild_id), "channel_id": str(channel_id),
+        "prize": "EmuTickPrize", "winners_count": 1,
+        "duration_minutes": 60, "action": "start",
+        "requested_by": str(s.member.id), "requested_at": 123.0,
+    }), encoding="utf-8")
+    monkeypatch.setenv("FLOW_GIVEAWAY_WEB_START_ENABLED", "1")
+
+    async def _tick():
+        await cog.check_active_giveaways.coro(cog)
+
+    _HANDLE.run(_tick())
+    data = json.loads(db_file.read_text(encoding="utf-8"))
+    assert len(data["active"]) == 1
+    rec = data["active"][0]
+    assert rec["prize"] == "EmuTickPrize"
+    assert rec["guild_id"] == guild_id
+    assert rec["channel_id"] == channel_id
+    assert not req_path.exists()  # drained request file cleared
+    # A second tick still runs and the loop task never died.
+    _HANDLE.run(_tick())
+    assert loop.is_running()
