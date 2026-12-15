@@ -137,6 +137,9 @@ def random_raw_rule(rng, rule_id):
         elif kind == "channel_is":
             cond = {"kind": kind,
                     "channel_id": rng.choice(CHANNELS + [UNKNOWN_ID, "", None])}
+        elif kind == "actor_is":
+            cond = {"kind": kind,
+                    "actor_id": rng.choice(ACTORS + [UNKNOWN_ID, "", None])}
         else:
             cond = {"kind": kind,
                     "role_id": rng.choice(ROLES + [UNKNOWN_ID, ""])}
