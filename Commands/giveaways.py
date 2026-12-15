@@ -33,11 +33,18 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
-from core.utils import json_load, json_save, parse_duration
+from core.utils import giveaway_web_cancel_enabled, json_load, json_save, parse_duration
 
 log = logging.getLogger(__name__)
 
 DB_FILE = Path("Data/giveaways.json")
+# Bot-mediated web cancel queue (FLOW_GIVEAWAY_WEB_CANCEL_ENABLED,
+# default OFF): the web API appends cancel requests here and this
+# cog's loop drains them through _end_giveaway. The API never touches
+# giveaways.json itself, so it cannot race this loop's whole-file
+# load/save. Shape: {"requests": [{guild_id, message_id, action,
+# requested_by, requested_at}, ...]} -- no new DB schema.
+REQUESTS_FILE = Path("Data/giveaway_requests.json")
 
 FOOTER = "Kumiho • Giveaway System"  # legacy default; localized via giveaway.footer
 
@@ -81,6 +88,41 @@ def _load() -> dict:
     data.setdefault("active", [])
     data.setdefault("history", [])
     return data
+
+
+def _web_cancel_request_key(req) -> tuple:
+    if not isinstance(req, dict):
+        return (None, None, None, None)
+    return (
+        str(req.get("guild_id")),
+        str(req.get("message_id")),
+        str(req.get("requested_at")),
+        str(req.get("requested_by")),
+    )
+
+
+def _load_web_cancel_requests() -> list:
+    data = json_load(REQUESTS_FILE)
+    requests = data.get("requests") if isinstance(data, dict) else None
+    return requests if isinstance(requests, list) else []
+
+
+def _clear_drained_web_cancel_requests(processed_keys: set) -> None:
+    """Drop the requests this tick drained, keep any that arrived since.
+
+    Re-reads the file before writing so a request the API appended
+    while this tick was ending giveaways is preserved (the appends
+    are whole-file json_save writes, same as every other JSON file
+    here, so this narrows -- not eliminates -- the cross-process
+    race window).
+    """
+    if not processed_keys:
+        return
+    remaining = [
+        req for req in _load_web_cancel_requests()
+        if _web_cancel_request_key(req) not in processed_keys
+    ]
+    json_save(REQUESTS_FILE, {"requests": remaining})
 
 
 # ── Prize types (G6) ───────────────────────────────────────────────────────
@@ -478,15 +520,24 @@ class Giveaways(commands.Cog):
     async def check_active_giveaways(self) -> None:
         await self.bot.wait_until_ready()
         data = _load()
+        # Drain web cancel requests first (gate OFF = no-op, queue
+        # untouched). _end_giveaway is safe to call from this tick:
+        # it is exactly what the expiry path below calls with the
+        # same (gw, data), it appends the record to history in every
+        # branch, and this loop persists data afterwards.
+        web_ended = await self._drain_giveaway_web_cancel_requests(data)
+        web_ended_ids = {id(gw) for gw in web_ended}
         active_list = data.get("active", [])
         if not active_list:
             return
 
         now = time.time()
         updated_active = []
-        changed = False
+        changed = bool(web_ended_ids)
 
         for gw in active_list:
+            if id(gw) in web_ended_ids:
+                continue
             if now >= gw["end_time"]:
                 changed = True
                 await self._end_giveaway(gw, data)
@@ -496,6 +547,45 @@ class Giveaways(commands.Cog):
         if changed:
             data["active"] = updated_active
             json_save(DB_FILE, data)
+
+    async def _drain_giveaway_web_cancel_requests(self, data: dict) -> list:
+        """End giveaways queued for cancel via the web panel.
+
+        Returns the records ended this tick (already moved to
+        ``data["history"]`` by ``_end_giveaway``); the caller removes
+        them from ``active`` and persists, like the expiry path.
+        Requests for unknown guild/message pairs are ignored and
+        dropped, as are malformed entries, so one stale request
+        cannot poison every later tick.
+        """
+        if not giveaway_web_cancel_enabled():
+            return []
+        requests = _load_web_cancel_requests()
+        if not requests:
+            return []
+        processed_keys = {_web_cancel_request_key(req) for req in requests}
+        ended = []
+        seen_ids = set()
+        for req in requests:
+            if not isinstance(req, dict):
+                continue
+            if str(req.get("action") or "cancel") != "cancel":
+                continue
+            target = next(
+                (
+                    gw for gw in data.get("active", [])
+                    if str(gw.get("guild_id")) == str(req.get("guild_id"))
+                    and str(gw.get("message_id")) == str(req.get("message_id"))
+                ),
+                None,
+            )
+            if target is None or id(target) in seen_ids:
+                continue
+            seen_ids.add(id(target))
+            await self._end_giveaway(target, data)
+            ended.append(target)
+        _clear_drained_web_cancel_requests(processed_keys)
+        return ended
 
     async def _end_giveaway(self, gw: dict, data: dict):
         """End one giveaway and move its record to history.
