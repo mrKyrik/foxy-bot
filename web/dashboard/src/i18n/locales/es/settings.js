@@ -137,6 +137,8 @@ export default {
   'settings.welcome.enabled': 'Mensaje de bienvenida activado',
   'settings.welcome.channel': 'Canal de bienvenida',
   'settings.welcome.auto_channel': 'Automático (sistema / primer canal adecuado)',
+  'settings.welcome.channel_hint': 'Consejo: también puedes escribir aquí un nombre de canal, #nombre, una mención <#id> o un ID de canal, o elegir en la lista anterior.',
+  'settings.welcome.channel_unresolved': 'Ningún canal coincide con «{value}». Elige un canal de la lista o escribe un ID de canal válido o una mención <#id>.',
   'settings.welcome.message': 'Mensaje de bienvenida',
   'settings.welcome.message_placeholder': 'Deja vacío para usar el texto de bienvenida predeterminado.',
   'settings.welcome.message_hint': 'Consejo: usa {member}, {guild} y {mention} entre llaves — se sustituyen por el nuevo miembro, este servidor y la mención del miembro. Apagar el interruptor elimina el ajuste de bienvenida guardado.',

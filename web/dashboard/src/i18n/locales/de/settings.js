@@ -16,6 +16,8 @@ export default {
   'settings.welcome.enabled': 'Willkommensnachricht aktiviert',
   'settings.welcome.channel': 'Willkommenskanal',
   'settings.welcome.auto_channel': 'Automatisch (System- / erster passender Kanal)',
+  'settings.welcome.channel_hint': 'Tipp: Sie können hier auch einen Kanalnamen, #name, eine <#id>-Erwähnung oder eine Kanal-ID eintippen — oder oben aus der Liste wählen.',
+  'settings.welcome.channel_unresolved': 'Kein Kanal passt zu „{value}“. Wählen Sie einen Kanal aus der Liste oder geben Sie eine gültige Kanal-ID oder <#id>-Erwähnung ein.',
   'settings.welcome.message': 'Willkommensnachricht',
   'settings.welcome.message_placeholder': 'Leer lassen für den Standard-Willkommenstext.',
   'settings.welcome.message_hint': 'Tipp: {member}, {guild} und {mention} in geschweiften Klammern verwenden — sie werden durch das neue Mitglied, diesen Server und die Erwähnung ersetzt. Ausschalten entfernt die gespeicherte Willkommens-Einstellung.',

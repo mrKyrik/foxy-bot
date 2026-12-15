@@ -67,18 +67,22 @@ const OverviewPage = () => {
     }
   };
 
-  // Tek ekstra GET: /settings/{guild} -> channels + language (SettingsPage ile ayni sozlesme).
-  // Panel erisimi (/panel_auth, owner-only), f.setup hosgeldin mesaji ve akis varligi bu
-  // sozlesmede yok; onlar kartta dogrulanamayan yol gosterme maddeleri olarak kalir.
+  // GET'ler: /settings/{guild} -> channels + language (SettingsPage ile ayni sozlesme),
+  // /settings/welcome/{guild} -> hosgeldin durumu (Settings welcome blogu ile ayni sozlesme;
+  // basarisiz olursa welcomeSet null kalir = dogrulanamadi, uydurma durum uretilmez).
   const fetchSetup = async () => {
     if (!activeGuildId) { setSetup(null); return; }
     try {
-      const res = await axios.get(`${API_BASE_URL}/settings/${activeGuildId}`);
+      const [res, welcomeRes] = await Promise.all([
+        axios.get(`${API_BASE_URL}/settings/${activeGuildId}`),
+        axios.get(`${API_BASE_URL}/settings/welcome/${activeGuildId}`).catch(() => null),
+      ]);
       const channels = res.data?.channels || {};
       const logChannelsConfigured = Object.values(channels).some(
         (v) => v !== null && v !== undefined && String(v).trim() !== ''
       );
-      setSetup({ logChannelsConfigured, languageSet: Boolean(res.data?.language) });
+      const welcomeSet = welcomeRes ? Boolean(welcomeRes.data?.enabled) : null;
+      setSetup({ logChannelsConfigured, languageSet: Boolean(res.data?.language), welcomeSet });
     } catch {
       setSetup(null);
     }
@@ -140,18 +144,19 @@ const OverviewPage = () => {
     return '/logs/ses';
   };
 
-  // Ilk-kurulum maddeleri. done=true/false yalniz settings GET'inden uretilebilenler icin;
-  // done=null = bu veri sozlesmesinden dogrulanamaz (panel erisimi, f.setup, akis varligi):
-  // madde yol gosterme olarak durur, "yapilmadi" diye isaretlenmez ve karti gizlemez.
+  // Ilk-kurulum maddeleri. done=true/false yalniz settings/welcome GET'lerinden
+  // uretilebilenler icin; done=null = bu veri sozlesmesinden dogrulanamaz (panel
+  // erisimi, akis varligi): madde yol gosterme olarak durur, "yapilmadi" diye
+  // isaretlenmez ve karti gizlemez. Hosgeldin maddesi Settings welcome bloguna gider.
   const setupItems = setup ? [
     { key: 'log_channels', done: setup.logChannelsConfigured, to: '/logs/settings' },
     { key: 'language', done: setup.languageSet, to: '/logs/settings' },
     { key: 'panel_access', done: null, to: '/auth' },
-    { key: 'welcome', done: null, to: null },
+    { key: 'welcome', done: setup.welcomeSet ?? null, to: '/logs/settings' },
     { key: 'flows', done: null, to: '/flows' },
   ] : [];
-  // Kart yalniz dogrulanabilir maddelerden biri eksikse gorunur; ikisi de tamamsa gizlenir.
-  const showSetupCard = Boolean(setup && (!setup.logChannelsConfigured || !setup.languageSet));
+  // Kart yalniz dogrulanabilir maddelerden biri eksikse gorunur; hepsi tamamsa gizlenir.
+  const showSetupCard = Boolean(setup && (!setup.logChannelsConfigured || !setup.languageSet || setup.welcomeSet === false));
 
   return (
     <div style={{ height: '100%', overflowY: 'auto', maxWidth: '1120px' }}>

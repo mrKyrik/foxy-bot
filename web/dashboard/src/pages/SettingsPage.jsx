@@ -198,6 +198,9 @@ const SettingsPage = () => {
   const [welcomeSaved, setWelcomeSaved] = useState(null);
   const [welcomeEnabled, setWelcomeEnabled] = useState(false);
   const [welcomeChannelId, setWelcomeChannelId] = useState("");
+  // Typed/pasted channel form (id, <#id> mention, #name or bare name);
+  // resolved against availableChannels (the picker data) before save.
+  const [welcomeChannelTyped, setWelcomeChannelTyped] = useState("");
   const [welcomeMessage, setWelcomeMessage] = useState("");
   const [welcomeLoaded, setWelcomeLoaded] = useState(false);
   const [welcomeSaving, setWelcomeSaving] = useState(false);
@@ -266,6 +269,7 @@ const SettingsPage = () => {
         setWelcomeSaved(saved);
         setWelcomeEnabled(saved.enabled);
         setWelcomeChannelId(saved.channel_id);
+        setWelcomeChannelTyped(saved.channel_id || "");
         setWelcomeMessage(saved.message);
         setWelcomeLoaded(true);
       })
@@ -373,14 +377,36 @@ const SettingsPage = () => {
     }
   };
 
+  // Accept a digit id, a <#id> mention, or a channel name (#name / bare
+  // name) matched case-insensitively against the picker list. Anything
+  // else is unresolved and blocks save with the localized hint (the
+  // API itself stays digit-only, plus the <#id> mention form).
+  const resolveWelcomeChannel = (raw) => {
+    const text = String(raw ?? '').trim();
+    if (!text) return { id: '', unresolved: false };
+    if (/^[0-9]+$/.test(text)) return { id: text, unresolved: false };
+    const mention = text.match(/^<#([0-9]+)>$/);
+    if (mention) return { id: mention[1], unresolved: false };
+    const name = text.replace(/^#\s*/, '').trim().toLowerCase();
+    const hit = availableChannels.find((ch) => String(ch.channel_name || '').trim().toLowerCase() === name);
+    if (hit) return { id: String(hit.channel_id), unresolved: false };
+    return { id: '', unresolved: true };
+  };
+  const welcomeChannelResolved = resolveWelcomeChannel(welcomeChannelTyped);
+  const welcomeChannelUnresolved = welcomeChannelResolved.unresolved;
+
   const handleWelcomeSave = async () => {
+    if (welcomeChannelUnresolved) {
+      setWelcomeError(t('settings.welcome.channel_unresolved', { value: welcomeChannelTyped.trim() }));
+      return;
+    }
     setWelcomeSaving(true);
     setWelcomeSuccess("");
     setWelcomeError("");
     try {
       const res = await axios.put(`${API_BASE_URL}/settings/welcome/${activeGuildId}`, {
         enabled: welcomeEnabled,
-        channel_id: welcomeChannelId || null,
+        channel_id: welcomeChannelResolved.id || null,
         message: welcomeMessage,
       });
       const saved = {
@@ -391,6 +417,7 @@ const SettingsPage = () => {
       setWelcomeSaved(saved);
       setWelcomeEnabled(saved.enabled);
       setWelcomeChannelId(saved.channel_id);
+      setWelcomeChannelTyped(saved.channel_id || "");
       setWelcomeMessage(saved.message);
       setWelcomeSuccess(t('settings.welcome.saved'));
     } catch (err) {
@@ -445,10 +472,10 @@ const SettingsPage = () => {
   const isReadOnlyWelcome = guildPermission !== 'write' && guildPermission !== 'owner';
   const welcomeDirty = welcomeLoaded && !!welcomeSaved && (
     welcomeEnabled !== welcomeSaved.enabled ||
-    welcomeChannelId !== welcomeSaved.channel_id ||
+    (welcomeChannelUnresolved ? welcomeChannelTyped.trim() : welcomeChannelResolved.id) !== (welcomeSaved.channel_id || "") ||
     welcomeMessage !== welcomeSaved.message
   );
-  const canSaveWelcome = welcomeLoaded && !isReadOnlyWelcome && welcomeDirty && !welcomeSaving;
+  const canSaveWelcome = welcomeLoaded && !isReadOnlyWelcome && welcomeDirty && !welcomeSaving && !welcomeChannelUnresolved;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -586,8 +613,13 @@ const SettingsPage = () => {
             <select
               value={welcomeChannelId}
               disabled={isReadOnlyWelcome || !welcomeEnabled}
-              onChange={(e) => { setWelcomeChannelId(e.target.value); setWelcomeSuccess(""); setWelcomeError(""); }}
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '16px' }}
+              onChange={(e) => {
+                const picked = availableChannels.find((ch) => String(ch.channel_id) === e.target.value);
+                setWelcomeChannelId(e.target.value);
+                setWelcomeChannelTyped(picked ? `# ${picked.channel_name}` : "");
+                setWelcomeSuccess(""); setWelcomeError("");
+              }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '8px' }}
             >
               <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.welcome.auto_channel')}</option>
               {availableChannels.map(ch => (
@@ -596,6 +628,29 @@ const SettingsPage = () => {
                 </option>
               ))}
             </select>
+            <input
+              type="text"
+              value={welcomeChannelTyped}
+              disabled={isReadOnlyWelcome || !welcomeEnabled}
+              placeholder="#channel-name"
+              onChange={(e) => {
+                const typed = e.target.value;
+                setWelcomeChannelTyped(typed);
+                const resolved = resolveWelcomeChannel(typed);
+                setWelcomeChannelId(resolved.unresolved ? '' : resolved.id);
+                setWelcomeSuccess(""); setWelcomeError("");
+              }}
+              aria-label={t('settings.welcome.channel')}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '8px', boxSizing: 'border-box' }}
+            />
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+              {t('settings.welcome.channel_hint')}
+            </p>
+            {welcomeChannelUnresolved && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--accent-red)', marginBottom: '12px' }} role="alert">
+                {t('settings.welcome.channel_unresolved', { value: welcomeChannelTyped.trim() })}
+              </div>
+            )}
 
             <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
               {t('settings.welcome.message')}
