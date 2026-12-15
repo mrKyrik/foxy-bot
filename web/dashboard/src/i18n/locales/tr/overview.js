@@ -1,0 +1,15 @@
+export default {
+  'overview.setup.title': 'İlk Kurulum',
+  'overview.setup.subtitle': 'Bu sunucu henüz tam yapılandırılmadı. Aşağıdaki adımlar tamamlandığında bu kart kaybolur.',
+  'overview.setup.done': 'Tamamlandı',
+  'overview.setup.log_channels.label': 'Log Kanallarını Ayarlayın',
+  'overview.setup.log_channels.desc': 'Olayların yazılacağı Discord log kanallarını seçin.',
+  'overview.setup.language.label': 'Sunucu Dilini Seçin',
+  'overview.setup.language.desc': 'Botun bu sunucuda hangi dili konuşacağını belirleyin.',
+  'overview.setup.panel_access.label': 'Panel Erişimini Gözden Geçirin',
+  'overview.setup.panel_access.desc': 'Panele kimlerin erişeceğini Panel Erişimi sayfasından yetkilendirin.',
+  'overview.setup.welcome.label': 'Karşılama Mesajını Ayarlayın',
+  'overview.setup.welcome.desc': 'Discord\'da f.setup komutuyla karşılama kanalını ve mesajını düzenleyin. (Harici adım: panelden doğrulanamaz.)',
+  'overview.setup.flows.label': 'İlk Akışınızı Oluşturun',
+  'overview.setup.flows.desc': 'Akışlar sayfasından bir preset ile ilk otomasyonunuzu kurun.',
+};

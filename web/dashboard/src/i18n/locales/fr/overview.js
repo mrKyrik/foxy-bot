@@ -1,0 +1,15 @@
+export default {
+  'overview.setup.title': 'Configuration initiale',
+  'overview.setup.subtitle': 'Ce serveur n\'est pas encore entièrement configuré. Une fois les étapes ci-dessous terminées, cette carte disparaîtra.',
+  'overview.setup.done': 'Terminé',
+  'overview.setup.log_channels.label': 'Configurer les canaux de journal',
+  'overview.setup.log_channels.desc': 'Choisissez les canaux de journal Discord dans lesquels les événements sont écrits.',
+  'overview.setup.language.label': 'Choisir la langue du serveur',
+  'overview.setup.language.desc': 'Choisissez la langue que le bot utilise sur ce serveur.',
+  'overview.setup.panel_access.label': 'Vérifier l\'accès au panneau',
+  'overview.setup.panel_access.desc': 'Accordez l\'accès au panneau aux bonnes personnes depuis la page Accès au panneau.',
+  'overview.setup.welcome.label': 'Configurer le message de bienvenue',
+  'overview.setup.welcome.desc': 'Dans Discord, utilisez la commande f.setup pour modifier le canal et le message de bienvenue. (Étape externe : impossible à vérifier depuis le panneau.)',
+  'overview.setup.flows.label': 'Créer votre premier flux',
+  'overview.setup.flows.desc': 'Configurez votre première automatisation à partir d\'un préréglage sur la page Flux.',
+};

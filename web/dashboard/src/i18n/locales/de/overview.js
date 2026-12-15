@@ -1,0 +1,15 @@
+export default {
+  'overview.setup.title': 'Ersteinrichtung',
+  'overview.setup.subtitle': 'Dieser Server ist noch nicht vollständig eingerichtet. Wenn die Schritte unten abgeschlossen sind, verschwindet diese Karte.',
+  'overview.setup.done': 'Erledigt',
+  'overview.setup.log_channels.label': 'Log-Kanäle einrichten',
+  'overview.setup.log_channels.desc': 'Wählen Sie die Discord-Log-Kanäle, in die Ereignisse geschrieben werden.',
+  'overview.setup.language.label': 'Server-Sprache wählen',
+  'overview.setup.language.desc': 'Wählen Sie die Sprache, die der Bot auf diesem Server spricht.',
+  'overview.setup.panel_access.label': 'Panel-Zugriff prüfen',
+  'overview.setup.panel_access.desc': 'Gewähren Sie den richtigen Personen Zugriff auf das Panel über die Seite „Panel-Zugriff“.',
+  'overview.setup.welcome.label': 'Willkommensnachricht einrichten',
+  'overview.setup.welcome.desc': 'Bearbeiten Sie in Discord mit dem Befehl f.setup den Willkommenskanal und die Nachricht. (Externer Schritt: kann im Panel nicht überprüft werden.)',
+  'overview.setup.flows.label': 'Ersten Flow erstellen',
+  'overview.setup.flows.desc': 'Richten Sie auf der Seite „Flows“ aus einer Vorlage Ihre erste Automatisierung ein.',
+};
