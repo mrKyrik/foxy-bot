@@ -273,7 +273,7 @@ MEMBER_TARGET_ACTIONS = frozenset({
 })
 
 # Custom-emoji reference: <:name:id> / <a:name:id> with a snowflake id.
-_CUSTOM_EMOJI_RE = re.compile(r"^<a?:[A-Za-z0-9_]{2,32}:\d{5,32}>$")
+_CUSTOM_EMOJI_RE = re.compile(r"^<a?:[A-Za-z0-9_]{2,32}:[0-9]{5,32}>$")
 
 # A comma-separated second action inside a text= template
 # (``text=hi, action=grant_xp ...``) is a multi-action guess folded
@@ -508,8 +508,11 @@ def validate_invoke_args(flow_command_key, flow_args) -> tuple:
 
 
 def _is_snowflake(value) -> bool:
+    # ASCII digits only: str.isdigit() also accepts non-ASCII digits
+    # (e.g. Arabic-Indic), which int() would parse but which can never
+    # be a canonical Discord snowflake (actor_is already ASCII-guards).
     text = str(value or "")
-    return text.isdigit() and len(text) <= 32
+    return text.isascii() and text.isdigit() and len(text) <= 32
 
 
 def _coerce_int(value, default=0):
@@ -887,8 +890,15 @@ def _preset_int(value):
         return value
     if isinstance(value, str):
         text = value.strip()
-        if text.isascii() and text.isdigit():
-            return int(text)
+        # Bound length before int(): a >4300-digit string raises
+        # ValueError from the int-conversion limit instead of a clean
+        # bad_* reason, and no legitimate cooldown/level is anywhere
+        # near 20 digits.
+        if text.isascii() and text.isdigit() and len(text) <= 20:
+            try:
+                return int(text)
+            except ValueError:
+                return None
     return None
 
 
@@ -935,6 +945,12 @@ def expand_preset(name, params=None, *, locale="en", rule_name=None,
     raw = {}
     if params is not None:
         if not isinstance(params, dict):
+            return None, "unknown_option"
+        # A kwarg that repeats a params key must reject, not silently
+        # override it (the canonical-alias duplicate check below only
+        # sees the merged dict, where the override already won).
+        param_keys = {str(k).strip().lower() for k in params}
+        if param_keys & {str(k).strip().lower() for k in kwargs}:
             return None, "unknown_option"
         raw.update(params)
     raw.update(kwargs)
