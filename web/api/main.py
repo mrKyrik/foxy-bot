@@ -3426,6 +3426,38 @@ async def upload_banner(
 
 
 
+class StringOverrideUpdate(BaseModel):
+    key: str
+    text: str = ""
+
+
+class AntiNukeSettingsUpdate(BaseModel):
+    enabled: bool = True
+    mode: str = "stop_actions"
+    window_seconds: int = 60
+    ban_threshold: int = 5
+    kick_threshold: int = 5
+    role_threshold: int = 10
+    channel_delete_threshold: int = 3
+
+
+class RepRewardCreate(BaseModel):
+    min_rep: int
+    role_id: str
+
+
+class TicketDepthUpdate(BaseModel):
+    rating_enabled: Optional[bool] = None
+    reminder_hours: Optional[int] = None
+    autoclose_hours: Optional[int] = None
+    autoclose_grace_hours: Optional[int] = None
+
+
+class SuggestionSettingsUpdate(BaseModel):
+    channel_id: Optional[str] = None
+    log_channel_id: Optional[str] = None
+
+
 @app.get("/api/string-overrides/{guild_id}")
 async def get_string_overrides(guild_id: str, _: dict = Depends(verify_guild_access)):
     from core.string_overrides import OVERRIDABLE_KEYS
