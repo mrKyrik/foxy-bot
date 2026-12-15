@@ -324,6 +324,25 @@ def _synthetic_member(ctx, exclude_id=None):
     return member
 
 
+def _dry_run_member(ctx, record):
+    """Preview actor for a dry-run of ``record`` (blind audit round 2).
+
+    Rule-owner substitution applies only to actions that deny the
+    rule-owner target (set_nickname/timeout family); other dry-runs
+    keep previewing as the author exactly as before. Used for both
+    the synthetic event actor and the handle_event target member so
+    the preview verdicts agree.
+    """
+    record = record or {}
+    needs_substitute = any(
+        (a or {}).get("kind") in ("set_nickname", "timeout_member",
+                                  "untimeout_member")
+        for a in record.get("actions") or ())
+    return _synthetic_member(
+        ctx,
+        exclude_id=record.get("created_by") if needs_substitute else None)
+
+
 def _notice_safe_name(name) -> str:
     """Sanitize a rule name for a notice line (no pings, no new lines)."""
     text = str(name or "?").replace("\r", " ").replace("\n", " ")
@@ -1074,7 +1093,7 @@ class Flows(commands.Cog):
         if eval_record.get("state") == "draft":
             eval_record["state"] = "testing"
         decisions = await self.handle_event(
-            event, ctx.guild, _synthetic_member(ctx), _event_channel(ctx), dry_run=True, rules=[eval_record]
+            event, ctx.guild, _dry_run_member(ctx, record), _event_channel(ctx), dry_run=True, rules=[eval_record]
         )
         # A successful dry-run moves a draft into testing (RES-1 §4.5);
         # enablement still requires the recorded dry-run count.
@@ -1638,15 +1657,7 @@ def _synthetic_event(record, ctx):
     ``{duration}`` renders empty exactly as it would for a switch).
     """
     guild = ctx.guild
-    # Rule-owner substitution only for actions that deny the
-    # rule-owner target (blind audit round 2); other dry-runs keep
-    # previewing as the author exactly as before.
-    _needs_substitute = any(
-        (a or {}).get("kind") in ("set_nickname", "timeout_member",
-                                  "untimeout_member")
-        for a in record.get("actions") or ())
-    member = _synthetic_member(
-        ctx, exclude_id=record.get("created_by") if _needs_substitute else None)
+    member = _dry_run_member(ctx, record)
     level_value = 15
     old_level = 14
     channel = _event_channel(ctx)

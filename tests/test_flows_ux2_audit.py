@@ -311,7 +311,8 @@ class TestSyntheticRuleOwnerSubstitute(unittest.TestCase):
         guild = NS(id=3001, name="Srv", owner_id=9999,
                    members=[author, other, botm], channels=[channel])
         guild.get_channel = lambda cid: channel if str(cid) == "2001" else None
-        guild.get_member = lambda mid: author if str(mid) == "1002" else None
+        guild.get_member = lambda mid: next(
+            (m for m in guild.members if str(m.id) == str(mid)), None)
         ctx = NS(guild=guild, author=author, channel=channel)
         ctx.message = NS(id=555000111222333444)
         return ctx
@@ -361,10 +362,13 @@ class TestDryRunHints(unittest.TestCase):
         channel = NS(id=2002, name="duyurular")
         author = NS(id=1002, bot=False, display_name="Admin", roles=[],
                     top_role=NS(position=10),
-                    guild_permissions=perms(manage_guild=True))
+                    guild_permissions=perms(manage_guild=True,
+                                            moderate_members=True))
         guild = NS(
             id=3001, name="Srv", owner_id=9999, roles=[role],
-            channels=[channel], members=[author],
+            channels=[channel],
+            members=[author, NS(id=1003, bot=False, display_name="Uye",
+                                roles=[], top_role=NS(position=1))],
             me=NS(top_role=NS(position=20),
                   guild_permissions=perms(
                       manage_roles=True, send_messages=True,
@@ -372,7 +376,8 @@ class TestDryRunHints(unittest.TestCase):
                       manage_nicknames=True, add_reactions=True)))
         guild.get_role = lambda rid: role if str(rid) == "4003" else None
         guild.get_channel = lambda cid: channel if str(cid) == "2002" else None
-        guild.get_member = lambda mid: author if str(mid) == "1002" else None
+        guild.get_member = lambda mid: next(
+            (m for m in guild.members if str(m.id) == str(mid)), None)
 
         record = {
             "id": "r1", "name": "T1", "state": "draft", "version": "v1",
@@ -423,6 +428,17 @@ class TestDryRunHints(unittest.TestCase):
                   encoding="utf-8") as fh:
             hint = json.load(fh)["flows"]["kill_switch_hint"]
         self.assertIn(hint, joined)
+
+    def test_timeout_dryrun_for_rule_owner_manager(self):
+        # A non-owner manager dry-running their own timeout rule
+        # previews against a substitute member (not denied against
+        # themselves as target_rule_owner).
+        sent = self._run_test(
+            [{"kind": "timeout_member", "minutes": 5}],
+            {"FLOW_ENABLED": "1"})
+        joined = "\n".join(s for s in sent if s)
+        self.assertIn("dry_run (ok)", joined)
+        self.assertNotIn("target_rule_owner", joined)
 
     def test_reaction_hint_appended(self):
         sent = self._run_test(
