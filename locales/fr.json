@@ -2152,8 +2152,8 @@
     "templates_title": "Modèles de flux",
     "templates_usage": "Créez un brouillon depuis un modèle : `f.akıs ekle <name> from=<preset> [paramètres]` — le résultat est une règle de flux normale qui passe la validation habituelle.",
     "unknown_preset": "Modèle inconnu **{preset}**. Lancez `f.akıs templates` pour les lister.",
-    "preset_person_watch": "`person-watch` — accueille un utilisateur précis quand il rejoint un salon vocal : `from=person-watch user=@utilisateur [text=salut {user}] [channel=#salon]`",
-    "preset_person_speak": "`person-speak` — réagit quand un utilisateur précis écrit : `from=person-speak user=@utilisateur [emoji=👋] [content=selam]`"
+    "preset_person_watch": "`person-watch` — envoie un message quand une personne précise rejoint un salon vocal : `from=person-watch user=@Utilisateur [text={user} a rejoint !] [channel=#salon]`",
+    "preset_person_speak": "`person-speak` — réagit quand une personne précise envoie un message : `from=person-speak user=@Utilisateur [emoji=👀] [content_contains=selam]`"
   },
   "forms": {
     "admin_settings": {

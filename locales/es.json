@@ -2152,8 +2152,8 @@
     "templates_title": "Plantillas de flujo",
     "templates_usage": "Crea un borrador desde una plantilla: `f.akıs ekle <name> from=<preset> [parámetros]` — el resultado es una regla de flujo normal que supera la validación habitual.",
     "unknown_preset": "Plantilla desconocida **{preset}**. Ejecuta `f.akıs templates` para verlas.",
-    "preset_person_watch": "`person-watch` — saluda a un usuario concreto cuando entra en un canal de voz: `from=person-watch user=@usuario [text=hola {user}] [channel=#canal]`",
-    "preset_person_speak": "`person-speak` — reacciona cuando escribe un usuario concreto: `from=person-speak user=@usuario [emoji=👋] [content=selam]`"
+    "preset_person_watch": "`person-watch` — envía un mensaje cuando una persona específica se une a un canal de voz: `from=person-watch user=@Usuario [text={user} se unió!] [channel=#canal]`",
+    "preset_person_speak": "`person-speak` — reacciona cuando una persona específica envía un mensaje: `from=person-speak user=@Usuario [emoji=👀] [content_contains=selam]`"
   },
   "forms": {
     "admin_settings": {

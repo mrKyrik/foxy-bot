@@ -1,10 +1,11 @@
-"""PRESET templates v1 pins (flow6, parser sugar in Commands/flows.py).
+"""PRESET templates pins (flow6, unified core registry).
 
-``f.akıs ekle <name> from=<preset> [params]`` must expand to an
-ordinary validated rule dict (no new stored shape, tiers computed by
-the normal path), ``f.akıs templates`` lists the presets, and an
-unknown preset yields the localized error. Burst/voice-time presets
-are deferred to sibling branches and must not be faked here.
+``f.akıs ekle <name> from=<preset> [params]`` must expand via the
+single ``core.flows.PRESET_REGISTRY`` to an ordinary validated rule
+dict (no new stored shape, tiers computed by the normal path),
+``f.akıs templates`` lists all five presets, and an unknown preset
+yields the localized error. Burst/voice-time presets are deferred
+to sibling branches and must not be faked here.
 """
 import asyncio
 import json
@@ -249,34 +250,16 @@ class TestPresetErrors(unittest.TestCase):
         self.assertEqual((data, reason), (None, "unknown_preset"))
 
     def test_deferred_presets_not_listed(self):
-        # Burst/voice-time presets remain deferred (never faked);
-        # person-watch/person-speak ship via the presetwatch core
-        # registry unified into this parser registry (FLOW6).
+        # Unified registry: the parser list IS core's registry (all
+        # five presets). Burst/voice-time kinds live on sibling
+        # branches and must not be faked as available presets.
         self.assertEqual(
             set(_FLOW_PRESET_NAMES),
-            {"selam-reaction", "level-swap", "welcome-voice",
-             "person-watch", "person-speak"})
-        for deferred in ("burst-watch", "voice-time", "velocity-alert"):
-            self.assertNotIn(deferred, _FLOW_PRESET_NAMES)
-
-    def test_person_watch_and_speak_via_parser(self):
-        data, reason = parse(
-            "WatchX from=person-watch user=<@12345> text=hi there {user}")
-        self.assertEqual(reason, "")
-        self.assertEqual(data["event_type"], "voice_join")
-        self.assertEqual(data["conditions"],
-                         [{"kind": "actor_is", "actor_id": "12345"}])
-        self.assertEqual(data["actions"][0]["kind"], "send_message")
-        data, reason = parse(
-            "SpeakX from=person-speak user=12345 content=selam")
-        self.assertEqual(reason, "")
-        self.assertEqual(data["event_type"], "message_created")
-        self.assertEqual(
-            data["conditions"],
-            [{"kind": "actor_is", "actor_id": "12345"},
-             {"kind": "content_contains", "literal": "selam"}])
-        data, reason = parse("WatchX from=person-watch user=@Rol")
-        self.assertEqual((data, reason), (None, "bad_actor"))
+            {"person-watch", "person-speak", "selam-reaction",
+             "level-swap", "welcome-voice"})
+        self.assertEqual(set(_FLOW_PRESET_NAMES), set(fc.PRESET_REGISTRY))
+        self.assertNotIn("burst-ban", fc.PRESET_REGISTRY)
+        self.assertNotIn("voice-time-xp", fc.PRESET_REGISTRY)
 
     def test_unknown_param_and_mixed_grammar(self):
         data, reason = parse(
@@ -340,7 +323,8 @@ class TestCogPaths(unittest.TestCase):
         text = sent_text(sent)
         self.assertIn(TR["templates_title"], text)
         self.assertIn(TR["templates_usage"], text)
-        for name in ("selam-reaction", "level-swap", "welcome-voice"):
+        for name in ("person-watch", "person-speak", "selam-reaction",
+                     "level-swap", "welcome-voice"):
             self.assertIn(name, text)
         self.assertEqual(db.created, [])
 
@@ -354,7 +338,8 @@ class TestLocaleParity(unittest.TestCase):
     def test_new_keys_in_all_five_locales(self):
         keys = ("unknown_preset", "templates_title", "templates_usage",
                 "preset_selam_reaction", "preset_level_swap",
-                "preset_welcome_voice")
+                "preset_welcome_voice", "preset_person_watch",
+                "preset_person_speak")
         for lang in ("tr", "en", "de", "es", "fr"):
             fl = load_locale(lang)
             for key in keys:
@@ -364,6 +349,30 @@ class TestLocaleParity(unittest.TestCase):
             self.assertIn("templates", fl["help"], lang)
             self.assertIn("templates", fl["unknown_subcommand"], lang)
             self.assertIn("{preset}", fl["unknown_preset"], lang)
+
+
+class TestPersonPresetsViaParser(unittest.TestCase):
+    """Integration6 unification pin: person-watch/person-speak (core
+    registry, presetwatch) expand through the bot parser grammar."""
+
+    def test_person_watch_and_speak_via_parser(self):
+        data, reason = parse(
+            "WatchX from=person-watch user=<@12345> text=hi there {user}")
+        self.assertEqual(reason, "")
+        self.assertEqual(data["event_type"], "voice_join")
+        self.assertEqual(data["conditions"],
+                         [{"kind": "actor_is", "actor_id": "12345"}])
+        self.assertEqual(data["actions"][0]["kind"], "send_message")
+        data, reason = parse(
+            "SpeakX from=person-speak user=12345 content=selam")
+        self.assertEqual(reason, "")
+        self.assertEqual(data["event_type"], "message_created")
+        self.assertEqual(
+            data["conditions"],
+            [{"kind": "actor_is", "actor_id": "12345"},
+             {"kind": "content_contains", "literal": "selam"}])
+        data, reason = parse("WatchX from=person-watch user=@Rol")
+        self.assertEqual((data, reason), (None, "bad_actor"))
 
 
 if __name__ == "__main__":

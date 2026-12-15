@@ -1,12 +1,13 @@
 """FLOW-NIGHT-6 person-watch / person-speak preset pins.
 
-Scope: the standalone minimal preset registry in ``core/flows``
-(the presets branch commit was not present on this base at build
-time, so no merge was taken — expansion is plain rule dicts through
-``validate_rule`` either way). Covers expansion shapes, defaults
-(English default text, Turkish via locale), param validation,
-unknown preset/param errors reusing existing locale keys, and
-5-locale presence of every reason expand_preset can return.
+Scope: the unified preset registry in ``core/flows`` (the parser
+presets selam-reaction / level-swap / welcome-voice merged into the
+same ``PRESET_REGISTRY`` — one preset system; expansion is plain
+rule dicts through ``validate_rule``). Covers expansion shapes,
+defaults (English default text, Turkish via locale), param
+validation, unknown preset/param errors reusing existing locale
+keys, and 5-locale presence of every reason expand_preset can
+return.
 """
 import json
 import os
@@ -116,6 +117,101 @@ class TestPersonSpeak(unittest.TestCase):
         self.assertTrue(ok, vreason)
 
 
+class TestUnifiedPresets(unittest.TestCase):
+    def test_registry_is_the_five(self):
+        self.assertEqual(set(fc.PRESET_REGISTRY), {
+            "person-watch", "person-speak", "selam-reaction",
+            "level-swap", "welcome-voice"})
+        self.assertIs(fc.PRESETS, fc.PRESET_REGISTRY)
+
+    def test_selam_reaction_defaults_and_overrides(self):
+        rule, reason = fc.expand_preset(
+            "selam-reaction", {"channel": CHANNEL_ID})
+        self.assertEqual(reason, "ok")
+        self.assertEqual(rule["event_type"], "message_created")
+        self.assertEqual(rule["conditions"], [
+            {"kind": "channel_is", "channel_id": CHANNEL_ID},
+            {"kind": "content_contains", "literal": "selam"},
+        ])
+        self.assertEqual(rule["actions"],
+                         [{"kind": "add_reaction", "emoji": "👋"}])
+        rule, reason = fc.expand_preset("selam_reaction", {
+            "channel": f"<#{CHANNEL_ID}>", "emoji": "🔥",
+            "content": "merhaba", "cooldown": "60"})
+        self.assertEqual(reason, "ok")
+        self.assertEqual(rule["conditions"][1]["literal"], "merhaba")
+        self.assertEqual(rule["cooldown_seconds"], 60)
+
+    def test_level_swap_defaults_and_overrides(self):
+        rule, reason = fc.expand_preset("level-swap", {
+            "revoke_role": "4003", "grant_role": "<@&4004>"})
+        self.assertEqual(reason, "ok")
+        self.assertEqual(rule["event_type"], "level_up")
+        self.assertEqual(rule["conditions"],
+                         [{"kind": "level_at_least", "level": 10}])
+        self.assertEqual(rule["actions"], [
+            {"kind": "revoke_role", "role_id": "4003"},
+            {"kind": "grant_role", "role_id": "4004"},
+        ])
+        rule, reason = fc.expand_preset("level-swap", {
+            "revoke_role": "4003", "grant_role": "4004", "min_level": 25})
+        self.assertEqual(reason, "ok")
+        self.assertEqual(rule["conditions"][0]["level"], 25)
+
+    def test_welcome_voice_defaults_and_overrides(self):
+        rule, reason = fc.expand_preset("welcome-voice", {})
+        self.assertEqual(reason, "ok")
+        self.assertEqual(rule["event_type"], "voice_join")
+        self.assertEqual(rule["conditions"], [])
+        self.assertEqual(rule["actions"][0]["template"], "Welcome {user}!")
+        rule, reason = fc.expand_preset(
+            "welcome-voice", {}, locale="tr")
+        self.assertEqual(reason, "ok")
+        self.assertEqual(rule["actions"][0]["template"],
+                         "Hoş geldin {user}!")
+        rule, reason = fc.expand_preset("welcome-voice", {
+            "text": "Selam {user}", "channel": CHANNEL_ID})
+        self.assertEqual(reason, "ok")
+        self.assertEqual(rule["actions"][0]["channel_id"], CHANNEL_ID)
+
+    def test_unified_errors(self):
+        cases = [
+            ("selam-reaction", {}, "bad_channel"),
+            ("selam-reaction", {"channel": "genel"}, "bad_channel"),
+            ("selam-reaction",
+             {"channel": CHANNEL_ID, "emoji": "x"}, "bad_emoji"),
+            ("selam-reaction",
+             {"channel": CHANNEL_ID, "content_contains": ""},
+             "bad_condition"),
+            ("level-swap", {"grant_role": "4004"}, "bad_role"),
+            ("level-swap",
+             {"revoke_role": "4003", "grant_role": "4004",
+              "min_level": "abc"}, "bad_level"),
+            ("level-swap",
+             {"revoke_role": "4003", "grant_role": "4004",
+              "min_level": 0}, "bad_level"),
+            ("welcome-voice", {"channel": "yok"}, "bad_channel"),
+            ("welcome-voice", {"text": ""}, "bad_template"),
+            ("welcome-voice", {"cooldown": 99999}, "bad_cooldown"),
+            ("welcome-voice", {"cooldown": "abc"}, "bad_cooldown"),
+            ("person-watch",
+             {"user": USER_ID, "cooldown": -1}, "bad_cooldown"),
+        ]
+        for preset, params, expected in cases:
+            rule, reason = fc.expand_preset(preset, params)
+            self.assertIsNone(rule, params)
+            self.assertEqual(reason, expected, params)
+
+    def test_cooldown_carried_only_when_supplied(self):
+        rule, reason = fc.expand_preset(
+            "person-watch", {"user": USER_ID, "cooldown": 30})
+        self.assertEqual(reason, "ok")
+        self.assertEqual(rule["cooldown_seconds"], 30)
+        rule, reason = fc.expand_preset("person-watch", {"user": USER_ID})
+        self.assertEqual(reason, "ok")
+        self.assertNotIn("cooldown_seconds", rule)
+
+
 class TestPresetErrors(unittest.TestCase):
     def test_unknown_preset_and_param(self):
         rule, reason = fc.expand_preset("person-wave", {"user": USER_ID})
@@ -182,6 +278,9 @@ class TestPresetLocales(unittest.TestCase):
                 flows = json.load(fh)["flows"]
             for reason in fc.PRESET_REASONS - {"ok"}:
                 self.assertIn(reason, flows, f"{lang}:{reason}")
+            for name in fc.PRESET_REGISTRY:
+                key = f"preset_{name.replace('-', '_')}"
+                self.assertIn(key, flows, f"{lang}:{key}")
 
 
 if __name__ == "__main__":
