@@ -118,6 +118,7 @@ Templates may use these variables; anything else in `{...}` is rejected when you
 | `{channel}` | A mention of the channel |
 | `{role}` | A mention of the role used by the action, if any |
 | `{level}` | The member's new level |
+| `{duration}` | Minutes the member spent in voice (voice_leave only) |
 
 Names coming from users are escaped before they are placed into a message: `@everyone`/`@here` cannot ping, markdown characters are neutralized, and a name that literally contains `{level}` stays plain text — values are never re-parsed. Templates are limited to 2000 characters, checked again after the variables are filled in.
 
