@@ -10,10 +10,12 @@ This file contains:
   • Shared constants
 """
 
+import itertools
 import json
 import logging
 import os
 import re
+import uuid
 
 log = logging.getLogger(__name__)
 
@@ -43,21 +45,56 @@ def json_load(file) -> dict:
         return {}
 
 
+# Monotonic per-process counter for unique json_save temp names.
+_json_save_counter = itertools.count()
+
+
 def json_save(file, data: dict) -> None:
     """
-    Write a dict to a JSON file. Creates the directory if needed.
+    Write a dict to a JSON file atomically. Creates the directory if needed.
+
+    The payload is written (``indent=4``, ``ensure_ascii=False``, UTF-8 —
+    unchanged) to a unique temp file in the SAME directory, flushed and
+    fsynced, the handle is closed, and only then ``os.replace`` swaps it
+    onto the target. A crash/power-loss mid-write therefore leaves the
+    previous target intact (at worst an orphan ``.*.tmp-*`` file next to
+    it); concurrent writers each use their own temp file, so the last
+    replace wins with a whole file — never a torn one. Public behavior
+    is preserved: returns ``None``, ``OSError`` is logged and swallowed,
+    while ``makedirs`` failures and serialization ``TypeError`` still
+    propagate (with the temp file cleaned up in both cases).
 
     Args:
         file: File path (str or Path)
         data: Data to save
     """
     path = str(file)
-    os.makedirs(os.path.dirname(path) if os.path.dirname(path) else ".", exist_ok=True)
+    directory = os.path.dirname(path) or "."
+    os.makedirs(directory, exist_ok=True)
+    tmp_path = os.path.join(
+        directory,
+        f".{os.path.basename(path)}.tmp-{os.getpid()}-{next(_json_save_counter)}-{uuid.uuid4().hex[:12]}",
+    )
     try:
-        with open(path, "w", encoding="utf-8") as f:
+        with open(tmp_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=4, ensure_ascii=False)
+            f.flush()
+            try:
+                os.fsync(f.fileno())
+            except OSError:
+                # Filesystems without fsync support: the flushed/closed
+                # write below still replaces atomically; don't turn a
+                # good save into a silent no-op.
+                pass
+        # Handle is closed here (required before replace on Windows).
+        os.replace(tmp_path, path)
     except OSError as e:
         log.error("json_save failed (%s): %s", path, e)
+    finally:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
 
 
 def giveaway_web_cancel_enabled(env=None) -> bool:
