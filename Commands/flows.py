@@ -237,6 +237,43 @@ _FLOW_PRESET_LOCALE_KEYS = {
 # grammar instead of the pipe grammar.
 _PRESET_FROM_RE = re.compile(r"(?i)(?:^|\s)from\s*=")
 _PRESET_TEXT_RE = re.compile(r"(?i)(?:^|\s)text=")
+# Known preset param tokens that terminate an unquoted ``text=``
+# value (mirrored in core.flows for direct ``expand_preset`` calls).
+# The templates listing used to show ``[text=...] [channel=...]``;
+# copying that verbatim let ``text=`` swallow ``channel=...`` whole
+# (polluted template, ``channel_id`` null, still validates). An
+# unquoted ``text=`` now ends at the next token below, and the
+# templates examples show ``channel=`` before ``text=`` as defense.
+_PRESET_PARAM_TOKENS = (
+    "channel", "emoji", "user", "content", "min_level",
+    "grant_role", "revoke_role", "cooldown")
+_PRESET_TEXT_TERMINATOR_RE = re.compile(
+    r"(?i)\s+(?:" + "|".join(_PRESET_PARAM_TOKENS) + r")=")
+
+
+def _split_preset_text(value):
+    """Split an unquoted ``text=`` value at the next known param token.
+
+    Returns ``(clean_text, tail_params)``; ``tail_params`` is ``{}``
+    when no terminator is present and ``None`` when the tail holds a
+    bare (no ``=``) token. Kept in sync with core's twin helper.
+    """
+    if not isinstance(value, str):
+        return value, {}
+    match = _PRESET_TEXT_TERMINATOR_RE.search(value)
+    if not match:
+        return value, {}
+    clean = value[:match.start()].strip()
+    tail = {}
+    for token in value[match.start():].split():
+        if "=" not in token:
+            return clean, None
+        key, val = token.split("=", 1)
+        key = key.strip().lower()
+        if not key or key in tail:
+            return clean, None
+        tail[key] = val.strip()
+    return clean, tail
 
 
 def expand_flow_preset(name, preset, params=None, *, guild_id=None, guild=None):
@@ -257,6 +294,20 @@ def expand_flow_preset(name, preset, params=None, *, guild_id=None, guild=None):
     if flow_core.preset_registry_entry(preset_name) is None:
         return None, "unknown_preset"
     resolved = dict(params)
+    # An unquoted ``text=`` terminates at the next known param token
+    # even when params arrive as a dict (verbatim templates copy):
+    # split here so a swallowed ``channel=<name>`` still resolves
+    # against the guild below instead of polluting the template.
+    for text_key in ("text", "template"):
+        if isinstance(resolved.get(text_key), str):
+            clean, tail = _split_preset_text(resolved[text_key])
+            if tail is None:
+                return None, "unknown_option"
+            for tail_key, tail_value in tail.items():
+                if tail_key in resolved:
+                    return None, "unknown_option"
+                resolved[tail_key] = tail_value
+            resolved[text_key] = clean
     for key in ("channel", "channel_id"):
         if resolved.get(key):
             channel_id = _extract_id(resolved[key], guild)
@@ -289,7 +340,11 @@ def _expand_preset_rest(name, segments, *, guild_id=None, guild=None):
 
     Params are ``key=value`` tokens (``|`` separators optional);
     ``text=`` consumes the rest of its segment, mirroring the full
-    grammar's multi-word templates. A bare token (no ``=``) is an
+    grammar's multi-word templates — except that an unquoted
+    ``text=`` terminates at the next known preset param token
+    (``channel=``, ``emoji=``, ...; see ``_PRESET_PARAM_TOKENS``),
+    so a verbatim templates-list copy in ``text=... channel=...``
+    order keeps its channel. A bare token (no ``=``) is an
     unknown option, same as the pipe grammar.
     """
     preset = ""
@@ -300,8 +355,15 @@ def _expand_preset_rest(name, segments, *, guild_id=None, guild=None):
         head = segment
         text_match = _PRESET_TEXT_RE.search(segment)
         if text_match:
-            params["text"] = segment[text_match.end():].strip()
-            head = segment[:text_match.start()]
+            rest = segment[text_match.end():]
+            terminator = _PRESET_TEXT_TERMINATOR_RE.search(rest)
+            if terminator:
+                params["text"] = rest[:terminator.start()].strip()
+                head = (segment[:text_match.start()] + " "
+                        + rest[terminator.start():].strip())
+            else:
+                params["text"] = rest.strip()
+                head = segment[:text_match.start()]
         for token in head.split():
             if "=" not in token:
                 return None, "unknown_option"

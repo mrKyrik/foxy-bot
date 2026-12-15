@@ -238,6 +238,71 @@ class TestWelcomeVoice(unittest.TestCase):
         self.assertEqual((data, reason), (None, "bad_channel"))
 
 
+class TestTemplatesCopyPathBug(unittest.TestCase):
+    """Persona FAIL probe (flow6-persona-presets): the templates
+    listing showed ``[text=...] [channel=...]`` and a verbatim copy
+    let ``text=`` swallow ``channel=...`` (polluted template,
+    ``channel_id`` null, still validates). Pin both orders, a
+    non-channel terminator, and the dict wrapper path."""
+
+    def test_person_watch_text_before_channel_verbatim(self):
+        # Exact shown order/values of the old templates line, with
+        # the bracket optionality markers dropped (persona probe).
+        data, reason = parse(
+            "AhmetWatch from=person-watch user=<@5005> "
+            "text={user} joined! channel=genel")
+        self.assertEqual(reason, "")
+        norm = assert_valid(self, data)
+        self.assertEqual(norm["conditions"],
+                         [{"kind": "actor_is", "actor_id": "5005"}])
+        self.assertEqual(norm["actions"][0]["template"], "{user} joined!")
+        self.assertEqual(norm["actions"][0]["channel_id"], CHANNEL_ID)
+
+    def test_welcome_voice_text_before_channel_verbatim(self):
+        data, reason = parse(
+            "HosX from=welcome-voice text=Welcome {user}! channel=genel")
+        self.assertEqual(reason, "")
+        norm = assert_valid(self, data)
+        self.assertEqual(norm["actions"][0]["template"], "Welcome {user}!")
+        self.assertEqual(norm["actions"][0]["channel_id"], CHANNEL_ID)
+
+    def test_channel_before_text_order_still_works(self):
+        # The (now listed) defense order: channel= before text=.
+        data, reason = parse(
+            "AhmetWatch from=person-watch user=<@5005> "
+            "channel=genel text={user} joined!")
+        self.assertEqual(reason, "")
+        norm = assert_valid(self, data)
+        self.assertEqual(norm["actions"][0]["template"], "{user} joined!")
+        self.assertEqual(norm["actions"][0]["channel_id"], CHANNEL_ID)
+        data, reason = parse(
+            "HosX from=welcome-voice channel=genel text=Welcome {user}!")
+        self.assertEqual(reason, "")
+        norm = assert_valid(self, data)
+        self.assertEqual(norm["actions"][0]["template"], "Welcome {user}!")
+        self.assertEqual(norm["actions"][0]["channel_id"], CHANNEL_ID)
+
+    def test_text_terminates_at_cooldown_token(self):
+        data, reason = parse(
+            "AhmetWatch from=person-watch user=<@5005> "
+            "text={user} joined! channel=genel cooldown=60")
+        self.assertEqual(reason, "")
+        norm = assert_valid(self, data)
+        self.assertEqual(norm["actions"][0]["template"], "{user} joined!")
+        self.assertEqual(norm["actions"][0]["channel_id"], CHANNEL_ID)
+        self.assertEqual(data["cooldown_seconds"], 60)
+
+    def test_dict_wrapper_splits_swallowed_channel_name(self):
+        data, reason = expand_flow_preset(
+            "W", "welcome-voice",
+            {"text": "Welcome {user}! channel=genel"},
+            guild_id=GUILD_ID, guild=make_guild())
+        self.assertEqual(reason, "")
+        norm = assert_valid(self, data)
+        self.assertEqual(norm["actions"][0]["template"], "Welcome {user}!")
+        self.assertEqual(norm["actions"][0]["channel_id"], CHANNEL_ID)
+
+
 class TestPresetErrors(unittest.TestCase):
     def test_unknown_preset_reason(self):
         for rest in ("X from=burst-ban channel=genel",
@@ -333,6 +398,17 @@ class TestCogPaths(unittest.TestCase):
         run(cog.akis_templates.callback(cog, ctx))
         self.assertIn(TR["no_permission"], sent_text(sent))
 
+    def test_templates_listing_channel_before_text(self):
+        # Defense in depth: the rendered examples put channel=
+        # before text= so even a copy that ignores tokenization
+        # order cannot swallow the channel into the text.
+        db, cog, ctx, sent = self._cog_ctx()
+        run(cog.akis_templates.callback(cog, ctx))
+        for line in sent_text(sent).splitlines():
+            if "from=person-watch" in line or "from=welcome-voice" in line:
+                self.assertLess(line.index("channel="),
+                                line.index("text="), line)
+
 
 class TestLocaleParity(unittest.TestCase):
     def test_new_keys_in_all_five_locales(self):
@@ -349,6 +425,14 @@ class TestLocaleParity(unittest.TestCase):
             self.assertIn("templates", fl["help"], lang)
             self.assertIn("templates", fl["unknown_subcommand"], lang)
             self.assertIn("{preset}", fl["unknown_preset"], lang)
+
+    def test_examples_show_channel_before_text_all_locales(self):
+        for lang in ("tr", "en", "de", "es", "fr"):
+            fl = load_locale(lang)
+            for key in ("preset_person_watch", "preset_welcome_voice"):
+                line = fl[key]
+                self.assertLess(line.index("channel="),
+                                line.index("text="), f"{lang}.{key}")
 
 
 if __name__ == "__main__":
