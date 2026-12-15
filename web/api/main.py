@@ -3363,6 +3363,17 @@ def _flow_graph_for_record(record, stored):
 @app.get("/api/flows/{guild_id}/catalog")
 async def get_flow_catalog(guild_id: str, _: dict = Depends(verify_guild_access)):
     flow_core = _flow_core()
+    invoke_registry = {}
+    for key, entry in (flow_core.INVOKE_REGISTRY or {}).items():
+        invoke_registry[key] = {
+            "flow_command_key": entry.get("flow_command_key", key),
+            "manual_command": entry.get("manual_command"),
+            "arg_schema": {
+                arg: {"enum": list(spec.get("enum", ())),
+                      "default": spec.get("default")}
+                for arg, spec in (entry.get("arg_schema") or {}).items()
+            },
+        }
     return {
         "events": list(flow_core.EVENTS),
         "actions": [{"kind": kind, "tier": flow_core.ACTION_TIERS.get(kind)}
@@ -3370,11 +3381,14 @@ async def get_flow_catalog(guild_id: str, _: dict = Depends(verify_guild_access)
         "condition_kinds": list(flow_core.CONDITION_KINDS),
         "template_vars": list(flow_core.TEMPLATE_VARS),
         "rule_states": list(flow_core.RULE_STATES),
+        "invoke_keys": list(invoke_registry),
+        "invoke_registry": invoke_registry,
         "limits": {
             "max_rules_per_guild": flow_core.MAX_RULES_PER_GUILD,
             "max_actions_per_rule": flow_core.MAX_ACTIONS_PER_RULE,
             "max_conditions_per_rule": flow_core.MAX_CONDITIONS_PER_RULE,
             "max_template_chars": flow_core.MAX_TEMPLATE_CHARS,
+            "content_literal_max_chars": flow_core.CONTENT_LITERAL_MAX_CHARS,
             "timeout_max_minutes": flow_core.TIMEOUT_MAX_MINUTES,
             "max_graph_nodes": flow_core.MAX_GRAPH_NODES,
             "max_graph_conditions": flow_core.GRAPH_MAX_CONDITIONS,

@@ -854,6 +854,26 @@ def _graph_position(raw, index):
     return {"x": raw["x"], "y": raw["y"]}
 
 
+def _graph_flow_args(kind, params, value):
+    """Validated invoke argv for a graph node, or None.
+
+    ``flow_args`` is the one param allowed to be a nested dict: it is
+    the closed structured argv of an ``invoke_command`` action. It
+    must validate against the registry argv schema for the node's
+    ``flow_command_key`` (registered keys only, string token values,
+    no unknown argv keys, no nested containers); the normalised argv
+    (defaults filled) is returned, matching ``_validate_action``'s
+    stored form. Every other param stays scalar-only.
+    """
+    if kind != "invoke_command":
+        return None
+    flow_command_key = params.get("flow_command_key")
+    if invoke_registry_entry(flow_command_key) is None:
+        return None
+    normalised, _reason = validate_invoke_args(flow_command_key, value)
+    return normalised
+
+
 def validate_graph(graph) -> tuple:
     """Validate a graph dict; return ``(ok, reason, ordered_nodes)``.
 
@@ -867,7 +887,11 @@ def validate_graph(graph) -> tuple:
     ``no_actions``, ``dangling_edge``, ``self_loop``, ``duplicate_edge``,
     ``branching``, ``cycle``, ``disconnected``, ``bad_edge_order``.
     Param *values* are not type-checked here -- ``validate_rule``
-    owns that on conversion.
+    owns that on conversion -- with one exception: ``flow_args`` on
+    an ``invoke_command`` node may be a nested dict, and it is
+    validated here against the invoke registry argv schema
+    (unknown keys or non-token values reject as ``bad_params``).
+    Every other param value must stay scalar.
     """
     if not isinstance(graph, dict) or set(graph) - {"nodes", "edges"}:
         return False, "bad_shape", None
@@ -912,6 +936,12 @@ def validate_graph(graph) -> tuple:
                 if key == "channel_id":
                     continue
                 return False, "bad_params", None
+            if key == "flow_args":
+                cleaned_args = _graph_flow_args(kind, params, value)
+                if cleaned_args is None:
+                    return False, "bad_params", None
+                clean_params[key] = cleaned_args
+                continue
             if isinstance(value, (dict, list, tuple, set)):
                 return False, "bad_params", None
             clean_params[key] = value
