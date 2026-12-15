@@ -246,3 +246,33 @@ test('logs t(): chrome + empty-state keys resolve in every locale; interpolation
   }
   resetLocale();
 });
+
+test('logs parity (half B: role/server/ticket/voice/warn): identical key sets + placeholders across tr/en/de/fr/es', () => {
+  const dicts = { tr: logsTr, en: logsEn, de: logsDe, fr: logsFr, es: logsEs };
+  const sorted = (o) => Object.keys(o).sort();
+  const base = sorted(logsEn);
+  assert.ok(base.length > 0, 'logs keys exist');
+  for (const [loc, dict] of Object.entries(dicts)) {
+    assert.deepEqual(sorted(dict), base, `${loc}: logs key set differs`);
+    for (const [k, v] of Object.entries(dict)) {
+      assert.equal(typeof v, 'string', `${loc}:${k} must be a string`);
+      assert.ok(v.trim().length > 0, `${loc}:${k} must not be empty`);
+      const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+      assert.deepEqual(ph(v), ph(logsEn[k]), `${loc}:${k} placeholders differ from en`);
+    }
+    // half B scopes only in this branch (sibling half A merges at integration)
+    for (const k of base) {
+      assert.ok(!/^logs\.(appLog|inviteLog|messageLog|modLog|odaLog)\./.test(k), `${k} belongs to half A`);
+    }
+  }
+  for (const loc of SUPPORTED_LOCALES) {
+    setLocale(loc);
+    for (const k of ['logs.roleLog.title', 'logs.serverLog.title', 'logs.ticketLog.title', 'logs.voiceLog.title', 'logs.warnLog.title', 'logs.roleLog.empty', 'logs.warnLog.empty']) {
+      assert.notEqual(t(k), k, `${loc}: ${k}`);
+    }
+  }
+  setLocale('en');
+  assert.equal(t('logs.ticketLog.tooltip_title', { action: 'Closed' }), 'Ticket Closed');
+  assert.equal(t('logs.warnLog.tooltip_sentence', { admin: 'A', user: 'U' }), 'Admin A warned user U.');
+  resetLocale();
+});

@@ -7,12 +7,8 @@ import UserAvatar from '../components/UserAvatar';
 import { useLogFilter } from '../hooks/useLogFilter';
 import { formatTime } from '../utils/time';
 import DiscordMention from '../components/DiscordMention';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
-const EVENT_OPTIONS = [
-  { value: 'role_add', label: 'Rol Verildi', color: 'var(--accent-green)' },
-  { value: 'role_remove', label: 'Rol Alındı', color: 'var(--accent-red)' },
-  { value: 'role_session', label: 'Rolde', color: 'var(--chart-1)' },
-];
 
 const sessionSegments = (sessions, meta) =>
   sessions.map((sess) => ({
@@ -23,31 +19,39 @@ const sessionSegments = (sessions, meta) =>
     event: { ...meta, start: sess.start, end: sess.end },
   }));
 
+const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
+  const { t } = useLocale();
+  const [activeTab, setActiveTab] = useState('user'); // user, role, global
+
+  const EVENT_OPTIONS = [
+    { value: 'role_add', label: t('logs.roleLog.event_role_added'), color: 'var(--accent-green)' },
+    { value: 'role_remove', label: t('logs.roleLog.event_role_removed'), color: 'var(--accent-red)' },
+    { value: 'role_session', label: t('logs.roleLog.event_role_session'), color: 'var(--chart-1)' },
+  ];
+
 const sessionTooltip = ({ event: ev }) => {
   if (!ev) return null;
   return (
     <div className="min-w-[200px]">
-      <TooltipHeader>{ev.userName || 'Kullanıcı'}</TooltipHeader>
+      <TooltipHeader>{ev.userName || t('logs.roleLog.chart_user')}</TooltipHeader>
       <div className="space-y-2 px-3.5 py-3 text-sm">
         <div className="flex items-center justify-between gap-6">
-          <span className="text-chart-tooltip-muted">Rol</span>
+          <span className="text-chart-tooltip-muted">{t('logs.roleLog.chart_role')}</span>
           <span className="font-medium text-chart-tooltip-foreground">{ev.roleId}</span>
         </div>
         <div className="flex items-center justify-between gap-6">
-          <span className="text-chart-tooltip-muted">Start</span>
+          <span className="text-chart-tooltip-muted">{t('logs.roleLog.tooltip_start')}</span>
           <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.start)}</span>
         </div>
         <div className="flex items-center justify-between gap-6">
-          <span className="text-chart-tooltip-muted">End</span>
-          <span className="font-medium text-chart-tooltip-foreground tabular-nums">{ev.end ? formatTime(ev.end) : 'Sürüyor'}</span>
+          <span className="text-chart-tooltip-muted">{t('logs.roleLog.tooltip_end')}</span>
+          <span className="font-medium text-chart-tooltip-foreground tabular-nums">{ev.end ? formatTime(ev.end) : t('logs.roleLog.tooltip_ongoing')}</span>
         </div>
       </div>
     </div>
   );
 };
 
-const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
-  const [activeTab, setActiveTab] = useState('user'); // user, role, global
 
   const { parsed } = useLogFilter(logs, {
     typeFilter: (log, type) => type.includes('role') && log.source !== 'admin',
@@ -60,12 +64,12 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
       filteredLogs.forEach(log => {
         const type = log.event_type;
         const rawRoleId = log.role_id || log.channel_id;
-        let roleId = log.role_name ? log.role_name : (rawRoleId && rawRoleId.match(/^\d+$/) ? `Rol <@&${rawRoleId}>` : (rawRoleId || log.details || "Bilinmeyen Rol"));
+        let roleId = log.role_name ? log.role_name : (rawRoleId && rawRoleId.match(/^\d+$/) ? t('logs.roleLog.role_mention', { mention: `<@&${rawRoleId}>` }) : (rawRoleId || log.details || t('logs.roleLog.unknown_role')));
         if (typeof roleId === 'string') {
            roleId = roleId.replace(/^(Rol Eklendi:|Rol Alındı:|Rol Eklendi|Rol Alındı)\s*/i, '').trim();
         }
 
-        const uId = log.user_id || "Bilinmeyen Kullanıcı";
+        const uId = log.user_id || t('logs.roleLog.unknown_user');
         const uName = log.username || uId;
 
         globalEvs.push({ ...log, roleId });
@@ -107,24 +111,24 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
       <button
         onClick={() => setActiveTab('user')}
         style={{ padding: '6px 16px', background: activeTab === 'user' ? 'var(--accent)' : 'transparent', color: 'var(--text-primary)', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
-        Kullanıcı Bazlı
+        {t('logs.roleLog.tab_user')}
       </button>
       <button
         onClick={() => setActiveTab('role')}
         style={{ padding: '6px 16px', background: activeTab === 'role' ? 'var(--accent)' : 'transparent', color: 'var(--text-primary)', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
-        Rol Bazlı
+        {t('logs.roleLog.tab_role')}
       </button>
       <button
         onClick={() => setActiveTab('global')}
         style={{ padding: '6px 16px', background: activeTab === 'global' ? 'var(--accent)' : 'transparent', color: 'var(--text-primary)', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
-        Global Çizgi
+        {t('logs.roleLog.tab_global')}
       </button>
     </div>
   );
 
   const globalRowsByKey = {};
   parsed.globalParsed.forEach((ev) => {
-    const key = ev.username || ev.user_id || 'Bilinmeyen Kullanıcı';
+    const key = ev.username || ev.user_id || t('logs.roleLog.unknown_user');
     if (!globalRowsByKey[key]) globalRowsByKey[key] = { id: key, name: key, description: ev.roleId, segments: [], userId: ev.user_id, avatarUrl: ev.avatar_url };
     const isAdd = ev.event_type.includes('add') || ev.event_type.includes('give');
     globalRowsByKey[key].segments.push(pointSegment(ev.ts, isAdd ? 'role_add' : 'role_remove', ev, span));
@@ -132,7 +136,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
 
   return (
     <LogPageLayout
-      title="Rol Hareketleri"
+      title={t('logs.roleLog.title')}
       icon={<Tag />}
       iconColor="var(--accent)"
       eventOptions={null}
@@ -142,7 +146,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
       setViewWindow={setViewWindow}
       globalRange={globalRange}
       hasAnyData={hasAnyData}
-      emptyMessage="Seçilen zaman diliminde gösterilecek rol etkinliği yok."
+      emptyMessage={t('logs.roleLog.empty')}
       headerRight={tabs}
     >
         {activeTab === 'user' && Object.values(parsed.userParsed).map(user => (
@@ -153,15 +157,15 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                onMouseOver={(e) => e.currentTarget.style.opacity = '0.8'}
                onMouseOut={(e) => e.currentTarget.style.opacity = '1'}
              >
-                <UserAvatar src={user.avatar_url} userId={user.id} size={32} alt="User" />
+                <UserAvatar src={user.avatar_url} userId={user.id} size={32} alt={t('logs.roleLog.chart_user')} />
                <h3 style={{ fontSize: '1.1rem', color: 'var(--text-primary)', margin: 0 }}>{user.name}</h3>
              </div>
              <LogGanttChart
-               title="Rol"
+               title={t('logs.roleLog.chart_role')}
                rows={Object.values(user.roles).map(role => ({
                  id: role.id,
                  avatarUrl: user.avatar_url,
-                 name: role.id.startsWith('<@&') ? `Rol ${role.id}` : role.id,
+                 name: role.id.startsWith('<@&') ? t('logs.roleLog.role_mention', { mention: role.id }) : role.id,
                  segments: sessionSegments(role.sessions, { userName: user.name, roleId: role.id }),
                }))}
                config={configFromOptions(EVENT_OPTIONS)}
@@ -176,11 +180,11 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
               <Tag size={20} color="var(--accent)" />
               <h4 style={{ color: 'var(--accent)', fontSize: '1.1rem', margin: 0 }}>
-                <DiscordMention text={role.id.startsWith('<@&') ? `Rol ${role.id}` : role.id} />
+                <DiscordMention text={role.id.startsWith('<@&') ? t('logs.roleLog.role_mention', { mention: role.id }) : role.id} />
               </h4>
             </div>
             <LogGanttChart
-              title="Kullanıcı"
+              title={t('logs.roleLog.chart_user')}
               rows={Object.values(role.users).map(user => ({
                 id: user.id,
                 name: user.name,
@@ -197,7 +201,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
 
         {activeTab === 'global' && (
           <LogGanttChart
-            title="Kullanıcı"
+            title={t('logs.roleLog.chart_user')}
             rows={Object.values(globalRowsByKey).map((row) => ({
               ...row,
               onLabelClick: onUserClick && row.userId ? () => onUserClick({ id: row.userId, name: row.name, avatar_url: row.avatarUrl }) : undefined,
@@ -209,18 +213,18 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
               const isAdd = ev.event_type.includes('add') || ev.event_type.includes('give');
               return (
                 <div className="min-w-[220px]">
-                  <TooltipHeader>{isAdd ? 'Rol Verildi' : 'Rol Alındı'}</TooltipHeader>
+                  <TooltipHeader>{isAdd ? t('logs.roleLog.event_role_added') : t('logs.roleLog.event_role_removed')}</TooltipHeader>
                   <div className="space-y-2 px-3.5 py-3 text-sm">
                     <div className="flex items-center justify-between gap-6">
-                      <span className="text-chart-tooltip-muted">Kullanıcı</span>
-                      <span className="font-medium text-chart-tooltip-foreground">{ev.username || ev.user_id || 'Bilinmeyen Kullanıcı'}</span>
+                      <span className="text-chart-tooltip-muted">{t('logs.roleLog.chart_user')}</span>
+                      <span className="font-medium text-chart-tooltip-foreground">{ev.username || ev.user_id || t('logs.roleLog.unknown_user')}</span>
                     </div>
                     <div className="flex items-center justify-between gap-6">
-                      <span className="text-chart-tooltip-muted">Rol</span>
+                      <span className="text-chart-tooltip-muted">{t('logs.roleLog.chart_role')}</span>
                       <span className="font-medium text-chart-tooltip-foreground">{ev.roleId}</span>
                     </div>
                     <div className="flex items-center justify-between gap-6">
-                      <span className="text-chart-tooltip-muted">Saat</span>
+                      <span className="text-chart-tooltip-muted">{t('logs.roleLog.tooltip_time')}</span>
                       <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.ts)}</span>
                     </div>
                   </div>
