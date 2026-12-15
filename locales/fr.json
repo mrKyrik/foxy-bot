@@ -2155,7 +2155,8 @@
     "preset_person_watch": "`person-watch` — envoie un message quand une personne précise rejoint un salon vocal : `from=person-watch user=@Utilisateur [channel=#salon] [text={user} a rejoint !]`",
     "preset_person_speak": "`person-speak` — réagit quand une personne précise envoie un message : `from=person-speak user=@Utilisateur [emoji=👀] [content_contains=selam]`",
     "preset_burst_alert": "`burst-alert` — envoie une alerte intégrée dans un salon de journal quand un membre envoie des messages en rafale : `from=burst-alert channel=#log [count=20] [window=180]`",
-    "preset_voice_vip": "`voice-vip` — attribue un rôle quand un membre quitte le vocal après assez de minutes : `from=voice-vip role=@VIP [minutes=300]`"
+    "preset_voice_vip": "`voice-vip` — attribue un rôle quand un membre quitte le vocal après assez de minutes : `from=voice-vip role=@VIP [minutes=300]`",
+    "ceiling_owner_perm_lost": "Le propriétaire de la règle ne détient plus l'autorisation requise pour cette action (son instantané d'activation est enregistré)."
   },
   "forms": {
     "admin_settings": {

@@ -2155,7 +2155,8 @@
     "preset_person_watch": "`person-watch` — envía un mensaje cuando una persona específica se une a un canal de voz: `from=person-watch user=@Usuario [channel=#canal] [text={user} se unió!]`",
     "preset_person_speak": "`person-speak` — reacciona cuando una persona específica envía un mensaje: `from=person-speak user=@Usuario [emoji=👀] [content_contains=selam]`",
     "preset_burst_alert": "`burst-alert` — envía una alerta integrada a un canal de registro cuando un miembro envía mensajes en ráfaga: `from=burst-alert channel=#log [count=20] [window=180]`",
-    "preset_voice_vip": "`voice-vip` — otorga un rol cuando un miembro sale del canal de voz tras suficientes minutos: `from=voice-vip role=@VIP [minutes=300]`"
+    "preset_voice_vip": "`voice-vip` — otorga un rol cuando un miembro sale del canal de voz tras suficientes minutos: `from=voice-vip role=@VIP [minutes=300]`",
+    "ceiling_owner_perm_lost": "El propietario de la regla ya no tiene el permiso que requiere esta acción (su instantánea de activación está registrada)."
   },
   "forms": {
     "admin_settings": {

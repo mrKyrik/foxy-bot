@@ -90,6 +90,7 @@ export default {
   'flows.col_action': 'Action',
   'flows.col_outcome': 'Résultat',
   'flows.col_reason': 'Raison',
+  'flows.ceiling_owner_perm_lost': "Le propriétaire de la règle ne détient plus l'autorisation requise pour cette action (son instantané d'activation est enregistré).",
   'flows.col_target': 'Cible',
   'flows.col_preview': 'Aperçu',
   'flows.preview_chars': '{len} caractères',
