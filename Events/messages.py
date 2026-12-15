@@ -167,6 +167,50 @@ class Messages(commands.Cog):
             return None
 
     @commands.Cog.listener()
+    async def on_message(self, message) -> None:
+        """FLOW-P3A: emit ``message_created`` for flow content/reaction rules.
+
+        Guild-only, human-only, feature default-off (§4.1/§6). This
+        listener never consumes the message and never raises into the
+        host: command processing in ``main.on_message`` is untouched
+        (flows fire independently of ``process_commands``). Content
+        matching is skipped for bot-command-prefixed messages (D2)
+        via ``is_command_invocation`` — the event still emits so
+        non-content rules (e.g. ``add_reaction``) have a live trigger.
+        Raw content is handed over in-memory only (§4.4); this
+        listener logs nothing about it.
+        """
+        try:
+            guild = getattr(message, "guild", None)
+            author = getattr(message, "author", None)
+            if guild is None or author is None or getattr(author, "bot", False):
+                return
+            from core import flows as _flow_core
+
+            if not _flow_core.content_triggers_enabled():
+                return
+            from core.custom_commands import parse_invocation
+
+            bot_id = getattr(getattr(self.bot, "user", None), "id", None)
+            is_command = parse_invocation(
+                getattr(message, "content", "") or "", bot_id=bot_id) is not None
+            from Commands.flows import emit_flow_event
+
+            member = author
+            # Prefer the guild Member object when available (roles).
+            get_member = getattr(guild, "get_member", None)
+            if callable(get_member):
+                resolved = get_member(author.id)
+                if resolved is not None:
+                    member = resolved
+            await emit_flow_event(
+                self.bot, "message_created", guild, member,
+                getattr(message, "channel", None),
+                message=message, is_command_invocation=is_command)
+        except Exception:
+            log.exception("flows: message_created emission failed (host unaffected)")
+
+    @commands.Cog.listener()
     async def on_message_delete(self, message: discord.Message) -> None:
         if not message.guild or message.author.bot:
             return
