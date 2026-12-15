@@ -79,13 +79,14 @@ class TestGlobalSlashLimitOverflow(unittest.TestCase):
         # GAP-B3 adds /voiceroles (+1) = 65.
         # GAP-G7R adds /snapshot and /restore (+2), GAP-G14 adds
         # /ozelkomut (+1), GAP-G17 adds /analytics (+1) and GAP-G20 adds
-        # /rep (+1) = 70.
+        # /rep (+1) = 70. FLOW10-FLOWHELP adds the natural-TR /akış
+        # alias (+1) = 71.
         # Nothing overflows to guild scope; /sync stays global (overflow
-        # empty below, total = 70).
+        # empty below, total = 71).
         self.assertEqual(result["overflow"], [])
         self.assertEqual(result["guild_count"], 0)
         # Total top-level slash = global + overflow (no missing commands)
-        self.assertEqual(result["global_top"] + len(result["overflow"]), 70)
+        self.assertEqual(result["global_top"] + len(result["overflow"]), 71)
 
 
 if __name__ == "__main__":

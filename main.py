@@ -85,6 +85,7 @@ _HELP_CATEGORY_KEYS = {
     "Destek ve İletişim": "help.category_destek",
     "Eğlence ve Araçlar": "help.category_eglence_araclar",
     "Özel Ses Odaları": "help.category_ozel_ses",
+    "Otomasyon ve Akışlar": "help.category_otomasyon_akis",
 }
 
 
@@ -594,6 +595,22 @@ class MyHelp(commands.DefaultHelpCommand):
     async def command_callback(self, ctx, *, command=None):
         if command:
             parts = command.split()
+            # Double-prefix strip: `f.help f.flow` / `/help /flow` must
+            # resolve like `f.help flow` (persona S2) — drop a leading
+            # clean_prefix / "f." / "/" from the first token only.
+            if parts:
+                _first = parts[0]
+                _prefixes = []
+                _cp = getattr(ctx, "clean_prefix", None) if ctx is not None else None
+                if _cp:
+                    _prefixes.append(str(_cp).strip())
+                _prefixes.extend(("f.", "/"))
+                for _pfx in _prefixes:
+                    if _pfx and _first.startswith(_pfx) and len(_first) > len(_pfx):
+                        _first = _first[len(_pfx):]
+                        break
+                parts[0] = _first
+                command = " ".join(parts)
 
             cog_match = False
             # A real command/alias wins over a cog of the same name:
