@@ -1,8 +1,10 @@
 import { useEffect, useState, useContext } from 'react';
 import axios from 'axios';
-import { Activity, AlertTriangle, Shield, Clock, LayoutDashboard, RefreshCw, Volume2, MessageSquare, Wrench } from 'lucide-react';
+import { Activity, AlertTriangle, Shield, Clock, LayoutDashboard, RefreshCw, Volume2, MessageSquare, Wrench, CheckCircle2, Circle, ArrowRight, ListChecks } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { GuildContext } from '../GuildContext';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 import UserAvatar from '../components/UserAvatar';
 import { API_BASE_URL } from '../config';
 import DitherFox from '../components/DitherFox';
@@ -44,7 +46,11 @@ const EVENT_TYPE_MAP = {
 
 const OverviewPage = () => {
   const { activeGuildId, guilds } = useContext(GuildContext);
+  const { t } = useLocale();
   const [stats, setStats] = useState(null);
+  // Ilk-kurulum karti icin tek ekstra settings GET'i: null = henuz yuklenmedi/hata
+  // (kart gosterilmez; uydurma "yapilmadi" durumu uretilmez).
+  const [setup, setSetup] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -61,6 +67,23 @@ const OverviewPage = () => {
     }
   };
 
+  // Tek ekstra GET: /settings/{guild} -> channels + language (SettingsPage ile ayni sozlesme).
+  // Panel erisimi (/panel_auth, owner-only), f.setup hosgeldin mesaji ve akis varligi bu
+  // sozlesmede yok; onlar kartta dogrulanamayan yol gosterme maddeleri olarak kalir.
+  const fetchSetup = async () => {
+    if (!activeGuildId) { setSetup(null); return; }
+    try {
+      const res = await axios.get(`${API_BASE_URL}/settings/${activeGuildId}`);
+      const channels = res.data?.channels || {};
+      const logChannelsConfigured = Object.values(channels).some(
+        (v) => v !== null && v !== undefined && String(v).trim() !== ''
+      );
+      setSetup({ logChannelsConfigured, languageSet: Boolean(res.data?.language) });
+    } catch {
+      setSetup(null);
+    }
+  };
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
@@ -69,6 +92,13 @@ const OverviewPage = () => {
     // 10 saniyede bir otomatik yenile
     const interval = setInterval(fetchStats, 10000);
     return () => clearInterval(interval);
+  }, [activeGuildId]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- guild degisince eski setup durumunu temizle; yeni fetch asagida
+    setSetup(null);
+    fetchSetup();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchSetup her render'da yeniden kurulur; guild degisince tek sefer calisir
   }, [activeGuildId]);
 
   const activeGuild = guilds.find(g => g.id === activeGuildId);
@@ -108,6 +138,19 @@ const OverviewPage = () => {
     return '/logs/ses';
   };
 
+  // Ilk-kurulum maddeleri. done=true/false yalniz settings GET'inden uretilebilenler icin;
+  // done=null = bu veri sozlesmesinden dogrulanamaz (panel erisimi, f.setup, akis varligi):
+  // madde yol gosterme olarak durur, "yapilmadi" diye isaretlenmez ve karti gizlemez.
+  const setupItems = setup ? [
+    { key: 'log_channels', done: setup.logChannelsConfigured, to: '/logs/settings' },
+    { key: 'language', done: setup.languageSet, to: '/logs/settings' },
+    { key: 'panel_access', done: null, to: '/auth' },
+    { key: 'welcome', done: null, to: null },
+    { key: 'flows', done: null, to: '/flows' },
+  ] : [];
+  // Kart yalniz dogrulanabilir maddelerden biri eksikse gorunur; ikisi de tamamsa gizlenir.
+  const showSetupCard = Boolean(setup && (!setup.logChannelsConfigured || !setup.languageSet));
+
   return (
     <div style={{ height: '100%', overflowY: 'auto', maxWidth: '1120px' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '24px', marginBottom: '28px', flexWrap: 'wrap' }}>
@@ -125,7 +168,7 @@ const OverviewPage = () => {
           </p>
         </div>
         <button
-          onClick={() => { setLoading(true); fetchStats(); }}
+          onClick={() => { setLoading(true); fetchStats(); fetchSetup(); }}
           style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', flex: 'none', marginTop: '6px' }}>
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           Yenile
@@ -136,6 +179,53 @@ const OverviewPage = () => {
         <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
           {loadError}
         </div>
+      )}
+
+      {showSetupCard && (
+        <motion.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="glass-panel"
+          style={{ marginBottom: '26px', padding: '10px 26px 14px' }}
+          aria-label={t('overview.setup.title')}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 0 6px', gap: '12px', flexWrap: 'wrap' }}>
+            <h2 style={{ fontSize: '1.35rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <ListChecks size={18} color="var(--accent)" /> {t('overview.setup.title')}
+            </h2>
+          </div>
+          <p style={{ color: 'var(--text-secondary)', margin: '0 0 8px' }}>{t('overview.setup.subtitle')}</p>
+          <div>
+            {setupItems.map((item) => {
+              const inner = (
+                <>
+                  <span className="activity-icon" aria-hidden="true">
+                    {item.done === true
+                      ? <CheckCircle2 size={16} color="var(--accent-green, #556B2F)" />
+                      : <Circle size={16} color="var(--text-muted)" />}
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>
+                      {t(`overview.setup.${item.key}.label`)}
+                      {item.done === true && <span className="kicker" style={{ marginLeft: '10px' }}>{t('overview.setup.done')}</span>}
+                    </span>
+                    <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.83rem' }}>
+                      {t(`overview.setup.${item.key}.desc`)}
+                    </span>
+                  </span>
+                  {item.to && <ArrowRight size={15} color="var(--text-muted)" aria-hidden="true" />}
+                </>
+              );
+              const rowStyle = item.to ? { textDecoration: 'none' } : {};
+              return item.to ? (
+                <Link key={item.key} to={item.to} className="activity-row" style={rowStyle}>{inner}</Link>
+              ) : (
+                <div key={item.key} className="activity-row" style={rowStyle}>{inner}</div>
+              );
+            })}
+          </div>
+        </motion.section>
       )}
 
       {stats ? (
