@@ -22,6 +22,7 @@ from core.embed import (
     success_embed,
     usage_embed,
 )
+import json
 import logging
 import random
 import re
@@ -39,11 +40,21 @@ log = logging.getLogger(__name__)
 
 DB_FILE = Path("Data/giveaways.json")
 # Bot-mediated web cancel queue (FLOW_GIVEAWAY_WEB_CANCEL_ENABLED,
-# default OFF): the web API appends cancel requests here and this
-# cog's loop drains them through _end_giveaway. The API never touches
-# giveaways.json itself, so it cannot race this loop's whole-file
-# load/save. Shape: {"requests": [{guild_id, message_id, action,
-# requested_by, requested_at}, ...]} -- no new DB schema.
+# default OFF): the web API writes one immutable file per cancel
+# request under REQUESTS_DIR (req-<ts_ms>-<rand>.json, via same-dir
+# temp write + os.replace) and this cog's loop drains them through
+# _end_giveaway. The API never touches giveaways.json itself, so it
+# cannot race this loop's whole-file load/save. Per-request files
+# (rather than the old whole-file queue) remove the cross-process
+# load->modify->save race: writers never overwrite each other and
+# the drainer unlinks only the exact files it read. Record shape is
+# unchanged: {guild_id, message_id, action, requested_by,
+# requested_at} -- no new DB schema.
+REQUESTS_DIR = Path("Data/giveaway_requests")
+# Legacy whole-file queue from before the per-request hardening.
+# The API no longer writes it; the drainer still reads whatever a
+# pre-upgrade API queued there, processes it ahead of the
+# per-request files, and removes the file once drained.
 REQUESTS_FILE = Path("Data/giveaway_requests.json")
 
 FOOTER = "Kumiho • Giveaway System"  # legacy default; localized via giveaway.footer
@@ -90,39 +101,66 @@ def _load() -> dict:
     return data
 
 
-def _web_cancel_request_key(req) -> tuple:
-    if not isinstance(req, dict):
-        return (None, None, None, None)
-    return (
-        str(req.get("guild_id")),
-        str(req.get("message_id")),
-        str(req.get("requested_at")),
-        str(req.get("requested_by")),
-    )
+def _load_web_cancel_request_items() -> list:
+    """Snapshot the queue as ``(path, record)`` pairs, legacy first.
+
+    Per-request files are immutable once the API's atomic rename
+    lands them, so reading one can never observe a torn write;
+    files that fail to parse (or parse to a non-dict) are returned
+    as ``(path, None)``-style entries so the drainer unlinks them
+    instead of letting one corrupt file poison every later tick.
+    Temp files from in-flight API writes (``.tmp-*``) never match
+    the ``req-*.json`` glob, so a half-written request is simply
+    picked up by a later tick once renamed into place. Legacy
+    whole-file entries carry ``path=None``.
+    """
+    items = []
+    legacy = json_load(REQUESTS_FILE)
+    legacy_requests = legacy.get("requests") if isinstance(legacy, dict) else None
+    if isinstance(legacy_requests, list):
+        items.extend((None, req) for req in legacy_requests)
+    try:
+        paths = sorted(REQUESTS_DIR.glob("req-*.json"))
+    except OSError:
+        paths = []
+    for path in paths:
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            log.warning("dropping unreadable giveaway request file %s: %s", path, e)
+            items.append((path, None))
+            continue
+        items.append((path, record if isinstance(record, dict) else None))
+    return items
 
 
 def _load_web_cancel_requests() -> list:
-    data = json_load(REQUESTS_FILE)
-    requests = data.get("requests") if isinstance(data, dict) else None
-    return requests if isinstance(requests, list) else []
+    return [req for _path, req in _load_web_cancel_request_items()]
 
 
-def _clear_drained_web_cancel_requests(processed_keys: set) -> None:
-    """Drop the requests this tick drained, keep any that arrived since.
+def _clear_drained_web_cancel_requests(paths, *, clear_legacy: bool) -> None:
+    """Unlink exactly the per-request files this tick read.
 
-    Re-reads the file before writing so a request the API appended
-    while this tick was ending giveaways is preserved (the appends
-    are whole-file json_save writes, same as every other JSON file
-    here, so this narrows -- not eliminates -- the cross-process
-    race window).
+    A request the API queues while this tick is ending giveaways
+    lands as a *new* filename that was not in the snapshot, so it
+    is never unlinked here and is drained by a later tick -- the
+    whole-file overwrite that used to lose it is gone. The legacy
+    file is removed only when this tick actually read entries
+    from it; the API no longer writes it, so removing it cannot
+    race a new append (a still-running pre-upgrade API process is
+    the only writer that could, for one deploy window).
     """
-    if not processed_keys:
-        return
-    remaining = [
-        req for req in _load_web_cancel_requests()
-        if _web_cancel_request_key(req) not in processed_keys
-    ]
-    json_save(REQUESTS_FILE, {"requests": remaining})
+    for path in paths:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as e:
+            log.warning("could not unlink drained giveaway request %s: %s", path, e)
+    if clear_legacy:
+        try:
+            REQUESTS_FILE.unlink(missing_ok=True)
+        except OSError as e:
+            log.warning("could not remove legacy giveaway request file %s: %s",
+                        REQUESTS_FILE, e)
 
 
 # ── Prize types (G6) ───────────────────────────────────────────────────────
@@ -560,10 +598,10 @@ class Giveaways(commands.Cog):
         """
         if not giveaway_web_cancel_enabled():
             return []
-        requests = _load_web_cancel_requests()
-        if not requests:
+        items = _load_web_cancel_request_items()
+        if not items:
             return []
-        processed_keys = {_web_cancel_request_key(req) for req in requests}
+        requests = [req for _path, req in items]
         ended = []
         seen_ids = set()
         for req in requests:
@@ -584,7 +622,10 @@ class Giveaways(commands.Cog):
             seen_ids.add(id(target))
             await self._end_giveaway(target, data)
             ended.append(target)
-        _clear_drained_web_cancel_requests(processed_keys)
+        _clear_drained_web_cancel_requests(
+            [path for path, _req in items if path is not None],
+            clear_legacy=any(path is None for path, _req in items),
+        )
         return ended
 
     async def _end_giveaway(self, gw: dict, data: dict):
