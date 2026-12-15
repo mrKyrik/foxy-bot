@@ -1032,6 +1032,9 @@
     "ozelkomut-sil": {
       "help": "Bu sunucudaki statik yanıt tetikleyicisini siler."
     },
+    "panel": {
+      "help": "Web paneli (dashboard) adresini gösterir."
+    },
     "panel-ekle": {
       "desc": "Bir role veya üyeye web paneli erişimi verir (bot komutları değil).",
       "help": "Belirli bir role veya üyeye web paneli yetkisi tanımlar (bot komut yetkisi değildir; komutlar için rol-ekle)."
@@ -1353,9 +1356,6 @@
     },
     "yetki-liste": {
       "help": "Sunucunun özel komut izinlerini listeler."
-    },
-    "panel": {
-      "help": "Web paneli (dashboard) adresini gösterir."
     }
   },
   "common": {
@@ -3836,6 +3836,11 @@
     "user_not_found_body": "Belirtilen hedef kullanıcı çözümlenemedi. Etiket, ID veya sunucudaki kullanıcı adını deneyin.",
     "user_not_found_title": "Kullanıcı Bulunamadı"
   },
+  "panel": {
+    "title": "🌐 Web Paneli",
+    "body": "Tarayıcıdan sunucu ayarlarını yönetebileceğin web paneli: {url}",
+    "button": "Web Panelini Aç"
+  },
   "perm": {
     "cat_already_used": "Bu onay zaten kullanıldı.",
     "cat_cancel_button": "❌ Vazgeç",
@@ -5085,10 +5090,5 @@
     "state_on": "açık",
     "status_body": "Durum: {state}\n{mappings}",
     "title_status": "🎧 Ses Rolleri"
-  },
-  "panel": {
-    "title": "🌐 Web Paneli",
-    "body": "Tarayıcıdan sunucu ayarlarını yönetebileceğin web paneli: {url}",
-    "button": "Web Panelini Aç"
   }
 }
