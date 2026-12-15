@@ -14,6 +14,7 @@ import os
 import sys
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
@@ -489,6 +490,92 @@ class TestAkisEkleWrappers(unittest.TestCase):
         self.assertEqual(record["cooldown_seconds"], 60)
         self.assertTrue(record["version"])
         self.assertIn("YENI", sent_text(sent))
+
+    def test_create_stamps_creator_snapshot_at_create(self):
+        # MOD-DEADLOCK (persona-p4): the non-owner manager's live
+        # roles (guild.get_member facts, the same source enable
+        # restamps from) are stamped at create, and the content
+        # version binds that stamped snapshot.
+        db = FakeDB()
+        cog, ctx, sent = cog_and_ctx(db)
+        run(cog.akis_ekle.callback(cog, ctx, rest=self.GOOD))
+        self.assertEqual(len(db.created), 1)
+        record = db.created[0]
+        self.assertEqual(record["created_by"], str(MANAGER_ID))
+        self.assertNotEqual(str(MANAGER_ID), str(GUILD_OWNER_ID))
+        self.assertEqual(record["owner_role_ids_snapshot"], [ROLE_ID])
+        self.assertEqual(record["version"], fc.rule_version(record))
+
+    def test_moderator_l0_send_test_then_enable(self):
+        # persona-p4 deadlock regression: a non-guild-owner manager
+        # creates an L0 send rule; with the create-time snapshot the
+        # dry-run ceiling passes RT3-01 (no ceiling_owner_lost),
+        # the draft promotes to testing, and enable succeeds with
+        # the enable-time restamp.
+        db = FakeDB()
+        cog, ctx, sent = cog_and_ctx(db)
+        run(cog.akis_ekle.callback(cog, ctx, rest=self.GOOD))
+        record = db.created[0]
+        self.assertEqual(record["tier"], "L0")
+        self.assertEqual(record["owner_role_ids_snapshot"], [ROLE_ID])
+        ctx2, sent2 = make_ctx(db)
+        with patch.dict(os.environ, {"FLOW_ENABLED": "1"}, clear=False):
+            run(cog.akis_test.callback(cog, ctx2, name="YENI"))
+        text2 = sent_text(sent2)
+        self.assertNotIn("ceiling_owner_lost", text2)
+        self.assertEqual(db.rules[record["id"]]["state"], "testing")
+        ctx3, sent3 = make_ctx(db)
+        run(cog.akis_enable.callback(cog, ctx3, rest="YENI"))
+        stored = db.rules[record["id"]]
+        self.assertEqual(stored["state"], "enabled")
+        self.assertEqual(stored["owner_role_ids_snapshot"], [ROLE_ID])
+        self.assertIn(TR["enabled_ok"].format(name="YENI", tier="L0"),
+                      sent_text(sent3))
+
+    def test_moderator_l1_grant_role_test_then_enable(self):
+        # L1 moderator path: create stamps the snapshot, dry-run
+        # passes the role ceiling, enable restamps + goes live.
+        db = FakeDB()
+        cog, ctx, sent = cog_and_ctx(db)
+        run(cog.akis_ekle.callback(
+            cog, ctx,
+            rest=f"ROL | on=level_up | action=grant_role role={ROLE_ID}"))
+        self.assertEqual(len(db.created), 1)
+        record = db.created[0]
+        self.assertEqual(record["tier"], "L1")
+        self.assertEqual(record["owner_role_ids_snapshot"], [ROLE_ID])
+        self.assertEqual(record["version"], fc.rule_version(record))
+        ctx2, sent2 = make_ctx(db)
+        with patch.dict(os.environ, {"FLOW_ENABLED": "1"}, clear=False):
+            run(cog.akis_test.callback(cog, ctx2, name="ROL"))
+        self.assertNotIn("ceiling_owner_lost", sent_text(sent2))
+        self.assertEqual(db.rules[record["id"]]["state"], "testing")
+        ctx3, sent3 = make_ctx(db)
+        run(cog.akis_enable.callback(cog, ctx3, rest="ROL"))
+        stored = db.rules[record["id"]]
+        self.assertEqual(stored["state"], "enabled")
+        self.assertEqual(stored["owner_role_ids_snapshot"], [ROLE_ID])
+
+    def test_enable_tampered_empty_snapshot_no_live_owner_denied(self):
+        # RT3-01 at enable (bot): a tampered empty snapshot whose
+        # creator no longer resolves live restamps to [] and the
+        # enable ceiling loop fails closed — never enabled.
+        rule = make_rule(
+            state="testing",
+            actions=[{"kind": "send_message", "template": "hi"}],
+            owner_role_ids_snapshot=[])
+        db = FakeDB(rules=[rule])
+        db.dry_runs["rule-1"] = 1
+        guild = make_guild()
+        _real_get_member = guild.get_member
+        guild.get_member = lambda mid: (
+            None if str(mid) == str(MANAGER_ID) else _real_get_member(mid))
+        cog, ctx, sent = cog_and_ctx(db, guild)
+        run(cog.akis_enable.callback(cog, ctx, rest="L15"))
+        self.assertEqual(db.rules["rule-1"]["state"], "testing")
+        self.assertIn(
+            TR["enable_denied"].format(reason="ceiling_owner_lost"),
+            sent_text(sent))
 
     def test_create_survives_sibling_listing_failure(self):
         db = FakeDB()
