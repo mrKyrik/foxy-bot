@@ -3,9 +3,9 @@
 ``f.akıs ekle <name> from=<preset> [params]`` must expand via the
 single ``core.flows.PRESET_REGISTRY`` to an ordinary validated rule
 dict (no new stored shape, tiers computed by the normal path),
-``f.akıs templates`` lists all five presets, and an unknown preset
-yields the localized error. Burst/voice-time presets are deferred
-to sibling branches and must not be faked here.
+``f.akıs templates`` lists all seven presets, and an unknown preset
+yields the localized error. Burst/voice-time presets ride the
+existing env-gated kinds on this base (see flow6-presets2).
 """
 import asyncio
 import json
@@ -316,12 +316,12 @@ class TestPresetErrors(unittest.TestCase):
 
     def test_deferred_presets_not_listed(self):
         # Unified registry: the parser list IS core's registry (all
-        # five presets). Burst/voice-time kinds live on sibling
-        # branches and must not be faked as available presets.
+        # seven presets). The old burst-ban / voice-time-xp names
+        # were never registered and stay unlisted.
         self.assertEqual(
             set(_FLOW_PRESET_NAMES),
             {"person-watch", "person-speak", "selam-reaction",
-             "level-swap", "welcome-voice"})
+             "level-swap", "welcome-voice", "burst-alert", "voice-vip"})
         self.assertEqual(set(_FLOW_PRESET_NAMES), set(fc.PRESET_REGISTRY))
         self.assertNotIn("burst-ban", fc.PRESET_REGISTRY)
         self.assertNotIn("voice-time-xp", fc.PRESET_REGISTRY)
@@ -389,7 +389,8 @@ class TestCogPaths(unittest.TestCase):
         self.assertIn(TR["templates_title"], text)
         self.assertIn(TR["templates_usage"], text)
         for name in ("person-watch", "person-speak", "selam-reaction",
-                     "level-swap", "welcome-voice"):
+                     "level-swap", "welcome-voice", "burst-alert",
+                     "voice-vip"):
             self.assertIn(name, text)
         self.assertEqual(db.created, [])
 
@@ -415,7 +416,8 @@ class TestLocaleParity(unittest.TestCase):
         keys = ("unknown_preset", "templates_title", "templates_usage",
                 "preset_selam_reaction", "preset_level_swap",
                 "preset_welcome_voice", "preset_person_watch",
-                "preset_person_speak")
+                "preset_person_speak", "preset_burst_alert",
+                "preset_voice_vip")
         for lang in ("tr", "en", "de", "es", "fr"):
             fl = load_locale(lang)
             for key in keys:
