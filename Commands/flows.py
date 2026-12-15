@@ -2736,7 +2736,11 @@ class Flows(commands.Cog):
             log.exception("flows: create failed")
             await ctx.send(t("flows.db_unavailable", loc))
             return
-        await ctx.send(t("flows.added_ok", loc, name=record["name"], tier=record["tier"]))
+        message = t("flows.added_ok", loc, name=record["name"], tier=record["tier"])
+        switch = flow_core.disabled_feature_switch_for_rule(record)
+        if switch:
+            message += "\n" + t("flows.feature_off", loc, switch=switch)
+        await ctx.send(message)
 
     @akis.command(name="liste", aliases=("list",))
     async def akis_liste(self, ctx):
@@ -2873,6 +2877,12 @@ class Flows(commands.Cog):
         if any(d.get("reason") in flow_core.KILL_SWITCH_REASONS
                for d in decisions):
             previews.append(t("flows.kill_switch_hint", loc))
+        # feature_off denials name the bot-owner switch to flip, or the
+        # raw denied_ceiling (feature_off) line dead-ends the admin
+        # (enable keeps answering not_tested with no exit).
+        for switch in flow_core.feature_off_switches_for_decisions(
+                decisions, rule=eval_record):
+            previews.append(t("flows.feature_off", loc, switch=switch))
         if any((d.get("action") or {}).get("kind") == "add_reaction"
                for d in decisions):
             previews.append(t("flows.reaction_hint", loc))
@@ -2937,7 +2947,11 @@ class Flows(commands.Cog):
             enabler_id=enabler_id, approval=approval,
             allow_l0_bypass=bypass_ok)
         if not allowed:
-            await ctx.send(t("flows.enable_denied", loc, reason=reason))
+            message = t("flows.enable_denied", loc, reason=reason)
+            switch = flow_core.disabled_feature_switch_for_rule(record)
+            if switch:
+                message += "\n" + t("flows.feature_off", loc, switch=switch)
+            await ctx.send(message)
             return
         # Stamp the fresh owner snapshot BEFORE the ceiling loop so
         # the loop subset-checks the snapshot that will be persisted
@@ -2970,7 +2984,13 @@ class Flows(commands.Cog):
             ctx_ceiling["panic_locked"] = False
             denial = flow_core.ceiling_denial(record, action, ctx_ceiling)
             if denial:
-                await ctx.send(t("flows.enable_denied", loc, reason=denial))
+                message = t("flows.enable_denied", loc, reason=denial)
+                switch = flow_core.feature_off_switch_name(
+                    action=action, reason=denial)
+                if switch and flow_core.feature_switch_enabled(switch) is False:
+                    message += "\n" + t(
+                        "flows.feature_off", loc, switch=switch)
+                await ctx.send(message)
                 return
         _prev_state = record.get("state")
         record["state"] = "enabled"
