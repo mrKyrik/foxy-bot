@@ -792,7 +792,7 @@ _PRESET_ROLE_MENTION_RE = re.compile(r"^<@&([0-9]+)>$")
 PRESET_REGISTRY = {
     "person-watch": {
         "event_type": "voice_join",
-        "params": ("user", "text", "channel", "cooldown"),
+        "params": ("user", "channel", "text", "cooldown"),
         "required_params": ("user",),
         "aliases": {
             "user_id": "user", "actor_id": "user",
@@ -833,7 +833,7 @@ PRESET_REGISTRY = {
     },
     "welcome-voice": {
         "event_type": "voice_join",
-        "params": ("text", "channel", "cooldown"),
+        "params": ("channel", "text", "cooldown"),
         "required_params": (),
         "aliases": {
             "template": "text", "channel_id": "channel",
@@ -907,6 +907,45 @@ def _preset_text_ok(text) -> bool:
     return ok and not _COMMA_ACTION_RE.search(text)
 
 
+# Known preset param tokens that terminate an unquoted ``text=``
+# value for direct ``expand_preset`` callers (mirrored in
+# Commands.flows, which tokenises the ``from=`` rest). A verbatim
+# templates copy in ``text=... channel=...`` order used to swallow
+# ``channel=...`` into the template (``channel_id`` null, still
+# validates); the text now ends at the next token below and the
+# tail is promoted to params before alias normalisation.
+_PRESET_TEXT_PARAM_TOKENS = (
+    "channel", "emoji", "user", "content", "min_level",
+    "grant_role", "revoke_role", "cooldown")
+_PRESET_TEXT_TERMINATOR_RE = re.compile(
+    r"(?is)\s+(" + "|".join(_PRESET_TEXT_PARAM_TOKENS) + r")=")
+
+
+def _split_preset_text_value(value):
+    """Split a ``text`` value at the next known preset param token.
+
+    Returns ``(clean_text, tail_params)``; ``tail_params`` is ``{}``
+    when no terminator is present and ``None`` when the tail holds a
+    bare (no ``=``) token.
+    """
+    if not isinstance(value, str):
+        return value, {}
+    match = _PRESET_TEXT_TERMINATOR_RE.search(value)
+    if not match:
+        return value, {}
+    clean = value[:match.start()].strip()
+    tail = {}
+    for token in value[match.start():].split():
+        if "=" not in token:
+            return clean, None
+        key, val = token.split("=", 1)
+        key = key.strip().lower()
+        if not key or key in tail:
+            return clean, None
+        tail[key] = val.strip()
+    return clean, tail
+
+
 def expand_preset(name, params=None, *, locale="en", rule_name=None,
                   **kwargs):
     """Expand a preset to a plain validated rule dict.
@@ -941,6 +980,20 @@ def expand_preset(name, params=None, *, locale="en", rule_name=None,
     loc = str(raw.pop("locale", locale) or "en").strip().lower()
     if loc not in PERSON_WATCH_DEFAULT_TEXT:
         loc = "en"
+    # Unquoted ``text=`` terminates at the next known preset param
+    # token (verbatim templates copy): promote the tail to params
+    # so ``channel=...`` sets the channel instead of polluting the
+    # template text. Duplicates are rejected below as before.
+    for text_key in ("text", "template"):
+        if isinstance(raw.get(text_key), str):
+            clean, tail = _split_preset_text_value(raw[text_key])
+            if tail is None:
+                return None, "unknown_option"
+            for tail_key, tail_value in tail.items():
+                if tail_key in raw:
+                    return None, "unknown_option"
+                raw[tail_key] = tail_value
+            raw[text_key] = clean
     aliases = entry["aliases"]
     normalised_params = {}
     for key, value in raw.items():
