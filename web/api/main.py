@@ -2967,6 +2967,7 @@ def _flow_ceiling_facts(guild_id, owner_id, actor_id=None) -> dict:
         "bot_permissions": bot["permissions"],
         "actor": actor,
         "actor_id": str(actor_id) if actor_id else None,
+        "owner_id": str(owner_id) if owner_id else None,
     }
 
 
@@ -2981,7 +2982,53 @@ def _flow_facts_or_503(guild_id, owner_id, actor_id=None) -> dict:
             detail="Ceiling facts unavailable; flow enable/dry-run refused.")
 
 
-def _flow_ceiling_ctx(facts, record, action, event=None) -> dict:
+def _flow_invoke_target_flags(facts, action, event=None):
+    """(invoke_target_missing, invoke_channel_missing) from REST facts.
+
+    Mirrors the cog's ``_build_invoke_ctx`` resolution as far as the
+    web facts reach: an ``actor`` ref is missing only when actor facts
+    were actually loaded and show a non-member (enable-time / default
+    preview shape has no actor facts and is judged at fire time, like
+    the target-hierarchy layer); a snowflake member ref that is
+    neither the loaded actor nor the rule owner was never loaded here,
+    so it fails closed. Channel refs degrade like ``send_message``
+    above when the auxiliary channel list is unavailable; the cog
+    re-proves the concrete output channel at fire time.
+    """
+    try:
+        args, _reason = _flow_core().validate_invoke_args(
+            action.get("flow_command_key"), action.get("flow_args"))
+    except Exception:
+        return False, False
+    if args is None:
+        # Bad argv is the dispatcher's/ceiling's verdict to report.
+        return False, False
+    facts = facts or {}
+    actor = facts.get("actor")
+    actor_id = facts.get("actor_id")
+    target_ref = args.get("target_member_ref") or "actor"
+    if target_ref == "actor":
+        target_missing = bool(actor is not None and not actor["is_member"])
+    elif actor_id and str(target_ref) == str(actor_id):
+        target_missing = bool(actor is None or not actor["is_member"])
+    elif facts.get("owner_id") and str(target_ref) == str(facts["owner_id"]):
+        target_missing = not bool(facts.get("owner_is_member"))
+    else:
+        target_missing = True
+    channel_ids = facts.get("channel_ids")
+    channel_ref = args.get("target_channel_ref") or "event"
+    if channel_ref == "event":
+        channel_id = (event or {}).get("channel_id") or action.get("channel_id")
+        channel_missing = bool(
+            channel_id and channel_ids is not None
+            and str(channel_id) not in channel_ids)
+    else:
+        channel_missing = bool(
+            channel_ids is not None and str(channel_ref) not in channel_ids)
+    return target_missing, channel_missing
+
+
+def _flow_ceiling_ctx(facts, record, action, event=None, invoke_facts=None) -> dict:
     """Plain-dict ceiling context mirroring the bot's ``_ceiling_ctx``.
 
     Built from the real REST facts above — no fictional positions or
@@ -2993,6 +3040,16 @@ def _flow_ceiling_ctx(facts, record, action, event=None) -> dict:
     bot re-checks live. Channel-overwrite facts are not observable
     here, so ``send_message`` channel permissions remain a fire-time
     bot check (``_send_ctx``); channel existence is real.
+
+    ``invoke_command`` actions additionally carry the FLOW-P3 3C
+    prefetched gate facts (``invoke_facts``, keyed
+    ``(rule_id, flow_command_key)`` like the cog's ``_invoke_context``):
+    the per-guild ``flow_command_allowlist`` grant and the
+    owner-as-invoker gate. Absent facts stay False — the core
+    four-gate evaluation then fails closed (``invoke_guild_denied`` /
+    ``invoke_owner_lost``), never a vacuous pass. Bot permissions are
+    the guild-level REST flags (the cog's enable-time shape);
+    output-channel permissions are re-proven at fire time.
     """
     roles_by_id = facts.get("roles_by_id") or {}
     role_id = str(action.get("role_id")) if action.get("role_id") else None
@@ -3006,7 +3063,7 @@ def _flow_ceiling_ctx(facts, record, action, event=None) -> dict:
         action.get("kind") == "send_message" and channel_id
         and facts.get("channel_ids") is not None
         and str(channel_id) not in facts["channel_ids"])
-    return {
+    ctx = {
         "guild_unavailable": False,
         "member_not_in_guild": bool(actor and not actor["is_member"]),
         "target_role_missing": bool(role_id) and target_role is None,
@@ -3034,24 +3091,132 @@ def _flow_ceiling_ctx(facts, record, action, event=None) -> dict:
             _flow_perm_names(target_role["permissions"]) if target_role else set()),
         "panic_locked": False,
     }
+    if action.get("kind") == "invoke_command":
+        gate = {}
+        if invoke_facts:
+            gate = invoke_facts.get(
+                (str(record.get("id")), action.get("flow_command_key"))) or {}
+        ctx["invoke_guild_granted"] = gate.get("invoke_guild_granted") is True
+        ctx["invoke_owner_gate"] = gate.get("invoke_owner_gate") is True
+        target_missing, channel_missing_inv = _flow_invoke_target_flags(
+            facts, action, event)
+        ctx["invoke_target_missing"] = bool(target_missing)
+        ctx["invoke_channel_missing"] = bool(channel_missing_inv)
+    return ctx
 
 
-def _flow_lazy_ctx_for(guild_id, record, actor_id, cache):
+async def _flow_invoke_gate_facts(guild_id, record, facts) -> dict:
+    """Prefetch invoke gate facts for one record, mirroring the cog.
+
+    Returns ``{(rule_id, flow_command_key): {"invoke_guild_granted":
+    bool, "invoke_owner_gate": bool}}`` for each invoke action. Two
+    facts core cannot compute from REST facts alone: the per-guild
+    grant (``flow_command_allowlist`` via
+    ``shared_db.flow_command_granted``) and the owner-as-invoker gate
+    (the manual command's kumiho gate via
+    ``evaluate_kumiho_permissions_for_principal``, evaluated for the
+    RULE OWNER with the live REST owner facts — roles, administrator
+    flag, guild-owner id — never a synthesized ctx). Any failure —
+    missing accessor/evaluator, DB error, owner not a member — leaves
+    the fact False so core fails closed.
+    """
+    flow_core = _flow_core()
+    out = {}
+    facts = facts or {}
+    owner_id = str(record.get("created_by") or facts.get("owner_id") or "")
+    for action in record.get("actions") or ():
+        if (action or {}).get("kind") != "invoke_command":
+            continue
+        key = action.get("flow_command_key")
+        gate = {"invoke_guild_granted": False, "invoke_owner_gate": False}
+        entry = flow_core.invoke_registry_entry(key)
+        if entry is not None and owner_id:
+            grantor = getattr(shared_db, "flow_command_granted", None)
+            if grantor is not None:
+                try:
+                    gate["invoke_guild_granted"] = bool(
+                        await grantor(str(guild_id), str(key)))
+                except Exception:
+                    logger.warning(
+                        "flows api: invoke grant check failed (guild=%s key=%s)",
+                        guild_id, key)
+                    gate["invoke_guild_granted"] = False
+            if facts.get("owner_is_member"):
+                try:
+                    from core.checks import (
+                        evaluate_kumiho_permissions_for_principal,
+                    )
+                except Exception:
+                    evaluate_kumiho_permissions_for_principal = None
+                if evaluate_kumiho_permissions_for_principal is not None:
+                    try:
+                        await evaluate_kumiho_permissions_for_principal(
+                            shared_db,
+                            user_id=owner_id,
+                            guild_id=str(guild_id),
+                            guild_owner_id=facts.get("guild_owner_id"),
+                            is_administrator=bool(
+                                "administrator" in
+                                (facts.get("owner_permissions") or set())),
+                            user_role_ids=[
+                                str(r) for r in
+                                (facts.get("owner_role_ids") or ())],
+                            cmd_name=entry["permission_key"],
+                            default_access=entry["default_access"],
+                        )
+                        gate["invoke_owner_gate"] = True
+                    except Exception:
+                        gate["invoke_owner_gate"] = False
+        out[(str(record.get("id")), key)] = gate
+    return out
+
+
+def _flow_record_has_invoke(record) -> bool:
+    return any((a or {}).get("kind") == "invoke_command"
+               for a in (record or {}).get("actions") or ())
+
+
+def _flow_lazy_ctx_for(guild_id, record, actor_id, cache, invoke_facts=None):
     """``ctx_for`` callback loading real ceiling facts on first use.
 
     Lazy so kill-switch/state/condition short-circuits in the
     dispatcher never pay for REST facts they do not judge; a load
     failure raises ``_FlowCeilingUnavailable`` before any audit row
     is written, so no fictional dry-run can enter the enable gate.
+    ``invoke_facts`` (prefetched async gate facts, see
+    ``_flow_prepare_ctx_for``) pass through to the ctx builder.
     """
 
     def ctx_for(rule, action, ev):
         if "facts" not in cache:
             cache["facts"] = _flow_ceiling_facts(
                 guild_id, record.get("created_by"), actor_id=actor_id)
-        return _flow_ceiling_ctx(cache["facts"], rule, action, ev)
+        return _flow_ceiling_ctx(
+            cache["facts"], rule, action, ev, invoke_facts=invoke_facts)
 
     return ctx_for
+
+
+async def _flow_prepare_ctx_for(guild_id, record, actor_id, cache,
+                                prefetch_invoke=True):
+    """``ctx_for`` for a preview, with invoke gate facts prefetched.
+
+    The owner-as-invoker gate reads the same REST owner facts the
+    ceiling ctx is built from, so for invoke rules the facts load
+    eagerly (failing closed 503 like the lazy path) and the async
+    grant/gate prefetch runs before dispatch — the cog's
+    ``_invoke_context`` shape. Callers pass ``prefetch_invoke=False``
+    when a kill switch short-circuits the dispatcher before any
+    ceiling judgment, preserving the lazy no-facts behavior there.
+    """
+    invoke_facts = {}
+    if prefetch_invoke and _flow_record_has_invoke(record):
+        cache["facts"] = _flow_facts_or_503(
+            guild_id, record.get("created_by"), actor_id=actor_id)
+        invoke_facts = await _flow_invoke_gate_facts(
+            guild_id, record, cache["facts"])
+    return _flow_lazy_ctx_for(
+        guild_id, record, actor_id, cache, invoke_facts=invoke_facts)
 
 
 def _flow_dispatch_or_503(flow_core, event, eval_record, ctx_for, switches):
@@ -3062,6 +3227,10 @@ def _flow_dispatch_or_503(flow_core, event, eval_record, ctx_for, switches):
             global_off=switches["kill_switch_global"],
             guild_suspended=switches["guild_suspended"],
             panic_locked=False, daily_count=0,
+            # FLOW-P3 3C per-feature switch, mirroring the cog: a
+            # preview must not mint a dry-run credit while invoke is
+            # off (missing switch entry fails closed).
+            invoke_feature_off=not switches.get("invoke_enabled", False),
         )
     except _FlowCeilingUnavailable:
         logger.warning("flows api: dry-run ceiling facts unavailable (guild=%s)",
@@ -3091,6 +3260,7 @@ async def _flow_audit_decisions(guild_id, record, event, decisions):
                 "trigger_actor_id": str(event["actor_id"]) if event.get("actor_id") else None,
                 "rule_owner_id": record.get("created_by"),
                 "action_kind": action.get("kind"),
+                "flow_command_key": action.get("flow_command_key"),
                 "action_tier": flow_core.ACTION_TIERS.get(action.get("kind") or ""),
                 "target_member_id": str(event["actor_id"]) if event.get("actor_id") else None,
                 "target_channel_id": (str(action["channel_id"]) if action.get("channel_id")
@@ -3366,8 +3536,11 @@ async def dry_run_flow_rule(guild_id: str, rule_id: str,
     # target hierarchy/guild-owner guards against it would deny
     # every owner-authored preview. Owner/bot/role ceiling facts are
     # real either way; target-member guards re-judge at fire time.
-    ctx_for = _flow_lazy_ctx_for(
-        guild_id, record, getattr(req, "actor_id", None), facts_cache)
+    ctx_for = await _flow_prepare_ctx_for(
+        guild_id, eval_record, getattr(req, "actor_id", None), facts_cache,
+        prefetch_invoke=not (
+            switches["kill_switch_global"] or switches["guild_suspended"]
+            or not switches.get("invoke_enabled", False)))
     decisions = _flow_dispatch_or_503(
         flow_core, event, eval_record, ctx_for, switches)
     await _flow_audit_decisions(guild_id, record, event, decisions)
@@ -3481,10 +3654,22 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
     if not enabler_is_manager:
         raise HTTPException(status_code=403, detail="flow_enable_manager_required")
     # Enable-time ceiling pre-check (RES-1 R4), same per-action loop
-    # as the bot: panic is neutral here (fire-time gate).
+    # as the bot: panic is neutral here (fire-time gate). Invoke
+    # actions additionally see the prefetched four-gate facts
+    # (guild grant + owner-as-invoker) and are subset-checked against
+    # the FRESH snapshot being stored, so a stale synced role the
+    # owner no longer holds live fails closed here instead of
+    # passing on a vacuous/old snapshot.
+    invoke_facts = await _flow_invoke_gate_facts(guild_id, record, facts)
+    snapshot_record = dict(record)
+    snapshot_record["owner_role_ids_snapshot"] = snapshot
     for action in record.get("actions") or ():
+        ctx_record = (snapshot_record
+                      if action.get("kind") == "invoke_command" else record)
         denial = flow_core.ceiling_denial(
-            record, action, _flow_ceiling_ctx(facts, record, action))
+            record, action,
+            _flow_ceiling_ctx(facts, ctx_record, action,
+                              invoke_facts=invoke_facts))
         if denial:
             raise HTTPException(status_code=403,
                                 detail=f"Enable denied ({denial}).")
@@ -3687,8 +3872,11 @@ async def dry_run_flow_graph(guild_id: str, rule_id: str,
         eval_record["state"] = "testing"
     facts_cache = {}
     # Explicitly fixtured actor only (see the plain dry-run handler).
-    ctx_for = _flow_lazy_ctx_for(
-        guild_id, candidate, fixture.actor_id, facts_cache)
+    ctx_for = await _flow_prepare_ctx_for(
+        guild_id, eval_record, fixture.actor_id, facts_cache,
+        prefetch_invoke=not (
+            switches["kill_switch_global"] or switches["guild_suspended"]
+            or not switches.get("invoke_enabled", False)))
     decisions = _flow_dispatch_or_503(
         flow_core, event, eval_record, ctx_for, switches)
     await _flow_audit_decisions(guild_id, candidate, event, decisions)
