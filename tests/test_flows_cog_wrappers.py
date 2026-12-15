@@ -516,6 +516,62 @@ class TestAkisEkleWrappers(unittest.TestCase):
         # cycle_rejected template with the (random) record id repeated.
         self.assertTrue(sent_text(sent).startswith(
             TR["cycle_rejected"].split("{cycle}")[0]))
+        # Persona-p3 D1: the rejection names the rule, never its raw
+        # hex id.
+        text = sent_text(sent)
+        self.assertIn("LOOP", text)
+        self.assertNotRegex(text, r"\b[0-9a-f]{32}\b")
+
+    def test_canonical_content_rule_saves_and_enables(self):
+        # Persona-p3 D1/S02: the rule the surfaces teach —
+        # message_created + content_word + send_message — must save
+        # (not rejected as a self-loop) and then enable.
+        db = FakeDB()
+        cog, ctx, sent = cog_and_ctx(db)
+        run(cog.akis_ekle.callback(
+            cog, ctx,
+            rest="SOS | on=message_created | content_word=help | "
+                 "action=send_message text=help is coming"))
+        self.assertEqual(len(db.created), 1)
+        self.assertNotIn(TR["cycle_rejected"].split("{cycle}")[0],
+                         sent_text(sent))
+        record = db.created[0]
+        self.assertEqual(record["event_type"], "message_created")
+        self.assertEqual(record["conditions"],
+                         [{"kind": "content_word", "literal": "help"}])
+        # Simulate the successful test step, then enable for real.
+        db.rules[record["id"]]["state"] = "testing"
+        db.dry_runs[record["id"]] = 1
+        ctx2, sent2 = make_ctx(db)
+        run(cog.akis_enable.callback(cog, ctx2, rest="SOS"))
+        self.assertEqual(db.rules[record["id"]]["state"], "enabled")
+        self.assertIn(TR["enabled_ok"].format(name="SOS", tier="L0"),
+                      sent_text(sent2))
+
+    def test_true_cycle_A_B_A_rejected_at_save_with_names(self):
+        # A (plain message_created -> grant_xp emits level_up) and
+        # B (level_up -> send_message emits message_created) form a
+        # true cycle: saving the second rule is rejected, naming
+        # both rules — with no raw hex ids in the message.
+        db = FakeDB()
+        cog, ctx, sent = cog_and_ctx(db)
+        run(cog.akis_ekle.callback(
+            cog, ctx,
+            rest="BBB | on=level_up | action=send_message text=hi"))
+        self.assertEqual(len(db.created), 1)
+        ctx2, sent2 = make_ctx(db)
+        run(cog.akis_ekle.callback(
+            cog, ctx2,
+            rest="AAA | on=message_created | action=grant_xp amount=10"))
+        self.assertEqual(len(db.created), 1)
+        text = sent_text(sent2)
+        self.assertTrue(text.startswith(
+            TR["cycle_rejected"].split("{cycle}")[0]))
+        self.assertIn("AAA", text)
+        self.assertIn("BBB", text)
+        self.assertNotRegex(text, r"\b[0-9a-f]{32}\b")
+        rejected_id = db.created[0]["id"]
+        self.assertNotIn(rejected_id, text)
 
     def test_create_db_failure_sends_db_unavailable(self):
         db = FakeDB()

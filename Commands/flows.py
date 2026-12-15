@@ -553,6 +553,25 @@ def _fmt_ts(value, loc) -> str:
     return str(value)[:19]
 
 
+def _cycle_label(cycle, rules, loc) -> str:
+    """Human, localized cycle label for the save/enable rejection.
+
+    Renders rule *names* (never raw hex ids — persona-p3 D1); a rule
+    with no usable name, or an id absent from ``rules``, renders as
+    the localized unnamed-flow label.
+    """
+    names = {}
+    for rule in rules or ():
+        if isinstance(rule, dict):
+            names[str(rule.get("id"))] = _notice_safe_name(rule.get("name"))
+    unnamed = t("flows.cycle_unnamed_rule", loc)
+    parts = []
+    for rid in cycle or ():
+        name = names.get(str(rid), "")
+        parts.append(name if name and name != "?" else unnamed)
+    return " -> ".join(parts) if parts else unnamed
+
+
 def _rule_actions_label(record) -> str:
     """Stored action kinds for a ``liste`` line (FLOW3 S10).
 
@@ -1906,7 +1925,7 @@ class Flows(commands.Cog):
         siblings = siblings or []  # a None-returning backend must not crash the + below
         cycle = flow_core.find_cycle(siblings + [record])
         if cycle:
-            await ctx.send(t("flows.cycle_rejected", loc, cycle=" -> ".join(str(c) for c in cycle)))
+            await ctx.send(t("flows.cycle_rejected", loc, cycle=_cycle_label(cycle, siblings + [record], loc)))
             return
         # Duplicate names make test/enable/sil ambiguous (blind audit:
         # a second LV1 was silently created); reject with guidance.
@@ -2086,7 +2105,7 @@ class Flows(commands.Cog):
         dry_runs = dry_runs or 0
         cycle = flow_core.find_cycle(siblings)
         if cycle:
-            await ctx.send(t("flows.cycle_rejected", loc, cycle=" -> ".join(str(c) for c in cycle)))
+            await ctx.send(t("flows.cycle_rejected", loc, cycle=_cycle_label(cycle, siblings, loc)))
             return
         record = dict(record)
         # RT3-04: the bypass is an explicit caller argument, never a
