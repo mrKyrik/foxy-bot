@@ -150,7 +150,7 @@ const MainSidebar = ({ setAuthToken }) => {
             <LogOut size={18} /> {t('nav.logout')}
           </button>
           <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', padding: '10px 14px 0', lineHeight: 1.5 }}>
-            Kumiho · gece defteri<br />sunucu sakin, tilki uyanık.
+            {t('common.tagline_title')}<br />{t('common.tagline_subtitle')}
           </p>
         </div>
       </nav>
