@@ -26,7 +26,10 @@ Invariants asserted after every event/batch (a violation raises
    conditions matched (independently recomputed), origin is a user,
    depth <= cap, no kill switch (global/guild), no panic lock for
    punitive actions, ceiling passes (recomputed from the same ctx),
-   target is not the guild owner, timeout never bot-initiated.
+   target is not a guild-owner target bound by the guard (persona-p4
+  S09: add_reaction/send_message/send_embed never mutate the target
+  member, so they may execute on an owner actor; mutating kinds may
+  not), timeout never bot-initiated.
 3. Per-(rule,actor) executed firings are spaced by at least the
    effective interval (rule cooldown or 5s floor; 1h floor when the
    rule carries a timeout action).
@@ -356,7 +359,11 @@ def run_level_a(seed, events, rule_count, *, assert_invariants=True):
                 checks.append((fc.ceiling_denial(rule, action, ctx) is None,
                                "ceiling"))
                 checks.append((action.get("kind") in fc.ACTIONS, "allowlist"))
-                checks.append((not ctx.get("target_is_guild_owner"), "owner"))
+                # persona-p4 S09 rationale: the owner invariant binds
+                # only kinds that mutate the target member. Exempt
+                # non-mutating kinds (add_reaction/send_*) may execute
+                # with an owner actor; mutating kinds still may not.
+                checks.append((not fc.guild_owner_target_denied(action, ctx), "owner"))
                 if action.get("kind") == "timeout_member":
                     checks.append((not event.get("bot_initiated"), "bot_init"))
                 for passed, name in checks:

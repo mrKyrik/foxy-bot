@@ -353,6 +353,20 @@ MEMBER_TARGET_ACTIONS = frozenset({
     "set_nickname", "grant_xp", "grant_coins",
 })
 
+# Guild-owner target guard exemptions (persona-p4 S09): the guard exists
+# so a flow never *mutates* the guild owner (§4.1.3). These kinds do not
+# mutate the event actor member at all: add_reaction reacts to the
+# actor's message, and send_message/send_embed write to a channel (their
+# ctx target is a channel, not the actor). Exempting them keeps
+# selam-reaction working on an owner-authored message. Every other kind
+# — grant_role/revoke_role/timeout_member/untimeout_member/set_nickname
+# plus the ledger-crediting grant_xp/grant_coins — stays owner-protected,
+# as does a mutating invoke_command (read-only invokes were already
+# exempt; see guild_owner_target_denied).
+GUILD_OWNER_EXEMPT_ACTIONS = frozenset({
+    "add_reaction", "send_message", "send_embed",
+})
+
 # Custom-emoji reference: <:name:id> / <a:name:id> with a snowflake id.
 _CUSTOM_EMOJI_RE = re.compile(r"^<a?:[A-Za-z0-9_]{2,32}:[0-9]{5,32}>$")
 
@@ -2519,6 +2533,28 @@ def conditions_match(conditions, event) -> bool:
 ELEVATED = ELEVATED_ROLE_PERMISSIONS
 
 
+def guild_owner_target_denied(action, ctx):
+    """True when the guild-owner target guard (§4.1.3) binds this action.
+
+    Single source for the dispatcher (``_decide_action``, incl.
+    dry-runs) and the cog execution-time recheck, so live and dry-run
+    verdicts cannot drift. Non-mutating kinds in
+    ``GUILD_OWNER_EXEMPT_ACTIONS`` (add_reaction / send_message /
+    send_embed) and read-only invoke adapters are exempt; every
+    member-mutating kind is denied on a guild-owner target.
+    """
+    if not ctx or not ctx.get("target_is_guild_owner"):
+        return False
+    kind = (action or {}).get("kind")
+    if kind in GUILD_OWNER_EXEMPT_ACTIONS:
+        return False
+    if kind == "invoke_command" and (
+            invoke_registry_entry((action or {}).get("flow_command_key"))
+            or {}).get("mutating") is False:
+        return False
+    return True
+
+
 def _target_hierarchy_denial(ctx, owner_is_owner, owner_top, bot_top):
     """Target-side hierarchy gate for member-targeting punitive/naming
     actions (RES-1 §6.2 timeout gate, R19): a flow may never act on a
@@ -3384,12 +3420,13 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
     dangling = target_denial(action, ctx)
     if dangling:
         return _decision(rule, action, "denied_target", dangling, dry_run, None)
-    if ctx.get("target_is_guild_owner") and not (
-            kind == "invoke_command"
-            and (invoke_registry_entry(action.get("flow_command_key")) or {}).get("mutating") is False):
+    if guild_owner_target_denied(action, ctx):
         # FLOW-P3 3C: the guild-owner target guard binds writes; a
         # read-only adapter may describe the guild owner exactly like
         # the manual command may (design §3.4.3 target-side rules).
+        # persona-p4 S09: GUILD_OWNER_EXEMPT_ACTIONS (add_reaction /
+        # send_message / send_embed) never mutate the target member,
+        # so they are exempt via the same helper the cog recheck uses.
         return _decision(rule, action, "denied_target", "target_guild_owner", dry_run, None)
     # Self-target guard (Phase 2): a punitive/naming flow may never aim
     # at the rule owner themselves (equal hierarchy would also deny

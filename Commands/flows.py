@@ -3400,10 +3400,11 @@ class Flows(commands.Cog):
         dangling = flow_core.target_denial(action, ctx)
         if dangling:
             return "denied_target", dangling, False
-        if ctx.get("target_is_guild_owner") and not (
-                action.get("kind") == "invoke_command"
-                and (flow_core.invoke_registry_entry(
-                    action.get("flow_command_key")) or {}).get("mutating") is False):
+        if flow_core.guild_owner_target_denied(action, ctx):
+            # Same helper as core dispatch/dry-run (persona-p4 S09):
+            # add_reaction/send_message/send_embed do not mutate the
+            # target member, so an owner-authored message/channel never
+            # trips this recheck; member-mutating kinds still do.
             return "denied_target", "target_guild_owner", False
         denial = flow_core.ceiling_denial(rule, action, ctx)
         if denial:
