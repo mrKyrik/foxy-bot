@@ -205,7 +205,14 @@ _UNSAFE_CHARS_MULTILINE_RE = re.compile(
 # C0 controls + DEL never belong in a rendered value or output line;
 # multiline text), never inside an escaped single-line value.
 _VALUE_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
-_OUTPUT_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# Bidi overrides/isolates and zero-width marks (RT3-10): stripped from
+# literal template/nickname text too, not only from substituted values.
+_BIDI_CONTROL_RE = re.compile(
+    "[\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff\ufffe\uffff]"
+)
+_OUTPUT_CONTROL_RE = re.compile(
+    r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff\ufffe\uffff]"
+)
 
 # Which Phase-1 events populate each template variable at emission
 # time (Commands/flows.build_event is the emission side). "role" is
@@ -275,8 +282,10 @@ def global_kill_switch_active(env=None) -> bool:
 
 
 def _is_snowflake(value) -> bool:
+    # RT3-14: isdigit() alone accepts non-ASCII digits (Arabic-Indic
+    # etc.) which the render path rejects; require plain ASCII.
     text = str(value or "")
-    return text.isdigit() and len(text) <= 32
+    return text.isascii() and text.isdigit() and 1 <= len(text) <= 32
 
 
 def _coerce_int(value, default=0):
@@ -438,6 +447,9 @@ def sanitise_nickname(rendered) -> str:
     message template, a nickname is a displayed name, not markup)."""
     text = str(rendered or "")
     text = "".join(" " if (ord(c) < 32 or ord(c) == 127) else c for c in text)
+    # RT3-10: literal bidi/control marks survive values-stripping route;
+    # strip them here too (before our own mass-mention ZWSP insert).
+    text = _BIDI_CONTROL_RE.sub("", text)
     text = _MASS_MENTION_RE.sub(lambda m: "@\u200b" + m.group(1), text)
     return text.strip()
 
@@ -848,16 +860,27 @@ def rendered_too_long(rendered) -> bool:
 
 def condition_matches(condition, event) -> bool:
     kind = condition.get("kind")
+    # RT3-15: a tampered condition with a missing/empty/non-snowflake
+    # id must never match (empty == empty for channel_is, and a
+    # missing role_id vacuously satisfies actor_lacks_role).
     if kind == "level_at_least":
         threshold = _coerce_int(condition.get("level"), 0)
+        if threshold < 1:
+            return False
         new_level = _coerce_int(event.get("level"), 0)
         old_level = _coerce_int(event.get("old_level"), new_level)
         return new_level >= threshold and old_level < threshold
     if kind == "actor_has_role":
+        if not _is_snowflake(condition.get("role_id")):
+            return False
         return str(condition.get("role_id")) in {str(r) for r in (event.get("actor_role_ids") or ())}
     if kind == "actor_lacks_role":
+        if not _is_snowflake(condition.get("role_id")):
+            return False
         return str(condition.get("role_id")) not in {str(r) for r in (event.get("actor_role_ids") or ())}
     if kind == "channel_is":
+        if not _is_snowflake(condition.get("channel_id")):
+            return False
         return str(event.get("channel_id") or "") == str(condition.get("channel_id") or "")
     return False
 
@@ -1021,6 +1044,11 @@ def ceiling_denial(rule, action, ctx):
         return None
 
     if kind == "send_message":
+        # RT3-09: a dangling send target must fail the enable-time
+        # ceiling loop too (web/bot enable call only ceiling_denial),
+        # not just the fire-time target_denial.
+        if ctx.get("target_channel_missing"):
+            return "target_channel_missing"
         if "send_messages" not in bot_perms or "view_channel" not in bot_perms:
             return "ceiling_bot_lost"
         return None
@@ -1059,7 +1087,9 @@ def target_denial(action, ctx):
         return "member_not_in_guild"
     if kind in ("grant_role", "revoke_role") and ctx.get("target_role_missing"):
         return "target_role_missing"
-    if kind == "send_message" and ctx.get("target_channel_missing"):
+    # RT3-09: add_reaction lands in the triggering channel, so a
+    # missing target channel is a dangling reference for it too.
+    if kind in ("send_message", "add_reaction") and ctx.get("target_channel_missing"):
         return "target_channel_missing"
     return None
 
@@ -1237,9 +1267,18 @@ class FlowLimiter:
         if key in self._actor_stamps:
             return False
         try:
-            self._actor_stamps[key] = float(stamp_ts)
+            value = float(stamp_ts)
         except (TypeError, ValueError):
             return False
+        # RT3-12: a future stamp (clock skew / tampered row) would
+        # lock the actor out indefinitely; clamp to now. NaN never
+        # compares sensibly, so reject it outright.
+        if value != value:
+            return False
+        now = float(self._clock())
+        if value > now:
+            value = now
+        self._actor_stamps[key] = value
         return True
 
     def reset(self):
@@ -1435,7 +1474,9 @@ def _decision(rule, action, outcome, reason, dry_run, rendered, suspend=False):
         "reason": reason,
         "dry_run": bool(dry_run),
         "rendered": rendered,
-        "suspend_rule": bool(suspend),
+        # RT3-13: a dry-run mutates nothing, so it may never request
+        # suspension regardless of what the caller computed.
+        "suspend_rule": bool(suspend) and not dry_run,
     }
 
 
@@ -1451,8 +1492,9 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
         return _decision(rule, action, "denied_ceiling", "kill_switch_global", dry_run, None)
     if guild_suspended:
         return _decision(rule, action, "denied_ceiling", "kill_switch_guild", dry_run, None)
-    # Depth cap (§4.2 Layer 3).
-    if depth > DEPTH_CAP:
+    # Depth cap (§4.2 Layer 3). RT3-11: negative depth is a
+    # tampered/caller-bug seam and fails closed like an over-cap one.
+    if depth < 0 or depth > DEPTH_CAP:
         return _decision(rule, action, "denied_depth", "depth_exceeded", dry_run, None)
     # Daily guild cap: caller supplies today's execution count.
     if _coerce_int(daily_count, 0) >= DAILY_GUILD_CAP:
@@ -1662,7 +1704,10 @@ class BreakerTracker:
                 value = float(stamp)
             except (TypeError, ValueError):
                 continue
-            if value >= cutoff:
+            # RT3-12: drop future stamps (clock skew / tampered row);
+            # keeping them trips the breaker on the next denial and
+            # persists forever. Past-window stamps expire as before.
+            if cutoff <= value <= now:
                 stamps.append(value)
         self._denials[key] = stamps
         self._error_streaks[key] = _coerce_int(snapshot.get("error_streak"), 0)
