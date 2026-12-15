@@ -156,6 +156,7 @@ TABLE_PRIMARY_KEYS = {
     "flow_reward_ledger": ["ledger_id"],
     "flow_guard_state": ["state_key"],
     "flow_command_allowlist": ["allow_id"],
+    "flow_voice_day_totals": ["guild_id", "user_id", "day"],
 }
 
 def _split_sql_segments(query: str):
@@ -2628,6 +2629,26 @@ class Database:
                 "flow_granted_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
                 "PRIMARY KEY (allow_id))",
             ),
+            (
+                # Voice-time persistence (FLOW-VOICE-PERSISTENCE):
+                # per-(guild, user, UTC day) flushed voice/stream
+                # seconds. Additive only — created here even while
+                # FLOW_VOICE_PERSISTENCE_ENABLED is off (no reads or
+                # writes happen then). Day attribution v1: a segment
+                # is credited whole to its close day (UTC); the read
+                # path sums all days, preserving the lifetime meaning.
+                # No backfill — pre-enable totals were never recorded.
+                # No bare keyword column names (house DDL lesson);
+                # PK registered in TABLE_PRIMARY_KEYS above.
+                "flow_voice_day_totals",
+                "CREATE TABLE flow_voice_day_totals "
+                "(guild_id VARCHAR2(20) NOT NULL, "
+                "user_id VARCHAR2(20) NOT NULL, "
+                "day VARCHAR2(10) NOT NULL, "
+                "voice_seconds NUMBER DEFAULT 0 NOT NULL, "
+                "stream_seconds NUMBER DEFAULT 0 NOT NULL, "
+                "PRIMARY KEY (guild_id, user_id, day))",
+            ),
         )
         for table, ddl in ddls:
             try:
@@ -3799,6 +3820,64 @@ class Database:
             return int(row["total"]) if row else 0
         except Exception:
             return 0
+
+    async def add_flow_voice_seconds(self, guild_id, user_id, day,
+                                     voice_seconds, stream_seconds) -> None:
+        """Additively credit flushed voice/stream seconds for one day.
+
+        Single-statement ``ON CONFLICT`` upsert (translator rewrites
+        it to an Oracle MERGE keyed on the PK; SQLite runs it
+        natively): increments, never sets, so overlapping closes
+        cannot lose each other's seconds. A 0/0 credit writes
+        nothing. ``day`` is the UTC close day (``YYYY-MM-DD``) —
+        the segment is credited whole to that day (v1 documented
+        boundary; the lifetime read sum is unaffected).
+        """
+        voice_seconds = max(0, int(voice_seconds or 0))
+        stream_seconds = max(0, int(stream_seconds or 0))
+        if not voice_seconds and not stream_seconds:
+            return
+        await self.execute(
+            "INSERT INTO flow_voice_day_totals "
+            "(guild_id, user_id, day, voice_seconds, stream_seconds) "
+            "VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT (guild_id, user_id, day) DO UPDATE SET "
+            "voice_seconds = flow_voice_day_totals.voice_seconds "
+            "+ excluded.voice_seconds, "
+            "stream_seconds = flow_voice_day_totals.stream_seconds "
+            "+ excluded.stream_seconds",
+            str(guild_id), str(user_id), str(day),
+            voice_seconds, stream_seconds,
+        )
+
+    async def sum_flow_voice_seconds(self, guild_id, user_id):
+        """All-days flushed (voice, stream) seconds for one pair.
+
+        One PK-prefix aggregate over the pair's day rows. Returns
+        ``(0, 0)`` when the pair has no rows yet.
+        """
+        row = await self.fetchone(
+            "SELECT COALESCE(SUM(voice_seconds), 0) AS voice_seconds, "
+            "COALESCE(SUM(stream_seconds), 0) AS stream_seconds "
+            "FROM flow_voice_day_totals "
+            "WHERE guild_id = ? AND user_id = ?",
+            str(guild_id), str(user_id),
+        )
+        if not row:
+            return (0, 0)
+        def _pick(name, index):
+            try:
+                value = row[name]
+            except (KeyError, IndexError, TypeError):
+                try:
+                    value = row[index]
+                except (IndexError, TypeError):
+                    return 0
+            try:
+                return max(0, int(value or 0))
+            except (TypeError, ValueError):
+                return 0
+        return (_pick("voice_seconds", 0), _pick("stream_seconds", 1))
 
     async def get_flow_actor_stamps(self, guild_id, actor_id) -> dict:
         """Persisted (rule_id -> epoch stamp) cooldowns for one actor."""
