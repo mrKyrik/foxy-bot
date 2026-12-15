@@ -3426,11 +3426,12 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
     dry_runs = await shared_db.count_flow_dry_runs(
         str(guild_id), str(record["id"]), str(record.get("version") or ""))
     candidate = dict(record)
-    bypass = bool(req and req.l0_bypass) and record.get("tier") == "L0"
-    if bypass:
-        candidate["_l0_bypass"] = True
+    candidate.pop("_l0_bypass", None)
+    # RT3-04: bypass is an explicit caller argument, never a flag
+    # inside the (tamperable) rule dict.
+    bypass = bool(req and req.l0_bypass) and flow_core.rule_tier(record) == "L0"
     allowed, reason = flow_core.can_enable(
-        candidate, dry_runs_for_version=dry_runs)
+        candidate, dry_runs_for_version=dry_runs, allow_l0_bypass=bypass)
     if not allowed:
         raise HTTPException(status_code=400,
                             detail=f"Enable denied ({reason}).")
@@ -3474,14 +3475,16 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
     if not enabler_is_manager:
         raise HTTPException(status_code=403, detail="flow_enable_manager_required")
     # Enable-time ceiling pre-check (RES-1 R4), same per-action loop
-    # as the bot: panic is neutral here (fire-time gate).
+    # as the bot: panic is neutral here (fire-time gate). Use the
+    # fresh snapshot on the candidate (RT3-01) so the loop checks
+    # the snapshot that will be persisted, not the stale stored one.
+    candidate["owner_role_ids_snapshot"] = snapshot
     for action in record.get("actions") or ():
         denial = flow_core.ceiling_denial(
-            record, action, _flow_ceiling_ctx(facts, record, action))
+            candidate, action, _flow_ceiling_ctx(facts, candidate, action))
         if denial:
             raise HTTPException(status_code=403,
                                 detail=f"Enable denied ({denial}).")
-    candidate["owner_role_ids_snapshot"] = snapshot
     candidate["state"] = "enabled"
     await shared_db.update_flow_rule(str(guild_id), str(rule_id), candidate)
     if bypass:

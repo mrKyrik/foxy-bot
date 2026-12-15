@@ -928,6 +928,14 @@ def ceiling_denial(rule, action, ctx):
     current_roles = {str(r) for r in (ctx.get("owner_role_ids") or ())}
     if snapshot_roles and not snapshot_roles.issubset(current_roles):
         return "ceiling_owner_lost"
+    # RT3-01: an empty/missing snapshot makes the subset bound above
+    # vacuous. For kinds whose only owner-side binding is that snapshot
+    # (rewards/sends write through the bot; reactions bind via the live
+    # perm check below plus this bound), fail closed unless the owner
+    # is the guild owner, whose authority needs no role snapshot.
+    if kind in ("add_reaction", "grant_xp", "grant_coins", "send_message") \
+            and not ctx.get("owner_is_guild_owner") and not snapshot_roles:
+        return "ceiling_owner_lost"
 
     bot_perms = {str(p) for p in (ctx.get("bot_permissions") or ())}
     owner_perms = {str(p) for p in (ctx.get("owner_permissions") or ())}
@@ -1010,14 +1018,21 @@ def ceiling_denial(rule, action, ctx):
     if kind == "add_reaction":
         if "add_reactions" not in bot_perms:
             return "ceiling_bot_lost"
+        # RT3-01: the owner must still hold add_reactions live at fire
+        # time (ACTION_TIERS contract), like set_nickname/grant_role.
+        # Bot-only checking let a demoted author keep firing reactions.
+        if not owner_is_owner and "add_reactions" not in owner_perms \
+                and "administrator" not in owner_perms:
+            return "ceiling_owner_lost"
         return None
 
     if kind in ("grant_xp", "grant_coins"):
         # Rewards write through the bot's own economy/level ledgers: no
         # extra Discord permission is needed, and the generic owner
         # membership + snapshot checks above still bind the rule to
-        # the human who vouched for it. Amount caps are code constants
-        # re-checked in the dispatcher.
+        # the human who vouched for it (empty snapshot now fails
+        # closed for non-owners, RT3-01). Amount caps are code
+        # constants re-checked in the dispatcher.
         return None
 
     if kind == "send_message":
@@ -1823,24 +1838,32 @@ class NoticeRateLimiter:
 
 def rule_tier(rule) -> str:
     tiers = [ACTION_TIERS.get(a.get("kind"), "L3") for a in (rule.get("actions") or ())]
-    for tier in ("L2", "L1", "L0"):
+    # RT3-04: an unknown kind must never fall through to "L0" — it
+    # tiers as L3 (above every enable gate) so a bogus-kind rule
+    # cannot ride the L0 bypass. Empty action lists keep legacy L0.
+    for tier in ("L3", "L2", "L1", "L0"):
         if tier in tiers:
             return tier
     return "L0"
 
 
-def can_enable(rule, *, dry_runs_for_version) -> tuple:
+def can_enable(rule, *, dry_runs_for_version, allow_l0_bypass=False) -> tuple:
     """Return ``(allowed, reason)`` for enabling ``rule``.
 
     L1/L2 rules require at least one dry-run against the current
     content hash — no bypass in Phase 1 (§4.5). L0 needs a dry-run or
-    an explicit audited bypass by the enabler (``allow_l0_bypass``).
+    an explicit audited bypass by the enabler (``allow_l0_bypass``,
+    a caller argument — never a flag inside the tamperable rule
+    dict, RT3-04). Unknown action kinds (tier L3) never enable.
     """
     if rule.get("state") not in ("testing", "suspended", "enabled"):
         return False, "not_tested"
+    tier = rule_tier(rule)
+    if tier == "L3":
+        return False, "unknown_action_kind"
     if _coerce_int(dry_runs_for_version, 0) >= 1:
         return True, "ok"
-    if rule_tier(rule) == "L0" and rule.get("_l0_bypass"):
+    if tier == "L0" and allow_l0_bypass:
         return True, "ok"
     return False, "dry_run_required"
 

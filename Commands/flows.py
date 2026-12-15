@@ -1512,12 +1512,21 @@ class Flows(commands.Cog):
             await ctx.send(t("flows.cycle_rejected", loc, cycle=" -> ".join(str(c) for c in cycle)))
             return
         record = dict(record)
-        if bypass and record.get("tier") == "L0":
-            record["_l0_bypass"] = True
-        allowed, reason = flow_core.can_enable(record, dry_runs_for_version=dry_runs)
+        record.pop("_l0_bypass", None)
+        # RT3-04: the bypass is an explicit caller argument, never a
+        # flag inside the (tamperable) rule dict.
+        bypass_ok = bool(bypass and flow_core.rule_tier(record) == "L0")
+        allowed, reason = flow_core.can_enable(
+            record, dry_runs_for_version=dry_runs, allow_l0_bypass=bypass_ok)
         if not allowed:
             await ctx.send(t("flows.enable_denied", loc, reason=reason))
             return
+        # Stamp the fresh owner snapshot BEFORE the ceiling loop so
+        # the loop subset-checks the snapshot that will be persisted
+        # (RT3-01: an unstamped/empty snapshot must not pass vacuously
+        # at enable, then be stamped after the loop).
+        owner = ctx.guild.get_member(int(record["created_by"])) if str(record.get("created_by") or "").isdigit() else None
+        record["owner_role_ids_snapshot"] = [str(r.id) for r in (owner.roles if owner else ())]
         # Enable-time ceiling pre-check (RES-1 R4): a rule whose owner
         # currently lacks authority for any action must not go live;
         # the same ceiling is re-checked at every fire. Panic state
@@ -1533,8 +1542,6 @@ class Flows(commands.Cog):
             if denial:
                 await ctx.send(t("flows.enable_denied", loc, reason=denial))
                 return
-        owner = ctx.guild.get_member(int(record["created_by"])) if str(record.get("created_by") or "").isdigit() else None
-        record["owner_role_ids_snapshot"] = [str(r.id) for r in (owner.roles if owner else ())]
         record["state"] = "enabled"
         record.pop("_l0_bypass", None)
         try:
