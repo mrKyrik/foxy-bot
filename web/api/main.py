@@ -2976,6 +2976,34 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
     }
     if req.values:
         values.update({k: v for k, v in req.values.items() if v is not None})
+    # Voice-time dry-run parity (mirror of Commands/flows.py
+    # ``_synthetic_event``, persona-p4): synthesize cumulative totals
+    # meeting each targeted voice/stream threshold (max wins), so a
+    # voice_minutes_at_least rule can pass its prescribed
+    # create -> test -> enable dry-run. An explicit req.values
+    # fixture still wins for previewing other branches. Live events
+    # are unaffected (this is a preview-only synthetic dict), and
+    # core ``condition_matches`` stays fail-closed on missing /
+    # non-numeric / bool totals.
+    _voice_minutes = None
+    _stream_minutes = None
+    for condition in _positive:
+        _kind = condition.get("kind")
+        if _kind in ("voice_minutes_at_least", "stream_minutes_at_least"):
+            try:
+                _mins = int(condition.get("minutes") or 0)
+            except (TypeError, ValueError):
+                _mins = 0
+            if _mins > 0:
+                if _kind == "voice_minutes_at_least":
+                    _voice_minutes = max(_voice_minutes or 0, _mins)
+                else:
+                    _stream_minutes = max(_stream_minutes or 0, _mins)
+    if isinstance(req.values, dict):
+        if req.values.get("voice_minutes") is not None:
+            _voice_minutes = req.values.get("voice_minutes")
+        if req.values.get("stream_minutes") is not None:
+            _stream_minutes = req.values.get("stream_minutes")
     return {
         "type": record.get("event_type"),
         "guild_id": str(guild_id),
@@ -2985,6 +3013,8 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
         "channel_id": channel_id,
         "level": level_value,
         "old_level": old_level,
+        "voice_minutes": _voice_minutes,
+        "stream_minutes": _stream_minutes,
         "trace_id": f"test:{record.get('id')}",
         "depth": 0,
         "origin": "user",
