@@ -116,3 +116,32 @@ test('flows.graph_editor parity: identical key sets across tr/en/de/fr/es', () =
   assert.ok(baseKeys.length > 0, 'graph_editor keys exist');
   for (const d of dicts) assert.deepEqual(pick(d), baseKeys);
 });
+
+test('flows.graph_editor Phase-3 keys exist in all five locales', () => {
+  const phase3 = [
+    'flows.graph_editor.event_message_created',
+    'flows.graph_editor.condition_content_exact',
+    'flows.graph_editor.condition_content_prefix',
+    'flows.graph_editor.condition_content_contains',
+    'flows.graph_editor.condition_content_word',
+    'flows.graph_editor.action_invoke_command',
+    'flows.graph_editor.param_literal',
+    'flows.graph_editor.param_literal_hint',
+    'flows.graph_editor.param_flow_command_key',
+    'flows.graph_editor.param_flow_args',
+    'flows.graph_editor.param_target_member_ref',
+    'flows.graph_editor.param_target_channel_ref',
+    'flows.graph_editor.invoke_key_rep_count',
+    'flows.graph_editor.invoke_key_disabled_reason',
+    'flows.graph_editor.invoke_disabled_backend',
+    'flows.graph_editor.invoke_arg_target_member_ref_actor',
+    'flows.graph_editor.invoke_arg_target_channel_ref_event',
+    'flows.graph_editor.content_condition_requires_message_created',
+  ];
+  for (const dict of [flowsTr, flowsEn, flowsDe, flowsFr, flowsEs]) {
+    for (const k of phase3) {
+      assert.equal(typeof dict[k], 'string', `${k} must exist`);
+      assert.ok(dict[k].trim().length > 0, `${k} must not be empty`);
+    }
+  }
+});
