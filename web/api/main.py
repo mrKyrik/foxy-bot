@@ -2879,6 +2879,7 @@ _FLOW_PERMISSION_BITS = {
     0x40: "add_reactions",
     0x400: "view_channel",
     0x800: "send_messages",
+    0x4000: "embed_links",
     0x2000: "manage_messages",
     0x20000: "mention_everyone",
     0x8000000: "manage_nicknames",
@@ -3124,7 +3125,7 @@ def _flow_ceiling_ctx(facts, record, action, event=None, invoke_facts=None) -> d
     if not channel_id and event:
         channel_id = event.get("channel_id")
     channel_missing = bool(
-        action.get("kind") == "send_message" and channel_id
+        action.get("kind") in ("send_message", "send_embed") and channel_id
         and facts.get("channel_ids") is not None
         and str(channel_id) not in facts["channel_ids"])
     ctx = {
