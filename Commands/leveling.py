@@ -899,6 +899,23 @@ class Leveling(commands.Cog):
                 except Exception as e:
                     log.error(f"Level up message failed: {e}")
 
+            # Web (PUT /api/level-rewards) and setup-panel writes land in
+            # the DB without touching this cog's cache, so refresh this
+            # guild's rewards on level-up (rare) before granting. DBs
+            # without get_level_rewards keep the cache-only behaviour.
+            _get_level_rewards = getattr(self.db, "get_level_rewards", None)
+            if _get_level_rewards is not None:
+                try:
+                    _rows = await _get_level_rewards(guild_id_str)
+                    self.level_rewards[guild_id_str] = {
+                        int(lvl): int(rid) for lvl, rid in (_rows or [])
+                    }
+                except Exception:
+                    log.warning(
+                        "level reward cache refresh failed: guild_id=%s",
+                        guild_id_str, exc_info=True,
+                    )
+
             if guild_id_str in self.level_rewards and new_level in self.level_rewards[guild_id_str]:
                 role_id = self.level_rewards[guild_id_str][new_level]
                 role = member.guild.get_role(role_id)

@@ -4975,6 +4975,90 @@ async def delete_rep_reward(guild_id: str, min_rep: int, _: dict = Depends(verif
     rewards = await shared_db.get_rep_rewards(guild_id)
     return {"status": "success", "rewards": [{"min_rep": int(t), "role_id": str(r)} for t, r in rewards]}
 
+
+class LevelRewardItem(BaseModel):
+    level: int
+    role_id: str
+
+
+class LevelRewardsUpdate(BaseModel):
+    rewards: List[LevelRewardItem] = []
+
+
+def _fetch_guild_role_ids(guild_id: str):
+    """Live guild role snowflakes via the bot token, or None when unavailable.
+
+    None means "cannot check" (no token, Discord error, empty payload):
+    callers then fall back to snowflake-shape validation only, matching
+    the rep-rewards endpoint. A non-empty set must contain every role.
+    """
+    token = os.getenv("DISCORD_TOKEN")
+    if not token:
+        return None
+    try:
+        headers = {"Authorization": f"Bot {token}"}
+        res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/roles", headers=headers, timeout=5)
+        if res.status_code != 200:
+            return None
+        ids = {str(r["id"]) for r in res.json() if r.get("name") != "@everyone"}
+        return ids or None
+    except Exception:
+        logger.error("Level rewards: guild roles fetch failed", exc_info=True)
+        return None
+
+
+def _validate_level_rewards(guild_id: str, items) -> list:
+    """Validate a leveling-reward payload; return sorted (level, role_id) pairs.
+
+    Levels must be unique int 1..100; role ids must be snowflakes other
+    than @everyone (the guild id) and, where the live guild role payload
+    is available, must exist in it.
+    """
+    pairs = []
+    seen = set()
+    for item in items or []:
+        level = item.get("level") if isinstance(item, dict) else getattr(item, "level", None)
+        role_id = item.get("role_id") if isinstance(item, dict) else getattr(item, "role_id", None)
+        if type(level) is not int or not (1 <= level <= 100):
+            raise HTTPException(status_code=400, detail="Level must be between 1 and 100.")
+        if level in seen:
+            raise HTTPException(status_code=400, detail=f"Duplicate level {level}.")
+        seen.add(level)
+        role_id = str(role_id or "").strip()
+        if not role_id.isdigit() or not (17 <= len(role_id) <= 20) or role_id == str(guild_id):
+            raise HTTPException(status_code=400, detail="Invalid role (a role snowflake other than @everyone).")
+        pairs.append((level, role_id))
+    if pairs:
+        live_role_ids = _fetch_guild_role_ids(str(guild_id))
+        if live_role_ids is not None:
+            unknown = [role_id for _, role_id in pairs if role_id not in live_role_ids]
+            if unknown:
+                raise HTTPException(status_code=400, detail="Role does not exist in this guild.")
+    pairs.sort(key=lambda p: p[0])
+    return pairs
+
+
+def _level_rewards_payload(guild_id: str, pairs) -> dict:
+    return {
+        "guild_id": str(guild_id),
+        "rewards": [{"level": int(level), "role_id": str(role_id)} for level, role_id in pairs],
+    }
+
+
+@app.get("/api/level-rewards/{guild_id}")
+async def get_level_rewards(guild_id: str, _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    rewards = await shared_db.get_level_rewards(guild_id)
+    return _level_rewards_payload(guild_id, rewards)
+
+
+@app.put("/api/level-rewards/{guild_id}")
+async def replace_level_rewards_endpoint(guild_id: str, req: LevelRewardsUpdate, _: dict = Depends(verify_write_access)):
+    pairs = _validate_level_rewards(guild_id, req.rewards)
+    await _ensure_shared_db_pool()
+    rewards = await shared_db.replace_level_rewards(guild_id, pairs)
+    return {"status": "success", **_level_rewards_payload(guild_id, rewards)}
+
 def _validate_hours(name: str, value) -> None:
     # Mirrors the cog bounds (Commands/tickets.py: 0 disables, 8760 max).
     if value is not None and not (0 <= int(value) <= 8760):

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { motion } from 'framer-motion';
-import { Settings, MessageSquare, Mic, Shield, Server, AlertTriangle, Ticket, UserCheck, UserPlus, Users, Hash, Loader, Headphones, Trash2, CheckCircle, FileText } from 'lucide-react';
+import { Settings, MessageSquare, Mic, Shield, Server, AlertTriangle, Ticket, UserCheck, UserPlus, Users, Hash, Loader, Headphones, Trash2, CheckCircle, FileText, Trophy, Plus } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getRequestError } from '../utils/apiError';
@@ -92,6 +92,7 @@ const CATEGORIES = [
   { id: 'davet',   labelKey: 'settings.category.davet',       icon: <UserPlus size={18} />,     channelKey: 'davet_channel'    },
   { id: 'rol',     labelKey: 'settings.category.rol',            icon: <Users size={18} />,        channelKey: 'rol_channel'      },
   { id: 'oda',     labelKey: 'settings.category.oda',       icon: <Headphones size={18} />,   channelKey: 'oda_channel'      },
+  { id: 'seviye',  labelKey: 'settings.category.seviye',    icon: <Trophy size={18} />,        channelKey: null               },
 ];
 
 // ─── ON/OFF switches ────────────────────────────────────────────────────────
@@ -235,6 +236,14 @@ const SettingsPage = () => {
   const [autoRoleSuccess, setAutoRoleSuccess] = useState("");
   const [autoRoleError, setAutoRoleError] = useState("");
 
+  // Leveling role rewards: draft rows edited locally, saved as one
+  // PUT replace-all (same level_rewards table the bot grants from).
+  const [levelRewards, setLevelRewards] = useState([]);
+  const [levelRewardsLoaded, setLevelRewardsLoaded] = useState(false);
+  const [levelRewardSaving, setLevelRewardSaving] = useState(false);
+  const [levelRewardSuccess, setLevelRewardSuccess] = useState("");
+  const [levelRewardError, setLevelRewardError] = useState("");
+  
   // Discord Channels for Manual Private Voice Setup
   const [discordCats, setDiscordCats] = useState([]);
   const [discordVoices, setDiscordVoices] = useState([]);
@@ -254,6 +263,8 @@ const SettingsPage = () => {
     setJoinVerifySaved(null);
     setAutoRoleLoaded(false);
     setAutoRoleSaved(null);
+    setLevelRewardsLoaded(false);
+    setLevelRewardError("");
 
     if (!activeGuildId) { setLoading(false); return; }
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
@@ -334,6 +345,14 @@ const SettingsPage = () => {
       .catch(err => setAutoRoleError(getRequestError(err, t('settings.auto_role.load_failed'))));
 
     Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchJoinVerification, fetchAutoRole])
+    const fetchLevelRewards = axios.get(`${API_BASE_URL}/level-rewards/${activeGuildId}`)
+      .then(res => {
+        setLevelRewards((res.data.rewards || []).map(r => ({ level: String(r.level), role_id: String(r.role_id) })));
+        setLevelRewardsLoaded(true);
+      })
+      .catch(err => setLevelRewardError(getRequestError(err, t('settings.levelrewards.load_failed'))));
+
+    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchLevelRewards])
       .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))))
       .finally(() => setLoading(false));
   }, [activeGuildId, t]);
@@ -536,6 +555,56 @@ const SettingsPage = () => {
     }
   };
 
+  const handleLevelRewardRowChange = (index, field, value) => {
+    setLevelRewards(prev => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
+    setLevelRewardSuccess("");
+  };
+
+  const handleAddLevelRewardRow = () => {
+    setLevelRewards(prev => [...prev, { level: "", role_id: "" }]);
+    setLevelRewardSuccess("");
+  };
+
+  const handleRemoveLevelRewardRow = (index) => {
+    setLevelRewards(prev => prev.filter((_, i) => i !== index));
+    setLevelRewardSuccess("");
+  };
+
+  const handleLevelRewardsSave = async () => {
+    setLevelRewardSuccess("");
+    setLevelRewardError("");
+    const seen = new Set();
+    const rewards = [];
+    for (const row of levelRewards) {
+      const level = parseInt(row.level, 10);
+      if (!Number.isInteger(level) || level < 1 || level > 100 || String(row.level).trim() !== String(level)) {
+        setLevelRewardError(t('settings.levelrewards.level_range'));
+        return;
+      }
+      if (seen.has(level)) {
+        setLevelRewardError(t('settings.levelrewards.duplicate_level', { level }));
+        return;
+      }
+      seen.add(level);
+      if (!row.role_id) {
+        setLevelRewardError(t('settings.levelrewards.role_missing'));
+        return;
+      }
+      rewards.push({ level, role_id: String(row.role_id) });
+    }
+    setLevelRewardSaving(true);
+    try {
+      const res = await axios.put(`${API_BASE_URL}/level-rewards/${activeGuildId}`, { rewards });
+      setLevelRewards((res.data.rewards || rewards).map(r => ({ level: String(r.level), role_id: String(r.role_id) })));
+      setLevelRewardSuccess(t('settings.levelrewards.saved'));
+    } catch (err) {
+      console.error(err);
+      setLevelRewardError(getRequestError(err, t('settings.levelrewards.save_failed')));
+    } finally {
+      setLevelRewardSaving(false);
+    }
+  };
+
   const toggleSetting = async (settingName) => {
     const current  = settings[settingName] || 'off';
     const newState = current === 'on' ? 'off' : 'on';
@@ -596,6 +665,8 @@ const SettingsPage = () => {
     autoRoleId !== (autoRoleSaved.role_id || "")
   );
   const canSaveAutoRole = autoRoleLoaded && !isReadOnlyAutoRole && autoRoleDirty && !autoRoleSaving;
+  const isReadOnlyLevelRewards = guildPermission !== 'write' && guildPermission !== 'owner';
+  const canSaveLevelRewards = levelRewardsLoaded && !isReadOnlyLevelRewards && !levelRewardSaving;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -1040,6 +1111,106 @@ const SettingsPage = () => {
             <div style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> {t('settings.page.settings_loading')}
             </div>
+          ) : activeCategory === 'seviye' ? (
+            <motion.div key="seviye" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
+              <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <Trophy size={28} color="var(--color-cyan)" />
+                {t('settings.category.seviye')}
+              </h2>
+              <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', lineHeight: 1.6 }}>{t('settings.levelrewards.desc')}</p>
+
+              {levelRewardError && (
+                <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '16px' }}>
+                  {levelRewardError}
+                </div>
+              )}
+              {levelRewardSuccess && (
+                <div style={{ padding: '12px 16px', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.2)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '16px' }}>
+                  {levelRewardSuccess}
+                </div>
+              )}
+
+              {levelRewards.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)', marginBottom: '24px' }}>{t('settings.levelrewards.empty')}</p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px' }}>
+                  {levelRewards.map((row, index) => {
+                    const rowRoles = discordRoles.filter(r => !r.managed);
+                    const knownRole = rowRoles.some(r => String(r.id) === String(row.role_id));
+                    return (
+                      <div key={index} style={{ display: 'flex', gap: '12px', alignItems: 'end', flexWrap: 'wrap' }}>
+                        <div style={{ minWidth: '140px' }}>
+                          <label htmlFor={`levelreward-level-${index}`} style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>
+                            {row.level ? t('settings.levelrewards.level_value', { level: row.level }) : t('settings.levelrewards.level_label')}
+                          </label>
+                          <input
+                            id={`levelreward-level-${index}`}
+                            type="number" min="1" max="100" step="1"
+                            value={row.level}
+                            disabled={isReadOnlyLevelRewards}
+                            onChange={e => handleLevelRewardRowChange(index, 'level', e.target.value)}
+                            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
+                          />
+                        </div>
+                        <div style={{ flex: 1, minWidth: '220px' }}>
+                          <label htmlFor={`levelreward-role-${index}`} style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.levelrewards.role_label')}</label>
+                          <select
+                            id={`levelreward-role-${index}`}
+                            value={row.role_id}
+                            disabled={isReadOnlyLevelRewards}
+                            onChange={e => handleLevelRewardRowChange(index, 'role_id', e.target.value)}
+                            style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
+                          >
+                            <option value="">{t('settings.levelrewards.role_select')}</option>
+                            {!knownRole && row.role_id && <option value={row.role_id}>@{row.role_id}</option>}
+                            {rowRoles.map(role => (
+                              <option key={role.id} value={role.id}>@{role.name}</option>
+                            ))}
+                          </select>
+                        </div>
+                        {!isReadOnlyLevelRewards && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLevelRewardRow(index)}
+                            aria-label={t('settings.levelrewards.remove_row')}
+                            title={t('settings.levelrewards.remove_row')}
+                            style={{ padding: '12px', background: 'rgba(244, 63, 94, 0.1)', color: 'var(--accent-red)', fontWeight: 600, border: '1px solid var(--accent-red)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {!isReadOnlyLevelRewards && (
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={handleAddLevelRewardRow}
+                    style={{ padding: '12px 20px', background: 'transparent', color: 'var(--text-primary)', fontWeight: 600, border: '1px solid var(--panel-border)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    <Plus size={18} /> {t('settings.levelrewards.add_row')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLevelRewardsSave}
+                    disabled={!canSaveLevelRewards}
+                    style={{
+                      padding: '12px 24px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
+                      border: 'none', borderRadius: '8px', cursor: canSaveLevelRewards ? 'pointer' : 'not-allowed', opacity: canSaveLevelRewards ? 1 : 0.6,
+                    }}
+                  >
+                    {levelRewardSaving ? t('common.saving') : t('settings.levelrewards.save')}
+                  </button>
+                </div>
+              )}
+              {isReadOnlyLevelRewards && (
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{t('settings.welcome.read_only')}</p>
+              )}
+            </motion.div>
           ) : activeCategory === 'oda' ? (
             <motion.div key="oda" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
               <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '32px', display: 'flex', alignItems: 'center', gap: '12px' }}>
