@@ -206,3 +206,110 @@ def test_json_save_typeerror_pin(tmp_path):
     # caller as TypeError (only OSError is swallowed).
     with pytest.raises(TypeError):
         json_save(tmp_path / "bad.json", {"s": {1, 2}})
+
+
+# ---------------------------------------------------------------------------
+# json_save — atomicity (temp file + os.replace)
+# ---------------------------------------------------------------------------
+
+
+def _temp_leftovers(tmp_path):
+    return [p for p in tmp_path.iterdir() if ".tmp-" in p.name]
+
+
+def test_json_save_crash_mid_dump_preserves_target_and_cleans_temp(tmp_path, monkeypatch):
+    # Simulated crash: dump writes partial content then dies. The old
+    # in-place open("w") would leave a torn target; atomic write must
+    # leave the previous target byte-identical and no temp orphan.
+    path = tmp_path / "data.json"
+    json_save(path, {"good": True, "n": 1})
+    before = path.read_bytes()
+
+    def exploding_dump(data, f, **kwargs):
+        f.write('{"partial": ')
+        raise RuntimeError("simulated crash mid-write")
+
+    monkeypatch.setattr("core.utils.json.dump", exploding_dump)
+    with pytest.raises(RuntimeError):
+        json_save(path, {"good": False})
+    monkeypatch.undo()
+
+    assert path.read_bytes() == before
+    assert json_load(path) == {"good": True, "n": 1}
+    assert _temp_leftovers(tmp_path) == []
+
+
+def test_json_save_oserror_mid_dump_preserves_target_and_cleans_temp(tmp_path, monkeypatch):
+    path = tmp_path / "data.json"
+    json_save(path, {"good": True})
+    before = path.read_bytes()
+
+    def exploding_dump(data, f, **kwargs):
+        f.write('{"partial": ')
+        raise OSError("simulated disk failure")
+
+    monkeypatch.setattr("core.utils.json.dump", exploding_dump)
+    assert json_save(path, {"good": False}) is None  # OSError swallowed (pinned)
+    monkeypatch.undo()
+
+    assert path.read_bytes() == before
+    assert _temp_leftovers(tmp_path) == []
+
+
+def test_json_save_typeerror_leaves_existing_target_untouched(tmp_path):
+    path = tmp_path / "data.json"
+    json_save(path, {"good": True})
+    before = path.read_bytes()
+    with pytest.raises(TypeError):
+        json_save(path, {"s": {1, 2}})
+    assert path.read_bytes() == before
+    assert _temp_leftovers(tmp_path) == []
+
+
+def test_json_save_replace_onto_directory_swallowed_no_temp_left(tmp_path):
+    target_dir = tmp_path / "hedef-dizin"
+    target_dir.mkdir()
+    assert json_save(target_dir, {"a": 1}) is None
+    assert target_dir.is_dir()
+    assert _temp_leftovers(tmp_path) == []
+
+
+def test_json_save_preexisting_temp_orphan_does_not_corrupt_target(tmp_path):
+    # A crashed writer's orphan temp sitting next to the target must
+    # not be mistaken for the target, and the next save still lands whole.
+    path = tmp_path / "data.json"
+    json_save(path, {"v": 1})
+    orphan = tmp_path / ".data.json.tmp-99999-0-deadbeef"
+    orphan.write_text('{"torn": ', encoding="utf-8")
+
+    assert json_load(path) == {"v": 1}
+    json_save(path, {"v": 2})
+    assert json_load(path) == {"v": 2}
+    assert orphan.read_text(encoding="utf-8") == '{"torn": '  # untouched, harmless
+
+
+def test_json_save_concurrent_writers_last_replace_wins_whole_file(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    path = tmp_path / "data.json"
+    payloads = [{"writer": i, "blob": "x" * 500, "seq": list(range(50))} for i in range(8)]
+
+    def write(payload):
+        for _ in range(10):
+            json_save(path, payload)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(write, payloads))
+
+    final_raw = path.read_text(encoding="utf-8")
+    final = json.loads(final_raw)  # whole file, never torn/interleaved
+    assert final in payloads
+    assert _temp_leftovers(tmp_path) == []
+
+
+def test_json_save_success_leaves_no_temp_files(tmp_path):
+    path = tmp_path / "sub" / "data.json"
+    json_save(path, {"a": 1})
+    json_save(path, {"a": 2})
+    assert json_load(path) == {"a": 2}
+    assert _temp_leftovers(path.parent) == []
