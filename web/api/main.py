@@ -5175,6 +5175,45 @@ async def update_welcome_settings_endpoint(guild_id: str, req: WelcomeSettingsUp
     return _welcome_payload(guild_id, row)
 
 
+# Join auto-role (Discord: f.setup -> Role Menu -> Save auto-role,
+# RoleMenuSetupView.save_auto_callback; grant: Commands/role_menus
+# on_member_join). Same stored row the setup panel writes
+# (guild_auto_role via Database.set/get_guild_auto_role), so a save here
+# is visible in Discord and vice versa. No new schema. PUT is a full
+# replace of the single field: role_id empty/null clears it (the helper
+# stores NULL = off, exactly like the panel with no role selected).
+# Role existence/eligibility (managed, administrator, hierarchy) is not
+# re-derived here -- /discord-roles carries no such fields, and the join
+# listener re-checks role_ineligible_reason at grant time and skips
+# (logging) ineligible roles, the same protection the panel relies on.
+class AutoRoleUpdate(BaseModel):
+    role_id: Optional[str] = None
+
+
+def _auto_role_payload(guild_id: str, role_id) -> dict:
+    return {
+        "guild_id": str(guild_id),
+        "enabled": role_id is not None,
+        "role_id": str(role_id) if role_id else None,
+    }
+
+
+@app.get("/api/settings/auto-role/{guild_id}")
+async def get_auto_role_settings(guild_id: str, _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    role_id = await shared_db.get_guild_auto_role(str(guild_id))
+    return _auto_role_payload(guild_id, role_id)
+
+
+@app.put("/api/settings/auto-role/{guild_id}")
+async def update_auto_role_settings(guild_id: str, req: AutoRoleUpdate, _: dict = Depends(verify_write_access)):
+    role_id = _valid_role_or_none(req.role_id, "role_id")
+    await _ensure_shared_db_pool()
+    await shared_db.set_guild_auto_role(str(guild_id), role_id)
+    stored = await shared_db.get_guild_auto_role(str(guild_id))
+    return _auto_role_payload(guild_id, stored)
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=3001)
