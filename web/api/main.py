@@ -5298,6 +5298,110 @@ async def update_auto_role_settings(guild_id: str, req: AutoRoleUpdate, _: dict 
     return _auto_role_payload(guild_id, stored)
 
 
+# Leveling settings (Discord: f.setup -> Leveling, /level channel_set /
+# channel_remove / xp_rate_set / ignore_add / ignore_remove /
+# multiplier_add / multiplier_remove). Same three tables the Discord
+# writers maintain (level_settings, level_ignores, level_multipliers
+# via Database.get_level_settings/replace_level_settings), so a save
+# here is visible in Discord and vice versa. No new schema. PUT is a
+# full replace (like /api/level-rewards): omitted lists clear, a null
+# channel clears the announcement channel, null min/max store NULL
+# (the cog's 15/25 defaults). Validation mirrors Discord: xp must be
+# >= 0 with max >= min; multipliers must be > 0 (Discord rejects <= 0)
+# with duplicate/unknown roles rejected the same way rewards are.
+class LevelMultiplierItem(BaseModel):
+    role_id: str
+    multiplier: float
+
+
+class LevelSettingsUpdate(BaseModel):
+    channel_id: Optional[str] = None
+    min_xp: Optional[int] = None
+    max_xp: Optional[int] = None
+    ignored_channel_ids: List[str] = []
+    multipliers: List[LevelMultiplierItem] = []
+
+
+def _level_settings_payload(guild_id: str, settings) -> dict:
+    settings = settings or {}
+    multipliers = []
+    for item in settings.get("multipliers") or []:
+        if isinstance(item, dict):
+            role_id, multiplier = item.get("role_id"), item.get("multiplier")
+        else:
+            role_id, multiplier = item[0], item[1]
+        multipliers.append({"role_id": str(role_id), "multiplier": float(multiplier)})
+    return {
+        "guild_id": str(guild_id),
+        "channel_id": str(settings["channel_id"]) if settings.get("channel_id") else None,
+        "min_xp": int(settings["min_xp"]) if settings.get("min_xp") is not None else None,
+        "max_xp": int(settings["max_xp"]) if settings.get("max_xp") is not None else None,
+        "ignored_channel_ids": [str(c) for c in settings.get("ignored_channel_ids") or []],
+        "multipliers": multipliers,
+    }
+
+
+@app.get("/api/level-settings/{guild_id}")
+async def get_level_settings_endpoint(guild_id: str, _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    settings = await shared_db.get_level_settings(str(guild_id))
+    return _level_settings_payload(guild_id, settings)
+
+
+@app.put("/api/level-settings/{guild_id}")
+async def replace_level_settings_endpoint(guild_id: str, req: LevelSettingsUpdate, _: dict = Depends(verify_write_access)):
+    # Validate everything before any write (rejected payloads never
+    # reach replace_level_settings, like the rewards endpoint).
+    channel_id = _valid_channel_or_none(guild_id, req.channel_id, "channel_id")
+    for name, value in (("min_xp", req.min_xp), ("max_xp", req.max_xp)):
+        if value is not None and (isinstance(value, bool) or type(value) is not int or value < 0):
+            raise HTTPException(status_code=400, detail=f"Invalid {name} (an integer >= 0, or empty for the default).")
+    # Null means the cog default (15/25); cross-check against the
+    # effective range so max < min can never be stored (Discord rule).
+    effective_min = req.min_xp if req.min_xp is not None else 15
+    effective_max = req.max_xp if req.max_xp is not None else 25
+    if effective_max < effective_min:
+        raise HTTPException(status_code=400, detail="Invalid XP range (max must be >= min).")
+
+    ignored_channel_ids = []
+    seen_channels = set()
+    for raw in req.ignored_channel_ids or []:
+        channel = _valid_channel_or_none(guild_id, raw, "ignored_channel_ids")
+        if channel is None or channel in seen_channels:
+            if channel is None:
+                raise HTTPException(status_code=400, detail="Invalid ignored_channel_ids (channel ids only).")
+            continue
+        seen_channels.add(channel)
+        ignored_channel_ids.append(channel)
+
+    multipliers = []
+    seen_roles = set()
+    for item in req.multipliers or []:
+        role_id = str(item.role_id or "").strip()
+        if not role_id.isdigit() or not (17 <= len(role_id) <= 20) or role_id == str(guild_id):
+            raise HTTPException(status_code=400, detail="Invalid role (a role snowflake other than @everyone).")
+        if role_id in seen_roles:
+            raise HTTPException(status_code=400, detail=f"Duplicate multiplier role {role_id}.")
+        seen_roles.add(role_id)
+        multiplier = float(item.multiplier)
+        if not (0 < multiplier < float("inf")):  # also rejects NaN/inf
+            raise HTTPException(status_code=400, detail="Invalid multiplier (must be greater than 0).")
+        multipliers.append((role_id, multiplier))
+    if multipliers:
+        live_role_ids = _fetch_guild_role_ids(str(guild_id))
+        if live_role_ids is not None:
+            unknown = [role_id for role_id, _ in multipliers if role_id not in live_role_ids]
+            if unknown:
+                raise HTTPException(status_code=400, detail="Role does not exist in this guild.")
+
+    await _ensure_shared_db_pool()
+    settings = await shared_db.replace_level_settings(
+        str(guild_id), channel_id, req.min_xp, req.max_xp,
+        ignored_channel_ids, multipliers,
+    )
+    return {"status": "success", **_level_settings_payload(guild_id, settings)}
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=3001)
