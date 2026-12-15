@@ -2766,6 +2766,16 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
             old_level = level_value - 1
         elif condition.get("kind") == "channel_is" and condition.get("channel_id"):
             channel_id = str(condition["channel_id"])
+        elif (condition.get("kind") == "actor_is" and not req.actor_id
+              and condition.get("actor_id")):
+            # Mirror _dry_run_member: the default preview actor is the
+            # configured user so the event satisfies the rule's own
+            # condition. An explicit req.actor_id fixture still wins
+            # (previewing other branches stays possible), and a
+            # tampered non-ASCII configured id never becomes the actor.
+            configured = str(condition["actor_id"])
+            if configured.isascii() and configured.isdigit() and len(configured) <= 32:
+                actor_id = configured
     if req.level is not None:
         level_value = int(req.level)
     if req.old_level is not None:

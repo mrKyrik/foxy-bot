@@ -69,6 +69,9 @@ def _suggest_flow_subcommand(word) -> str:
     return matches[0] if matches else ""
 
 _MENTION_RE = re.compile(r"<(?:@!?&|[@#])(\d+)>")
+# User mentions only (<@id> / <@!id>): a role mention (<@&id>) or a
+# channel mention (<#id>) must never resolve as an actor_is target.
+_USER_MENTION_RE = re.compile(r"<@!?(\d+)>")
 _ID_RE = re.compile(r"\d{5,32}")
 # Comma-separated multi-action guess inside a text= template
 # (``text=hi, action=grant_xp ...``): the second action would be
@@ -172,6 +175,50 @@ def _extract_id(token, guild=None) -> str:
     return ""
 
 
+def _extract_actor_id(token, guild=None) -> str:
+    """Snowflake for an ``actor_is=`` value: a user mention
+    (``<@id>``/``<@!id>``), a bare ASCII snowflake, or a guild member
+    name (exact or case-insensitive, optional leading ``@``).
+
+    Deliberately NOT ``_extract_id``: that helper resolves role and
+    channel names/mentions, so reusing it would let ``actor_is=@Role``
+    or ``actor_is=<@&role>`` silently target the role's/channel's id
+    as if it were a user. Non-ASCII digit strings reject here too
+    (``\\d`` matches Unicode digits); core validation re-checks.
+    """
+    if token is None:
+        return ""
+    text = str(token).strip()
+    if not text:
+        return ""
+    match = _USER_MENTION_RE.search(text)
+    if match:
+        candidate = match.group(1)
+        return candidate if candidate.isascii() and len(candidate) <= 32 else ""
+    if _ID_RE.fullmatch(text):
+        return text if text.isascii() else ""
+    if guild is None:
+        return ""
+    name = text[1:].strip() if text.startswith("@") else text
+    if not name:
+        return ""
+    lowered = name.lower()
+    members = getattr(guild, "members", None) or ()
+    for attr in ("name", "display_name"):
+        for member in members:
+            value = str(getattr(member, attr, "") or "")
+            if value and value == name:
+                candidate = str(getattr(member, "id", "") or "")
+                return candidate if candidate.isascii() and candidate.isdigit() else ""
+    for attr in ("name", "display_name"):
+        for member in members:
+            value = str(getattr(member, attr, "") or "")
+            if value and value.lower() == lowered:
+                candidate = str(getattr(member, "id", "") or "")
+                return candidate if candidate.isascii() and candidate.isdigit() else ""
+    return ""
+
+
 def parse_add_rest(rest, *, guild_id=None, guild=None):
     """Parse ``f.flow add`` arguments into a rule dict for validation.
 
@@ -181,6 +228,7 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
         <name> | on=voice_join | action=send_message channel=#general text=hello {user}
         <name> | on=voice_leave | action=timeout minutes=30
         <name> | on=member_join | has_role=@Role | action=send_message text=welcome {user}
+        <name> | on=voice_join | actor_is=<@user> | action=send_message text=they are here
 
     ``text=`` consumes the rest of its segment (templates may contain
     spaces). Multiple ``action=`` segments build the action list.
@@ -233,6 +281,12 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
             if not channel_id:
                 return None, "bad_channel"
             conditions.append({"kind": "channel_is", "channel_id": channel_id})
+        elif lowered.startswith("actor_is="):
+            actor_id = _extract_actor_id(segment.split("=", 1)[1], guild)
+            if (not actor_id or not str(actor_id).isascii()
+                    or str(actor_id) == str(guild_id or "")):
+                return None, "bad_actor"
+            conditions.append({"kind": "actor_is", "actor_id": actor_id})
         elif (lowered.startswith("content_exact=")
               or lowered.startswith("content_prefix=")
               or lowered.startswith("content_contains=")
@@ -528,9 +582,30 @@ def _dry_run_member(ctx, record):
     rule-owner target (set_nickname/timeout family); other dry-runs
     keep previewing as the author exactly as before. Used for both
     the synthetic event actor and the handle_event target member so
-    the preview verdicts agree.
+    the preview verdicts agree. An ``actor_is`` condition instead
+    previews as that configured user when they are a guild member,
+    so the synthetic event satisfies the rule's own condition (the
+    same resolvability rule channel_is dry-runs follow); an
+    unresolvable actor_is keeps the author preview and no-matches.
     """
     record = record or {}
+    for condition in record.get("conditions") or ():
+        if (condition or {}).get("kind") == "actor_is" \
+                and (condition or {}).get("actor_id"):
+            guild = getattr(ctx, "guild", None)
+            target = str(condition["actor_id"])
+            for candidate in getattr(guild, "members", None) or ():
+                if str(getattr(candidate, "id", "")) == target:
+                    return candidate
+            get_member = getattr(guild, "get_member", None)
+            if get_member is not None:
+                try:
+                    found = get_member(int(target))
+                except Exception:
+                    found = None
+                if found is not None:
+                    return found
+            break
     needs_substitute = any(
         (a or {}).get("kind") in ("set_nickname", "timeout_member",
                                   "untimeout_member")
