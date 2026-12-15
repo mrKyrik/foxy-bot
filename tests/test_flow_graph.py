@@ -361,5 +361,139 @@ class TestGraphRejections(unittest.TestCase):
                 self.assertEqual(actual, reason)
 
 
+class TestInvokeGraphFlowArgs(unittest.TestCase):
+    """invoke_command graphs: nested flow_args is the one dict param.
+
+    Regression for editor-p3 mismatch #1: validate_graph rejected
+    every dict/list param value, so a valid invoke_command graph
+    (flow_command_key + structured flow_args) saved as 400
+    bad_params. flow_args now validates against the invoke argv
+    schema; every other param stays scalar-only.
+    """
+
+    INVOKE_BODY = {
+        "name": "Rep count on level", "event_type": "level_up",
+        "conditions": [{"kind": "level_at_least", "level": 15}],
+        "actions": [{"kind": "invoke_command",
+                     "flow_command_key": "rep_count",
+                     "flow_args": {"target_member_ref": "actor",
+                                   "target_channel_ref": "event"}}],
+    }
+
+    def _invoke_graph(self, params, kind="invoke_command"):
+        return _graph(
+            [_trigger(), _action(kind, params)],
+            [{"from": "trigger", "to": "a1"}])
+
+    def assert_bad_flow_args(self, params):
+        graph = self._invoke_graph(params)
+        ok, reason, _chain = fc.validate_graph(graph)
+        self.assertFalse(ok)
+        self.assertEqual(reason, "bad_params")
+        ok, reason, _n = fc.graph_to_rule(graph, name="x")
+        self.assertFalse(ok)
+        self.assertEqual(reason, "bad_params")
+
+    def test_invoke_rule_graph_rule_round_trip(self):
+        normalised = _rule(self.INVOKE_BODY)
+        graph = fc.rule_to_graph(normalised)
+        action_node = [n for n in graph["nodes"]
+                       if n["type"] == "action"][0]
+        self.assertEqual(action_node["params"]["flow_args"],
+                         {"target_member_ref": "actor",
+                          "target_channel_ref": "event"})
+        ok, reason, chain = fc.validate_graph(graph)
+        self.assertTrue(ok, reason)
+        self.assertEqual(chain[-1]["params"]["flow_args"],
+                         normalised["actions"][0]["flow_args"])
+        ok, reason, back = fc.graph_to_rule(graph,
+                                            name=self.INVOKE_BODY["name"])
+        self.assertTrue(ok, reason)
+        self.assertEqual(back, normalised)
+
+    def test_handwritten_invoke_graph_partial_args_normalised(self):
+        graph = self._invoke_graph(
+            {"flow_command_key": "rep_count",
+             "flow_args": {"target_member_ref": "actor"}})
+        ok, reason, chain = fc.validate_graph(graph)
+        self.assertTrue(ok, reason)
+        self.assertEqual(chain[-1]["params"]["flow_args"],
+                         {"target_member_ref": "actor",
+                          "target_channel_ref": "event"})
+        ok, reason, normalised = fc.graph_to_rule(graph, name="x")
+        self.assertTrue(ok, reason)
+        self.assertEqual(normalised["actions"][0]["flow_args"],
+                         {"target_member_ref": "actor",
+                          "target_channel_ref": "event"})
+
+    def test_snowflake_flow_arg_accepted(self):
+        graph = self._invoke_graph(
+            {"flow_command_key": "rep_count",
+             "flow_args": {"target_member_ref": ROLE_ID,
+                           "target_channel_ref": CHANNEL_ID}})
+        ok, reason, _chain = fc.validate_graph(graph)
+        self.assertTrue(ok, reason)
+
+    def test_unknown_flow_arg_key_rejected(self):
+        self.assert_bad_flow_args(
+            {"flow_command_key": "rep_count",
+             "flow_args": {"target_member_ref": "actor", "bogus": "actor"}})
+
+    def test_unregistered_invoke_key_rejected(self):
+        self.assert_bad_flow_args(
+            {"flow_command_key": "slowmode",
+             "flow_args": {"seconds": "30"}})
+
+    def test_non_dict_flow_args_rejected(self):
+        for value in (["target_member_ref=actor"], "actor", 7, True):
+            with self.subTest(flow_args=value):
+                self.assert_bad_flow_args(
+                    {"flow_command_key": "rep_count", "flow_args": value})
+
+    def test_nested_container_flow_arg_value_rejected(self):
+        for value in ({"id": "actor"}, ["actor"]):
+            with self.subTest(value=value):
+                self.assert_bad_flow_args(
+                    {"flow_command_key": "rep_count",
+                     "flow_args": {"target_member_ref": value}})
+
+    def test_invalid_flow_arg_token_rejected(self):
+        for value in ("everyone", "bad token!", "", "{user}", 123):
+            with self.subTest(value=value):
+                self.assert_bad_flow_args(
+                    {"flow_command_key": "rep_count",
+                     "flow_args": {"target_member_ref": value}})
+
+    def test_flow_args_on_other_action_kind_rejected(self):
+        graph = self._invoke_graph(
+            {"template": "hi", "flow_args": {"target_member_ref": "actor"}},
+            kind="send_message")
+        ok, reason, _chain = fc.validate_graph(graph)
+        self.assertFalse(ok)
+        self.assertEqual(reason, "bad_params")
+
+    def test_other_params_stay_scalar_only(self):
+        # Scalar regression: the flow_args exception must not widen
+        # into a general nested-param allowance.
+        cases = [
+            _action("grant_role", {"role_id": {"id": ROLE_ID}}),
+            _action("grant_role", {"role_id": [ROLE_ID]}),
+            _action("send_message", {"template": ["hi"]}),
+            _action("timeout_member", {"minutes": {"value": 30}}),
+            _action("grant_xp", {"amount": [250]}),
+            _action("invoke_command",
+                    {"flow_command_key": {"key": "rep_count"},
+                     "flow_args": {"target_member_ref": "actor"}}),
+        ]
+        for action in cases:
+            with self.subTest(kind=action["kind"],
+                              params=action["params"]):
+                graph = _graph([_trigger(), action],
+                               [{"from": "trigger", "to": "a1"}])
+                ok, reason, _chain = fc.validate_graph(graph)
+                self.assertFalse(ok)
+                self.assertEqual(reason, "bad_params")
+
+
 if __name__ == "__main__":
     unittest.main()
