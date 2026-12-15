@@ -91,17 +91,17 @@ This is the most sensitive built-in action, so it carries an extra gate on top o
 
 | Condition | Meaning | Example |
 |---|---|---|
-| `min_level=<n>` | The member crosses up to at least this level | `min_level=15` |
+| `min_level=<n>` | The member crosses up to at least this level — a **crossing test** (`level_at_least`): it fires only when the member reaches/crosses the threshold, **not a state predicate** for already being at or above it | `min_level=15` |
 | `has_role=@Role` | The member currently has this role | `has_role=@VIP` |
-| `lacks_role=@Role` | The member does **not** have this role | `lacks_role=@Muted` |
+| `lacks_role=@Role` | The member does **not** have this role (accepted alias of the canonical `not_has_role=`; prefer `not_has_role=` — it also composes inside a `group=any` group) | `lacks_role=@Muted` |
 | `channel_is=#channel` | The event happened in this channel (`kanal=` is accepted as a legacy alias) | `channel_is=#genel` |
 | `content_exact=<literal>` / `content_prefix=<literal>` / `content_contains=<literal>` / `content_word=<literal>` | Case-sensitive closed literal match against a `message_created` message (exact = whole trimmed message, prefix = starts with, contains = substring, word = whole-word). Maximum 128 chars; matched content is never stored. | `content_contains=!sos` |
 | `voice_minutes_at_least=<minutes>` / `stream_minutes_at_least=<minutes>` | Cumulative voice/stream minutes this process lifetime (in-memory; reset on bot restart) at least this many minutes (1–10080; `voice_leave` rules only, evaluated when the session ends) | `voice_minutes_at_least=60` |
 | `cooldown=<seconds>` | Minimum seconds between two firings of this rule for the same member (0–86400; this can only slow a rule down, never speed it past the built-in limits below) | `cooldown=60` |
-| `not_<condition>` (alias `!<condition>`) | Negates that one condition only (`{"op": "not", "children": [<leaf>]}`) | `not_has_role=@Muted` |
-| `group=any` … `group=end` around condition segments | OR group (`{"op": "or", "children": [...]}`): true when any member is true; members may be negated with `not_`. No nested groups; a one-segment alias `any_of=<condition>;<condition>` (alias `or=`) also works | `group=any \| has_role=@VIP \| has_role=@Sponsor \| group=end` |
+| `not_<condition>` (canonical; accepted alias `!<condition>`) | Negates that one condition only (`{"op": "not", "children": [<leaf>]}`) | `not_has_role=@Muted` |
+| `group=any` … `group=end` around condition segments (canonical OR form) | OR group (`{"op": "or", "children": [...]}`): true when any member is true; members may be negated with `not_`. No nested groups; a one-segment accepted alias `any_of=<condition>;<condition>` (accepted alias `or=`) also works | `group=any \| has_role=@VIP \| has_role=@Sponsor \| group=end` |
 
-Boolean grammar: condition entries are AND-ed (at most 3 conditions in total counting group members — groups reorganise conditions, they do not multiply them; group nesting depth at most 2). Warning: `not_min_level=` on a `level_up` rule is true on every level-up that does not cross the threshold, so it can fire repeatedly unless a cooldown is set.
+Boolean grammar: condition entries are AND-ed (at most 3 conditions in total counting group members — groups reorganise conditions, they do not multiply them; group nesting depth at most 2). Canonical spellings are `group=any` … `group=end` for OR and `not_<condition>` for negation; `any_of=`/`or=`, `!` and `lacks_role=` are accepted aliases only. Warning: `not_min_level=` on a `level_up` rule is true on every level-up that does not cross the threshold, so it can fire repeatedly unless a cooldown is set.
 
 ### Actions (repeat the `action=` segment to add more, up to 3)
 
