@@ -13,6 +13,7 @@ import settingsTr from './locales/tr/settings.js';
 import settingsEn from './locales/en/settings.js';
 import settingsDe from './locales/de/settings.js';
 import settingsFr from './locales/fr/settings.js';
+import settingsEs from './locales/es/settings.js';
 import flowsTr from './locales/tr/flows.js';
 import flowsEn from './locales/en/flows.js';
 import flowsDe from './locales/de/flows.js';
@@ -44,7 +45,7 @@ const DICTS = {
   en: { ...commonEn, ...settingsEn, ...flowsEn, ...overviewEn, ...logsEn, ...pagesEn },
   de: { ...commonDe, ...settingsDe, ...flowsDe, ...overviewDe, ...logsDe, ...pagesDe },
   fr: { ...commonFr, ...settingsFr, ...flowsFr, ...overviewFr, ...logsFr, ...pagesFr },
-  es: { ...commonEs, ...flowsEs, ...overviewEs, ...logsEs, ...pagesEs },
+  es: { ...commonEs, ...settingsEs, ...flowsEs, ...overviewEs, ...logsEs, ...pagesEs },
 };
 
 /** 'tr-TR' -> 'tr', 'EN_us' -> 'en'; desteklenmeyen/bos -> null (zincirde sonraki halka). */
