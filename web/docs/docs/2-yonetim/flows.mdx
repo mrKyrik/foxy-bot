@@ -147,11 +147,11 @@ A preset is shorthand for a rule you could write out in full: `f.akıs ekle <nam
 
 | Preset | Parameters (required first) | Expands to |
 |---|---|---|
-| `person-watch` | `user=<@user>` required; optional `text=` (default: a localized "{user} joined the voice channel!"), `channel=` | `voice_join` when that user joins voice → sends a message (as the bot) |
+| `person-watch` | `user=<@user>` required; optional `text=` (default: a localized "\{user\} joined the voice channel!"), `channel=` | `voice_join` when that user joins voice → sends a message (as the bot) |
 | `person-speak` | `user=<@user>` required; optional `emoji=` (default 👀), `content_contains=` | `message_created` by that user (optionally only when the message contains the literal) → reacts with the emoji |
 | `selam-reaction` | `channel=#channel` required; optional `emoji=` (default 👋), `content_contains=` (default `selam`) | `message_created` in that channel containing the literal → reacts with the emoji (the content part sits under the usual content-conditions switch) |
 | `level-swap` | `revoke_role=@Role` and `grant_role=@Role` required; optional `min_level=` (default 10) | `level_up` crossing that level → revokes the first role, then grants the second |
-| `welcome-voice` | all optional: `text=` (default a localized "Welcome {user}!"), `channel=` | `voice_join` → sends the welcome message |
+| `welcome-voice` | all optional: `text=` (default a localized "Welcome \{user\}!"), `channel=` | `voice_join` → sends the welcome message |
 
 ---
 
