@@ -5804,6 +5804,11 @@ def _giveaway_web_start_enabled() -> bool:
 
     return giveaway_web_start_enabled()
 
+def _giveaway_web_reroll_enabled() -> bool:
+    from core.utils import giveaway_web_reroll_enabled
+
+    return giveaway_web_reroll_enabled()
+
 
 def _giveaway_requests_dir() -> Path:
     return Path(__file__).resolve().parents[2] / "Data" / "giveaway_requests"
@@ -5843,6 +5848,10 @@ def _append_giveaway_cancel_request(record: dict) -> dict:
     return _append_giveaway_request(record)
 
 
+def _append_giveaway_reroll_request(record: dict) -> dict:
+    return _append_giveaway_request(record)
+
+
 @app.post("/api/settings/giveaways/{guild_id}/cancel")
 async def cancel_giveaway(guild_id: str, req: GiveawayCancelRequest,
                           payload: dict = Depends(verify_write_access)):
@@ -5864,6 +5873,43 @@ async def cancel_giveaway(guild_id: str, req: GiveawayCancelRequest,
         "message_id": message_id,
         "action": "cancel",
         "status": "cancel_requested",
+    }
+
+
+# Bot-mediated web reroll (FLOW_GIVEAWAY_WEB_REROLL_ENABLED, default
+# OFF, same shared gate helper). A reroll operates on an ENDED
+# giveaway: the API only queues {"guild_id", "message_id",
+# "action": "reroll", ...} as a per-request file and the bot cog's
+# tick drains it against the matching HISTORY record (fetching the
+# announcement + reactions, drawing from the past-winner-excluding
+# pool, paying a coin/XP prize once) -- the API never touches
+# giveaways.json itself.
+
+class GiveawayRerollRequest(BaseModel):
+    message_id: Union[str, int]
+
+
+@app.post("/api/settings/giveaways/{guild_id}/reroll")
+async def reroll_giveaway(guild_id: str, req: GiveawayRerollRequest,
+                          payload: dict = Depends(verify_write_access)):
+    if not _giveaway_web_reroll_enabled():
+        raise HTTPException(status_code=503, detail="feature_disabled")
+    message_id = str(req.message_id).strip()
+    if not message_id.isdigit() or int(message_id) <= 0:
+        raise HTTPException(status_code=400, detail="invalid_message_id")
+    record = {
+        "guild_id": str(guild_id),
+        "message_id": message_id,
+        "action": "reroll",
+        "requested_by": str(payload.get("user_id") or ""),
+        "requested_at": time.time(),
+    }
+    _append_giveaway_reroll_request(record)
+    return {
+        "guild_id": str(guild_id),
+        "message_id": message_id,
+        "action": "reroll",
+        "status": "reroll_requested",
     }
 
 
