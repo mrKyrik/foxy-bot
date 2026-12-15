@@ -193,6 +193,16 @@ const SettingsPage = () => {
   const [languageSaving, setLanguageSaving] = useState(false);
   const [languageSuccess, setLanguageSuccess] = useState("");
   const [languageError, setLanguageError] = useState("");
+  // Welcome block: saved snapshot vs editable fields (save enabled on dirty,
+  // exactly like the language block above).
+  const [welcomeSaved, setWelcomeSaved] = useState(null);
+  const [welcomeEnabled, setWelcomeEnabled] = useState(false);
+  const [welcomeChannelId, setWelcomeChannelId] = useState("");
+  const [welcomeMessage, setWelcomeMessage] = useState("");
+  const [welcomeLoaded, setWelcomeLoaded] = useState(false);
+  const [welcomeSaving, setWelcomeSaving] = useState(false);
+  const [welcomeSuccess, setWelcomeSuccess] = useState("");
+  const [welcomeError, setWelcomeError] = useState("");
   
   // Discord Channels for Manual Private Voice Setup
   const [discordCats, setDiscordCats] = useState([]);
@@ -207,6 +217,8 @@ const SettingsPage = () => {
     setLoading(true);
     setLoadError("");
     setLanguageLoaded(false);
+    setWelcomeLoaded(false);
+    setWelcomeSaved(null);
 
     if (!activeGuildId) { setLoading(false); return; }
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
@@ -244,7 +256,22 @@ const SettingsPage = () => {
       .then(res => setDiscordMembers(res.data || []))
       .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_members'))));
 
-    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers])
+    const fetchWelcome = axios.get(`${API_BASE_URL}/settings/welcome/${activeGuildId}`)
+      .then(res => {
+        const saved = {
+          enabled: !!res.data.enabled,
+          channel_id: res.data.channel_id || "",
+          message: res.data.message || "",
+        };
+        setWelcomeSaved(saved);
+        setWelcomeEnabled(saved.enabled);
+        setWelcomeChannelId(saved.channel_id);
+        setWelcomeMessage(saved.message);
+        setWelcomeLoaded(true);
+      })
+      .catch(err => setWelcomeError(getRequestError(err, t('settings.welcome.load_failed'))));
+
+    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome])
       .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))))
       .finally(() => setLoading(false));
   }, [activeGuildId, t]);
@@ -346,6 +373,34 @@ const SettingsPage = () => {
     }
   };
 
+  const handleWelcomeSave = async () => {
+    setWelcomeSaving(true);
+    setWelcomeSuccess("");
+    setWelcomeError("");
+    try {
+      const res = await axios.put(`${API_BASE_URL}/settings/welcome/${activeGuildId}`, {
+        enabled: welcomeEnabled,
+        channel_id: welcomeChannelId || null,
+        message: welcomeMessage,
+      });
+      const saved = {
+        enabled: !!res.data.enabled,
+        channel_id: res.data.channel_id || "",
+        message: res.data.message || "",
+      };
+      setWelcomeSaved(saved);
+      setWelcomeEnabled(saved.enabled);
+      setWelcomeChannelId(saved.channel_id);
+      setWelcomeMessage(saved.message);
+      setWelcomeSuccess(t('settings.welcome.saved'));
+    } catch (err) {
+      console.error(err);
+      setWelcomeError(getRequestError(err, t('settings.welcome.save_failed')));
+    } finally {
+      setWelcomeSaving(false);
+    }
+  };
+
   const toggleSetting = async (settingName) => {
     const current  = settings[settingName] || 'off';
     const newState = current === 'on' ? 'off' : 'on';
@@ -387,6 +442,13 @@ const SettingsPage = () => {
   const languageDirty = languageLoaded && !!selectedLanguage && selectedLanguage !== (serverLanguage ?? "");
   const canSaveLanguage = languageLoaded && !isReadOnlyLanguage && languageDirty && !languageSaving;
   const serverLanguageUnsupported = languageLoaded && !!serverLanguage && !SUPPORTED_LOCALES.includes(serverLanguage);
+  const isReadOnlyWelcome = guildPermission !== 'write' && guildPermission !== 'owner';
+  const welcomeDirty = welcomeLoaded && !!welcomeSaved && (
+    welcomeEnabled !== welcomeSaved.enabled ||
+    welcomeChannelId !== welcomeSaved.channel_id ||
+    welcomeMessage !== welcomeSaved.message
+  );
+  const canSaveWelcome = welcomeLoaded && !isReadOnlyWelcome && welcomeDirty && !welcomeSaving;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -488,6 +550,98 @@ const SettingsPage = () => {
               }}
             >
               {languageSaving ? t('common.loading') : t('settings.language.save')}
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* ── Welcome channel (independent of category, always visible) ── */}
+      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+          {t('settings.welcome.title')}
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+          {t('settings.welcome.desc')}
+        </p>
+
+        {!welcomeLoaded ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {loading ? t('common.loading') : t('settings.welcome.not_loaded')}
+          </div>
+        ) : (
+          <>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 600, cursor: isReadOnlyWelcome ? 'not-allowed' : 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={welcomeEnabled}
+                disabled={isReadOnlyWelcome}
+                onChange={(e) => { setWelcomeEnabled(e.target.checked); setWelcomeSuccess(""); setWelcomeError(""); }}
+              />
+              {t('settings.welcome.enabled')}
+            </label>
+
+            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.welcome.channel')}
+            </label>
+            <select
+              value={welcomeChannelId}
+              disabled={isReadOnlyWelcome || !welcomeEnabled}
+              onChange={(e) => { setWelcomeChannelId(e.target.value); setWelcomeSuccess(""); setWelcomeError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '16px' }}
+            >
+              <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.welcome.auto_channel')}</option>
+              {availableChannels.map(ch => (
+                <option key={ch.channel_id} value={ch.channel_id} style={{ background: 'var(--bg-color)' }}>
+                  # {ch.channel_name}
+                </option>
+              ))}
+            </select>
+
+            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.welcome.message')}
+            </label>
+            <textarea
+              value={welcomeMessage}
+              disabled={isReadOnlyWelcome || !welcomeEnabled}
+              maxLength={1000}
+              rows={4}
+              placeholder={t('settings.welcome.message_placeholder')}
+              onChange={(e) => { setWelcomeMessage(e.target.value); setWelcomeSuccess(""); setWelcomeError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '8px', resize: 'vertical', fontFamily: 'inherit' }}
+            />
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+              {t('settings.welcome.message_hint')}
+            </p>
+
+            {isReadOnlyWelcome && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.welcome.read_only')}
+              </div>
+            )}
+            {!isReadOnlyWelcome && !welcomeDirty && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.welcome.save_hint')}
+              </div>
+            )}
+            {welcomeSuccess && (
+              <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {welcomeSuccess}
+              </div>
+            )}
+            {welcomeError && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {welcomeError}
+              </div>
+            )}
+            <button
+              onClick={handleWelcomeSave}
+              disabled={!canSaveWelcome}
+              style={{
+                padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
+                border: 'none', borderRadius: '8px', cursor: canSaveWelcome ? 'pointer' : 'not-allowed', opacity: canSaveWelcome ? 1 : 0.6,
+              }}
+            >
+              {welcomeSaving ? t('common.loading') : t('settings.welcome.save')}
             </button>
           </>
         )}

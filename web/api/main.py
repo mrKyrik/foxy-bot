@@ -4921,6 +4921,63 @@ async def update_suggestion_settings(guild_id: str, req: SuggestionSettingsUpdat
             "INSERT OR REPLACE INTO suggestion_config (guild_id, log_channel_id) VALUES (?, ?)",
             str(guild_id), log_channel_id)
     return await get_suggestion_settings(guild_id, {})
+
+
+class WelcomeSettingsUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    channel_id: Optional[str] = None
+    message: Optional[str] = None
+
+
+def _welcome_payload(guild_id: str, row) -> dict:
+    # row is Database.get_welcome_settings' (channel_id, message) tuple or
+    # None. There is no `enabled` column: a saved row (even both NULLs, the
+    # "automatic channel + default text" choice) is the setup panel's
+    # "installed" signal, so enabled mirrors row existence exactly.
+    if row is None:
+        channel_id, message = None, None
+    elif isinstance(row, dict):
+        channel_id = row.get("welcome_channel_id")
+        message = row.get("welcome_message")
+    else:
+        channel_id = row[0] if len(row) > 0 else None
+        message = row[1] if len(row) > 1 else None
+    return {
+        "guild_id": str(guild_id),
+        "enabled": row is not None,
+        "channel_id": str(channel_id) if channel_id else None,
+        "message": str(message) if message else "",
+    }
+
+
+@app.get("/api/settings/welcome/{guild_id}")
+async def get_welcome_settings_endpoint(guild_id: str, _: dict = Depends(verify_guild_access)):
+    await _ensure_shared_db_pool()
+    row = await shared_db.get_welcome_settings(str(guild_id))
+    return _welcome_payload(guild_id, row)
+
+
+@app.put("/api/settings/welcome/{guild_id}")
+async def update_welcome_settings_endpoint(guild_id: str, req: WelcomeSettingsUpdate, _: dict = Depends(verify_write_access)):
+    # Mirrors exactly what the bot reads (core.onboarding.fetch_welcome_settings
+    # via Database.get/set_welcome_settings): welcome_channel_id +
+    # welcome_message only, no new schema. enabled=False is the setup
+    # panel's reset (DELETE the row -> automatic channel + default text);
+    # empty channel/message with enabled on saves NULLs (bot defaults).
+    message = (req.message or "").strip()
+    if len(message) > 1000:  # welcome_message VARCHAR2(1000) / setup modal max
+        raise HTTPException(status_code=400, detail="Invalid message (at most 1000 characters).")
+    channel_id = _valid_channel_or_none(guild_id, req.channel_id, "channel_id")
+    await _ensure_shared_db_pool()
+    if req.enabled is False:
+        await shared_db.execute(
+            "DELETE FROM welcome_settings WHERE guild_id=?", str(guild_id))
+    else:
+        await shared_db.set_welcome_settings(str(guild_id), channel_id, message or None)
+    row = await shared_db.get_welcome_settings(str(guild_id))
+    return _welcome_payload(guild_id, row)
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=3001)
