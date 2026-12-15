@@ -234,8 +234,8 @@ _UNSAFE_CHARS_MULTILINE_RE = re.compile(
 _VALUE_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 # Bidi overrides/isolates, directional marks, ZWSP and BOM: spoofing
 # surface in template literals and nicknames (values already strip
-# these via _UNSAFE_CHARS_RE). ZWSP is stripped here, BEFORE the
-# mass-mention break below inserts our own ZWSP.
+# these via _UNSAFE_CHARS_RE; RT3-10 strips literal text too). ZWSP
+# is stripped here, BEFORE the mass-mention break inserts our own.
 _BIDI_CONTROL_RE = re.compile(
     "[\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff\ufffe\uffff]"
 )
@@ -508,8 +508,10 @@ def validate_invoke_args(flow_command_key, flow_args) -> tuple:
 
 
 def _is_snowflake(value) -> bool:
+    # RT3-14: isdigit() alone accepts non-ASCII digits (Arabic-Indic
+    # etc.) which the render path rejects; require plain ASCII.
     text = str(value or "")
-    return text.isdigit() and len(text) <= 32
+    return text.isascii() and text.isdigit() and 1 <= len(text) <= 32
 
 
 def _coerce_int(value, default=0):
@@ -1185,16 +1187,27 @@ def condition_matches(condition, event) -> bool:
     # may ever match bot-generated output through a chain.
     if event.get("internal_hop") and str(kind or "").startswith("content_"):
         return False
+    # RT3-15: a tampered condition with a missing/empty/non-snowflake
+    # id must never match (empty == empty for channel_is, and a
+    # missing role_id vacuously satisfies actor_lacks_role).
     if kind == "level_at_least":
         threshold = _coerce_int(condition.get("level"), 0)
+        if threshold < 1:
+            return False
         new_level = _coerce_int(event.get("level"), 0)
         old_level = _coerce_int(event.get("old_level"), new_level)
         return new_level >= threshold and old_level < threshold
     if kind == "actor_has_role":
+        if not _is_snowflake(condition.get("role_id")):
+            return False
         return str(condition.get("role_id")) in {str(r) for r in (event.get("actor_role_ids") or ())}
     if kind == "actor_lacks_role":
+        if not _is_snowflake(condition.get("role_id")):
+            return False
         return str(condition.get("role_id")) not in {str(r) for r in (event.get("actor_role_ids") or ())}
     if kind == "channel_is":
+        if not _is_snowflake(condition.get("channel_id")):
+            return False
         return str(event.get("channel_id") or "") == str(condition.get("channel_id") or "")
     if kind in CONTENT_CONDITION_KINDS:
         # §4.1/§4.4/§4.5: ephemeral in-memory view only; command-prefixed
@@ -1437,6 +1450,11 @@ def ceiling_denial(rule, action, ctx):
         return None
 
     if kind == "send_message":
+        # RT3-09: a dangling send target must fail the enable-time
+        # ceiling loop too (web/bot enable call only ceiling_denial),
+        # not just the fire-time target_denial.
+        if ctx.get("target_channel_missing"):
+            return "target_channel_missing"
         if "send_messages" not in bot_perms or "view_channel" not in bot_perms:
             return "ceiling_bot_lost"
         return None
@@ -1475,7 +1493,9 @@ def target_denial(action, ctx):
         return "member_not_in_guild"
     if kind in ("grant_role", "revoke_role") and ctx.get("target_role_missing"):
         return "target_role_missing"
-    if kind == "send_message" and ctx.get("target_channel_missing"):
+    # RT3-09: add_reaction lands in the triggering channel, so a
+    # missing target channel is a dangling reference for it too.
+    if kind in ("send_message", "add_reaction") and ctx.get("target_channel_missing"):
         return "target_channel_missing"
     # FLOW-P3 3C: unresolved invoke target member / output channel
     # (prefetched by the cog from live objects) fails soft like other
@@ -1665,9 +1685,18 @@ class FlowLimiter:
         if key in self._actor_stamps:
             return False
         try:
-            self._actor_stamps[key] = float(stamp_ts)
+            value = float(stamp_ts)
         except (TypeError, ValueError):
             return False
+        # RT3-12: a future stamp (clock skew / tampered row) would
+        # lock the actor out indefinitely; clamp to now. NaN never
+        # compares sensibly, so reject it outright.
+        if value != value:
+            return False
+        now = float(self._clock())
+        if value > now:
+            value = now
+        self._actor_stamps[key] = value
         return True
 
     def invoke_cooldown(self, *, guild_id, owner_id, flow_command_key,
@@ -1977,7 +2006,9 @@ def _decision(rule, action, outcome, reason, dry_run, rendered, suspend=False):
         "reason": reason,
         "dry_run": bool(dry_run),
         "rendered": rendered,
-        "suspend_rule": bool(suspend),
+        # RT3-13: a dry-run mutates nothing, so it may never request
+        # suspension regardless of what the caller computed.
+        "suspend_rule": bool(suspend) and not dry_run,
     }
 
 
@@ -1999,7 +2030,9 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
         return _decision(rule, action, "denied_ceiling", "invoke_feature_off", dry_run, None)
     # Depth cap (§4.2 Layer 3). An invoke is one hop: depth is the
     # trace depth unchanged (design §3.7), so the same cap binds.
-    if depth > DEPTH_CAP:
+    # RT3-11: negative depth is a tampered/caller-bug seam and
+    # fails closed like an over-cap one.
+    if depth < 0 or depth > DEPTH_CAP:
         return _decision(rule, action, "denied_depth", "depth_exceeded", dry_run, None)
     # Daily guild cap: caller supplies today's execution count.
     if _coerce_int(daily_count, 0) >= DAILY_GUILD_CAP:
@@ -2234,7 +2267,10 @@ class BreakerTracker:
                 value = float(stamp)
             except (TypeError, ValueError):
                 continue
-            if value >= cutoff:
+            # RT3-12: drop future stamps (clock skew / tampered row);
+            # keeping them trips the breaker on the next denial and
+            # persists forever. Past-window stamps expire as before.
+            if cutoff <= value <= now:
                 stamps.append(value)
         self._denials[key] = stamps
         self._error_streaks[key] = _coerce_int(snapshot.get("error_streak"), 0)

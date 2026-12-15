@@ -3705,7 +3705,13 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
             raise HTTPException(status_code=403,
                                 detail=f"Enable denied ({denial}).")
     candidate["state"] = "enabled"
-    await shared_db.update_flow_rule(str(guild_id), str(rule_id), candidate)
+    # RT3-16 + M-12: write audits BEFORE the enabled commit. The
+    # L0-bypass audit failure must refuse the enable outright (503,
+    # in the bypass block below) rather than leave the rule enabled
+    # with no audit row exactly when the bypass matters; the L2
+    # approval audit is likewise recorded pre-commit (its failure is
+    # logged, as before). A failure of the update below propagates
+    # after the audit rows, which is fail-closed (rule never live).
     if l2_approval is not None:
         try:
             await shared_db.record_flow_execution(str(guild_id), {
@@ -3732,6 +3738,10 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
             })
         except Exception:
             logger.exception("flows api: enable-bypass audit failed")
+            raise HTTPException(
+                status_code=503,
+                detail="Enable audit unavailable; flow enable refused.")
+    await shared_db.update_flow_rule(str(guild_id), str(rule_id), candidate)
     return {"status": "success",
             "rule": await _flow_rule_view(guild_id, candidate)}
 

@@ -442,8 +442,10 @@ class TestDryRunAttacks(CogCase):
         decisions = self._handle(cog, make_event(trace_id="dry"), guild, actor,
                                  dry_run=True, rules=[rule])
         self.assertEqual(decisions[0]["outcome"], "denied_ceiling")
-        self.assertTrue(decisions[0]["suspend_rule"])  # live would suspend...
-        actor.add_roles.assert_not_awaited()           # ...but dry-run must not
+        # RT3-13: a dry-run decision never requests suspension (live
+        # ceiling loss still would; pinned in test_flows_redteam3).
+        self.assertFalse(decisions[0]["suspend_rule"])
+        actor.add_roles.assert_not_awaited()           # ...and dry-run must not act
         self.assertEqual(db.rules["rule-1"]["state"], "enabled")
         self.assertEqual(db.audit[-1]["outcome"], "denied_ceiling")
 
