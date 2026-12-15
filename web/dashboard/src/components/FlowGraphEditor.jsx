@@ -20,6 +20,7 @@ import {
   removeBoolChild, toggleNotEntry,
   normalizeMembers, filterMembers,
 } from './flowCatalog.js';
+import { recentExecutionsForRule } from './flowObservability.js';
 
 // Visual flow editor (FLOW-WEB-N8N-UI). The API stays the authority:
 // this component only edits a graph document and sends it through the
@@ -116,7 +117,7 @@ const cleanGraph = (nodes, edges, catalog) => ({
   edges: edges.map((e) => ({ from: e.from, to: e.to })),
 });
 
-const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [], locked, killSwitchGlobal, guildSuspended, initialRuleId, initialDraftGraph, onRuleChange, onAfterChange }) => {
+const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [], locked, killSwitchGlobal, guildSuspended, initialRuleId, initialDraftGraph, onRuleChange, onAfterChange, recentExecutions = [], recentLoaded = false }) => {
   const { t } = useLocale();
   // Preset fill arrives as initialDraftGraph: an unsaved draft for a
   // NEW rule (ruleId stays null so save goes through graph/convert
@@ -1176,6 +1177,25 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                 <Trash2 size={14} /> {t('flows.graph_editor.delete_node')}
               </button>
             </>
+          )}
+          {recentLoaded && ruleId && (
+            <div style={{ display: 'grid', gap: '4px', borderTop: '1px solid var(--panel-border)', paddingTop: '10px' }}>
+              <strong style={{ fontSize: '13px' }}>{t('flows.recent_executions_title')}</strong>
+              {recentExecutionsForRule(recentExecutions, ruleId, 5).length === 0 ? (
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>{t('flows.recent_executions_empty')}</p>
+              ) : (
+                <ul style={{ margin: 0, paddingLeft: '16px', display: 'grid', gap: '2px' }}>
+                  {recentExecutionsForRule(recentExecutions, ruleId, 5).map((ex) => (
+                    <li key={ex.execution_id || `${ex.rule_id}-${ex.created_at}`} style={{ fontSize: '12px' }}>
+                      <span style={{ color: 'var(--text-muted)' }}>{ex.created_at ? String(ex.created_at).replace('T', ' ').slice(0, 19) : '—'}</span>
+                      {' · '}{ex.outcome || '—'}
+                      {ex.action_kind ? ` · ${actionLabel(ex.action_kind)}` : ''}
+                      {ex.reason_code ? ` · ${ex.reason_code}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </aside>
       </div>
