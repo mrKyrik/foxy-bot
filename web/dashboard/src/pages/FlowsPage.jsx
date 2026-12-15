@@ -1,11 +1,13 @@
-import { useState, useEffect, useContext, useCallback } from 'react';
+import { useState, useEffect, useContext, useCallback, lazy, Suspense } from 'react';
 import { Workflow, Plus, Trash2, Play, Pencil, Lock, ShieldAlert, FlaskConical, X } from 'lucide-react';
 import { GuildContext } from '../GuildContext';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
-import FlowGraphEditor from '../components/FlowGraphEditor';
+// Lazy: the graph editor (47kB source) is only needed on the editor tab;
+// the flows list must not pay for it on first load of this route.
+const FlowGraphEditor = lazy(() => import('../components/FlowGraphEditor'));
 import { useModalDialog } from '../hooks/useModalDialog';
 import { presetDraftGraph } from '../components/flowCatalog';
 
@@ -716,6 +718,7 @@ const FlowsPage = () => {
       )}
 
       {viewTab === 'editor' && canWrite ? (
+        <Suspense fallback={<div style={{ padding: '48px 32px', color: 'var(--text-secondary)' }} role="status">{t('common.loading')}</div>}>
         <FlowGraphEditor
           key={presetDraftNonce ? `preset-${presetDraftNonce}` : (editorRuleId || 'new')}
           guildId={activeGuildId}
@@ -732,6 +735,7 @@ const FlowsPage = () => {
           onRuleChange={setEditorRuleId}
           onAfterChange={fetchAll}
         />
+        </Suspense>
       ) : (
       <>
       {loading ? (
