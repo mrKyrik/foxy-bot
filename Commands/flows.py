@@ -1056,14 +1056,34 @@ def _parse_action_segment(segment, *, guild_id=None, guild=None):
     if kind in ("invoke_command", "invoke"):
         # FLOW-P3 3C: structured argv only — key=<registry key>,
         # target=actor|<@member|id>, channel=event|<#channel|id>.
+        # FLOW11 slowmode: seconds=<0..3600> is REQUIRED (flow cap,
+        # stricter than the manual 21600) and target= is meaningless
+        # (the schema has no member ref) — both reject as bad_invoke
+        # here; core validation re-checks the full closed schema.
         # Free text / command strings are not parseable here at all;
         # core validation re-checks the registry key + argv schema.
         flow_command_key = (options.get("key") or "").strip()
         if not flow_command_key:
             return None, "bad_invoke"
         flow_args = {}
+        _entry = flow_core.invoke_registry_entry(flow_command_key)
+        _schema = (_entry or {}).get("arg_schema") or {}
         target_opt = (options.get("target") or "").strip()
-        if target_opt:
+        if "seconds" in _schema:
+            if target_opt:
+                return None, "bad_invoke"
+            raw_seconds = (options.get("seconds") or "").strip()
+            if (not raw_seconds or not raw_seconds.isascii()
+                    or not raw_seconds.isdigit()):
+                return None, "bad_invoke"
+            seconds = _safe_int(raw_seconds)
+            _spec = _schema["seconds"]
+            if (seconds is None or seconds < _spec.get("min", 0)
+                    or seconds > _spec.get(
+                        "max", flow_core.SLOWMODE_MAX_SECONDS)):
+                return None, "bad_invoke"
+            flow_args["seconds"] = seconds
+        elif target_opt:
             if target_opt.lower() == "actor":
                 flow_args["target_member_ref"] = "actor"
             else:
@@ -1097,7 +1117,7 @@ def _perm_flags(permissions) -> set:
         "administrator", "manage_guild", "manage_roles", "kick_members",
         "ban_members", "mention_everyone", "moderate_members",
         "send_messages", "view_channel", "manage_nicknames", "add_reactions",
-        "embed_links",
+        "embed_links", "manage_channels",
     ):
         if getattr(permissions, name, False):
             flags.add(name)
@@ -1111,10 +1131,11 @@ def _perm_flags(permissions) -> set:
 # ctx/interaction (design §3.1). Leaf signature:
 # ``(db, guild, target_member, channel, loc) -> bool`` (sent?).
 # Adapters receive no audit accessor and write no audit rows (§3.8/R20);
-# only the cog audits, via _audit.
+# only the cog audits, via _audit. ``args`` is the validated
+# structured argv (FLOW11: slowmode's bounded ``seconds``).
 # ---------------------------------------------------------------------------
 
-async def _leaf_rep_count(db, guild, target_member, channel, loc) -> bool:
+async def _leaf_rep_count(db, guild, target_member, channel, loc, args=None) -> bool:
     """Leaf behind ``rep count [@member]`` (read-only).
 
     Reuses the exact leaf reads of the manual command's count display
@@ -1158,11 +1179,37 @@ async def _leaf_rep_count(db, guild, target_member, channel, loc) -> bool:
     return True
 
 
-# v1 has exactly ONE adapter. slowmode is deliberately absent (OUT of
-# this slice): registering it later is one entry here plus one row in
-# core.INVOKE_REGISTRY.
+async def _leaf_slowmode(db, guild, target_member, channel, loc, args=None) -> bool:
+    """Leaf behind ``kanal slowmode <seconds> [#channel]`` (FLOW11).
+
+    The only mutating invoke adapter: sets the target channel's
+    slowmode delay via ``channel.edit`` with the stable flow audit
+    reason ``flow:slowmode`` (the manual path uses the localized
+    ``mod.slowmode_audit_reason`` — the flow reason is deliberately
+    distinct so audit-log readers can tell flow edits apart).
+    Seconds are re-range-checked here as the last line of defense
+    (0..3600 flow cap; the manual command allows 21600). Emits no
+    flow event and sends nothing to chat.
+    """
+    if channel is None or not isinstance(args, dict):
+        return False
+    seconds = args.get("seconds")
+    if isinstance(seconds, bool) or not isinstance(seconds, int):
+        return False
+    if seconds < 0 or seconds > flow_core.SLOWMODE_MAX_SECONDS:
+        return False
+    edit = getattr(channel, "edit", None)
+    if edit is None:
+        return False
+    await edit(slowmode_delay=seconds, reason="flow:slowmode")
+    return True
+
+
+# FLOW11: rep_count (read-only) plus slowmode (the single mutating
+# leaf, panic-blocked in core). Both keys mirror INVOKE_REGISTRY.
 INVOKE_LEAF_ADAPTERS = {
     "rep_count": _leaf_rep_count,
+    "slowmode": _leaf_slowmode,
 }
 
 
@@ -1692,7 +1739,17 @@ class Flows(commands.Cog):
             action.get("flow_command_key"), action.get("flow_args"))
         if args is None:
             args = {}
-        target, target_missing = _resolve_invoke_target(guild, member, args)
+        # FLOW11: adapters whose closed schema carries no member ref
+        # (slowmode) have no member target at all — resolution is
+        # skipped so a missing/guild-owner event actor can neither
+        # dangling-deny nor guild-owner-deny a channel mutation.
+        _entry = flow_core.invoke_registry_entry(
+            action.get("flow_command_key")) or {}
+        _schema = _entry.get("arg_schema") or {}
+        if "target_member_ref" in _schema:
+            target, target_missing = _resolve_invoke_target(guild, member, args)
+        else:
+            target, target_missing = None, False
         ctx = self._ceiling_ctx(guild, rule, action, target)
         out_channel, channel_missing = _resolve_invoke_channel(guild, channel, args)
         perms = None
@@ -2510,6 +2567,12 @@ class Flows(commands.Cog):
             _ref = (_raw or {}).get("target_member_ref") if isinstance(_raw, dict) else None
             if isinstance(_ref, str) and _ref.isdigit():
                 invoke_target_id = _ref
+            elif "target_member_ref" not in (
+                    (flow_core.invoke_registry_entry(invoke_key) or {}).get(
+                        "arg_schema") or {}):
+                # FLOW11 slowmode: no member target exists; the
+                # channel is the audit target, not the event actor.
+                invoke_target_id = None
         try:
             await recorder(str(guild.id), {
                 "execution_id": uuid.uuid4().hex,
@@ -2521,7 +2584,7 @@ class Flows(commands.Cog):
                 "trigger_actor_id": str(event["actor_id"]) if event.get("actor_id") else None,
                 "rule_owner_id": rule.get("created_by") if rule else None,
                 "action_kind": action.get("kind"),
-                "action_tier": flow_core.ACTION_TIERS.get(action.get("kind") or ""),
+                "action_tier": flow_core.action_tier(action),
                 "flow_command_key": invoke_key,
                 "target_member_id": invoke_target_id,
                 "target_channel_id": _target_channel_id(action, event),
@@ -2765,14 +2828,21 @@ class Flows(commands.Cog):
         db = getattr(self.bot, "db", None)
         if db is None:
             return False
-        target, target_missing = _resolve_invoke_target(guild, member, args)
-        if target_missing or target is None:
-            return False
+        # FLOW11: slowmode's schema has no member ref — no member
+        # resolution (and no missing-member failure) on that path.
+        _schema = (flow_core.invoke_registry_entry(key) or {}).get(
+            "arg_schema") or {}
+        if "target_member_ref" in _schema:
+            target, target_missing = _resolve_invoke_target(guild, member, args)
+            if target_missing or target is None:
+                return False
+        else:
+            target = None
         out_channel, channel_missing = _resolve_invoke_channel(guild, channel, args)
         if channel_missing or out_channel is None:
             return False
         loc = await _resolve_loc(self.bot, guild_id=guild.id)
-        return await leaf(db, guild, target, out_channel, loc)
+        return await leaf(db, guild, target, out_channel, loc, args)
 
     async def _execute_reward(self, kind, action, guild, member, event, rule_id) -> bool:
         """Claim-then-pay one capped reward (idempotent single payment).
@@ -3819,7 +3889,8 @@ class Flows(commands.Cog):
 
     # -- invoke_command grant management (FLOW-P3 3C surface) ----------
     #
-    # invoke_command is L2-tiered (core.ACTION_TIERS["invoke_command"]).
+    # invoke_command tiers per registry key (core.action_tier:
+    # rep_count L2 kind default, FLOW11 slowmode L1 per D6).
     # This surface only grants/revokes per-guild allowlist rows; it
     # never enables a rule and never bypasses the dry-run/enable
     # lifecycle or the M-12 L2 second-admin approval machinery (still
@@ -3886,9 +3957,10 @@ class Flows(commands.Cog):
                 "trigger_actor_id": actor_id or None,
                 "rule_owner_id": actor_id or None,
                 "action_kind": action_kind,
-                # L2, exactly like invoke_command itself (M-12 note in
-                # core/flows.py): recorded, never bypassed here.
-                "action_tier": flow_core.ACTION_TIERS.get("invoke_command"),
+                # Per-key tier (FLOW11: slowmode L1, rep_count L2 via
+                # the kind default), recorded, never bypassed here.
+                "action_tier": flow_core.action_tier(
+                    {"kind": "invoke_command", "flow_command_key": key}),
                 "flow_command_key": str(key) if key else None,
                 "outcome": outcome,
                 "reason_code": reason,

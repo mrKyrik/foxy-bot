@@ -326,7 +326,7 @@ class TestTranslator(unittest.TestCase):
         # CONF-2 acceptance for the parameter surface: every key actually
         # registered via locale_str(...) in Commands/** or main.py (the
         # slash command/group/parameter description surface) translates
-        # within 100 chars in all 4 locales, without truncation.
+        # within 100 chars in all 5 locales, without truncation.
         import glob as _glob
         import re as _re
 
@@ -344,6 +344,7 @@ class TestTranslator(unittest.TestCase):
                 (discord.Locale.turkish, "tr"),
                 (discord.Locale.german, "de"),
                 (discord.Locale.french, "fr"),
+                (discord.Locale.spain_spanish, "es"),
             ):
                 out = self._translate(
                     locale_str(key), loc_enum,

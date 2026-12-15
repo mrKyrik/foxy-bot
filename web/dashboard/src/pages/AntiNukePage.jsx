@@ -67,10 +67,11 @@ const AntiNukePage = () => {
   const inputStyle = { width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' };
   const labelStyle = { display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 };
 
-  if (loading) return <div style={{ padding: '24px' }}><p>{t('common.loading')}</p></div>;
+  if (loading) return <div style={{ padding: '24px' }}><h1 className="visually-hidden">{t('pages.antinuke.title')}</h1><p>{t('common.loading')}</p></div>;
 
   return (
     <div style={{ padding: '24px' }}>
+      <h1 className="visually-hidden">{t('pages.antinuke.title')}</h1>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <ShieldAlert size={22} /> {t('pages.antinuke.title')}
       </h2>

@@ -88,6 +88,7 @@ const CustomCommandsPage = () => {
 
   return (
     <div style={{ padding: '24px' }}>
+      <h1 className="visually-hidden">{t('pages.customcmd.title')}</h1>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <Keyboard size={22} /> {t('pages.customcmd.title')}
       </h2>
