@@ -9,7 +9,7 @@ export default {
   'overview.setup.panel_access.label': 'Panel Erişimini Gözden Geçirin',
   'overview.setup.panel_access.desc': 'Panele kimlerin erişeceğini Panel Erişimi sayfasından yetkilendirin.',
   'overview.setup.welcome.label': 'Karşılama Mesajını Ayarlayın',
-  'overview.setup.welcome.desc': 'Discord\'da f.setup komutuyla karşılama kanalını ve mesajını düzenleyin. (Harici adım: panelden doğrulanamaz.)',
+  'overview.setup.welcome.desc': 'Karşılama kanalını ve mesajını buradan, Ayarlar → Karşılama Kanalı bölümünden ayarlayın (veya Discord’da f.setup kullanın).',
   'overview.setup.flows.label': 'İlk Akışınızı Oluşturun',
   'overview.setup.flows.desc': 'Akışlar sayfasından bir preset ile ilk otomasyonunuzu kurun.',
   'overview.event.joined_channel': 'Kanala Katıldı',

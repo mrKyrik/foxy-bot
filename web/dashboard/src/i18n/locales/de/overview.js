@@ -9,7 +9,7 @@ export default {
   'overview.setup.panel_access.label': 'Panel-Zugriff prüfen',
   'overview.setup.panel_access.desc': 'Gewähren Sie den richtigen Personen Zugriff auf das Panel über die Seite „Panel-Zugriff“.',
   'overview.setup.welcome.label': 'Willkommensnachricht einrichten',
-  'overview.setup.welcome.desc': 'Bearbeiten Sie in Discord mit dem Befehl f.setup den Willkommenskanal und die Nachricht. (Externer Schritt: kann im Panel nicht überprüft werden.)',
+  'overview.setup.welcome.desc': 'Legen Sie den Willkommenskanal und die Nachricht hier unter Einstellungen → Willkommenskanal fest (oder verwenden Sie f.setup in Discord).',
   'overview.setup.flows.label': 'Ersten Flow erstellen',
   'overview.setup.flows.desc': 'Richten Sie auf der Seite „Flows“ aus einer Vorlage Ihre erste Automatisierung ein.',
   'overview.event.joined_channel': 'Kanal beigetreten',
