@@ -289,6 +289,7 @@ export default {
   'flows.preset_param_cooldown': 'Enfriamiento (segundos)',
   'flows.preset_param_default': 'Valor predeterminado si se deja vacío: {default}',
   'flows.preset_env_gate_off': 'La función de esta plantilla está desactivada por un interruptor del propietario del bot ({switch}). Aún puedes crear el borrador, pero no se podrá probar ni activar hasta que el propietario active el interruptor.',
+  'flows.preset_env_gate_badge': 'Función desactivada: {switch}',
   'flows.error_catalog_load': 'No se pudo cargar el catálogo de flujos; se muestra la reserva integrada. Algunas opciones pueden estar desactualizadas.',
   'flows.error_status_load': 'No se pudo cargar el estado de los flujos; los conteos anteriores pueden estar desactualizados.',
   'flows.error_presets_load': 'No se pudieron cargar las plantillas predefinidas.',

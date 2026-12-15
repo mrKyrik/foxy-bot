@@ -289,6 +289,7 @@ export default {
   'flows.preset_param_cooldown': 'Bekleme süresi (saniye)',
   'flows.preset_param_default': 'Boş bırakılırsa varsayılan: {default}',
   'flows.preset_env_gate_off': 'Bu şablonun özelliği bot sahibi anahtarıyla ({switch}) kapalı. Taslağı yine de oluşturabilirsiniz, ancak bot sahibi anahtarı açana kadar test edilemez veya etkinleştirilemez.',
+  'flows.preset_env_gate_badge': 'Özellik kapalı: {switch}',
   'flows.error_catalog_load': 'Akış kataloğu yüklenemedi; yerleşik yedek gösteriliyor. Bazı seçenekler güncel olmayabilir.',
   'flows.error_status_load': 'Akış durumu yüklenemedi; yukarıdaki sayımlar güncel olmayabilir.',
   'flows.error_presets_load': 'Hazır şablonlar yüklenemedi.',

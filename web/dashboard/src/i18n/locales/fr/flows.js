@@ -289,6 +289,7 @@ export default {
   'flows.preset_param_cooldown': 'Délai (secondes)',
   'flows.preset_param_default': 'Valeur par défaut si laissé vide : {default}',
   'flows.preset_env_gate_off': 'La fonction derrière ce modèle est désactivée par un interrupteur du propriétaire du bot ({switch}). Vous pouvez quand même créer le brouillon, mais il ne pourra être testé ni activé tant que le propriétaire ne l’aura pas activé.',
+  'flows.preset_env_gate_badge': 'Fonction désactivée : {switch}',
   'flows.error_catalog_load': 'Le catalogue des flux n’a pas pu être chargé ; le repli intégré s’affiche. Certaines options peuvent être obsolètes.',
   'flows.error_status_load': 'Le statut des flux n’a pas pu être chargé ; les compteurs ci-dessus peuvent être obsolètes.',
   'flows.error_presets_load': 'Les modèles prédéfinis n’ont pas pu être chargés.',
