@@ -6241,3 +6241,9 @@ this log.
 
 - `_seed_guard_state`: actor/breaker keys marked seeded/loaded only after a successful DB read (ok-flag, None-returning backends still count as success); transient failure leaves keys unmarked and logs "retrying on next event".
 - Regression: test_m13_transient_seed_failure_retried_on_next_event + test_m13_successful_seed_reads_once_per_process.
+
+## FIX-SEC-COG — step 2: M-11 origin tagging + suppressed visibility
+
+- `build_event`: `bot_initiated=True` -> origin "flow" even on a user member (bot flag no longer masks flow-caused events); plain bot member stays "bot", user stays "user". Core layer-1 suppression unchanged.
+- Suppressed visibility: per-guild `suppressed_bot_origin_counts`/`_last` always incremented on dispatch suppression (_apply_decision), empty-rules bot drops, and in-flight drops; decision-less in-flight drops also leave a sampled audit row (first, then every 100th, sub-counted). Dispatch suppressions keep exactly one decision audit row (fuzz rows==decisions invariant preserved).
+- Regression: test_m11_* (3 tests: flow-origin tagging end-to-end, bot/user control, counter+sampled-audit counts).
