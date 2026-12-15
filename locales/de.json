@@ -2151,7 +2151,9 @@
     "preset_welcome_voice": "`welcome-voice` — begrüßt, wer einen Sprachkanal betritt: `from=welcome-voice [text=Willkommen {user}!] [channel=#kanal]`",
     "templates_title": "Flow-Vorlagen",
     "templates_usage": "Erstellen Sie einen Entwurf aus einer Vorlage: `f.akıs ekle <name> from=<preset> [Parameter]` — das Ergebnis ist eine normale Flow-Regel, die die reguläre Validierung besteht.",
-    "unknown_preset": "Unbekannte Vorlage **{preset}**. Führen Sie `f.akıs templates` aus, um sie zu sehen."
+    "unknown_preset": "Unbekannte Vorlage **{preset}**. Führen Sie `f.akıs templates` aus, um sie zu sehen.",
+    "preset_person_watch": "`person-watch` — begrüßt einen bestimmten Benutzer beim Betreten eines Sprachkanals: `from=person-watch user=@user [text=hallo {user}] [channel=#kanal]`",
+    "preset_person_speak": "`person-speak` — reagiert, wenn ein bestimmter Benutzer schreibt: `from=person-speak user=@user [emoji=👋] [content=selam]`"
   },
   "forms": {
     "admin_settings": {

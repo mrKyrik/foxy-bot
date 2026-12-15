@@ -2146,7 +2146,9 @@
     "preset_welcome_voice": "`welcome-voice` — ses kanalına gireni selamlar: `from=welcome-voice [text=Hoş geldin {user}!] [channel=#kanal]`",
     "templates_title": "Akış şablonları",
     "templates_usage": "Şablondan taslak akış oluşturun: `f.akıs ekle <ad> from=<şablon> [parametreler]` — sonuç, normal doğrulamadan geçen olağan bir akış kuralıdır.",
-    "unknown_preset": "Bilinmeyen şablon **{preset}**. Listeyi görmek için `f.akıs templates` kullanın."
+    "unknown_preset": "Bilinmeyen şablon **{preset}**. Listeyi görmek için `f.akıs templates` kullanın.",
+    "preset_person_watch": "`person-watch` — belirli bir kullanıcıyı ses kanalına girince selamlar: `from=person-watch user=@kullanıcı [text=selam {user}] [channel=#kanal]`",
+    "preset_person_speak": "`person-speak` — belirli bir kullanıcı konuşunca tepki verir: `from=person-speak user=@kullanıcı [emoji=👋] [content=selam]`"
   },
   "forms": {
     "admin_settings": {

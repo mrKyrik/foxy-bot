@@ -249,11 +249,34 @@ class TestPresetErrors(unittest.TestCase):
         self.assertEqual((data, reason), (None, "unknown_preset"))
 
     def test_deferred_presets_not_listed(self):
-        # Burst/voice-time kinds live on sibling branches; v1 must not
-        # fake them as available presets.
+        # Burst/voice-time presets remain deferred (never faked);
+        # person-watch/person-speak ship via the presetwatch core
+        # registry unified into this parser registry (FLOW6).
         self.assertEqual(
             set(_FLOW_PRESET_NAMES),
-            {"selam-reaction", "level-swap", "welcome-voice"})
+            {"selam-reaction", "level-swap", "welcome-voice",
+             "person-watch", "person-speak"})
+        for deferred in ("burst-watch", "voice-time", "velocity-alert"):
+            self.assertNotIn(deferred, _FLOW_PRESET_NAMES)
+
+    def test_person_watch_and_speak_via_parser(self):
+        data, reason = parse(
+            "WatchX from=person-watch user=<@12345> text=hi there {user}")
+        self.assertEqual(reason, "")
+        self.assertEqual(data["event_type"], "voice_join")
+        self.assertEqual(data["conditions"],
+                         [{"kind": "actor_is", "actor_id": "12345"}])
+        self.assertEqual(data["actions"][0]["kind"], "send_message")
+        data, reason = parse(
+            "SpeakX from=person-speak user=12345 content=selam")
+        self.assertEqual(reason, "")
+        self.assertEqual(data["event_type"], "message_created")
+        self.assertEqual(
+            data["conditions"],
+            [{"kind": "actor_is", "actor_id": "12345"},
+             {"kind": "content_contains", "literal": "selam"}])
+        data, reason = parse("WatchX from=person-watch user=@Rol")
+        self.assertEqual((data, reason), (None, "bad_actor"))
 
     def test_unknown_param_and_mixed_grammar(self):
         data, reason = parse(
