@@ -229,6 +229,13 @@ _FAKE_COLUMN_DEFAULTS = {
     "voice_roles": {
         "updated_at": None,
     },
+    # FLOW12-EMUFakedb: flow_voice_day_totals defaults mirror the real
+    # DDL (core/database.py _ensure_flow_tables: voice/stream NUMBER
+    # DEFAULT 0 NOT NULL, PK (guild_id, user_id, day)).
+    "flow_voice_day_totals": {
+        "voice_seconds": "0",
+        "stream_seconds": "0",
+    },
 }
 
 
@@ -496,6 +503,71 @@ class FakeDB:
                 continue
         return total
 
+    # -- Flow voice-time persistence (mirrors Database flow_voice_day_totals)
+    async def add_flow_voice_seconds(self, guild_id, user_id, day,
+                                     voice_seconds, stream_seconds) -> None:
+        """Additively credit flushed voice/stream seconds for one day.
+
+        Faithful mirror of ``core.database.Database.add_flow_voice_seconds``:
+        seconds are clamped via ``max(0, int(x or 0))``, a 0/0 credit
+        writes nothing, ids/day are stringified verbatim (``day`` is the
+        caller's UTC close day ``YYYY-MM-DD`` bucket, never re-parsed),
+        and the credit increments the ``(guild_id, user_id, day)`` row
+        via the same ON CONFLICT upsert SQL the real method issues.
+        Without this the ``__getattr__`` ``_noop`` answered the cog's
+        flush as a silent success: seconds were marked flushed, the
+        DB-sum read 0, and minutes reset (SC4 live voice-time never
+        fired in emu).
+        """
+        voice_seconds = max(0, int(voice_seconds or 0))
+        stream_seconds = max(0, int(stream_seconds or 0))
+        if not voice_seconds and not stream_seconds:
+            return
+        await self.execute(
+            "INSERT INTO flow_voice_day_totals "
+            "(guild_id, user_id, day, voice_seconds, stream_seconds) "
+            "VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT (guild_id, user_id, day) DO UPDATE SET "
+            "voice_seconds = flow_voice_day_totals.voice_seconds "
+            "+ excluded.voice_seconds, "
+            "stream_seconds = flow_voice_day_totals.stream_seconds "
+            "+ excluded.stream_seconds",
+            str(guild_id), str(user_id), str(day),
+            voice_seconds, stream_seconds,
+        )
+
+    async def sum_flow_voice_seconds(self, guild_id, user_id):
+        """All-days flushed (voice, stream) seconds for one pair.
+
+        Faithful mirror of ``Database.sum_flow_voice_seconds``: one
+        PK-prefix aggregate over the pair's day rows, ``(0, 0)`` when
+        the pair has no rows yet, each side clamped to ``>= 0``.
+        """
+        row = await self.fetchone(
+            "SELECT COALESCE(SUM(voice_seconds), 0) AS voice_seconds, "
+            "COALESCE(SUM(stream_seconds), 0) AS stream_seconds "
+            "FROM flow_voice_day_totals "
+            "WHERE guild_id = ? AND user_id = ?",
+            str(guild_id), str(user_id),
+        )
+        if not row:
+            return (0, 0)
+
+        def _pick(name, index):
+            try:
+                value = row[name]
+            except (KeyError, IndexError, TypeError):
+                try:
+                    value = row[index]
+                except (IndexError, TypeError):
+                    return 0
+            try:
+                return max(0, int(value or 0))
+            except (TypeError, ValueError):
+                return 0
+
+        return (_pick("voice_seconds", 0), _pick("stream_seconds", 1))
+
     async def get_recent_flow_executions(self, guild_id, limit=10, rule_id=None):
         # Mirror of core.database.Database.get_recent_flow_executions:
         # newest first (insertion order reversed; audit rows carry no
@@ -630,7 +702,7 @@ class FakeDB:
                                  if "." in dotted else self._main_table(query))
                         if table and self._add_column(table, dotted.split(".")[-1]):
                             continue
-                    m = re.search(r"ON CONFLICT\(([^)]+)\)", query, re.I)
+                    m = re.search(r"ON CONFLICT\s*\(([^)]+)\)", query, re.I)
                     if m and "ON CONFLICT" in msg:
                         parts = _fake_insert_parts(query)
                         table = parts[0] if parts else self._main_table(query)
