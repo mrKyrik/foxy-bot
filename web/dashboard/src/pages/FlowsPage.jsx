@@ -9,7 +9,7 @@ import { useLocale } from '../i18n/LocaleContext.jsx';
 // the flows list must not pay for it on first load of this route.
 const FlowGraphEditor = lazy(() => import('../components/FlowGraphEditor'));
 import { useModalDialog } from '../hooks/useModalDialog';
-import { presetDraftGraph } from '../components/flowCatalog';
+import { presetDraftGraph, normalizeMembers } from '../components/flowCatalog';
 
 // Logic flows (event -> conditions -> allowlisted actions). The API is
 // the authority: closed vocabularies + caps come from the live catalog
@@ -208,13 +208,10 @@ const FlowsPage = () => {
       axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`, FLOW_OPTS),
     ]);
     if (membersRes.status === 'fulfilled') {
-      const raw = membersRes.value.data;
-      const list = Array.isArray(raw) ? raw : (raw?.members || []);
-      setMembers(list.map((m) => {
-        const id = String(m?.id || m?.user_id || m?.member_id || '');
-        const name = m?.username || m?.name || m?.global_name || m?.display_name || id;
-        return id ? { id, name: String(name) } : null;
-      }).filter(Boolean));
+      // Same normaliser the graph editor's actor picker uses, so the
+      // /discord-members payload (bare [{id, username, avatar}] array)
+      // lands on one {id, name} shape everywhere (preset modal too).
+      setMembers(normalizeMembers(membersRes.value.data));
     }
     if (rolesRes.status === 'fulfilled') setRoles(rolesRes.value.data.roles || []);
     if (channelsRes.status === 'fulfilled') {

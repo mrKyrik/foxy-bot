@@ -291,6 +291,8 @@ export default {
   'flows.graph_editor.embed_channel_hint': 'Un embed exige un salon de journal/alerte choisi ; le salon de l’événement n’est pas utilisé.',
   'flows.graph_editor.actor_pick': 'Choisir un utilisateur…',
   'flows.graph_editor.actor_snowflake_placeholder': 'ID snowflake de l’utilisateur',
+  'flows.graph_editor.actor_search_placeholder': 'Rechercher par nom…',
+  'flows.graph_editor.actor_members_unavailable': 'Liste des membres indisponible — saisissez manuellement l’ID snowflake de l’utilisateur.',
   'flows.presets_title': 'Modèles prédéfinis',
   'flows.presets_hint': 'Partez d’un modèle prêt à l’emploi : Création rapide en fait immédiatement une règle en brouillon (jamais activée automatiquement) — remplissez les paramètres requis, puis testez-la et activez-la depuis la liste des règles. Utiliser le modèle remplit plutôt l’éditeur visuel avec un brouillon non enregistré.',
   'flows.presets_use': 'Utiliser le modèle',

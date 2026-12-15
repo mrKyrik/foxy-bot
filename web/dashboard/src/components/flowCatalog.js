@@ -697,6 +697,42 @@ export const PARAM_LABEL_KEYS = {
   footer: 'flows.graph_editor.param_footer',
 };
 
+// -- Member picker (actor_is) ------------------------------------------
+// Source of truth for guild members is the EXISTING dashboard endpoint
+// GET /api/discord-members/{guild_id} (web/api/main.py, gated by
+// verify_guild_access, read-only): FlowsPage fetches it and PanelAuth's
+// SearchableSelect consumes the same payload. It returns a bare array
+// [{id, username, avatar}] (max 1000); callers may also hand us the
+// already-normalised {id, name} shape or a {members: [...]} wrapper.
+// Normalising here keeps every consumer on one shape: the picker never
+// renders `undefined` names and never stores anything but the snowflake.
+export const MEMBER_PICKER_LIMIT = 50;
+
+export const normalizeMembers = (raw) => {
+  const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.members) ? raw.members : []);
+  const seen = new Set();
+  const out = [];
+  for (const m of list) {
+    const id = String(m?.id || m?.user_id || m?.member_id || '');
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const name = m?.name || m?.username || m?.global_name || m?.display_name || id;
+    out.push({ id, name: String(name) });
+  }
+  return out;
+};
+
+// Case-insensitive substring search by member name (the picker input),
+// bounded so a 1000-member guild never dumps its whole roster into the
+// inspector. Empty query returns the first `limit` members.
+export const filterMembers = (members, query, limit = MEMBER_PICKER_LIMIT) => {
+  const q = String(query || '').trim().toLowerCase();
+  const list = Array.isArray(members) ? members : [];
+  const matched = q ? list.filter((m) => String(m?.name || '').toLowerCase().includes(q)) : list;
+  const cap = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : MEMBER_PICKER_LIMIT;
+  return matched.slice(0, cap);
+};
+
 // -- Preset drafts (dashboard presets section) -------------------------
 // Mirrors core.flows.expand_preset's expansion shapes: a preset fills
 // the graph editor as an unsaved draft (trigger -> conditions ->

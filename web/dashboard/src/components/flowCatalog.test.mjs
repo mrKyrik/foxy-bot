@@ -16,6 +16,7 @@ import {
   totalConditionLeafCount, makeLeafEntry, canSwitchBoolOp, switchBoolOp,
   addBoolChild, removeBoolChild, toggleNotEntry, wrapLeafAsNot,
   unwrapNotEntry, validateBoolEntry, cleanBoolEntry,
+  normalizeMembers, filterMembers, MEMBER_PICKER_LIMIT,
 } from './flowCatalog.js';
 
 // Phase-3 editor catalog definitions must mirror the backend graph
@@ -485,4 +486,51 @@ test('bool edit: round-trip shape + cleanParams recursion (validate_graph -> val
   // PARAM_KEYS for the group kinds stay the backend allowlist.
   assert.deepEqual(PARAM_KEYS.or, ['op', 'children']);
   assert.deepEqual(PARAM_KEYS.not, ['op', 'children']);
+});
+
+test('normalizeMembers: /discord-members payload shapes land on one {id, name}', () => {
+  // Bare array from GET /api/discord-members/{guild} (PanelAuth shape).
+  assert.deepEqual(
+    normalizeMembers([{ id: '111', username: 'ayse', avatar: 'abc' }, { id: 222, username: 'bob' }]),
+    [{ id: '111', name: 'ayse' }, { id: '222', name: 'bob' }],
+  );
+  // {members: [...]} wrapper + already-normalised {id, name} entries.
+  assert.deepEqual(
+    normalizeMembers({ members: [{ id: '333', name: 'can' }] }),
+    [{ id: '333', name: 'can' }],
+  );
+  // Alt id/name spellings fall back in order; missing names use the id.
+  assert.deepEqual(
+    normalizeMembers([
+      { user_id: '444', global_name: 'Deniz' },
+      { member_id: '555' },
+      { id: '666', display_name: 'Ece' },
+    ]),
+    [{ id: '444', name: 'Deniz' }, { id: '555', name: '555' }, { id: '666', name: 'Ece' }],
+  );
+  // Id-less rows drop; duplicate snowflakes keep the first entry.
+  assert.deepEqual(
+    normalizeMembers([{ username: 'ghost' }, null, { id: '777', name: 'first' }, { id: '777', name: 'second' }]),
+    [{ id: '777', name: 'first' }],
+  );
+  assert.deepEqual(normalizeMembers(undefined), []);
+  assert.deepEqual(normalizeMembers(null), []);
+  assert.deepEqual(normalizeMembers({}), []);
+});
+test('filterMembers: case-insensitive name search, bounded picker page', () => {
+  const members = normalizeMembers([
+    { id: '1', username: 'Ayse' },
+    { id: '2', username: 'mehmet' },
+    { id: '3', username: 'AYLIN' },
+  ]);
+  assert.deepEqual(filterMembers(members, 'ay').map((m) => m.id), ['1', '3']);
+  assert.deepEqual(filterMembers(members, ' AY ').map((m) => m.id), ['1', '3']);
+  assert.deepEqual(filterMembers(members, 'zzz'), []);
+  // Empty query = first page only, never the whole roster.
+  assert.deepEqual(filterMembers(members, '').map((m) => m.id), ['1', '2', '3']);
+  assert.equal(filterMembers(members, '', 2).length, 2);
+  const big = Array.from({ length: 300 }, (_, i) => ({ id: String(i), name: `user${i}` }));
+  assert.equal(filterMembers(big, 'user').length, MEMBER_PICKER_LIMIT);
+  assert.equal(filterMembers(big, '').length, MEMBER_PICKER_LIMIT);
+  assert.deepEqual(filterMembers(null, 'x'), []);
 });
