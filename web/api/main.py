@@ -5753,6 +5753,126 @@ async def cancel_giveaway(guild_id: str, req: GiveawayCancelRequest,
         "action": "cancel",
         "status": "cancel_requested",
     }
+# Active polls (Discord: `/poll list`, Commands/polls.py). Storage is
+# the bot's Data/polls.json ("active" entries the cog's 10-second
+# loop finalizes at end_time). The GET below is read-only and only
+# mirrors the giveaway list pattern. The gated POST end below never
+# mutates polls.json from the API process (that would race the bot
+# loop's whole-file load/save): it writes one req-*.json per
+# request into Data/poll_requests/ via atomic temp+replace, and the
+# bot tick drains it through _finalize_poll(cancelled=False).
+# No new schema.
+def _polls_data_file() -> Path:
+    return Path(__file__).resolve().parents[2] / "Data" / "polls.json"
+
+
+def _load_polls_data() -> dict:
+    from core.utils import json_load
+
+    data = json_load(_polls_data_file())
+    if not isinstance(data, dict):
+        return {}
+    return data
+
+
+def _normalized_poll(rec: dict) -> dict:
+    options = rec.get("options") or []
+    votes = rec.get("votes") or {}
+    total = 0
+    if isinstance(votes, dict):
+        for value in votes.values():
+            if isinstance(value, int) and 0 <= value < len(options):
+                total += 1
+    end_time = _float_or_none(rec.get("end_time"))
+    return {
+        "message_id": str(rec["message_id"]),
+        "channel_id": str(rec["channel_id"]) if rec.get("channel_id") else None,
+        "author_id": str(rec["author_id"]) if rec.get("author_id") else None,
+        "question": str(rec.get("question") or ""),
+        "options": [str(o) for o in options] if isinstance(options, list) else [],
+        "total_votes": total,
+        "end_time": end_time,
+        "created_at": _float_or_none(rec.get("created_at")),
+        "live": end_time is None or time.time() < end_time,
+    }
+
+
+def _polls_payload(guild_id: str, data: dict) -> dict:
+    active = []
+    for rec in data.get("active") or []:
+        if not isinstance(rec, dict):
+            continue
+        if str(rec.get("guild_id")) != str(guild_id) or rec.get("message_id") is None:
+            continue
+        active.append(_normalized_poll(rec))
+    active.sort(key=lambda p: (p["end_time"] is None, p["end_time"] or 0))
+    return {"guild_id": str(guild_id), "active": active}
+
+
+@app.get("/api/settings/polls/{guild_id}")
+async def get_active_polls(guild_id: str,
+                           _: dict = Depends(verify_guild_access)):
+    return _polls_payload(guild_id, _load_polls_data())
+
+
+# Bot-mediated web end (FLOW_POLL_WEB_END_ENABLED, default OFF,
+# read via the shared core.utils helper so both processes use the
+# same gate). One file per request: Data/poll_requests/req-*.json
+# holding {"guild_id", "message_id", "action": "end",
+# "requested_by", "requested_at"}, written to a temp file in the
+# same directory and os.replace()d into place so the bot tick
+# never reads a half-written request.
+class PollEndRequest(BaseModel):
+    message_id: Union[str, int]
+
+
+def _poll_web_end_enabled() -> bool:
+    from core.utils import poll_web_end_enabled
+
+    return poll_web_end_enabled()
+
+
+def _poll_requests_dir() -> Path:
+    return Path(__file__).resolve().parents[2] / "Data" / "poll_requests"
+
+
+def _queue_poll_end_request(record: dict) -> Path:
+    req_dir = _poll_requests_dir()
+    req_dir.mkdir(parents=True, exist_ok=True)
+    token = uuid.uuid4().hex
+    tmp_path = req_dir / f".tmp-{token}"
+    final_path = req_dir / f"req-{token}.json"
+    with open(tmp_path, "w", encoding="utf-8") as fh:
+        json.dump(record, fh, ensure_ascii=False)
+        fh.flush()
+    os.replace(tmp_path, final_path)
+    return final_path
+
+
+@app.post("/api/settings/polls/{guild_id}/end")
+async def end_poll(guild_id: str, req: PollEndRequest,
+                   payload: dict = Depends(verify_write_access)):
+    if not _poll_web_end_enabled():
+        raise HTTPException(status_code=503, detail="feature_disabled")
+    message_id = str(req.message_id).strip()
+    if not message_id.isdigit() or int(message_id) <= 0:
+        raise HTTPException(status_code=400, detail="invalid_message_id")
+    record = {
+        "guild_id": str(guild_id),
+        "message_id": message_id,
+        "action": "end",
+        "requested_by": str(payload.get("user_id") or ""),
+        "requested_at": time.time(),
+    }
+    _queue_poll_end_request(record)
+    return {
+        "guild_id": str(guild_id),
+        "message_id": message_id,
+        "action": "end",
+        "status": "end_requested",
+    }
+
+
 # Leveling settings (Discord: f.setup -> Leveling, /level channel_set /
 # channel_remove / xp_rate_set / ignore_add / ignore_remove /
 # multiplier_add / multiplier_remove). Same three tables the Discord

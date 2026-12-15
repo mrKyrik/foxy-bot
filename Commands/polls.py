@@ -18,6 +18,7 @@ Commands run both as slash (`/poll ...`) and prefix (`f.poll ...`).
 """
 
 import inspect
+import json
 import logging
 import re
 import time
@@ -38,11 +39,19 @@ from core.embed import (
     usage_embed,
 )
 from core.i18n import normalize_locale, t
-from core.utils import json_load, json_save, parse_duration
+from core.utils import json_load, json_save, parse_duration, poll_web_end_enabled
 
 log = logging.getLogger(__name__)
 
 DB_FILE = Path("Data/polls.json")
+# Bot-mediated web end queue (FLOW_POLL_WEB_END_ENABLED, default
+# OFF): the web API writes one req-*.json per request into this
+# directory (atomic temp+replace) and this cog's 10s tick drains
+# them through _finalize_poll(cancelled=False) -- the same call the
+# expiry path and `poll end` make. Per-request files (vs the
+# giveaway single-file queue) mean the tick only unlinks the exact
+# paths it read, so a request arriving mid-tick survives untouched.
+REQUESTS_DIR = Path("Data/poll_requests")
 
 MIN_OPTIONS = 2
 MAX_OPTIONS = 5  # one Discord button row
@@ -633,13 +642,23 @@ class Polls(commands.Cog):
     async def check_polls(self) -> None:
         await self.bot.wait_until_ready()
         data = _load()
+        # Drain web end requests first (gate OFF = no-op, queue
+        # untouched). _finalize_poll is tick-safe: it is exactly
+        # what the expiry path below calls with the same
+        # (bot, data, record), it takes no ctx/interaction, and it
+        # moves the record to history in every branch; this loop
+        # persists data afterwards.
+        web_ended = await self._drain_poll_web_end_requests(data)
+        web_ended_ids = {id(record) for record in web_ended}
         active_list = data.get("active", [])
         if not active_list:
             return
         now = time.time()
         updated_active = []
-        changed = False
+        changed = bool(web_ended_ids)
         for record in active_list:
+            if id(record) in web_ended_ids:
+                continue
             end_time = record.get("end_time")
             if isinstance(end_time, (int, float)) and now >= end_time:
                 changed = True
@@ -649,6 +668,68 @@ class Polls(commands.Cog):
         if changed:
             data["active"] = updated_active
             json_save(DB_FILE, data)
+
+    async def _drain_poll_web_end_requests(self, data: dict) -> list:
+        """End polls queued for end via the web panel.
+
+        Returns the records ended this tick (already moved to
+        ``data["history"]`` by ``_finalize_poll``); the caller
+        removes them from ``active`` and persists, like the expiry
+        path. Each ``req-*.json`` read this tick is unlinked by its
+        exact path: unknown/other-guild/wrong-action requests are
+        dropped, and corrupt files are unlinked too, so one stale
+        or poisoned request cannot block every later tick. Gate
+        OFF leaves every file untouched.
+        """
+        if not poll_web_end_enabled():
+            return []
+        try:
+            paths = sorted(REQUESTS_DIR.glob("req-*.json"))
+        except OSError:
+            log.exception("polls: web end request dir could not be listed")
+            return []
+        ended = []
+        seen_ids = set()
+        for path in paths:
+            try:
+                try:
+                    req = json.loads(path.read_text(encoding="utf-8"))
+                except Exception:
+                    log.warning("polls: dropping corrupt web end request %s", path)
+                    continue
+                if not isinstance(req, dict):
+                    continue
+                if str(req.get("action") or "") != "end":
+                    continue
+                target = _find_active(
+                    data, req.get("message_id"), guild_id=req.get("guild_id")
+                )
+                if target is None or id(target) in seen_ids:
+                    continue
+                seen_ids.add(id(target))
+                try:
+                    await _finalize_poll(self.bot, data, target, cancelled=False)
+                except Exception:
+                    log.exception(
+                        "polls: web end request failed for message_id=%s",
+                        req.get("message_id"),
+                    )
+                    # _finalize_poll moves the record to history in
+                    # every branch it completes; if it got that far
+                    # before raising, treat it as ended so the
+                    # caller still removes it from active.
+                    if any(h is target for h in data.get("history", [])):
+                        ended.append(target)
+                    continue
+                ended.append(target)
+            finally:
+                try:
+                    path.unlink()
+                except FileNotFoundError:
+                    pass
+                except OSError:
+                    log.exception("polls: web end request could not be unlinked: %s", path)
+        return ended
 
     @commands.hybrid_group(
         name="poll",

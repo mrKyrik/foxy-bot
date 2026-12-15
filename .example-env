@@ -5,3 +5,4 @@ MY_TWITCH_ACCOUNT= <twitch/youtube account link>
 # PANEL_URL= https://admin-foxy.duckdns.org   (web paneli; bos/set'siz ise ayni varsayilan gecerli)
 # CORS_ORIGINS= https://kyrik.duckdns.org   (virgul-ayrik; prod'da localhost'u kapatmak icin setle, bos/set'siz ise varsayilan liste gecerli)
 # FLOW_GIVEAWAY_WEB_CANCEL_ENABLED=1   (web panelden cekilis iptal kuyrugu; bos/set'siz ise kapali, API 503 feature_disabled doner)
+# FLOW_POLL_WEB_END_ENABLED=1   (web panelden anket bitirme kuyrugu; bos/set'siz ise kapali, API 503 feature_disabled doner)

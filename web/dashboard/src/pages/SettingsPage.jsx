@@ -260,6 +260,16 @@ const SettingsPage = () => {
   const [giveawayCancelBusyId, setGiveawayCancelBusyId] = useState("");
   const [giveawayCancelSuccess, setGiveawayCancelSuccess] = useState("");
   const [giveawayCancelError, setGiveawayCancelError] = useState("");
+  // Active polls block: mirror of Discord's `/poll list`
+  // (Data/polls.json active entries). Ending early from the web
+  // POSTs /settings/polls/{guild}/end (gate default OFF).
+  const [polls, setPolls] = useState([]);
+  const [pollsLoaded, setPollsLoaded] = useState(false);
+  const [pollError, setPollError] = useState("");
+  const [pollEndConfirmId, setPollEndConfirmId] = useState("");
+  const [pollEndBusyId, setPollEndBusyId] = useState("");
+  const [pollEndSuccess, setPollEndSuccess] = useState("");
+  const [pollEndError, setPollEndError] = useState("");
   // Role menus block: read-only mirror of the panels the bot posts in
   // Discord (f.setup -> Role Menu). Creating/publishing a panel posts
   // a Discord message, so there is deliberately no write action here.
@@ -365,6 +375,14 @@ const SettingsPage = () => {
       })
       .catch(err => setGiveawayError(getRequestError(err, t('settings.giveaways.load_failed'))));
 
+  // Shared by the initial load and the post-end refetch below.
+  const fetchPollsList = () => axios.get(`${API_BASE_URL}/settings/polls/${activeGuildId}`)
+      .then(res => {
+        setPolls(Array.isArray(res.data.active) ? res.data.active : []);
+        setPollsLoaded(true);
+      })
+      .catch(err => setPollError(getRequestError(err, t('settings.polls.load_failed'))));
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
@@ -384,6 +402,13 @@ const SettingsPage = () => {
     setGiveawayCancelBusyId("");
     setGiveawayCancelSuccess("");
     setGiveawayCancelError("");
+    setPolls([]);
+    setPollsLoaded(false);
+    setPollError("");
+    setPollEndConfirmId("");
+    setPollEndBusyId("");
+    setPollEndSuccess("");
+    setPollEndError("");
     setRoleMenus([]);
     setRoleMenusLoaded(false);
     setRoleMenuError("");
@@ -474,6 +499,7 @@ const SettingsPage = () => {
       .catch(err => setAutoRoleError(getRequestError(err, t('settings.auto_role.load_failed'))));
 
     const fetchGiveaways = fetchGiveawaysList();
+    fetchPollsList();
 
     Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchJoinVerification, fetchAutoRole])
     const fetchLevelRewards = axios.get(`${API_BASE_URL}/level-rewards/${activeGuildId}`)
@@ -533,6 +559,27 @@ const SettingsPage = () => {
       }
     } finally {
       setGiveawayCancelBusyId("");
+    }
+  };
+
+  const handlePollEnd = async (poll) => {
+    const messageId = String(poll.message_id);
+    setPollEndBusyId(messageId);
+    setPollEndSuccess("");
+    setPollEndError("");
+    try {
+      await axios.post(`${API_BASE_URL}/settings/polls/${activeGuildId}/end`, { message_id: messageId });
+      setPollEndConfirmId("");
+      setPollEndSuccess(t('settings.polls.end_queued'));
+      fetchPollsList();
+    } catch (err) {
+      if (err?.response?.status === 503 || err?.response?.data?.detail === 'feature_disabled') {
+        setPollEndError(t('settings.polls.end_feature_disabled'));
+      } else {
+        setPollEndError(getRequestError(err, t('settings.polls.end_failed')));
+      }
+    } finally {
+      setPollEndBusyId("");
     }
   };
 
@@ -1008,6 +1055,7 @@ const SettingsPage = () => {
   const isReadOnlyLevelSettings = guildPermission !== 'write' && guildPermission !== 'owner';
   const canSaveLevelSettings = levelSettingsLoaded && !isReadOnlyLevelSettings && !levelSettingsSaving;
   const isReadOnlyGiveaways = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyPolls = guildPermission !== 'write' && guildPermission !== 'owner';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -1700,6 +1748,104 @@ const SettingsPage = () => {
         )}
         <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
           {t('settings.giveaways.hint')}
+        </p>
+      </div>
+
+      {/* ── Active polls (list + web end; independent of category) ── */}
+      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+          {t('settings.polls.title')}
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+          {t('settings.polls.desc')}
+        </p>
+        {pollEndSuccess && (
+          <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+            {pollEndSuccess}
+          </div>
+        )}
+        {pollEndError && (
+          <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+            {pollEndError}
+          </div>
+        )}
+
+        {!pollsLoaded ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {loading ? t('common.loading') : (pollError || t('settings.polls.not_loaded'))}
+          </div>
+        ) : polls.length === 0 ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {t('settings.polls.empty')}
+          </div>
+        ) : (
+          polls.map((poll) => {
+            const chan = availableChannels.find(c => String(c.id) === String(poll.channel_id));
+            const endsAt = poll.end_time ? new Date(poll.end_time * 1000).toLocaleString() : '—';
+            return (
+              <div key={poll.message_id} style={{ padding: '10px 14px', border: '1px solid var(--panel-border)', borderRadius: '10px', marginBottom: '10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                <strong style={{ color: 'var(--text-primary)' }}>📊 {poll.question}</strong>
+                {' • '}{t('settings.polls.channel')}: {chan ? chan.name : `#${poll.channel_id}`}
+                {' • '}{t('settings.polls.ends_at')}: {endsAt}
+                {' • '}{t('settings.polls.votes')}: {poll.total_votes}
+                {!isReadOnlyPolls && poll.live !== false && (
+                  <div style={{ marginTop: '10px' }}>
+                    {pollEndConfirmId === String(poll.message_id) ? (
+                      <>
+                        <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '10px' }}>
+                          {t('settings.polls.end_confirm')}
+                        </div>
+                        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            onClick={() => handlePollEnd(poll)}
+                            disabled={pollEndBusyId === String(poll.message_id)}
+                            style={{
+                              padding: '8px 16px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--accent-red)', fontWeight: 600,
+                              border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: '8px',
+                              cursor: pollEndBusyId === String(poll.message_id) ? 'not-allowed' : 'pointer',
+                              opacity: pollEndBusyId === String(poll.message_id) ? 0.6 : 1,
+                            }}
+                          >
+                            {pollEndBusyId === String(poll.message_id) ? t('common.loading') : t('settings.polls.end_button')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPollEndConfirmId("")}
+                            disabled={pollEndBusyId === String(poll.message_id)}
+                            style={{
+                              padding: '8px 16px', background: 'transparent', color: 'var(--text-secondary)', fontWeight: 600,
+                              border: '1px solid var(--panel-border)', borderRadius: '8px',
+                              cursor: pollEndBusyId === String(poll.message_id) ? 'not-allowed' : 'pointer',
+                              opacity: pollEndBusyId === String(poll.message_id) ? 0.6 : 1,
+                            }}
+                          >
+                            {t('common.cancel')}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { setPollEndConfirmId(String(poll.message_id)); setPollEndSuccess(""); setPollEndError(""); }}
+                        disabled={pollEndBusyId === String(poll.message_id)}
+                        style={{
+                          padding: '8px 16px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--accent-red)', fontWeight: 600,
+                          border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: '8px',
+                          opacity: pollEndBusyId === String(poll.message_id) ? 0.6 : 1,
+                        }}
+                      >
+                        {t('settings.polls.end_button')}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
+          {t('settings.polls.hint')}
         </p>
       </div>
 
