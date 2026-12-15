@@ -121,7 +121,11 @@ CONDITION_KINDS = ("level_at_least", "actor_has_role", "actor_lacks_role", "chan
                    # Alias surface (graph builders may spell the same
                    # condition message_velocity_at_least); validation
                    # normalises it to the canonical "msg_burst" kind.
-                   "message_velocity_at_least")
+                   "message_velocity_at_least",
+                   # FLOW6 voice/stream duration conditions (v1, gated):
+                   # cumulative in-process minutes fed via event ctx keys
+                   # (see Commands/flows.VoiceTimeTracker); core stays pure.
+                   "voice_minutes_at_least", "stream_minutes_at_least")
 BURST_CONDITION_KINDS = frozenset({"msg_burst", "message_velocity_at_least"})
 BURST_CANONICAL_KIND = "msg_burst"
 BURST_DEFAULT_COUNT = 20
@@ -130,6 +134,12 @@ BURST_MAX_COUNT = 100
 BURST_MAX_WINDOW_SECONDS = 600
 CONTENT_CONDITION_KINDS = frozenset({
     "content_exact", "content_prefix", "content_contains", "content_word"})
+VOICE_TIME_CONDITION_KINDS = frozenset({
+    "voice_minutes_at_least", "stream_minutes_at_least"})
+# Hard caps in code (10080 min = 7 days of accumulated presence per
+# process lifetime). A rule row can never widen these.
+VOICE_MINUTES_MAX = 10080
+STREAM_MINUTES_MAX = 10080
 CONTENT_LITERAL_MAX_CHARS = 128
 CONTENT_EXAMINE_MAX_CHARS = 2000
 RULE_STATES = ("draft", "testing", "enabled", "suspended", "disabled")
@@ -173,6 +183,8 @@ CONDITION_PARAM_KEYS = {
     # the second key (see _validate_leaf_condition/_leaf_shape_ok).
     "msg_burst": "count",
     "message_velocity_at_least": "count",
+    "voice_minutes_at_least": "minutes",
+    "stream_minutes_at_least": "minutes",
 }
 MAX_TEMPLATE_CHARS = 2000
 MAX_NAME_CHARS = 100
@@ -399,6 +411,16 @@ def burst_conditions_enabled(env=None) -> bool:
     """
     env = os.environ if env is None else env
     return str(env.get("FLOW_BURST_CONDITIONS_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
+def voice_time_conditions_enabled(env=None) -> bool:
+    """True only when ``FLOW_VOICE_TIME_CONDITIONS_ENABLED`` is explicitly on.
+
+    Per-feature kill-switch, default OFF, independent of the global
+    ``FLOW_ENABLED`` gate. Rules using a ``voice_minutes_at_least`` /
+    ``stream_minutes_at_least`` condition deny ``feature_off`` when
+    this is off (mirrors the content-trigger gate).
+    """
+    env = os.environ if env is None else env
+    return str(env.get("FLOW_VOICE_TIME_CONDITIONS_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
 
 
 def chaining_enabled(env=None) -> bool:
@@ -418,7 +440,8 @@ def chaining_enabled(env=None) -> bool:
 # condition can never match bot-generated text through a chain.
 _HOP_STRIPPED_KEYS = ("_content_match_view", "content", "_content",
                       "message_content", "content_view",
-                      "_burst_counts", "_burst_prev_counts")
+                      "_burst_counts", "_burst_prev_counts",
+                      "voice_minutes", "stream_minutes")
 
 
 def build_hop_event(event, emitted_type, *, level=None, old_level=None,
@@ -659,6 +682,12 @@ def validate_rule(data) -> tuple:
             leaf.get("kind") in CONTENT_CONDITION_KINDS
             or leaf.get("kind") in BURST_CONDITION_KINDS
             for c in conditions for leaf in _condition_leaves(c)):
+        return False, "bad_condition", None
+    # FLOW6 v1 (§4): voice/stream duration conditions are
+    # leave-thresholds — they may only ride a voice_leave trigger,
+    # where the cog's session tracker has just closed the segment.
+    if event_type != "voice_leave" and any(
+            c.get("kind") in VOICE_TIME_CONDITION_KINDS for c in conditions):
         return False, "bad_condition", None
 
     name = str(data.get("name") or "").strip()[:64]
@@ -954,6 +983,16 @@ def _validate_leaf_condition(raw) -> tuple:
         if any(ord(c) < 32 or ord(c) == 127 for c in literal):
             return None, "bad_condition"
         condition = {"kind": kind, "literal": literal}
+    elif kind in VOICE_TIME_CONDITION_KINDS:
+        cap = (VOICE_MINUTES_MAX if kind == "voice_minutes_at_least"
+               else STREAM_MINUTES_MAX)
+        raw_minutes = raw.get("minutes")
+        if isinstance(raw_minutes, bool):
+            return None, "bad_condition"
+        minutes = _coerce_int(raw_minutes, 0)
+        if minutes < 1 or minutes > cap:
+            return None, "bad_condition"
+        condition = {"kind": kind, "minutes": minutes}
     else:
         # actor_has_role / actor_lacks_role
         if not _is_snowflake(raw.get("role_id")):
@@ -998,6 +1037,8 @@ GRAPH_PARAM_KEYS = {
     "content_word": frozenset({"literal", "not"}),
     "msg_burst": frozenset({"count", "window_seconds", "not"}),
     "message_velocity_at_least": frozenset({"count", "window_seconds", "not"}),
+    "voice_minutes_at_least": frozenset({"minutes", "not"}),
+    "stream_minutes_at_least": frozenset({"minutes", "not"}),
     # FLOW6 graph passthrough (task overrides design D4 view-only):
     # a boolean entry renders as ONE condition node whose kind is its
     # op ("or"/"not") and whose params are exactly
@@ -1578,6 +1619,12 @@ def _burst_count_for(counts, window):
 
 
 
+def _rule_has_voice_time_condition(rule) -> bool:
+    return any(leaf.get("kind") in VOICE_TIME_CONDITION_KINDS
+               for c in (rule.get("conditions") or ())
+               for leaf in _condition_leaves(c))
+
+
 def _leaf_shape_ok(condition) -> bool:
     """Strict stored-leaf shape for fire-time evaluation (FLOW6).
 
@@ -1600,6 +1647,16 @@ def _leaf_shape_ok(condition) -> bool:
         if "not" in condition and condition.get("not") is not True:
             return False
         return _burst_params(condition) is not None
+    if kind in VOICE_TIME_CONDITION_KINDS:
+        if set(condition) - {"kind", "minutes", "not"}:
+            return False
+        if "not" in condition and condition.get("not") is not True:
+            return False
+        cap = (VOICE_MINUTES_MAX if kind == "voice_minutes_at_least"
+               else STREAM_MINUTES_MAX)
+        minutes = condition.get("minutes")
+        return (isinstance(minutes, int) and not isinstance(minutes, bool)
+                and 1 <= minutes <= cap)
     param = CONDITION_PARAM_KEYS[kind]
     if set(condition) - {"kind", param, "not"}:
         return False
@@ -1651,6 +1708,26 @@ def _leaf_base_matches(condition, event) -> bool:
             return False
         actor = _ascii_snowflake(event.get("actor_id"))
         return bool(actor) and actor == configured
+    if kind in VOICE_TIME_CONDITION_KINDS:
+        # FLOW6 v1: cumulative totals arrive ONLY as ctx keys on the
+        # gateway event (the cog's in-memory tracker is the sole
+        # producer; core stays pure and reads no DB/clock). Internal
+        # hops never carry them (build_hop_event strips the keys), so
+        # a chained rule can never match a stale snapshot. Missing /
+        # non-numeric / bool values fail closed; plain >= semantics
+        # (no crossing requirement, unlike level_at_least).
+        if event.get("internal_hop"):
+            return False
+        cap = (VOICE_MINUTES_MAX if kind == "voice_minutes_at_least"
+               else STREAM_MINUTES_MAX)
+        threshold = _coerce_int(condition.get("minutes"), 0)
+        if threshold < 1 or threshold > cap:
+            return False
+        raw_value = event.get("voice_minutes" if kind == "voice_minutes_at_least"
+                               else "stream_minutes")
+        if raw_value is None or isinstance(raw_value, bool):
+            return False
+        return _coerce_int(raw_value, 0) >= threshold
     if kind in CONTENT_CONDITION_KINDS:
         # §4.1/§4.4/§4.5: ephemeral in-memory view only; command-prefixed
         # messages skip content matching (D2); never a template value.
@@ -1741,7 +1818,8 @@ def _eval_condition_node(node, event, budget, group_depth=0):
         kind = node.get("kind")
         if event.get("internal_hop") and (
                 str(kind or "").startswith("content_")
-                or kind in BURST_CONDITION_KINDS):
+                or kind in BURST_CONDITION_KINDS
+                or kind in VOICE_TIME_CONDITION_KINDS):
             return None
         matched = _leaf_base_matches(node, event)
         return (not matched) if node.get("not") is True else matched
@@ -2097,8 +2175,10 @@ def find_cycle(rules, emitted_map=None):
     for rule in rules:
         # Content-conditioned rules are gateway-only targets: they
         # are never hop-reachable, so they must not appear as the
-        # target of an emitted-event edge.
-        if _rule_has_content_condition(rule):
+        # target of an emitted-event edge. FLOW6 voice/stream-time
+        # rules are likewise gateway-only in v1 (hops never carry
+        # tracker totals), so they draw no hop edge either.
+        if _rule_has_content_condition(rule) or _rule_has_voice_time_condition(rule):
             continue
         by_event.setdefault(rule.get("event_type"), []).append(rule.get("id"))
     graph = {rule.get("id"): set() for rule in rules}
@@ -2424,6 +2504,7 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
                        global_off=False, guild_suspended=False, panic_locked=None,
                        visited=None, daily_count=0, content_feature_off=None,
                        burst_feature_off=None,
+                       voice_time_feature_off=None,
                        fired_so_far=0, invoke_feature_off=False):
     """Decide firing for every action of every matching rule.
 
@@ -2453,6 +2534,8 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
         content_feature_off = not content_triggers_enabled()
     if burst_feature_off is None:
         burst_feature_off = not burst_conditions_enabled()
+    if voice_time_feature_off is None:
+        voice_time_feature_off = not voice_time_conditions_enabled()
 
     # Layer 1: bot-origin (and flow-origin) events never fire rules.
     # The one exception is a cog-generated internal hop
@@ -2499,12 +2582,19 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
         if is_internal_hop and (_rule_has_content_condition(rule)
                                 or _rule_has_burst_condition(rule)):
             continue
+        if is_internal_hop and _rule_has_voice_time_condition(rule):
+            continue
         if content_feature_off and _rule_has_content_condition(rule):
             for _action in (rule.get("actions") or ()):
                 decisions.append(_decision(rule, _action, "denied_ceiling",
                                            "feature_off", dry_run, None))
             continue
         if burst_feature_off and _rule_has_burst_condition(rule):
+            for _action in (rule.get("actions") or ()):
+                decisions.append(_decision(rule, _action, "denied_ceiling",
+                                           "feature_off", dry_run, None))
+            continue
+        if voice_time_feature_off and _rule_has_voice_time_condition(rule):
             for _action in (rule.get("actions") or ()):
                 decisions.append(_decision(rule, _action, "denied_ceiling",
                                            "feature_off", dry_run, None))
