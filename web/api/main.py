@@ -2905,7 +2905,19 @@ def _flow_graph_for_record(record, stored):
     if stored:
         ok, _reason, normalised = flow_core.graph_to_rule(
             stored, name=record.get("name") or "")
-        if ok and flow_core.rule_version(normalised) == str(record.get("version") or ""):
+        # M-8: rule_version also covers cooldown/created_by/guild/
+        # snapshot, which the graph-normalised dict does not carry —
+        # compare against the stored record's fields merged with the
+        # graph's content, or every stored graph looks stale.
+        candidate = dict(record)
+        if ok:
+            candidate.update({
+                "event_type": normalised["event_type"],
+                "conditions": normalised["conditions"],
+                "actions": normalised["actions"],
+                "name": normalised["name"],
+            })
+        if ok and flow_core.rule_version(candidate) == str(record.get("version") or ""):
             return stored, "stored"
     return flow_core.rule_to_graph(record), "generated"
 
@@ -2987,6 +2999,9 @@ async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
         raise HTTPException(status_code=400, detail="Rule cap reached for this server.")
     record = {
         "id": uuid.uuid4().hex[:32],
+        # M-8: guild_id is part of rule_version; stamp it at create
+        # so the stored hash matches DB-reloaded records.
+        "guild_id": str(guild_id),
         "name": normalised["name"],
         "event_type": normalised["event_type"],
         "conditions": normalised["conditions"],
@@ -3271,6 +3286,9 @@ async def convert_flow_graph(guild_id: str, req: FlowGraphIn,
         raise HTTPException(status_code=400, detail="Rule cap reached for this server.")
     record = {
         "id": uuid.uuid4().hex[:32],
+        # M-8: guild_id is part of rule_version; stamp it at create
+        # so the stored hash matches DB-reloaded records.
+        "guild_id": str(guild_id),
         "name": normalised["name"],
         "event_type": normalised["event_type"],
         "conditions": normalised["conditions"],
