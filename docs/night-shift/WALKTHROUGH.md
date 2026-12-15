@@ -6091,3 +6091,7 @@ this log.
 
 - `web/dashboard/src/pages/FlowsPage.jsx`: read-only "Düğüm Grafı" toggle on every rule card (visible to read-only members too — it only GETs). Fetches `GET /flows/{g}/{r}/graph`, renders the chain as type-coloured chips (trigger blue / condition amber / action green) with existing label/summary helpers, and shows the source (`stored` vs `generated`). No editing surface and no new write path: graph writes stay API-only until a canvas editor lands, so the dashboard still cannot bypass the §4.1 ceiling or the dry-run-first enable gate.
 - Dashboard: `npm install` (208 packages, node_modules was absent) + `npm run build` green (2334 modules transformed; only the pre-existing chunk-size warning).
+
+## FLOW-WEB-N8N-API (t_52fef281) — step 5: verification
+
+- Full suite first run: 2940 passed, 1 failed — `test_ensure_flow_tables_idempotent_and_never_raises` pinned the old DDL count (4); updated to 5 with an explicit `flow_rule_graphs` CREATE assertion (the table set legitimately grew). `tests/test_flows_impl1.py` then green (49 passed); full suite re-run below.
