@@ -852,7 +852,7 @@
       "help": "Lists the server's moderation action history"
     },
     "log": {
-      "help": "Opens the log system setup panel."
+      "help": "Opens the log system setup panel. Channels & switches are also in the web panel."
     },
     "log-app": {
       "help": "Toggle for the application logs switches (subcommands: accept/create/reject)."
@@ -1184,7 +1184,7 @@
       "help": "Applies a role's visibility overwrite to the category and all channels under it."
     },
     "setup": {
-      "help": "Opens the server setup and management panel."
+      "help": "Opens the server setup and management panel. Many settings are also in the web panel."
     },
     "sil": {
       "help": "Permanently deletes the given text channel"
@@ -4081,6 +4081,7 @@
       "quick_setup": "✨ Quick Setup",
       "save": "💾 Save",
       "save_hint": "💾 Save starts out disabled; it activates once you make your selections above.",
+      "web_panel_hint": "Many of these settings are also in the web panel (Settings under the log system): log channels & switches, welcome, server language, tickets, private voice rooms, forms, panel access (/auth) and flows (/flows).",
       "web_dashboard_option_desc": "Advanced settings are in the web panel",
       "web_dashboard_option_label": "Web Dashboard Settings",
       "web_dashboard_title": "🌐 Web Dashboard"

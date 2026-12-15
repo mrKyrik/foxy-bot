@@ -344,7 +344,7 @@ class LogToggleView(_GuardedSetupView):
         loc = await _resolve_loc(self.bot, interaction)
         embed = discord.Embed(
             title=t("setup.log.panel_title", loc),
-            description=t("setup.log.panel_desc", loc),
+            description=t("setup.log.panel_desc", loc) + "\n\n" + t("setup.common.web_panel_hint", loc),
             color=discord.Color.blurple()
         )
         await interaction.response.edit_message(embed=embed, view=LogSetupView(self.bot, loc=loc))
@@ -2230,6 +2230,8 @@ async def _build_main_menu_embed(bot, loc, guild_id, guild=None):
         description=(
             t("setup.common.main_desc", loc)
             + "\n\n"
+            + t("setup.common.web_panel_hint", loc)
+            + "\n\n"
             + _format_system_status(status, loc)
         ),
         color=discord.Color.blurple(),
@@ -2294,6 +2296,8 @@ class LanguageSetupView(_GuardedSetupView):
                 t("setup.language.body", loc)
                 + f"\n\n{active_line}\n\n"
                 + t("setup.language.reset_note", loc)
+                + "\n\n"
+                + t("setup.common.web_panel_hint", loc)
             ),
             color=discord.Color.blurple(),
         )
@@ -3435,6 +3439,7 @@ class SetupDropdown(discord.ui.Select):
 
         if sys_type == "log":
             embed = _embed("setup.log.panel_title", "setup.log.panel_desc")
+            embed.description += "\n\n" + t("setup.common.web_panel_hint", loc)
             await interaction.response.edit_message(embed=embed, view=LogSetupView(self.bot, loc=loc))
         elif sys_type == "ticket":
             embed = with_save_hint(_embed("setup.ticket.setup_title", "setup.ticket.setup_desc"), loc)

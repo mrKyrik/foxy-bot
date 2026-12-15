@@ -1,6 +1,7 @@
 export default {
   'flows.title': 'Flujos',
   'flows.subtitle': 'Automatizaciones evento → condición → acción. Un flujo se rige por el permiso del bot ∩ el permiso del propietario del flujo ∩ la instantánea de permisos tomada al activar: este panel no puede superar ese límite. Ejecuta una vista previa (simulación) antes de activar; todo lo que haga en vivo se escribe en el historial de ejecución más abajo.',
+  'flows.discord_note': 'Las mismas reglas de flujo también se pueden gestionar en Discord con `f.akıs add|list|test|enable|disable|delete|templates` (alias `f.flow`). El editor de gráficos y los interruptores de flujo de todo el servidor de esta página solo existen en la web.',
   'flows.access_denied_title': 'Se denegó el acceso a este servidor',
   'flows.access_denied_body': 'No tienes permiso para ver los flujos del servidor seleccionado. El panel solo muestra los servidores a los que puedes acceder mediante OAuth; después de cambiar de servidor, intenta recargar la página. Si aún no tienes permiso, pide a un administrador del servidor acceso al panel.',
   'flows.kill_switch_title': 'Los flujos están desactivados globalmente (interruptor global)',

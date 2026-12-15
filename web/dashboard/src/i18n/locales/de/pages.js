@@ -182,6 +182,7 @@ export default {
   'pages.panelauth.delete_confirm': 'Möchtest du diese Berechtigung wirklich löschen?',
   'pages.panelauth.delete_error': 'Beim Löschen der Berechtigung ist ein Fehler aufgetreten.',
   'pages.panelauth.description': 'Verwalte hier sicher, wer auf das Kumiho Web Panel zugreifen kann und auf welcher Ebene eingegriffen werden kann.',
+  'pages.panelauth.discord_note': 'Dieselben Panel-Zugriffsberechtigungen kannst du auch in Discord verwalten: `f.panel-permission add|remove|list` oder `/yetki panel-ekle|panel-sil|panel-liste`.',
   'pages.panelauth.discord_role': 'Discord-Rolle',
   'pages.panelauth.discord_user': 'Discord-Benutzer',
   'pages.panelauth.empty_rules': 'Noch wurde keine benutzerdefinierte Berechtigungsregel hinzugefügt.',
