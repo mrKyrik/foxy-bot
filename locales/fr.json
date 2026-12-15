@@ -1353,6 +1353,9 @@
     },
     "yetki-liste": {
       "help": "Liste les autorisations de commandes personnalisées de ce serveur."
+    },
+    "panel": {
+      "help": "Affiche l'adresse du panneau web (tableau de bord)."
     }
   },
   "common": {
@@ -5083,5 +5086,10 @@
     "state_on": "activé",
     "status_body": "État : {state}\n{mappings}",
     "title_status": "🎧 Rôles vocaux"
+  },
+  "panel": {
+    "title": "🌐 Panneau web",
+    "body": "Panneau web où gérer les paramètres du serveur depuis le navigateur : {url}",
+    "button": "Ouvrir le panneau web"
   }
 }

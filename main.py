@@ -50,7 +50,7 @@ AUTO_SYNC_SLASH_COMMANDS = os.getenv("AUTO_SYNC_SLASH_COMMANDS", "1").strip().lo
 # ---------------------------------------------------------------------------
 from core.logger import setup_logging
 from core.database import Database
-from core.onboarding import INVITE_URL
+from core.onboarding import INVITE_URL, PANEL_URL
 from core.i18n import SUPPORTED_LOCALES, has_key, normalize_locale
 from core.i18n import t as _t
 from core.i18n_store import resolve_locale as _store_resolve_locale
@@ -350,6 +350,14 @@ class HelpPagesView(discord.ui.View):
                 emoji="🤖",
                 style=discord.ButtonStyle.link,
                 url=INVITE_URL,
+            )
+        )
+        self.add_item(
+            discord.ui.Button(
+                label=_t("panel.button", self.locale),
+                emoji="🌐",
+                style=discord.ButtonStyle.link,
+                url=PANEL_URL,
             )
         )
 
