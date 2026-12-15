@@ -29,3 +29,17 @@
   border: 1px solid rgba(17,21,8,0.25);
   box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
+
+/* Mobile: category rail stays above the grid (block order), full width
+   with its own horizontal scroll; page padding tightens so the
+   minmax(min(320px,100%),1fr) grid fits instead of overflowing. */
+@media (max-width: 860px) {
+  .cmd-page { padding: 16px !important; }
+  .cmd-category-rail {
+    width: 100%;
+    max-width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .cmd-grid { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)) !important; }
+}
