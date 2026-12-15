@@ -441,12 +441,15 @@ def _parse_bool_leaf(segment, *, guild_id=None, guild=None):
 # presets whose kinds exist on this base ship here; burst/voice-time
 # presets belong to sibling branches and are deliberately not listed
 # (never faked) until their kinds land.
-_FLOW_PRESET_NAMES = ("selam-reaction", "level-swap", "welcome-voice")
+_FLOW_PRESET_NAMES = ("selam-reaction", "level-swap", "welcome-voice",
+                      "person-watch", "person-speak")
 
 _FLOW_PRESET_LOCALE_KEYS = {
     "selam-reaction": "flows.preset_selam_reaction",
     "level-swap": "flows.preset_level_swap",
     "welcome-voice": "flows.preset_welcome_voice",
+    "person-watch": "flows.preset_person_watch",
+    "person-speak": "flows.preset_person_speak",
 }
 
 # A ``from=`` token anywhere after the rule name selects the preset
@@ -484,6 +487,28 @@ def expand_flow_preset(name, preset, params=None, *, guild_id=None, guild=None):
     cooldown, reason = _preset_cooldown(params)
     if reason:
         return None, reason
+
+    if preset_name in ("person-watch", "person-speak"):
+        # FLOW6 unification: the presetwatch core registry owns these
+        # two expansions; this parser registry owns the grammar.
+        # Pre-resolve member/channel names parser-style, then delegate
+        # (core accepts bare snowflakes and mention markup alike).
+        core_params = dict(params)
+        core_params.pop("cooldown", None)
+        if core_params.get("user"):
+            resolved_user = _extract_actor_id(core_params["user"], guild)
+            if resolved_user:
+                core_params["user"] = resolved_user
+        if core_params.get("channel"):
+            resolved_channel = _extract_id(core_params["channel"], guild)
+            if resolved_channel:
+                core_params["channel"] = resolved_channel
+        data, reason = flow_core.expand_preset(
+            preset_name, core_params, rule_name=name)
+        if data is None:
+            return None, reason
+        data["cooldown_seconds"] = cooldown
+        return data, ""
 
     if preset_name == "selam-reaction":
         allowed = {"channel", "emoji", "content", "content_contains",
