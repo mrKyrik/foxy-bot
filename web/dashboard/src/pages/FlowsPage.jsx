@@ -865,7 +865,7 @@ const FlowsPage = () => {
                     {channels.map((ch) => <option key={ch.id} value={ch.id}>#{ch.name} ({channelKindLabel(ch.kind)})</option>)}
                   </select>
                 )}
-                <button type="button" onClick={() => setFormData((f) => ({ ...f, conditions: f.conditions.filter((_, idx) => idx !== i) }))} style={{ ...smallBtn, color: '#dc2626' }} title={t('flows.remove_condition_title')}><Trash2 size={14} /></button>
+                <button type="button" onClick={() => setFormData((f) => ({ ...f, conditions: f.conditions.filter((_, idx) => idx !== i) }))} style={{ ...smallBtn, color: '#dc2626' }} title={t('flows.remove_condition_title')} aria-label={t('flows.remove_condition_title')}><Trash2 size={14} /></button>
               </div>
             ))}
             <div>
@@ -887,7 +887,7 @@ const FlowsPage = () => {
                   </select>
                   {tierOf(a.kind) && badge(t('flows.tier_badge', { tier: tierOf(a.kind) }), tierOf(a.kind) === 'L0' ? '#16a34a' : tierOf(a.kind) === 'L1' ? '#d97706' : '#dc2626')}
                   {formData.actions.length > 1 && (
-                    <button type="button" onClick={() => setFormData((f) => ({ ...f, actions: f.actions.filter((_, idx) => idx !== i) }))} style={{ ...smallBtn, color: '#dc2626' }} title={t('flows.remove_action_title')}><Trash2 size={14} /></button>
+                    <button type="button" onClick={() => setFormData((f) => ({ ...f, actions: f.actions.filter((_, idx) => idx !== i) }))} style={{ ...smallBtn, color: '#dc2626' }} title={t('flows.remove_action_title')} aria-label={t('flows.remove_action_title')}><Trash2 size={14} /></button>
                   )}
                 </div>
                 {a.kind === 'send_message' && (

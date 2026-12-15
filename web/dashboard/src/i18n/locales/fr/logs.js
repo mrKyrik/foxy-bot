@@ -206,6 +206,7 @@ export default {
   "logs.userlook.notes_loading": "Chargement des notes...",
   "logs.userlook.no_notes": "Aucune note n'a encore été ajoutée pour cet utilisateur.",
   "logs.userlook.delete_note_title": "Supprimer la note",
+  "logs.userlook.send_note_aria": "Envoyer la note",
   "logs.userlook.new_note_placeholder": "Ajouter une note...",
   "logs.userlook.recent_activity": "Activité récente",
   "logs.userlook.no_logs": "Aucun journal trouvé pour cet utilisateur.",

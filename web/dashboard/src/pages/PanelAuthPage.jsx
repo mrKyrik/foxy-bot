@@ -340,8 +340,9 @@ const PanelAuthPage = () => {
 
         <form onSubmit={handleAddPermission} style={{ display: 'flex', gap: '20px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 200px' }}>
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.panelauth.target_type_label')}</label>
+            <label htmlFor="panelauth-target-type" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.panelauth.target_type_label')}</label>
             <select
+              id="panelauth-target-type"
               value={newTargetType}
               onChange={(e) => {
                 setNewTargetType(e.target.value);
@@ -368,8 +369,9 @@ const PanelAuthPage = () => {
           </div>
 
           <div style={{ flex: '1 1 200px' }}>
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.panelauth.permission_level_label')}</label>
+            <label htmlFor="panelauth-permission-level" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.panelauth.permission_level_label')}</label>
             <select
+              id="panelauth-permission-level"
               value={newPermission}
               onChange={(e) => setNewPermission(e.target.value)}
               style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}
@@ -474,6 +476,7 @@ const PanelAuthPage = () => {
                       </td>
                       <td style={{ padding: '16px 24px' }}>
                         <select
+                          aria-label={t('pages.panelauth.permission_level_label')}
                           value={p.permission_level}
                           onChange={(e) => handlePermissionChange(p.target_id, p.target_type, e.target.value)}
                           style={{ 
@@ -497,6 +500,7 @@ const PanelAuthPage = () => {
                           onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--accent-red)'; e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.borderRadius = '8px'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}
                           title={t('pages.panelauth.remove_permission_title')}
+                          aria-label={t('pages.panelauth.remove_permission_title')}
                         >
                           <Trash2 size={18} />
                         </button>

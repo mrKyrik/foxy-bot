@@ -5,6 +5,7 @@ export default {
   'common.cancel': 'Cancel',
   'common.saving': 'Saving...',
   'common.clear': 'Clear',
+  'common.close_aria': 'Close',
   'common.selected_channel_id': '✓ Selected channel ID: {id}',
   'common.toggle_switch': 'Toggle switch',
   'common.no_channel_selected': '— No channel selected (no log will be sent) —',
