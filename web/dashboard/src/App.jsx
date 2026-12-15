@@ -8,18 +8,21 @@ import MainLayout from './layouts/MainLayout';
 // the initial chunk. Loaded only when their route is visited.
 const LogSystemLayout = lazy(() => import('./layouts/LogSystemLayout'));
 
-// Pages
+// Pages: Login (unauthenticated landing) and Overview (authenticated
+// index route) stay eager — they are the first paint on their routes.
+// Every secondary page is route-lazy: it loads only when its route is
+// visited, instead of inflating the initial chunk for all users.
 import LoginPage from './pages/LoginPage';
 import OverviewPage from './pages/OverviewPage';
-import CommandManagementPage from './pages/CommandManagementPage';
-import FormManagementPage from './pages/FormManagementPage';
-import CustomCommandsPage from './pages/CustomCommandsPage';
-import StringOverridesPage from './pages/StringOverridesPage';
-import AntiNukePage from './pages/AntiNukePage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import RepRewardsPage from './pages/RepRewardsPage';
-import TicketDepthPage from './pages/TicketDepthPage';
-import PanelAuthPage from './pages/PanelAuthPage';
+const CommandManagementPage = lazy(() => import('./pages/CommandManagementPage'));
+const FormManagementPage = lazy(() => import('./pages/FormManagementPage'));
+const CustomCommandsPage = lazy(() => import('./pages/CustomCommandsPage'));
+const StringOverridesPage = lazy(() => import('./pages/StringOverridesPage'));
+const AntiNukePage = lazy(() => import('./pages/AntiNukePage'));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const RepRewardsPage = lazy(() => import('./pages/RepRewardsPage'));
+const TicketDepthPage = lazy(() => import('./pages/TicketDepthPage'));
+const PanelAuthPage = lazy(() => import('./pages/PanelAuthPage'));
 
 import CallbackPage from './pages/CallbackPage';
 
@@ -66,16 +69,16 @@ function App() {
         {/* Genel Yönetim Sayfaları (Main Layout) */}
         <Route path="/" element={<MainLayout setAuthToken={setAuthToken} />}>
           <Route index element={<OverviewPage />} />
-          <Route path="commands" element={<CommandManagementPage />} />
-          <Route path="forms" element={<FormManagementPage />} />
-          <Route path="custom-commands" element={<CustomCommandsPage />} />
-          <Route path="strings" element={<StringOverridesPage />} />
-          <Route path="anti-nuke" element={<AntiNukePage />} />
-          <Route path="analytics" element={<AnalyticsPage />} />
-          <Route path="rep" element={<RepRewardsPage />} />
-          <Route path="ticket-depth" element={<TicketDepthPage />} />
+          <Route path="commands" element={suspended(<CommandManagementPage />)} />
+          <Route path="forms" element={suspended(<FormManagementPage />)} />
+          <Route path="custom-commands" element={suspended(<CustomCommandsPage />)} />
+          <Route path="strings" element={suspended(<StringOverridesPage />)} />
+          <Route path="anti-nuke" element={suspended(<AntiNukePage />)} />
+          <Route path="analytics" element={suspended(<AnalyticsPage />)} />
+          <Route path="rep" element={suspended(<RepRewardsPage />)} />
+          <Route path="ticket-depth" element={suspended(<TicketDepthPage />)} />
           <Route path="flows" element={suspended(<FlowsPage />)} />
-          <Route path="auth" element={<PanelAuthPage />} />
+          <Route path="auth" element={suspended(<PanelAuthPage />)} />
         </Route>
 
         {/* Log Sistemi (Log Layout) */}
