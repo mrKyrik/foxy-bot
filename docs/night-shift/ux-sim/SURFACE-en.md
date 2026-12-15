@@ -19,6 +19,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
   - 🛡️ Permissions — 5 commands in Permissions.
   - 📊 General Tools — 17 commands in General Tools.
   - 💰 Growth & Economy — 18 commands in Growth & Economy.
+  - 🔀 Automation & Flows — 1 commands in Automation & Flows.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
   - 🎮 Fun & Tools — 38 commands in Fun & Tools.
   - 🎙️ Private Voice Rooms — 1 commands in Private Voice Rooms.
@@ -28,6 +29,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - Page 1/1 [disabled]
 - ➡️ Next [disabled]
 - 🤖 Add to your server (https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands)
+- 🌐 Open Web Panel (https://admin-foxy.duckdns.org)
 ### Category pages
 #### Management & Settings — Page 1
 **⚙️ Management & Settings ⚙️**
@@ -158,21 +160,21 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 
 **Command List:**
 - `f.[about|botinfo|stats] `: Shows the bot's version, latency and system usage info.
-- `f.[akıs|akis|flow|flows] [rest]`: Logic flows: event -> condition -> action automations. Template variables for send_message text: {user} {user.id} {user.name} {server.name} (every event); {channel} (level_up, voice_join, voice_leave); {role} (only this rule's configured grant/revoke role); {level} (level_up only); {duration} (voice_leave only, minutes). Unprovided variables render empty; message sends never ping @everyone/@here or any role/user. Phase-3: the message_created event and content_exact=, content_prefix=, content_contains=, content_word= conditions (bot-owner switch FLOW_CONTENT_TRIGGERS_ENABLED); chaining via FLOW_CHAINING_ENABLED, invoke via FLOW_INVOKE_ENABLED. actor_is=<user> fires only for that user (max 3 per rule). Boolean conditions (canonical): group alternatives between group=any and group=end, and negate one condition with not_<key>= (NOT example: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hi`); OR example: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Accepted aliases only: any_of=<condition>;<condition> (alias or=), !<key>=, lacks_role= (prefer not_has_role=). min_level= (level_at_least) is a crossing test, not a state predicate: it fires only when a member reaches the threshold (9->10 for min_level=10), not whenever already at or above it. Burst/voice-time: msg_burst=<count>[/<window>] e.g. msg_burst=20/3m (defaults count=20 window=180s; needs FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<minutes> (voice_leave only; needs FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 - `f.analytics `: Community analytics and activity roles.
 - `f.[avatar|pfp|profile picture] [member]`: Shows a user's avatar.
 - `f.banner [member]`: Shows a user's profile banner image.
 - `f.[giveaway|gway|cekilis] `: Starts and manages giveaways.
+- `f.[giveawaypanel|cekilispanel] `: Opens the giveaway start panel.
 *Use f.help [command] for precise argument rules.*
 #### General Tools — Page 2
 **📊 General Tools 📊**
 **General Tools commands.**
 
 **Command List:**
-- `f.[giveawaypanel|cekilispanel] `: Opens the giveaway start panel.
 - `f.[oneripanel|suggestpanel] `: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
 - `f.owners `: Lists the bot owners.
 - `f.ozelkomut `: Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste.
+- `f.panel `: Shows the web panel (dashboard) address.
 - `f.ping `: Measures the bot's response latency.
 - `f.[poll|anket] [text]`: Button-voting poll: question | option1 | option2 (optional leading duration).
 *Use f.help [command] for precise argument rules.*
@@ -222,6 +224,13 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.social `: Social economy commands: robbery and marriage.
 - `f.[wallet|balance|bal] [kullanici]`: Shows your wallet and bank balance.
 - `f.work `: Earns money by working.
+*Use f.help [command] for precise argument rules.*
+#### Automation & Flows — Page 1
+**🔀 Automation & Flows 🔀**
+**Automation & Flows commands.**
+
+**Command List:**
+- `f.[akıs|akis|akış|flow|flows] [rest]`: Logic flows: event -> condition -> action automations. Template variables for send_message text: {user} {user.id} {user.name} {server.name} (every event); {channel} (level_up, voice_join, voice_leave); {role} (only this rule's configured grant/revoke role); {level} (level_up only); {duration} (voice_leave only, minutes). Unprovided variables render empty; message sends never ping @everyone/@here or any role/user. Phase-3: the message_created event and content_exact=, content_prefix=, content_contains=, content_word= conditions (bot-owner switch FLOW_CONTENT_TRIGGERS_ENABLED); chaining via FLOW_CHAINING_ENABLED, invoke via FLOW_INVOKE_ENABLED. actor_is=<user> fires only for that user (max 3 per rule). Boolean conditions (canonical): group alternatives between group=any and group=end, and negate one condition with not_<key>= (NOT example: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hi`); OR example: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Accepted aliases only: any_of=<condition>;<condition> (alias or=), !<key>=, lacks_role= (prefer not_has_role=). min_level= (level_at_least) is a crossing test, not a state predicate: it fires only when a member reaches the threshold (9->10 for min_level=10), not whenever already at or above it. Burst/voice-time: msg_burst=<count>[/<window>] e.g. msg_burst=20/3m (defaults count=20 window=180s; needs FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<minutes> (voice_leave only; needs FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 *Use f.help [command] for precise argument rules.*
 #### Applications & Forms — Page 1
 **📝 Applications & Forms 📝**
@@ -376,9 +385,9 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.[wallet|balance|bal] [kullanici]`: Shows your wallet and bank balance.
 - `f.work `: Earns money by working.
 
-**🔀 General Tools 🔀**
+**🔀 Automation & Flows 🔀**
 **Logic flows: rule management commands and the live executor.**
-- `f.[akıs|akis|flow|flows] [rest]`: Logic flows: event -> condition -> action automations. Template variables for send_message text: {user} {user.id} {user.name} {server.name} (every event); {channel} (level_up, voice_join, voice_leave); {role} (only this rule's configured grant/revoke role); {level} (level_up only); {duration} (voice_leave only, minutes). Unprovided variables render empty; message sends never ping @everyone/@here or any role/user. Phase-3: the message_created event and content_exact=, content_prefix=, content_contains=, content_word= conditions (bot-owner switch FLOW_CONTENT_TRIGGERS_ENABLED); chaining via FLOW_CHAINING_ENABLED, invoke via FLOW_INVOKE_ENABLED. actor_is=<user> fires only for that user (max 3 per rule). Boolean conditions (canonical): group alternatives between group=any and group=end, and negate one condition with not_<key>= (NOT example: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hi`); OR example: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Accepted aliases only: any_of=<condition>;<condition> (alias or=), !<key>=, lacks_role= (prefer not_has_role=). min_level= (level_at_least) is a crossing test, not a state predicate: it fires only when a member reaches the threshold (9->10 for min_level=10), not whenever already at or above it. Burst/voice-time: msg_burst=<count>[/<window>] e.g. msg_burst=20/3m (defaults count=20 window=180s; needs FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<minutes> (voice_leave only; needs FLOW_VOICE_TIME_CONDITIONS_ENABLED).
+- `f.[akıs|akis|akış|flow|flows] [rest]`: Logic flows: event -> condition -> action automations. Template variables for send_message text: {user} {user.id} {user.name} {server.name} (every event); {channel} (level_up, voice_join, voice_leave); {role} (only this rule's configured grant/revoke role); {level} (level_up only); {duration} (voice_leave only, minutes). Unprovided variables render empty; message sends never ping @everyone/@here or any role/user. Phase-3: the message_created event and content_exact=, content_prefix=, content_contains=, content_word= conditions (bot-owner switch FLOW_CONTENT_TRIGGERS_ENABLED); chaining via FLOW_CHAINING_ENABLED, invoke via FLOW_INVOKE_ENABLED. actor_is=<user> fires only for that user (max 3 per rule). Boolean conditions (canonical): group alternatives between group=any and group=end, and negate one condition with not_<key>= (NOT example: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hi`); OR example: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Accepted aliases only: any_of=<condition>;<condition> (alias or=), !<key>=, lacks_role= (prefer not_has_role=). min_level= (level_at_least) is a crossing test, not a state predicate: it fires only when a member reaches the threshold (9->10 for min_level=10), not whenever already at or above it. Burst/voice-time: msg_burst=<count>[/<window>] e.g. msg_burst=20/3m (defaults count=20 window=180s; needs FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<minutes> (voice_leave only; needs FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 
 **📝 Applications & Forms 📝**
 *No category description specified.*
@@ -499,6 +508,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 
 **🧭 General Tools 🧭**
 **Button help tour (f.tur / /tur).**
+- `f.panel `: Shows the web panel (dashboard) address.
 - `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
 
 
@@ -584,7 +594,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **🔀 AKIS 🔀**
 Logic flows: event -> condition -> action automations. Template variables for send_message text: {user} {user.id} {user.name} {server.name} (every event); {channel} (level_up, voice_join, voice_leave); {role} (only this rule's configured grant/revoke role); {level} (level_up only); {duration} (voice_leave only, minutes). Unprovided variables render empty; message sends never ping @everyone/@here or any role/user. Phase-3: the message_created event and content_exact=, content_prefix=, content_contains=, content_word= conditions (bot-owner switch FLOW_CONTENT_TRIGGERS_ENABLED); chaining via FLOW_CHAINING_ENABLED, invoke via FLOW_INVOKE_ENABLED. actor_is=<user> fires only for that user (max 3 per rule). Boolean conditions (canonical): group alternatives between group=any and group=end, and negate one condition with not_<key>= (NOT example: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hi`); OR example: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Accepted aliases only: any_of=<condition>;<condition> (alias or=), !<key>=, lacks_role= (prefer not_has_role=). min_level= (level_at_least) is a crossing test, not a state predicate: it fires only when a member reaches the threshold (9->10 for min_level=10), not whenever already at or above it. Burst/voice-time: msg_burst=<count>[/<window>] e.g. msg_burst=20/3m (defaults count=20 window=180s; needs FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<minutes> (voice_leave only; needs FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 - Base Group Signature: ```json
-f.[akıs|akis|flow|flows] [rest]```
+f.[akıs|akis|akış|flow|flows] [rest]```
 - Available Subcommands: `akıs disable` - Disable a flow rule (preserved, never fires).
 `akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
 `akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
@@ -596,7 +606,7 @@ f.[akıs|akis|flow|flows] [rest]```
 `akıs templates` - List the preset templates usable via ``ekle ... from=...``.
 `akıs test` - Dry-run a rule with a synthetic event (no Discord change).
 
-- Shortcut Aliases: `akis` `flow` `flows`
+- Shortcut Aliases: `akis` `akış` `flow` `flows`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.analytics`
@@ -1148,6 +1158,7 @@ For a detailed list, `f.help` is also there.
 - 🎫 Tickets
 - 🛡️ Moderation
 - 🤖 Add to your server (https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands)
+- 🌐 Open Web Panel (https://admin-foxy.duckdns.org)
 ### Category step: 🔧
 **🔧 General Commands🔧**
 Safe information about the bot's status and your own profile.
@@ -1279,6 +1290,8 @@ Opening the panel alone affects nobody; actions go through separate confirmation
 ### Tour completion
 **🎉 Tour complete!**
 That's the tour for now. Type `/` and try the commands yourself; if you get stuck, check `f.help`. You can always come back to a category from the tour.
+
+Web panel where you can manage server settings from your browser: https://admin-foxy.duckdns.org
 *Answers are only visible to you • Kumiho Tour*
 ### Unmeasured-latency branch (offline example)
 **▶️ Try Example: 🔧 General**
@@ -1326,7 +1339,7 @@ f.[about|botinfo|stats] ```
 **🔀 AKIS 🔀**
 Logic flows: event -> condition -> action automations. Template variables for send_message text: {user} {user.id} {user.name} {server.name} (every event); {channel} (level_up, voice_join, voice_leave); {role} (only this rule's configured grant/revoke role); {level} (level_up only); {duration} (voice_leave only, minutes). Unprovided variables render empty; message sends never ping @everyone/@here or any role/user. Phase-3: the message_created event and content_exact=, content_prefix=, content_contains=, content_word= conditions (bot-owner switch FLOW_CONTENT_TRIGGERS_ENABLED); chaining via FLOW_CHAINING_ENABLED, invoke via FLOW_INVOKE_ENABLED. actor_is=<user> fires only for that user (max 3 per rule). Boolean conditions (canonical): group alternatives between group=any and group=end, and negate one condition with not_<key>= (NOT example: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hi`); OR example: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Accepted aliases only: any_of=<condition>;<condition> (alias or=), !<key>=, lacks_role= (prefer not_has_role=). min_level= (level_at_least) is a crossing test, not a state predicate: it fires only when a member reaches the threshold (9->10 for min_level=10), not whenever already at or above it. Burst/voice-time: msg_burst=<count>[/<window>] e.g. msg_burst=20/3m (defaults count=20 window=180s; needs FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<minutes> (voice_leave only; needs FLOW_VOICE_TIME_CONDITIONS_ENABLED).
 - Base Group Signature: ```json
-f.[akıs|akis|flow|flows] [rest]```
+f.[akıs|akis|akış|flow|flows] [rest]```
 - Available Subcommands: `akıs disable` - Disable a flow rule (preserved, never fires).
 `akıs ekle` - Create a draft rule: f.akıs ekle <name> | on=... | action=...
 `akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
@@ -1338,7 +1351,7 @@ f.[akıs|akis|flow|flows] [rest]```
 `akıs templates` - List the preset templates usable via ``ekle ... from=...``.
 `akıs test` - Dry-run a rule with a synthetic event (no Discord change).
 
-- Shortcut Aliases: `akis` `flow` `flows`
+- Shortcut Aliases: `akis` `akış` `flow` `flows`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - **Example result (static fixture):**
   - **✅ Result**
@@ -4717,6 +4730,18 @@ f.ozelkomut sil <trigger>```
 - Slash usage: `/ozelkomut sil <trigger>`
   - `trigger`: …
 
+#### `f.panel`
+**🧭 panel 🧭**
+Shows the web panel (dashboard) address.
+- Syntax Format: ```
+f.panel ```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/panel`
+- **Example result (static fixture):**
+  - **✅ Result**
+  - - `panel` ran; the result was shown.
+
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
 Manages web panel access permissions (prefix).
@@ -6481,6 +6506,7 @@ Many of these settings are also in the web panel (Settings under the log system)
   - 🔑 Permissions — Special command permissions for roles
   - 🎭 Role Menus — Self-service role panels and the join auto-role
   - ✅ Join Verification — Verify button, gate channel and wait time
+- 🌐 Open Web Panel (https://admin-foxy.duckdns.org)
 
 #### Setup sub-views
 **📝 Log System**
