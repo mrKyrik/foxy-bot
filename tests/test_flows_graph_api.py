@@ -58,6 +58,18 @@ CYCLE_GRAPH = {
     "edges": [{"from": "trigger", "to": "a1"}, {"from": "a1", "to": "a1"}],
 }
 
+INVOKE_GRAPH = {
+    "nodes": [
+        {"id": "trigger", "type": "trigger", "kind": "level_up",
+         "params": {}, "position": {"x": 0, "y": 0}},
+        {"id": "rep", "type": "action", "kind": "invoke_command",
+         "params": {"flow_command_key": "rep_count",
+                    "flow_args": {"target_member_ref": "actor"}},
+         "position": {"x": 280, "y": 0}},
+    ],
+    "edges": [{"from": "trigger", "to": "rep"}],
+}
+
 
 class _GraphFakeSharedDb(base._FakeSharedDb):
     """test_flows_api fake plus the flow_rule_graphs accessors."""
@@ -416,6 +428,70 @@ class TestFlowsGraphAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 200, res.text)
         nodes = {n["id"]: n for n in res.json()["graph"]["nodes"]}
         self.assertEqual(nodes["rep"]["params"]["flow_command_key"], "rep_count")
+    async def test_put_invoke_graph_round_trip_save_load_validate(self):
+        # Editor-p3 mismatch #1: PUT must not 400 bad_params on the
+        # nested flow_args dict; GET must serve it back stored.
+        record = await self._seed(base._seeded_rule())
+        api_main.ip_request_counts.clear()
+        res = await self.client.put(
+            f"/api/flows/{GUILD_ID}/{record['id']}/graph",
+            json=INVOKE_GRAPH, headers=base._owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        rule = res.json()["rule"]
+        self.assertEqual(rule["actions"], [{
+            "kind": "invoke_command", "flow_command_key": "rep_count",
+            "flow_args": {"target_member_ref": "actor",
+                          "target_channel_ref": "event"}}])
+        res = await self.client.get(
+            f"/api/flows/{GUILD_ID}/{record['id']}/graph",
+            headers=base._owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        payload = res.json()
+        self.assertEqual(payload["source"], "stored")
+        nodes = {n["id"]: n for n in payload["graph"]["nodes"]}
+        self.assertEqual(nodes["rep"]["kind"], "invoke_command")
+        self.assertEqual(nodes["rep"]["params"]["flow_args"],
+                         {"target_member_ref": "actor",
+                          "target_channel_ref": "event"})
+        ok, reason, _n = flow_core.graph_to_rule(
+            payload["graph"], name=record["name"])
+        self.assertTrue(ok, reason)
+
+    async def test_put_bad_flow_args_rejected_rule_untouched(self):
+        record = await self._seed(base._seeded_rule())
+        before = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        bad = {"nodes": [
+            INVOKE_GRAPH["nodes"][0],
+            {"id": "rep", "type": "action", "kind": "invoke_command",
+             "params": {"flow_command_key": "rep_count",
+                        "flow_args": {"bogus_arg": "actor"}}},
+        ], "edges": INVOKE_GRAPH["edges"]}
+        res = await self.client.put(
+            f"/api/flows/{GUILD_ID}/{record['id']}/graph",
+            json=bad, headers=base._owner_headers())
+        self.assertEqual(res.status_code, 400, res.text)
+        self.assertIn("bad_params", res.json()["detail"])
+        after = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(after, before)
+        self.assertNotIn((GUILD_ID, record["id"]), self.shared.graphs)
+
+    async def test_catalog_exposes_content_limit_and_invoke_registry(self):
+        api_main.ip_request_counts.clear()
+        res = await self.client.get(
+            f"/api/flows/{GUILD_ID}/catalog", headers=base._owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertEqual(body["limits"]["content_literal_max_chars"], 128)
+        self.assertEqual(body["limits"]["content_literal_max_chars"],
+                         flow_core.CONTENT_LITERAL_MAX_CHARS)
+        self.assertEqual(body["invoke_keys"], ["rep_count"])
+        schema = body["invoke_registry"]["rep_count"]["arg_schema"]
+        self.assertEqual(set(schema),
+                         {"target_member_ref", "target_channel_ref"})
+        self.assertEqual(schema["target_member_ref"],
+                         {"enum": ["actor"], "default": "actor"})
+        self.assertEqual(schema["target_channel_ref"],
+                         {"enum": ["event"], "default": "event"})
 
     # -- permission parity --------------------------------------------------
 
