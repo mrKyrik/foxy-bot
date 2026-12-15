@@ -2159,21 +2159,36 @@ class Flows(commands.Cog):
             if denial:
                 await ctx.send(t("flows.enable_denied", loc, reason=denial))
                 return
+        _prev_state = record.get("state")
         record["state"] = "enabled"
         record.pop("_l0_bypass", None)
+        # RT3-16 + sec-delta F-1: audits BEFORE the enabled commit,
+        # fail-closed. The L0-bypass and L2 second-admin approval
+        # audits must refuse the enable outright (state restored,
+        # nothing persisted) rather than leave the rule live with
+        # no audit row exactly when the bypass/approval matters.
+        # A failure of the update below propagates after the audit
+        # rows, which is fail-closed (rule never live).
+        if bypass:
+            if not await self._audit_enable_bypass(ctx.guild, record):
+                record["state"] = _prev_state
+                await ctx.send(t("flows.db_unavailable", loc))
+                return
+        if flow_core.rule_tier(record) == "L2":
+            if not await self._audit_l2_approval(ctx.guild, record, approval):
+                record["state"] = _prev_state
+                await ctx.send(t("flows.db_unavailable", loc))
+                return
         try:
             await db.update_flow_rule(str(ctx.guild.id), str(record["id"]), record)
         except Exception:
             log.exception("flows: enable persist failed")
+            record["state"] = _prev_state
             await ctx.send(t("flows.db_unavailable", loc))
             return
         # M-9: a successful enable supersedes any memory-held suspension.
         self._memory_suspended_set().discard(
             (str(ctx.guild.id), str(record["id"])))
-        if bypass:
-            await self._audit_enable_bypass(ctx.guild, record)
-        if flow_core.rule_tier(record) == "L2":
-            await self._audit_l2_approval(ctx.guild, record, approval)
         await ctx.send(t("flows.enabled_ok", loc, name=record.get("name") or name))
 
     @akis.command(name="disable", aliases=("kapat", "pasif"))
@@ -2234,9 +2249,11 @@ class Flows(commands.Cog):
         return None
 
     async def _audit_enable_bypass(self, guild, record):
+        """Return True only when the bypass audit row was written."""
         recorder = getattr(self.bot.db, "record_flow_execution", None)
         if recorder is None:
-            return
+            log.error("flows: enable-bypass audit recorder unavailable")
+            return False
         try:
             await recorder(str(guild.id), {
                 "execution_id": uuid.uuid4().hex,
@@ -2248,12 +2265,19 @@ class Flows(commands.Cog):
             })
         except Exception:
             log.exception("flows: enable-bypass audit failed")
+            return False
+        return True
 
     async def _audit_l2_approval(self, guild, record, approval):
-        """Audit the single-use M-12 approval consumed by an L2 enable."""
+        """Audit the single-use M-12 approval consumed by an L2 enable.
+
+        Return True only when the audit row was written (fail-closed:
+        a missing recorder or a failed write must refuse the enable).
+        """
         recorder = getattr(self.bot.db, "record_flow_execution", None)
         if recorder is None:
-            return
+            log.error("flows: L2 approval audit recorder unavailable")
+            return False
         try:
             await recorder(str(guild.id), {
                 "execution_id": uuid.uuid4().hex,
@@ -2267,6 +2291,8 @@ class Flows(commands.Cog):
             })
         except Exception:
             log.exception("flows: L2 approval audit failed")
+            return False
+        return True
 
     async def _execution_recheck(self, guild, rule, action, member, channel, rule_id):
         """Re-validate one action immediately before executing it.

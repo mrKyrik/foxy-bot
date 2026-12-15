@@ -362,6 +362,21 @@ class DdlGuardScanTest(unittest.TestCase):
         self.assertNotIn(("anti_nuke_settings", "mode"), cols)
         self.assertNotIn(("role_menus", "mode"), cols)
 
+    def test_flow_rule_graphs_pk_registered(self):
+        # DDL audit (flow5-ddl-audit): flow_rule_graphs is created in
+        # _ensure_flow_tables with PRIMARY KEY (rule_id) but was
+        # missing from TABLE_PRIMARY_KEYS, so INSERT OR REPLACE ->
+        # MERGE translation fell back to the first column by luck.
+        # Pin the registration and the scanned DDL columns.
+        from core.database import TABLE_PRIMARY_KEYS
+        self.assertEqual(TABLE_PRIMARY_KEYS.get("flow_rule_graphs"),
+                         ["rule_id"])
+        cols = {(table, column)
+                for _rel, _k, table, column, _q in self.columns}
+        self.assertIn(("flow_rule_graphs", "rule_id"), cols)
+        self.assertIn(("flow_rule_graphs", "guild_id"), cols)
+        self.assertIn(("flow_rule_graphs", "graph_json"), cols)
+
     def test_dynamic_alter_columns_resolved_and_clean(self):
         # _ensure_member_update_log_columns builds its ALTER from the
         # MEMBER_UPDATE_LOG_TOGGLE_COLUMNS constant; the resolved values
