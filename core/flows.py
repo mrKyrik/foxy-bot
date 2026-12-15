@@ -1103,6 +1103,197 @@ def _validate_leaf_condition(raw) -> tuple:
 
 
 # ---------------------------------------------------------------------------
+# Presets (expansion only): a named preset expands to a plain rule dict
+# and nothing else — no execution, no storage, no new rule kinds. The
+# expanded dict always goes through validate_rule above, so allowlists,
+# caps and template safety apply unchanged, and any future preset
+# (e.g. the presets branch) merges by adding registry entries here.
+#
+# NOTE (standalone path): this registry landed directly on the actor_is
+# base because the presets branch commit was not present in this repo
+# at build time, so the planned merge could not be taken. Expansion
+# reasons reuse existing ``flows.<reason>`` locale keys only
+# (unknown_option / bad_actor / bad_channel / bad_template / bad_emoji /
+# bad_condition / invalid_rule — all present in tr/en/de/es/fr), so an
+# unknown preset or param localizes with no new strings.
+# ---------------------------------------------------------------------------
+
+# Localized default text for person-watch. English is the default
+# locale; the Turkish entry is the originally requested default.
+PERSON_WATCH_DEFAULT_TEXT = {
+    "en": "{user} joined the voice channel!",
+    "tr": "{user} sese katıldı!",
+    "de": "{user} ist dem Sprachkanal beigetreten!",
+    "es": "{user} se unió al canal de voz!",
+    "fr": "{user} a rejoint le canal vocal!",
+}
+PERSON_SPEAK_DEFAULT_EMOJI = "👀"
+
+_PRESET_USER_MENTION_RE = re.compile(r"^<@!?([0-9]+)>$")
+_PRESET_CHANNEL_MENTION_RE = re.compile(r"^<#([0-9]+)>$")
+
+# Param aliases normalized before the unknown-param check. Canonical
+# params are listed in each entry's "params" mapping.
+PRESET_REGISTRY = {
+    "person-watch": {
+        "event_type": "voice_join",
+        "params": ("user", "text", "channel"),
+        "required_params": ("user",),
+        "aliases": {
+            "user_id": "user", "actor_id": "user",
+            "template": "text", "channel_id": "channel",
+        },
+    },
+    "person-speak": {
+        "event_type": "message_created",
+        "params": ("user", "emoji", "content_contains"),
+        "required_params": ("user",),
+        "aliases": {
+            "user_id": "user", "actor_id": "user",
+            "reaction": "emoji", "content": "content_contains",
+            "contains": "content_contains",
+        },
+    },
+}
+# Compatibility alias for callers expecting the shorter name.
+PRESETS = PRESET_REGISTRY
+
+# Reasons expand_preset may return: every one is an existing
+# flows.<reason> locale key in all five locales (or "ok").
+PRESET_REASONS = frozenset({
+    "ok", "unknown_option", "bad_actor", "bad_channel", "bad_template",
+    "bad_emoji", "bad_condition", "invalid_rule",
+})
+
+
+def preset_registry_entry(name):
+    """Registry row for a preset name, or None. Non-str never matches.
+
+    Lookup is case-insensitive and treats ``_`` as ``-`` so
+    ``person_watch`` finds ``person-watch``.
+    """
+    if not isinstance(name, str):
+        return None
+    key = name.strip().lower().replace("_", "-")
+    return PRESET_REGISTRY.get(key)
+
+
+def _preset_id(value, mention_re) -> str:
+    """Snowflake from an int, bare id string, or mention markup."""
+    if isinstance(value, bool) or value is None:
+        return ""
+    if isinstance(value, int):
+        value = str(value)
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    match = mention_re.match(text)
+    if match:
+        text = match.group(1)
+    return _ascii_snowflake(text)
+
+
+def expand_preset(name, params=None, *, locale="en", rule_name=None,
+                  **kwargs):
+    """Expand a preset to a plain validated rule dict.
+
+    Returns ``(rule_or_None, reason)`` where reason is ``"ok"`` or one
+    of PRESET_REASONS (existing locale keys; see the section note).
+    ``params`` is a plain dict (keyword arguments merge into it) using
+    the preset's canonical param names, e.g.::
+
+        expand_preset("person-watch", {"user": "<@123>", "text": "hi {user}"})
+        expand_preset("person-speak", {"user": "123", "content_contains": "selam"})
+
+    ``locale`` (or a ``locale`` param) only selects the localized
+    default text; unknown locales fall back to English. ``rule_name``
+    overrides the default rule name (the preset name).
+    """
+    entry = preset_registry_entry(name)
+    if entry is None:
+        return None, "unknown_option"
+    raw = {}
+    if params is not None:
+        if not isinstance(params, dict):
+            return None, "unknown_option"
+        raw.update(params)
+    raw.update(kwargs)
+    loc = str(raw.pop("locale", locale) or "en").strip().lower()
+    if loc not in PERSON_WATCH_DEFAULT_TEXT:
+        loc = "en"
+    aliases = entry["aliases"]
+    normalised_params = {}
+    for key, value in raw.items():
+        if not isinstance(key, str):
+            return None, "unknown_option"
+        canonical = aliases.get(key.strip().lower(), key.strip().lower())
+        if canonical not in entry["params"]:
+            return None, "unknown_option"
+        if canonical in normalised_params:
+            return None, "unknown_option"
+        normalised_params[canonical] = value
+
+    actor_id = _preset_id(
+        normalised_params.get("user"), _PRESET_USER_MENTION_RE)
+    if not actor_id:
+        return None, "bad_actor"
+    conditions = [{"kind": "actor_is", "actor_id": actor_id}]
+    preset_name = str(name).strip().lower().replace("_", "-")
+
+    if preset_name == "person-watch":
+        text = normalised_params.get(
+            "text", PERSON_WATCH_DEFAULT_TEXT[loc])
+        if (not isinstance(text, str) or not text.strip()
+                or len(text) > MAX_TEMPLATE_CHARS):
+            return None, "bad_template"
+        ok, _reason = validate_template(text)
+        if not ok or _COMMA_ACTION_RE.search(text):
+            return None, "bad_template"
+        channel_id = None
+        if normalised_params.get("channel") not in (None, ""):
+            channel_id = _preset_id(
+                normalised_params["channel"], _PRESET_CHANNEL_MENTION_RE)
+            if not channel_id:
+                return None, "bad_channel"
+        actions = [{
+            "kind": "send_message", "template": text,
+            "channel_id": channel_id,
+        }]
+    elif preset_name == "person-speak":
+        literal = normalised_params.get("content_contains")
+        if literal is not None:
+            if (not isinstance(literal, str)
+                    or not (1 <= len(literal) <= CONTENT_LITERAL_MAX_CHARS)
+                    or literal != literal.strip() or not literal.strip()
+                    or any(ord(c) < 32 or ord(c) == 127 for c in literal)):
+                return None, "bad_condition"
+            conditions.append(
+                {"kind": "content_contains", "literal": literal})
+        emoji = normalised_params.get("emoji", PERSON_SPEAK_DEFAULT_EMOJI)
+        if not isinstance(emoji, str) or not _valid_emoji(emoji):
+            return None, "bad_emoji"
+        actions = [{"kind": "add_reaction", "emoji": emoji.strip()}]
+    else:  # registry grew without an expansion branch: fail closed
+        return None, "unknown_option"
+
+    rule = {
+        "name": str(rule_name or preset_name).strip()[:MAX_NAME_CHARS],
+        "event_type": entry["event_type"],
+        "conditions": conditions,
+        "actions": actions,
+    }
+    ok, reason, normalised = validate_rule(rule)
+    if not ok:
+        return None, reason if reason in PRESET_REASONS else "invalid_rule"
+    return normalised, "ok"
+
+
+# Aliases for callers using the other natural spellings.
+build_preset_rule = expand_preset
+preset_expand = expand_preset
+
+
+# ---------------------------------------------------------------------------
 # Node-graph representation (FLOW-WEB-N8N-API): an n8n-style editing/view
 # representation of a rule. The rule dict stays the execution source of
 # truth; a graph converts losslessly to a rule payload ONLY when it is a
