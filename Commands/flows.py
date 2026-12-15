@@ -22,7 +22,7 @@ import contextvars
 import re
 import time
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import discord
 from discord.ext import commands
@@ -137,11 +137,16 @@ class VoiceTimeTracker:
     whole minutes (floor of the total, so two 30s segments make 1m).
 
     RESTART LOSS (documented v1 limit): every dict lives only in this
-    process; a bot restart resets all counters to zero. There is
-    deliberately no DB write here. A durable successor needs a new
-    counter (e.g. ``levels.stream_time`` plus a periodic flush of
-    open segments, or a dedicated totals table) — schema proposal
-    only, not implemented in v1. The pre-existing durable
+    process; a bot restart resets all counters to zero. Durable
+    persistence is layered on by the cog (``FLOW_VOICE_PERSISTENCE_ENABLED``,
+    default OFF): flushed baseline dicts below record how many
+    whole seconds the cog has already credited to
+    ``flow_voice_day_totals``, so ``completed - flushed`` is the
+    unflushed remainder (sub-second tails, plus any delta whose DB
+    flush failed and awaits retry at the pair's next close). After a
+    restart only that unflushed tail — normally <1s per segment —
+    and any still-open segment are lost; there is no backfill. The
+    pre-existing durable
     ``levels.voice_time`` is lifetime voice XP minutes owned by the
     leveling cog (eligibility-filtered, flushed on session end /
     hourly sync); it is intentionally NOT read here because there is
@@ -161,6 +166,12 @@ class VoiceTimeTracker:
         self._stream_start = collections.OrderedDict()
         self._voice_seconds = collections.OrderedDict()
         self._stream_seconds = collections.OrderedDict()
+        # Flushed baselines (persistence layer): whole seconds the
+        # cog has credited to flow_voice_day_totals for this pair in
+        # this process. Unflushed = completed - flushed (see
+        # unflushed_seconds); capped/evicted like the totals dicts.
+        self._voice_flushed = collections.OrderedDict()
+        self._stream_flushed = collections.OrderedDict()
 
     def _evict_for_insert(self, mapping, key):
         """Evict oldest entries until ``key`` fits within the cap."""
@@ -196,15 +207,23 @@ class VoiceTimeTracker:
         starts[key] = self._now(now)
 
     def _close(self, starts, totals, guild_id, user_id, now=None):
+        """Close one segment; return its delta seconds (0.0 if none).
+
+        Callers today ignore the return (additive); the persistence
+        layer uses completed/flushed accounting instead, but the
+        exact per-segment delta is available here for flush callers.
+        """
         key = self._key(guild_id, user_id)
         start = starts.pop(key, None)
         if start is None:
-            return
+            return 0.0
         delta = self._now(now) - float(start)
         if delta > 0:
             self._evict_for_insert(totals, key)
             totals[key] = totals.get(key, 0.0) + delta
             self._touch(totals, key)
+            return float(delta)
+        return 0.0
 
     def voice_join(self, guild_id, user_id, now=None):
         self._open(self._voice_start, guild_id, user_id, now)
@@ -254,6 +273,136 @@ class VoiceTimeTracker:
             "stream_minutes": int(total_seconds(
                 self._stream_start, self._stream_seconds) // 60),
         }
+
+    # -- persistence accounting (cog flush/read layer) -------------------
+    # completed_seconds are this process's closed-segment totals;
+    # flushed baselines are the whole seconds already credited to
+    # flow_voice_day_totals. unflushed = completed - flushed, so a
+    # failed flush needs no retry queue: the seconds simply stay
+    # unflushed and are retried at the pair's next close. After a
+    # restart both maps are empty, so anything flushed is read back
+    # from the DB sum alone and only the unflushed tail is lost.
+
+    def _flushed_maps(self, create=True):
+        voice = getattr(self, "_voice_flushed", None)
+        stream = getattr(self, "_stream_flushed", None)
+        if create:
+            if voice is None:
+                voice = self._voice_flushed = collections.OrderedDict()
+            if stream is None:
+                stream = self._stream_flushed = collections.OrderedDict()
+        return voice, stream
+
+    def completed_seconds(self, guild_id, user_id):
+        """Closed-segment (voice, stream) float seconds for one pair."""
+        key = self._key(guild_id, user_id)
+        return (max(0.0, float(self._voice_seconds.get(key, 0.0) or 0.0)),
+                max(0.0, float(self._stream_seconds.get(key, 0.0) or 0.0)))
+
+    def live_seconds(self, guild_id, user_id, now=None):
+        """Elapsed (voice, stream) seconds of still-open segments."""
+        key = self._key(guild_id, user_id)
+        moment = self._now(now)
+
+        def live(starts):
+            start = starts.get(key)
+            if start is None:
+                return 0.0
+            return max(0.0, moment - float(start))
+
+        return (live(self._voice_start), live(self._stream_start))
+
+    def unflushed_seconds(self, guild_id, user_id):
+        """Completed-but-not-yet-flushed (voice, stream) seconds."""
+        key = self._key(guild_id, user_id)
+        voice_flushed, stream_flushed = self._flushed_maps(create=False)
+        completed_voice, completed_stream = self.completed_seconds(
+            guild_id, user_id)
+        flushed_voice = float(voice_flushed.get(key, 0.0) or 0.0) \
+            if voice_flushed is not None else 0.0
+        flushed_stream = float(stream_flushed.get(key, 0.0) or 0.0) \
+            if stream_flushed is not None else 0.0
+        return (max(0.0, completed_voice - flushed_voice),
+                max(0.0, completed_stream - flushed_stream))
+
+    def pending_flush_seconds(self, guild_id, user_id):
+        """Whole (voice, stream) seconds a flush should credit now."""
+        voice, stream = self.unflushed_seconds(guild_id, user_id)
+        return (int(voice), int(stream))
+
+    def mark_flushed(self, guild_id, user_id, voice_seconds, stream_seconds):
+        """Advance flushed baselines after a successful DB credit."""
+        key = self._key(guild_id, user_id)
+        voice_flushed, stream_flushed = self._flushed_maps()
+        for mapping, amount in ((voice_flushed, voice_seconds),
+                                (stream_flushed, stream_seconds)):
+            amount = max(0, int(amount or 0))
+            if amount <= 0:
+                continue
+            self._evict_for_insert(mapping, key)
+            mapping[key] = float(mapping.get(key, 0.0) or 0.0) + amount
+            self._touch(mapping, key)
+
+    def persisted_minutes(self, guild_id, user_id, db_voice_seconds,
+                          db_stream_seconds, *, now=None):
+        """Minutes from DB sum + unflushed remainder + live segment.
+
+        The persistence read formula: each flushed second lives in
+        exactly one place (DB sum once ``mark_flushed`` advanced the
+        baseline, remainder before), so this never double-counts.
+        """
+        unflushed_voice, unflushed_stream = self.unflushed_seconds(
+            guild_id, user_id)
+        live_voice, live_stream = self.live_seconds(guild_id, user_id, now)
+        voice_total = max(0.0, float(db_voice_seconds or 0)) \
+            + unflushed_voice + live_voice
+        stream_total = max(0.0, float(db_stream_seconds or 0)) \
+            + unflushed_stream + live_stream
+        return {
+            "voice_minutes": int(voice_total // 60),
+            "stream_minutes": int(stream_total // 60),
+        }
+
+
+def _voice_persistence_on() -> bool:
+    """``FLOW_VOICE_PERSISTENCE_ENABLED`` gate (default OFF).
+
+    OFF means the in-memory tracker is the whole story — the cog
+    performs no DB reads or writes for voice time at all.
+    """
+    return flow_core.voice_persistence_enabled()
+
+
+def _voice_persist_day(moment=None) -> str:
+    """UTC ``YYYY-MM-DD`` bucket for a flushed segment (v1 boundary).
+
+    A segment spanning UTC midnight is credited whole to its close
+    day; the lifetime read sum is unaffected by the bucket.
+    """
+    if moment is None:
+        moment = datetime.now(timezone.utc)
+    elif getattr(moment, "tzinfo", None) is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    else:
+        moment = moment.astimezone(timezone.utc)
+    return moment.date().isoformat()
+
+
+_FLOW_VOICE_UPSERT_SQL = (
+    "INSERT INTO flow_voice_day_totals "
+    "(guild_id, user_id, day, voice_seconds, stream_seconds) "
+    "VALUES (?, ?, ?, ?, ?) "
+    "ON CONFLICT (guild_id, user_id, day) DO UPDATE SET "
+    "voice_seconds = flow_voice_day_totals.voice_seconds "
+    "+ excluded.voice_seconds, "
+    "stream_seconds = flow_voice_day_totals.stream_seconds "
+    "+ excluded.stream_seconds"
+)
+_FLOW_VOICE_SUM_SQL = (
+    "SELECT COALESCE(SUM(voice_seconds), 0) AS voice_seconds, "
+    "COALESCE(SUM(stream_seconds), 0) AS stream_seconds "
+    "FROM flow_voice_day_totals WHERE guild_id = ? AND user_id = ?"
+)
 
 
 async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> str:
@@ -1526,7 +1675,8 @@ class Flows(commands.Cog):
             tracker = self._voice_tracker = VoiceTimeTracker()
         return tracker
 
-    def _track_voice_time(self, event, guild, member, *, dry_run=False):
+    def _track_voice_time(self, event, guild, member, *, dry_run=False,
+                          persisted_totals=None):
         """Open/close tracker segments for this event and enrich its ctx.
 
         Live events mutate the tracker (voice_join opens, voice_leave
@@ -1538,7 +1688,12 @@ class Flows(commands.Cog):
         in v1 only ``voice_leave`` rules may carry the duration
         conditions (core ``validate_rule``), so other events simply
         read the same snapshot harmlessly.
-        Never raises into the host listener.
+        ``persisted_totals=(db_voice_seconds, db_stream_seconds)``
+        switches the snapshot to the persistence formula (DB day-sum
+        + unflushed remainder + live segment); the async read path
+        supplies it only when persistence is ON and a loaded rule
+        carries a voice-time condition. Never raises into the host
+        listener.
         """
         try:
             if not isinstance(event, dict) or guild is None or member is None:
@@ -1553,7 +1708,12 @@ class Flows(commands.Cog):
                     tracker.voice_join(guild.id, actor_id)
                 elif event_type == "voice_leave":
                     tracker.voice_leave(guild.id, actor_id)
-            totals = tracker.snapshot(guild.id, actor_id, include_live=True)
+            if persisted_totals is not None:
+                totals = tracker.persisted_minutes(
+                    guild.id, actor_id,
+                    persisted_totals[0], persisted_totals[1])
+            else:
+                totals = tracker.snapshot(guild.id, actor_id, include_live=True)
             # Dry-run parity (persona-p4): a synthetic event built by
             # ``_synthetic_event`` already carries the rule's own
             # voice/stream threshold in ``voice_minutes`` /
@@ -1587,7 +1747,12 @@ class Flows(commands.Cog):
         """Open/close a stream segment from Events/voice.py transitions.
 
         ``streaming`` truthy opens (duplicate opens keep the earliest
-        start), falsy closes. Never raises into the host listener.
+        start), falsy closes. With voice persistence ON a stop (also
+        the switch-close path's reopen/close pair) schedules the
+        flush of the just-closed stream seconds as a tracked task —
+        the hook itself stays synchronous and never raises into the
+        host listener. Switch-close proper flushes via the switch's
+        ``voice_leave`` in ``handle_event``.
         """
         try:
             tracker = self._get_voice_tracker()
@@ -1595,8 +1760,193 @@ class Flows(commands.Cog):
                 tracker.stream_start(guild_id, user_id)
             else:
                 tracker.stream_stop(guild_id, user_id)
+                if _voice_persistence_on():
+                    self._schedule_voice_flush(guild_id, user_id)
         except Exception:
             log.exception("flows: voice-stream transition tracking failed")
+
+    # -- voice-time persistence (FLOW_VOICE_PERSISTENCE_ENABLED) ----------
+    # All methods here are inert when the flag is OFF (callers gate),
+    # never raise into voice handling, and fall back to the in-memory
+    # totals on any DB failure. A failed flush leaves the flushed
+    # baseline untouched, so the seconds stay unflushed and retry at
+    # the pair's next close.
+
+    def _voice_persist_db(self):
+        bot = getattr(self, "bot", None)
+        return getattr(bot, "db", None) if bot is not None else None
+
+    @staticmethod
+    async def _maybe_await(result):
+        if inspect.isawaitable(result):
+            return await result
+        return result
+
+    def _schedule_voice_flush(self, guild_id, user_id):
+        """Schedule a stream-stop flush task; never raises."""
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        try:
+            task = loop.create_task(
+                self._flush_voice_persistence(guild_id, user_id))
+            tasks = getattr(self, "_voice_flush_tasks", None)
+            if tasks is None:
+                tasks = self._voice_flush_tasks = set()
+            tasks.add(task)
+            task.add_done_callback(tasks.discard)
+        except Exception:
+            log.warning(
+                "flows: voice-time flush scheduling failed for %s/%s",
+                guild_id, user_id, exc_info=True)
+
+    async def _flush_voice_persistence(self, guild_id, user_id):
+        """Credit this pair's pending whole seconds to the DB.
+
+        One additive MERGE upsert (translator ``ON CONFLICT`` path)
+        for the pair's unflushed voice+stream seconds, bucketed to
+        the UTC close day; 0/0 writes nothing. Flag OFF or no DB =>
+        no-op. Returns True when flushed (or nothing to flush).
+        """
+        if not _voice_persistence_on():
+            return False
+        db = self._voice_persist_db()
+        if db is None:
+            return False
+        # In-flight guard per pair: two closes racing the same await
+        # must not credit the same pending seconds twice. The flush
+        # already running re-checks pending after crediting (loop
+        # below), so a close landed mid-flush is picked up by it;
+        # a concurrent caller simply defers to that flush.
+        key = (str(guild_id), str(user_id))
+        inflight = getattr(self, "_voice_flush_inflight", None)
+        if inflight is None:
+            inflight = self._voice_flush_inflight = set()
+        if key in inflight:
+            return False
+        inflight.add(key)
+        try:
+            tracker = self._get_voice_tracker()
+            # Bounded re-check passes (normally exactly one): credit,
+            # advance the baseline only on success, then re-read
+            # pending so seconds closed during the await are not
+            # stranded until the pair's next close.
+            for _pass in range(3):
+                voice_seconds, stream_seconds = \
+                    tracker.pending_flush_seconds(guild_id, user_id)
+                if not voice_seconds and not stream_seconds:
+                    return True
+                day = _voice_persist_day()
+                try:
+                    adder = getattr(db, "add_flow_voice_seconds", None)
+                    if callable(adder):
+                        await self._maybe_await(adder(
+                            str(guild_id), str(user_id), day,
+                            voice_seconds, stream_seconds))
+                    else:
+                        await self._maybe_await(db.execute(
+                            _FLOW_VOICE_UPSERT_SQL,
+                            str(guild_id), str(user_id), day,
+                            voice_seconds, stream_seconds))
+                except Exception as exc:
+                    log.warning(
+                        "flows: voice-time persistence flush failed for "
+                        "%s/%s (%s); seconds stay unflushed and retry at "
+                        "next close", guild_id, user_id, exc)
+                    return False
+                tracker.mark_flushed(guild_id, user_id,
+                                     voice_seconds, stream_seconds)
+            return True
+        finally:
+            inflight.discard(key)
+
+    async def _sum_voice_persistence(self, guild_id, user_id):
+        """DB all-days (voice, stream) seconds, or None on failure."""
+        db = self._voice_persist_db()
+        if db is None:
+            return None
+        summer = getattr(db, "sum_flow_voice_seconds", None)
+        if callable(summer):
+            result = await self._maybe_await(
+                summer(str(guild_id), str(user_id)))
+        else:
+            row = await self._maybe_await(db.fetchone(
+                _FLOW_VOICE_SUM_SQL, str(guild_id), str(user_id)))
+            if not row:
+                return (0, 0)
+
+            def _pick(name, index):
+                try:
+                    value = row[name]
+                except (KeyError, IndexError, TypeError):
+                    try:
+                        value = row[index]
+                    except (IndexError, TypeError):
+                        return 0
+                try:
+                    return max(0, int(value or 0))
+                except (TypeError, ValueError):
+                    return 0
+
+            result = (_pick("voice_seconds", 0), _pick("stream_seconds", 1))
+        try:
+            return (max(0, int(result[0] or 0)), max(0, int(result[1] or 0)))
+        except (TypeError, IndexError, ValueError):
+            return (0, 0)
+
+    async def _enrich_voice_time_persistence(self, event, guild, member,
+                                            rules, *, dry_run=False):
+        """Rewrite ctx voice/stream minutes from DB + remainder + live.
+
+        Read gate: persistence ON, a loaded rule carries a
+        voice/stream-minutes condition, and a DB is present — one
+        PK-prefix SUM for this pair, nothing otherwise. Dry-runs
+        read the same way, write nothing, and keep the synthetic
+        threshold via ``max`` (parity with ``_track_voice_time``).
+        Any DB failure logs a warning and leaves the in-memory
+        totals ``_track_voice_time`` already set (fallback).
+        """
+        if not _voice_persistence_on():
+            return
+        if not isinstance(event, dict) or guild is None or member is None:
+            return
+        if not any(flow_core._rule_has_voice_time_condition(rule)
+                   for rule in (rules or ())):
+            return
+        actor_id = event.get("actor_id") or getattr(member, "id", None)
+        if not actor_id:
+            return
+        try:
+            db_totals = await self._sum_voice_persistence(
+                guild.id, actor_id)
+        except Exception as exc:
+            log.warning(
+                "flows: voice-time persistence read failed for %s/%s "
+                "(%s); falling back to in-memory totals",
+                guild.id, actor_id, exc)
+            return
+        if db_totals is None:
+            return
+        tracker = self._get_voice_tracker()
+        totals = tracker.persisted_minutes(
+            guild.id, actor_id, db_totals[0], db_totals[1])
+        if dry_run:
+            event["voice_minutes"] = int(max(
+                float(event.get("voice_minutes") or 0),
+                totals["voice_minutes"]))
+            event["stream_minutes"] = int(max(
+                float(event.get("stream_minutes") or 0),
+                totals["stream_minutes"]))
+        else:
+            event["voice_minutes"] = totals["voice_minutes"]
+            event["stream_minutes"] = totals["stream_minutes"]
+        values = event.get("values")
+        if isinstance(values, dict):
+            # _track_voice_time already set these from the memory
+            # snapshot; overwrite so values match the persisted read.
+            values["voice_minutes"] = event["voice_minutes"]
+            values["stream_minutes"] = event["stream_minutes"]
 
     # -- locale / gate ------------------------------------------------------
 
@@ -1925,6 +2275,25 @@ class Flows(commands.Cog):
         # event ctx with cumulative minutes before dispatch (never
         # for internal hops — those are cog-built after this point).
         self._track_voice_time(event, guild, member, dry_run=dry_run)
+        # Voice persistence (default OFF): a live voice_leave closed
+        # the pair's voice+stream segments above (a channel switch's
+        # synthetic leave closes the stream segment the same way);
+        # flush their pending seconds before dispatch so the DB-sum
+        # read in _handle_event_inner counts them exactly once.
+        # OFF (or dry-run) is a strict no-op — no DB reads/writes.
+        if not dry_run and _voice_persistence_on() \
+                and isinstance(event, dict) \
+                and event.get("type") == "voice_leave":
+            try:
+                _actor_id = (event.get("actor_id")
+                             if isinstance(event, dict) else None) \
+                    or getattr(member, "id", None)
+                if _actor_id:
+                    await self._flush_voice_persistence(guild.id, _actor_id)
+            except Exception as exc:
+                log.warning(
+                    "flows: voice-time persistence flush failed (%s); "
+                    "event continues with in-memory totals", exc)
         token = _FLOW_IN_FLIGHT.set(True)
         try:
             async with self._guild_lock(guild.id):
@@ -1992,6 +2361,13 @@ class Flows(commands.Cog):
         # FLOW-P3 3C: invoke gate facts (guild grant + owner-as-invoker)
         # are async DB reads; prefetch read-only like reward totals.
         invoke_ctx = await self._invoke_context(db, guild, rules, event, member, channel)
+        # Voice persistence read (default OFF; one PK-prefix SUM only
+        # when a loaded rule carries a voice-time condition): rewrites
+        # the ctx totals _track_voice_time set from memory to
+        # DB day-sum + unflushed remainder + live segment. Failure
+        # keeps the in-memory totals (see the helper).
+        await self._enrich_voice_time_persistence(
+            event, guild, member, rules, dry_run=dry_run)
 
         # FLOW-P3 §5.4 worklist dispatch (no recursion: the guild
         # lock is not reentrant). The origin event is dispatched and

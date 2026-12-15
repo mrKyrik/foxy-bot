@@ -498,6 +498,22 @@ def voice_time_conditions_enabled(env=None) -> bool:
     return str(env.get("FLOW_VOICE_TIME_CONDITIONS_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
 
 
+def voice_persistence_enabled(env=None) -> bool:
+    """True only when ``FLOW_VOICE_PERSISTENCE_ENABLED`` is explicitly on.
+
+    Separate kill-switch for durable voice/stream totals
+    (``flow_voice_day_totals``), default OFF and independent of
+    ``FLOW_VOICE_TIME_CONDITIONS_ENABLED``: with it off the tracker is
+    exactly the in-memory v1 (no DB reads or writes at all), so
+    persistence can be rolled back without touching condition gating
+    and vice versa. With it on, closed segments flush to the DB and
+    the cog ctx adds the DB day-sum to the unflushed in-memory
+    remainder. No backfill: totals start at zero on enable day.
+    """
+    env = os.environ if env is None else env
+    return str(env.get("FLOW_VOICE_PERSISTENCE_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
 def chaining_enabled(env=None) -> bool:
     """True only when flow->flow chaining is deliberately on.
 
@@ -700,6 +716,7 @@ FLOW_SWITCH_FLOW_ENABLED = "FLOW_ENABLED"
 FLOW_SWITCH_CONTENT_TRIGGERS_ENABLED = "FLOW_CONTENT_TRIGGERS_ENABLED"
 FLOW_SWITCH_BURST_CONDITIONS_ENABLED = "FLOW_BURST_CONDITIONS_ENABLED"
 FLOW_SWITCH_VOICE_TIME_CONDITIONS_ENABLED = "FLOW_VOICE_TIME_CONDITIONS_ENABLED"
+FLOW_SWITCH_VOICE_PERSISTENCE_ENABLED = "FLOW_VOICE_PERSISTENCE_ENABLED"
 FLOW_SWITCH_INVOKE_ENABLED = "FLOW_INVOKE_ENABLED"
 FLOW_SWITCH_CHAINING_ENABLED = "FLOW_CHAINING_ENABLED"
 
@@ -714,6 +731,8 @@ def feature_switch_enabled(switch_name, env=None):
         return burst_conditions_enabled(env)
     if switch_name == FLOW_SWITCH_VOICE_TIME_CONDITIONS_ENABLED:
         return voice_time_conditions_enabled(env)
+    if switch_name == FLOW_SWITCH_VOICE_PERSISTENCE_ENABLED:
+        return voice_persistence_enabled(env)
     if switch_name == FLOW_SWITCH_INVOKE_ENABLED:
         return not invoke_kill_switch_active(env)
     if switch_name == FLOW_SWITCH_CHAINING_ENABLED:
