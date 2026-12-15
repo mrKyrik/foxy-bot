@@ -295,3 +295,22 @@ test('pages parity: identical key sets across tr/en/de/fr/es, non-empty', () => 
     }
   }
 });
+
+test('flows presets keys exist in all five locales', () => {
+  const presetKeys = [
+    'flows.presets_title', 'flows.presets_hint', 'flows.presets_use',
+    'flows.presets_use_title', 'flows.presets_required_params',
+    'flows.presets_optional_params', 'flows.error_catalog_load',
+    'flows.error_status_load', 'flows.error_presets_load',
+    'flows.preset_person_watch', 'flows.preset_person_speak',
+    'flows.preset_selam_reaction', 'flows.preset_level_swap',
+    'flows.preset_welcome_voice', 'flows.preset_burst_alert',
+    'flows.preset_voice_vip',
+  ];
+  for (const dict of [flowsTr, flowsEn, flowsDe, flowsFr, flowsEs]) {
+    for (const k of presetKeys) {
+      assert.equal(typeof dict[k], 'string', `${k} must exist`);
+      assert.ok(dict[k].trim().length > 0, `${k} must not be empty`);
+    }
+  }
+});

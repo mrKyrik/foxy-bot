@@ -227,3 +227,73 @@ export const PARAM_LABEL_KEYS = {
   color: 'flows.graph_editor.param_color',
   footer: 'flows.graph_editor.param_footer',
 };
+
+// -- Preset drafts (dashboard presets section) -------------------------
+// Mirrors core.flows.expand_preset's expansion shapes: a preset fills
+// the graph editor as an unsaved draft (trigger -> conditions ->
+// actions), with required snowflake params left empty for the user to
+// pick in the editor and preset defaults (level 10, burst 20/180,
+// voice-vip 300 min, reaction emojis, selam literal) pre-filled.
+// Nothing is saved by this builder — dry-run + save stay explicit
+// editor actions. Unknown/new registry names degrade to a bare
+// trigger draft on their declared event_type.
+const PRESET_DRAFT_TEMPLATES = {
+  'person-watch': {
+    conditions: [['actor_is', { actor_id: '' }]],
+    actions: [['send_message', { template: '' }]],
+  },
+  'person-speak': {
+    conditions: [['actor_is', { actor_id: '' }]],
+    actions: [['add_reaction', { emoji: '👀' }]],
+  },
+  'selam-reaction': {
+    conditions: [
+      ['channel_is', { channel_id: '' }],
+      ['content_contains', { literal: 'selam' }],
+    ],
+    actions: [['add_reaction', { emoji: '👋' }]],
+  },
+  'level-swap': {
+    conditions: [['level_at_least', { level: 10 }]],
+    actions: [
+      ['revoke_role', { role_id: '' }],
+      ['grant_role', { role_id: '' }],
+    ],
+  },
+  'welcome-voice': {
+    conditions: [],
+    actions: [['send_message', { template: '' }]],
+  },
+  'burst-alert': {
+    conditions: [['msg_burst', { count: 20, window_seconds: 180 }]],
+    actions: [['send_embed', {
+      title: '', template: '', color: 'red', footer: '', channel_id: '',
+    }]],
+  },
+  'voice-vip': {
+    conditions: [['voice_minutes_at_least', { minutes: 300 }]],
+    actions: [['grant_role', { role_id: '' }]],
+  },
+};
+
+export const presetDraftGraph = (preset) => {
+  const name = String(preset?.name || '');
+  const eventType = String(preset?.event_type || 'level_up');
+  const template = PRESET_DRAFT_TEMPLATES[name] || { conditions: [], actions: [] };
+  const chain = [
+    { type: 'trigger', kind: eventType, params: {} },
+    ...template.conditions.map(([kind, params]) => ({ type: 'condition', kind, params })),
+    ...template.actions.map(([kind, params]) => ({ type: 'action', kind, params })),
+  ];
+  const nodes = chain.map((node, i) => ({
+    id: i === 0 ? 'trigger' : `${node.type}${i}`,
+    ...node,
+    position: { x: 20 + i * 260, y: 180 },
+  }));
+  const edges = nodes.slice(1).map((node, i) => ({ from: nodes[i].id, to: node.id }));
+  return {
+    name,
+    cooldown_seconds: 0,
+    graph: { nodes, edges },
+  };
+};
