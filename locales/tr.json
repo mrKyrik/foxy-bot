@@ -1325,6 +1325,34 @@
     },
     "yetki-liste": {
       "help": "Sunucunun özel komut izinlerini listeler."
+    },
+    "akıs-test": {
+      "help": "Bir kuralı sahte olayla dener (Discord'da değişiklik yapmaz)."
+    },
+    "akıs-istatistik": {
+      "help": "Kural başına sayaçları gösterir: f.akıs istatistik [kural]."
+    },
+    "akıs-disable": {
+      "help": "Bir akış kuralını devre dışı bırakır (korunur, asla ateşlenmez)."
+    },
+    "akıs-liste": {
+      "help": "Bu sunucudaki akış kurallarını listeler."
+    },
+    "akıs-ekle": {
+      "help": "Taslak kural oluşturur: f.akıs ekle <ad> | on=... | action=..."
+    },
+    "akıs-sil": {
+      "help": "Bir akış kuralını adıyla siler."
+    },
+    "akıs": {
+      "desc": "Mantık akışları: olay -> koşul -> eylem otomasyonları.",
+      "help": "Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez."
+    },
+    "akıs-enable": {
+      "help": "Test edilmiş kuralı etkinleştirir (anlık tavan + grafik yeniden denetimi)."
+    },
+    "akıs-son": {
+      "help": "Son akış çalıştırmalarını gösterir: f.akıs son [N] [kural]."
     }
   },
   "common": {
@@ -2062,7 +2090,7 @@
     "enable_denied": "Henüz etkinleştirilemez ({reason}). `f.akıs test <name>` ile kuralı denetleyin, nedeni düzeltin, sonra tekrar etkinleştirin.",
     "enabled_ok": "**{name}** akışı etkinleştirildi.",
     "guild_only": "Mantık akışları yalnızca bir sunucu içinde yönetilebilir.",
-    "help": "Mantık akışları: `f.akıs ekle <ad> | on=level_up | min_level=15 | action=grant_role role=@Rol` taslak oluşturur (sunucu başına en fazla 50, 3 eylem, 3 koşul); `f.akıs test <ad>` deneme çalıştırması yapar; `f.akıs enable <ad>` etkinleştirir; `f.akıs disable <ad>` devre dışı bırakır; `f.akıs liste` listeler; `f.akıs sil <ad>` siler. Olaylar: level_up, voice_join, voice_leave, member_join, message_created. Koşullar: min_level=, has_role=, lacks_role=, channel_is=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown=. Eylemler: send_message channel= text= (değişkenler: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (sahip Üyeleri Yönete gerek duyar; kullanıcı başına saatte en fazla bir kez), add_reaction emoji= (tetikleyen mesaja tepki verir; mesaj taşıyan olay gerekir), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Son çalıştırmalar/sayaçlar: `f.akıs son [N] [kural]`, `f.akıs istatistik [kural]`. Bir akış, senin ve botun şu an yapabileceğinden fazlasını asla yapamaz; roller seninkinin ve botunkinin altında olmalı. Invoke izinleri: `f.akıs invoke grant <anahtar>` (yalnızca sunucu sahibi), `f.akıs invoke list`, `f.akıs invoke revoke <anahtar>`.",
+    "help": "Mantık akışları — olay -> koşul -> eylem otomasyonları.\nOluştur: `f.akıs ekle <ad> | on=level_up | min_level=15 | action=grant_role role=@Rol` (taslak; sunucu başına en fazla 50, 3 eylem, 3 koşul)\nYaşam döngüsü: `f.akıs test <ad>` deneme çalıştırması yapar -> `f.akıs enable <ad>` etkinleştirir -> `f.akıs disable <ad>` devre dışı bırakır (korunur, asla ateşlenmez)\nYönet: `f.akıs liste` · `f.akıs sil <ad>`\nSon çalıştırmalar/sayaçlar: `f.akıs son [N] [kural]` · `f.akıs istatistik [kural]`\nOlaylar: level_up, voice_join, voice_leave, member_join, message_created\nKoşullar: min_level=, has_role=, lacks_role=, channel_is=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown=\nEylemler: send_message channel= text= (değişkenler: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (sahip Üyeleri Yönete gerek duyar; kullanıcı başına saatte en fazla bir kez), add_reaction emoji= (tetikleyen mesaja tepki verir; mesaj taşıyan olay gerekir), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout\nKatmanlar: L0 = yalnızca send_message (etkinleştirmeden önce deneme çalıştırması veya denetimli bypass `f.akıs enable <ad> bypass`); L1 = grant_role, revoke_role, add_reaction, set_nickname, grant_xp, grant_coins (ilk etkinleştirmeden önce deneme çalıştırması gerekir); L2 = timeout, untimeout (deneme çalıştırması gerekir)\nInvoke izinleri: `f.akıs invoke grant <anahtar>` (yalnızca sunucu sahibi), `f.akıs invoke list`, `f.akıs invoke revoke <anahtar>`\nBir akış, senin ve botun şu an yapabileceğinden fazlasını asla yapamaz; roller seninkinin ve botunkinin altında olmalı.",
     "invalid_rule": "Kural reddedildi ({reason}).",
     "invoke_already_granted": "**{cmd}** bu sunucuda zaten izinli.",
     "invoke_granted_ok": "**{cmd}** bu sunucu için izinlendi. Bu anahtarı kullanan kurallar yine de deneme/etkinleştirme kapılarından geçmelidir (invoke L2 kalır).",
@@ -2099,7 +2127,9 @@
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Deneme çalıştırması hiçbir şeyle eşleşmedi (koşullar sentetik olay için sağlanmıyor).",
     "unknown_option": "Bilinmeyen seçenek bölümü. on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= veya action= kullanın.",
-    "unknown_subcommand": "Bilinmeyen akış alt komutu **{name}**. ekle, liste, sil, test, enable, disable, son veya istatistik kullanın or invoke."
+    "unknown_subcommand": "Bilinmeyen akış alt komutu **{name}**. ekle (add/create/kur), liste (list), sil (delete/remove), test (dryrun/deneme), enable (ac/etkinlestir), disable (kapat/pasif), son (recent/executions/gecmis) veya istatistik (stats/counters/sayac) veya invoke kullanın.",
+    "did_you_mean": "Bunu mu demek istedin: **{suggestion}**?",
+    "bare_no_permission": "Mantık akışlarını yönetmek için Sunucuyu Yönet izni gerekir. Bir akış kurdurman gerekirse sunucu sahibine veya Sunucuyu Yönet yetkisi olan bir yöneticiye sor."
   },
   "forms": {
     "admin_settings": {
@@ -4789,7 +4819,8 @@
     "try_button": "Örnekle Dene",
     "welcome_body": "Ben **Kumiho** 🤖 Topluluğu yönetmek, eğlenmek ve seviye atlamak için buradayım.\n\n👇 **Bir kategori seç** — sana uygun komutları göstereyim. Sonra **Örnekle Dene** butonuyla güvenli bir örneğe bakabilirsin.\n\n🔒 Merak etme: butonlara bastığında verdiğim yanıtları **yalnızca sen** görürsün, kanala bir şey yazılmaz.\n\nİpucu: her komut üç yolla çalışır — `f.tur`, `/tur` veya `@Kumiho tur`; hangisi kolaysa onu seç.",
     "welcome_guidance": "**İlk adımlar:** Bu turu istediğin an `/tur` ile tekrar açabilir, tüm komutları `f.help` ile görebilir ve botun dilini `/language` ile değiştirebilirsin. Davet butonuyla Kumiho'yu başka bir sunucuya da ekleyebilirsin.",
-    "welcome_title": "🎉 {guild} sunucusuna hoş geldin, {member}!"
+    "welcome_title": "🎉 {guild} sunucusuna hoş geldin, {member}!",
+    "entry_flow": "Mantık akışları: yöneticiler olay -> koşul -> eylem otomasyonu kurar (Sunucuyu Yönet izni gerekir)."
   },
   "utils": {
     "about": {

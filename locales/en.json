@@ -1325,6 +1325,34 @@
     },
     "yetki-liste": {
       "help": "Lists this server's custom command permissions."
+    },
+    "akıs-test": {
+      "help": "Dry-run a rule with a synthetic event (no Discord change)."
+    },
+    "akıs-istatistik": {
+      "help": "Show per-rule counters: f.akıs istatistik [rule]."
+    },
+    "akıs-disable": {
+      "help": "Disable a flow rule (preserved, never fires)."
+    },
+    "akıs-liste": {
+      "help": "List this guild's flow rules."
+    },
+    "akıs-ekle": {
+      "help": "Create a draft rule: f.akıs ekle <name> | on=... | action=..."
+    },
+    "akıs-sil": {
+      "help": "Delete a flow rule by name."
+    },
+    "akıs": {
+      "desc": "Logic flows: event -> condition -> action automations.",
+      "help": "Logic flows: event -> condition -> action automations. Template variables for send_message text: {user} {user.id} {user.name} {server.name} (every event); {channel} (level_up, voice_join, voice_leave); {role} (only this rule's configured grant/revoke role); {level} (level_up only); {duration} (voice_leave only, minutes). Unprovided variables render empty; message sends never ping @everyone/@here or any role/user."
+    },
+    "akıs-enable": {
+      "help": "Enable a tested rule (snapshot ceiling + graph re-check)."
+    },
+    "akıs-son": {
+      "help": "Show recent flow runs: f.akıs son [N] [rule]."
     }
   },
   "common": {
@@ -2067,7 +2095,7 @@
     "enable_denied": "Cannot enable yet ({reason}). Run `f.akıs test <name>` to check the rule, fix the cause, then enable again.",
     "enabled_ok": "Flow **{name}** enabled.",
     "guild_only": "Logic flows can only be managed inside a server.",
-    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft (max 50/server, 3 actions, 3 conditions); `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs disable <name>` disables; `f.akıs liste` lists; `f.akıs sil <name>` deletes. Events: level_up, voice_join, voice_leave, member_join, message_created. Conditions: min_level=, has_role=, lacks_role=, channel_is=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown=. Actions: send_message channel= text= (vars: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (owner needs Moderate Members; max once per hour per user), add_reaction emoji= (reacts to the triggering message; needs a message-carrying event), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Recent runs/counters: `f.akıs son [N] [rule]`, `f.akıs istatistik [rule]`. A flow can never do more than you + the bot could do right now; roles must be below yours and the bot's. Invoke grants: `f.akıs invoke grant <key>` (server owner only), `f.akıs invoke list`, `f.akıs invoke revoke <key>`.",
+    "help": "Logic flows — event -> condition -> action automations.\nCreate: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` (draft; max 50/server, 3 actions, 3 conditions)\nLifecycle: `f.akıs test <name>` dry-runs -> `f.akıs enable <name>` enables -> `f.akıs disable <name>` disables (preserved, will not fire)\nManage: `f.akıs liste` · `f.akıs sil <name>`\nRecent/counters: `f.akıs son [N] [rule]` · `f.akıs istatistik [rule]`\nEvents: level_up, voice_join, voice_leave, member_join, message_created\nConditions: min_level=, has_role=, lacks_role=, channel_is=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown=\nActions: send_message channel= text= (vars: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (owner needs Moderate Members; max once per hour per user), add_reaction emoji= (reacts to the triggering message; needs a message-carrying event), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout\nTiers: L0 = send_message only (dry-run before enable, or audited bypass `f.akıs enable <name> bypass`); L1 = grant_role, revoke_role, add_reaction, set_nickname, grant_xp, grant_coins (dry-run required before first enable); L2 = timeout, untimeout (dry-run required)\nInvoke grants: `f.akıs invoke grant <key>` (server owner only), `f.akıs invoke list`, `f.akıs invoke revoke <key>`\nA flow can never do more than you + the bot could do right now; roles must be below yours and the bot's.",
     "invalid_rule": "Rule rejected ({reason}).",
     "invoke_already_granted": "**{cmd}** is already granted for this server.",
     "invoke_granted_ok": "**{cmd}** granted for this server. Rules using it still need the usual dry-run/enable gates (invoke stays L2).",
@@ -2104,7 +2132,9 @@
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Dry-run matched nothing (conditions not met for the synthetic event).",
     "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=.",
-    "unknown_subcommand": "Unknown flow subcommand **{name}**. Use ekle, liste, sil, test, enable, disable, son or istatistik or invoke."
+    "unknown_subcommand": "Unknown flow subcommand **{name}**. Use ekle (add/create/kur), liste (list), sil (delete/remove), test (dryrun/deneme), enable (ac/etkinlestir), disable (kapat/pasif), son (recent/executions/gecmis) or istatistik (stats/counters/sayac) or invoke.",
+    "did_you_mean": "Did you mean **{suggestion}**?",
+    "bare_no_permission": "You need the Manage Server permission to manage logic flows. Ask the server owner or an admin with Manage Server if you need one set up."
   },
   "forms": {
     "admin_settings": {
@@ -4803,7 +4833,8 @@
     "try_button": "Try Example",
     "welcome_body": "I'm **Kumiho** 🤖 I'm here to help you manage the community, have fun and level up.\n\n👇 **Pick a category** — let me show you the commands for you. Then you can look at a safe example with the **Try Example** button.\n\n🔒 Don't worry: only **you** see the answers when you press the buttons; nothing is written to the channel.\n\nTip: every command works three ways — `f.tur`, `/tur`, or `@Kumiho tur`; pick whichever suits you.",
     "welcome_guidance": "**First steps:** Reopen this tour anytime with `/tur`, see every command with `f.help`, and change the bot's language with `/language`. Use the invite button to add Kumiho to another server too.",
-    "welcome_title": "🎉 Welcome to {guild}, {member}!"
+    "welcome_title": "🎉 Welcome to {guild}, {member}!",
+    "entry_flow": "Logic flows: admins automate an event -> condition -> action (Manage Server permission required)."
   },
   "utils": {
     "about": {
