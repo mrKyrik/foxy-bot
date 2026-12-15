@@ -9,13 +9,16 @@ import { getRequestError } from "../utils/apiError";
 import { useLocale } from '../i18n/LocaleContext.jsx';
 
 // --- Custom Select Component ---
-const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
+const SearchableSelect = ({ items, type, value, onChange, placeholder, id }) => {
   const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const listboxId = useId();
   const wrapperRef = useRef(null);
+  const triggerRef = useRef(null);
+  // External <label> is linked by id: htmlFor={id} + aria-labelledby here.
+  const labelId = id ? `${id}-label` : undefined;
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -34,9 +37,14 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
 
   const selectedItem = items.find((i) => i.id === value);
 
-  const selectItem = (item) => { onChange(item.id); setIsOpen(false); setQuery(""); setActiveIndex(-1); };
+  const selectItem = (item) => {
+    onChange(item.id); setIsOpen(false); setQuery(""); setActiveIndex(-1);
+    // The autofocused search input unmounts on close; return focus to the
+    // combobox trigger instead of dropping it on <body>.
+    triggerRef.current?.focus?.();
+  };
   const onSearchKeyDown = (e) => {
-    if (e.key === 'Escape') { setIsOpen(false); setActiveIndex(-1); return; }
+    if (e.key === 'Escape') { setIsOpen(false); setActiveIndex(-1); triggerRef.current?.focus?.(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!filteredItems.length) return;
@@ -46,10 +54,20 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
     }
   };
 
+  // Keep the active descendant visible in the 200px listbox.
+  const activeItemId = activeIndex >= 0 && filteredItems[activeIndex] ? filteredItems[activeIndex].id : null;
+  useEffect(() => {
+    if (!isOpen || !activeItemId) return;
+    document.getElementById(`${listboxId}-${activeItemId}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeItemId, isOpen, listboxId]);
+
   return (
     <div ref={wrapperRef} style={{ position: 'relative', width: '100%' }}>
       <div
+        ref={triggerRef}
+        id={id}
         role="combobox"
+        aria-labelledby={labelId}
         aria-expanded={isOpen}
         aria-controls={listboxId}
         aria-haspopup="listbox"
@@ -100,8 +118,6 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
               <Search size={16} style={{ color: 'var(--text-secondary)', marginRight: '8px' }} />
               <input
                 type="text"
-                role="combobox"
-                aria-expanded={isOpen}
                 aria-controls={listboxId}
                 aria-activedescendant={activeIndex >= 0 && filteredItems[activeIndex] ? `${listboxId}-${filteredItems[activeIndex].id}` : undefined}
                 aria-autocomplete="list"
@@ -348,6 +364,7 @@ const PanelAuthPage = () => {
           <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>
             {t('pages.panelauth.description')}
           </p>
+          <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('pages.panelauth.discord_note')}</p>
         </div>
       </header>
 
@@ -381,10 +398,11 @@ const PanelAuthPage = () => {
           </div>
 
           <div style={{ flex: '2 1 300px' }}>
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>
+            <label id="panelauth-target-label" htmlFor="panelauth-target" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>
               {newTargetType === "role" ? t('pages.panelauth.select_role_label') : t('pages.panelauth.select_user_label')}
             </label>
             <SearchableSelect
+              id="panelauth-target"
               type={newTargetType}
               items={newTargetType === "role" ? discordRoles : discordMembers}
               value={newTargetId}

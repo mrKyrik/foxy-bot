@@ -488,6 +488,7 @@ const SettingsPage = () => {
           <Settings size={32} color="var(--accent-blue)" /> {t('settings.page.title')}
         </h1>
         <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>{t('settings.page.subtitle')}</p>
+        <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('settings.page.discord_only_note')}</p>
       </header>
 
       {loadError && (
@@ -594,6 +595,7 @@ const SettingsPage = () => {
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
           {t('settings.welcome.desc')}
         </p>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '16px' }}>{t('settings.welcome.discord_note')}</p>
 
         {!welcomeLoaded ? (
           <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>

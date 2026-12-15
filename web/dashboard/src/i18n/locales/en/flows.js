@@ -1,6 +1,7 @@
 export default {
   'flows.title': 'Flows',
   'flows.subtitle': 'Event -> condition -> action automations. A rule is bound by bot permission ∩ rule owner permission ∩ the permission snapshot taken at enable time — this panel cannot exceed that ceiling. Run a preview (dry-run) before enabling; everything it does live is written to the execution history below.',
+  'flows.discord_note': 'The same flow rules can also be managed in Discord with `f.akıs add|list|test|enable|disable|delete|templates` (alias `f.flow`). The graph editor and the server-wide flow switches on this page are web-only.',
   'flows.access_denied_title': 'Access to this server was denied',
   'flows.access_denied_body': 'You do not have permission to view flows for the selected server. The panel only lists servers you can access via OAuth; after switching servers, try reloading the page. If you still have no permission, ask a server admin for panel access.',
   'flows.kill_switch_title': 'Flows are globally off (kill switch)',

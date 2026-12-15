@@ -76,7 +76,7 @@ class Settings(commands.Cog):
         from Commands.administration.setup import LogSetupView
         embed = discord.Embed(
             title=t("logsys.log_title", loc),
-            description=t("logsys.log_description", loc),
+            description=t("logsys.log_description", loc) + "\n\n" + t("setup.common.web_panel_hint", loc),
             color=discord.Color.blurple()
         )
         await ctx.send(embed=embed, view=LogSetupView(self.bot, loc=loc))

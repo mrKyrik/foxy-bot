@@ -852,7 +852,7 @@
       "help": "Listet den Verlauf der Moderationsaktionen des Servers"
     },
     "log": {
-      "help": "Öffnet das Panel zur Einrichtung des Log-Systems."
+      "help": "Öffnet das Log-System-Panel. Kanäle & Schalter gibt es auch im Web-Panel."
     },
     "log-app": {
       "help": "Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject)."
@@ -1184,7 +1184,7 @@
       "help": "Wendet die Sichtbarkeits-Überschreibung einer Rolle auf die Kategorie und alle Kanäle darunter an."
     },
     "setup": {
-      "help": "Öffnet das Panel für die Server-Einrichtung und -Verwaltung."
+      "help": "Öffnet die Server-Einrichtung. Viele Einstellungen gibt es auch im Web-Panel."
     },
     "sil": {
       "help": "Löscht den angegebenen Textkanal dauerhaft"
@@ -4081,6 +4081,7 @@
       "quick_setup": "✨ Schnelleinrichtung",
       "save": "💾 Speichern",
       "save_hint": "💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.",
+      "web_panel_hint": "Viele dieser Einstellungen gibt es auch im Web-Panel (Einstellungen unter dem Log-System): Log-Kanäle & Schalter, Begrüßung, Serversprache, Tickets, private Sprachräume, Formulare, Panel-Zugriff (/auth) und Flows (/flows).",
       "web_dashboard_option_desc": "Erweiterte Einstellungen findest du im Web-Panel",
       "web_dashboard_option_label": "Web-Dashboard-Einstellungen",
       "web_dashboard_title": "🌐 Web-Dashboard"

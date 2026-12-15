@@ -182,6 +182,7 @@ export default {
   'pages.panelauth.delete_confirm': 'Voulez-vous vraiment supprimer cette autorisation ?',
   'pages.panelauth.delete_error': 'Une erreur s\'est produite lors de la suppression de l\'autorisation.',
   'pages.panelauth.description': 'Gérez ici en toute sécurité qui peut accéder au panneau web Kumiho et à quel niveau il peut intervenir.',
+  'pages.panelauth.discord_note': 'Les mêmes autorisations d’accès au panneau se gèrent aussi dans Discord : `f.panel-permission add|remove|list` ou `/yetki panel-ekle|panel-sil|panel-liste`.',
   'pages.panelauth.discord_role': 'Rôle Discord',
   'pages.panelauth.discord_user': 'Utilisateur Discord',
   'pages.panelauth.empty_rules': 'Aucune règle d\'autorisation personnalisée n\'a encore été ajoutée.',
