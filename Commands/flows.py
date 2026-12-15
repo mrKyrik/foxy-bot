@@ -52,6 +52,17 @@ _ID_RE = re.compile(r"\d{5,32}")
 # current task, so independent concurrent events still dispatch.
 _FLOW_IN_FLIGHT = contextvars.ContextVar("flow_in_flight", default=False)
 
+# M-11: bot-origin suppressions are counted per guild (loop
+# diagnosability) and audited on a sample — first hit, then every
+# Nth — so a suppression storm cannot flood the audit table.
+_SUPPRESSED_AUDIT_SAMPLE = 100
+
+# M-10: 429 backoff bounds (seconds). A Discord-provided Retry-After
+# is honored up to the cap; without one, consecutive 429s back off
+# exponentially from the base.
+_RATE_LIMIT_BACKOFF_BASE = 1.0
+_RATE_LIMIT_BACKOFF_CAP = 300.0
+
 
 async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> str:
     """Resolve the effective locale; legacy fallback matches ozelkomut.py."""
@@ -381,6 +392,25 @@ class Flows(commands.Cog):
         # breaker state was already restored, this process.
         self._actor_seeded = set()
         self._breaker_loaded = set()
+        # M-11: per-guild suppressed bot-origin counters (and the last
+        # suppression reason seen) so loop-shaped traffic is visible
+        # without an audit row per dropped event.
+        self.suppressed_bot_origin_counts = {}
+        self.suppressed_bot_origin_last = {}
+        # M-11: sub-count of decision-less drops (in-flight), which
+        # drives sampled auditing independently of dispatch-path
+        # suppressions (those already get one decision audit row).
+        self._suppressed_sampled_counts = {}
+        # M-9: (guild, rule) pairs whose suspension could not be
+        # persisted yet. Consulted by the dispatcher (and the
+        # execution recheck) until the suspend write succeeds, so a
+        # persist failure can never silently re-enable a rule.
+        self._memory_suspended = set()
+        # M-10: per-(guild, rule) 429 backoff state — monotonic
+        # deadline, consecutive-429 streak, last computed delay.
+        self._rate_limit_backoff_until = {}
+        self._rate_limit_streak = {}
+        self._rate_limit_backoff_delay = {}
 
     # -- locale / gate ------------------------------------------------------
 
@@ -506,6 +536,11 @@ class Flows(commands.Cog):
         if guild is None:
             return []
         if _FLOW_IN_FLIGHT.get():
+            # M-11: an in-flight drop used to vanish silently. Count
+            # it and leave a sampled audit row so nested-emission
+            # loops are diagnosable; suppression itself is unchanged.
+            await self._record_suppressed(guild, event, member,
+                                          "flow_in_flight", sampled_audit=True)
             return []
         token = _FLOW_IN_FLIGHT.set(True)
         try:
@@ -531,6 +566,12 @@ class Flows(commands.Cog):
                 log.exception("flows: rule load failed; event dropped")
                 return []
         if not rules:
+            # M-11: bot-origin events dropped here (no loaded rules)
+            # still count, without an audit row per drop.
+            if event and (event.get("actor_is_bot")
+                          or event.get("origin") in ("bot", "flow")):
+                await self._record_suppressed(guild, event, member,
+                                              "bot_origin", sampled_audit=False)
             return []
 
         panic_locked = await self._panic_locked(guild)
@@ -544,6 +585,11 @@ class Flows(commands.Cog):
 
         if not dry_run:
             await self._seed_guard_state(guild, event, rules)
+            # M-9: rules under an unpersisted suspension stay out of
+            # dispatch (with a persist retry) until the write lands.
+            rules = await self._apply_memory_suspensions(guild, rules)
+            if not rules:
+                return []
 
         # Phase 2 reward caps are decided in core.flows from ledger
         # totals; prefetch them here (the dispatcher context builder
@@ -596,11 +642,16 @@ class Flows(commands.Cog):
         # update_flow_rule and never depend on this flush.
         rule_cache = {(str(guild.id), str(r.get("id"))): r
                       for r in rules if r.get("id") is not None}
+        # M-2: fresh rule copies loaded at execution time (once per
+        # rule per event — the FLOW-LOAD read bound still holds),
+        # against which each queued decision is bound before it runs.
+        fresh_cache = {}
         breaker_dirty = set()
         for decision in decisions:
             await self._apply_decision(decision, guild, member, channel, event, message=message,
                                        _rule_cache=rule_cache,
-                                       _breaker_dirty=breaker_dirty)
+                                       _breaker_dirty=breaker_dirty,
+                                       _fresh_cache=fresh_cache)
         for dirty_guild, dirty_rule in breaker_dirty:
             await self._flush_breaker_persist(dirty_guild, dirty_rule)
         return decisions
@@ -643,6 +694,40 @@ class Flows(commands.Cog):
                 log.exception("flows: reward totals load failed; caps fail closed")
         return out
 
+    async def _record_suppressed(self, guild, event, member, reason,
+                                 *, sampled_audit=False):
+        """Count one suppressed bot-origin event (M-11).
+
+        Always increments the per-guild counter; writes an audit row
+        only on the sample (first hit, then every
+        ``_SUPPRESSED_AUDIT_SAMPLE``-th) when ``sampled_audit`` is set.
+        Dispatch-path suppressions pass ``sampled_audit=False``
+        because their decision already produces exactly one audit
+        row via ``_apply_decision`` — this counter is the
+        lightweight always-on signal, the row stays sampled.
+        """
+        try:
+            counts = getattr(self, "suppressed_bot_origin_counts", None)
+            if counts is None:
+                counts = self.suppressed_bot_origin_counts = {}
+            last = getattr(self, "suppressed_bot_origin_last", None)
+            if last is None:
+                last = self.suppressed_bot_origin_last = {}
+            key = str(guild.id) if guild is not None else ""
+            counts[key] = counts.get(key, 0) + 1
+            last[key] = reason
+            if sampled_audit:
+                sampled = getattr(self, "_suppressed_sampled_counts", None)
+                if sampled is None:
+                    sampled = self._suppressed_sampled_counts = {}
+                sampled[key] = sampled.get(key, 0) + 1
+                if sampled[key] == 1 or sampled[key] % _SUPPRESSED_AUDIT_SAMPLE == 0:
+                    await self._audit(
+                        guild, None, {}, "suppressed_bot_origin", reason,
+                        {"rule_id": None, "rendered": None}, event or {}, member)
+        except Exception:
+            log.exception("flows: suppressed-origin record failed")
+
     async def _panic_locked(self, guild) -> bool:
         try:
             from core.anti_nuke import is_guild_locked
@@ -652,7 +737,45 @@ class Flows(commands.Cog):
             # Fail closed for punitive actions: unknown lock = locked.
             return True
 
-    async def _apply_decision(self, decision, guild, member, channel, event, message=None, *, _rule_cache=None, _breaker_dirty=None):
+    async def _bind_executed_rule(self, guild, dispatch_rule, action, rule_id, fresh_cache):
+        """Bind one queued decision to the rule's current state (M-2).
+
+        Returns ``(fresh_rule, None)`` when execution may proceed, or
+        ``(None, (outcome, reason, suspend_rule))`` when the queued
+        decision must not apply. The fresh copy is re-read from the
+        DB (once per rule per event via ``fresh_cache`` — the
+        FLOW-LOAD bound) and must still be ``enabled``, still hash
+        to the dispatched ``rule_version``, and still contain the
+        dispatched action; any drift refuses the stale decision
+        (audited by the caller) instead of executing it. Backends
+        without a ``get_flow_rule`` getter cannot supply a fresher
+        copy and keep the dispatch copy (legacy fakes only).
+        """
+        if not rule_id or dispatch_rule is None:
+            return None, ("denied_ceiling", "rule_unavailable", False)
+        db = getattr(self.bot, "db", None) if self.bot is not None else None
+        getter = getattr(db, "get_flow_rule", None) if db is not None else None
+        key = (str(guild.id), str(rule_id))
+        if getter is None:
+            fresh = dispatch_rule
+        else:
+            if fresh_cache is not None and key in fresh_cache:
+                fresh = fresh_cache[key]
+            else:
+                fresh = await self._load_rule(guild.id, rule_id)
+                if fresh_cache is not None:
+                    fresh_cache[key] = fresh
+        if fresh is None:
+            return None, ("denied_ceiling", "rule_unavailable", False)
+        if fresh.get("state") != flow_core.LIVE_STATE:
+            return None, ("denied_ceiling", "rule_not_enabled", False)
+        if flow_core.rule_version(fresh) != flow_core.rule_version(dispatch_rule):
+            return None, ("denied_ceiling", "stale_decision", False)
+        if action not in (fresh.get("actions") or ()):
+            return None, ("denied_ceiling", "stale_decision", False)
+        return fresh, None
+
+    async def _apply_decision(self, decision, guild, member, channel, event, message=None, *, _rule_cache=None, _breaker_dirty=None, _fresh_cache=None):
         rule_id = decision.get("rule_id")
         rule = None
         action = decision.get("action") or {}
@@ -674,30 +797,56 @@ class Flows(commands.Cog):
         # denial/error/target streaks across the guild boundary.
         breaker_key = _breaker_key(guild.id, rule_id) if rule_id else None
         suspend_after = False
+        if outcome == "suppressed_bot_origin" and not decision.get("dry_run"):
+            # M-11: dispatcher-layer suppression — count it here (the
+            # audit row below already records this decision once).
+            await self._record_suppressed(guild, event, member, reason or "bot_origin")
         if outcome == "executed" and not decision.get("dry_run"):
-            # Execution-time re-check (FLOW-NIGHT-6 item 2): the
-            # dispatch-time ceiling/kill-switch/target verdicts are
-            # minutes stale by the time a queued action runs, so every
-            # action path — timeout included — re-validates against
-            # fresh Discord objects right before executing.
-            recheck = await self._execution_recheck(
-                guild, rule, action, member, channel, rule_id)
-            if recheck is not None:
-                outcome, reason, suspend_after = recheck
+            # M-2: bind execution to the CURRENT rule, not the queued
+            # dispatch copy. A rule disabled/edited between dispatch
+            # and execution (web panel, another admin, a breaker
+            # suspend) must not let the stale decision apply: the
+            # fresh copy is loaded under the guild lock and execution
+            # proceeds only when state, computed version and the
+            # action itself all still match what was dispatched.
+            bound_rule, binding_denial = await self._bind_executed_rule(
+                guild, rule, action, rule_id, _fresh_cache)
+            if binding_denial is not None:
+                outcome, reason, suspend_after = binding_denial
+            elif self._rate_limit_backoff_remaining(guild.id, rule_id) > 0:
+                # M-10: this rule recently hit Discord 429. Do not
+                # retry its next action in a tight loop — audited as
+                # a backoff hold (not a breaker denial/error, so the
+                # storm itself does not double-count), execution
+                # resumes when the backoff window passes.
+                outcome, reason = "discord_error", "discord_429_backoff"
             else:
-                ok = await self._execute(action, guild, member, channel, decision, rule_id,
-                                     event=event, message=message)
-                if not ok:
-                    outcome = "discord_error"
-                    reason = "discord_error"
-                    if rule_id and self.breakers.record_error(breaker_key):
-                        await self._suspend_rule(guild, rule, "breaker_discord_errors")
-                    if rule_id:
+                if bound_rule is not None:
+                    rule = bound_rule
+                # Execution-time re-check (FLOW-NIGHT-6 item 2): the
+                # dispatch-time ceiling/kill-switch/target verdicts are
+                # minutes stale by the time a queued action runs, so every
+                # action path — timeout included — re-validates against
+                # fresh Discord objects right before executing.
+                recheck = await self._execution_recheck(
+                    guild, rule, action, member, channel, rule_id)
+                if recheck is not None:
+                    outcome, reason, suspend_after = recheck
+                else:
+                    ok = await self._execute(action, guild, member, channel, decision, rule_id,
+                                         event=event, message=message)
+                    if not ok:
+                        outcome = "discord_error"
+                        reason = "discord_error"
+                        if rule_id and self.breakers.record_error(breaker_key):
+                            await self._suspend_rule(guild, rule, "breaker_discord_errors")
+                        if rule_id:
+                            await self._persist_breaker(guild.id, rule_id, dirty=_breaker_dirty)
+                    elif rule_id:
+                        self.breakers.record_error(breaker_key, success=True)
+                        self.breakers.record_target_ok(breaker_key)
+                        self._clear_rate_limit_backoff(guild.id, rule_id)
                         await self._persist_breaker(guild.id, rule_id, dirty=_breaker_dirty)
-                elif rule_id:
-                    self.breakers.record_error(breaker_key, success=True)
-                    self.breakers.record_target_ok(breaker_key)
-                    await self._persist_breaker(guild.id, rule_id, dirty=_breaker_dirty)
         if outcome in ("denied_rate", "denied_ceiling", "denied_depth", "denied_loop",
                        "denied_target") \
                 and not decision.get("dry_run"):
@@ -744,23 +893,96 @@ class Flows(commands.Cog):
         except Exception:
             return None
 
+    def _memory_suspended_set(self):
+        """The unpersisted-suspension set, created lazily (M-9)."""
+        mem = getattr(self, "_memory_suspended", None)
+        if mem is None:
+            mem = self._memory_suspended = set()
+        return mem
+
+    async def _write_suspended(self, guild, rule) -> bool:
+        """Persist ``state=suspended`` onto the freshest rule copy.
+
+        Reloads the rule first and merges only the state change, so
+        a concurrent admin disable/edit is never overwritten by a
+        stale whole-record write (M-2 companion lost-update). When a
+        ``get_flow_rule`` getter exists but the row is gone or
+        unreadable, returns False instead of resurrecting the stale
+        copy. Getter-less backends fall back to the supplied record.
+        """
+        db = getattr(self.bot, "db", None) if self.bot is not None else None
+        updater = getattr(db, "update_flow_rule", None) if db is not None else None
+        if updater is None or not rule or not rule.get("id"):
+            return False
+        getter = getattr(db, "get_flow_rule", None)
+        if getter is not None:
+            fresh = await self._load_rule(guild.id, rule["id"])
+            if fresh is None:
+                return False
+            record = dict(fresh)
+        else:
+            record = dict(rule)
+        record["state"] = "suspended"
+        try:
+            await updater(str(guild.id), str(record["id"]), record)
+        except Exception:
+            log.exception("flows: suspend persist failed for rule %s",
+                          record.get("id"))
+            return False
+        return True
+
+    async def _apply_memory_suspensions(self, guild, rules):
+        """Exclude unpersisted-suspended rules from dispatch (M-9).
+
+        Retries the suspend write against each freshly loaded copy;
+        the rule is held out of this event either way, and drops out
+        of the in-memory set once the write lands.
+        """
+        mem = self._memory_suspended_set()
+        if not mem:
+            return rules
+        kept = []
+        for rule in rules or ():
+            key = (str(guild.id), str(rule.get("id")))
+            if key not in mem:
+                kept.append(rule)
+                continue
+            if await self._write_suspended(guild, rule):
+                mem.discard(key)
+            else:
+                log.warning(
+                    "flows: rule %s still held by unpersisted suspension "
+                    "in guild %s", rule.get("id"), guild.id)
+        return kept
+
     async def _suspend_rule(self, guild, rule, why):
         if not rule:
-            return
+            return False
         log.warning("flows: rule %s suspended (%s) in guild %s", rule.get("id"), why, guild.id)
-        rule = dict(rule)
-        rule["state"] = "suspended"
-        updater = getattr(self.bot.db, "update_flow_rule", None)
-        if updater is not None:
-            try:
-                await updater(str(guild.id), str(rule["id"]), rule)
-            except Exception:
-                log.exception("flows: suspend persist failed for rule %s", rule.get("id"))
+        # M-9: hold the suspension in memory first; it is released
+        # only when the DB write succeeds. A persist failure is
+        # surfaced (error log + rate-limited mod-log notice), never
+        # silent, and the dispatcher keeps withholding the rule.
+        key = (str(guild.id), str(rule.get("id")))
+        self._memory_suspended_set().add(key)
+        persisted = await self._write_suspended(guild, rule)
+        if persisted:
+            self._memory_suspended_set().discard(key)
+        else:
+            log.error(
+                "flows: SUSPEND PERSIST FAILED for rule %s in guild %s "
+                "(why=%s); rule held by in-memory suspension until a "
+                "retry succeeds", rule.get("id"), guild.id, why)
         # Breaker trips must never suspend silently (§4.3): post the
-        # rate-limited notice. Ceiling suspensions are audit-visible
-        # via the denied_ceiling row; only breaker reasons notify here.
-        if why in flow_core.BREAKER_SUSPEND_REASONS:
+        # rate-limited notice. Ceiling-loss suspensions post the
+        # §4.1.2 log+owner notice too (M-9) — they stop a rule whose
+        # owner lost authority, which must be visible.
+        if why in flow_core.BREAKER_SUSPEND_REASONS or why == "ceiling":
             await self._notify_safeguard(guild, rule, "breaker", why)
+        if not persisted:
+            await self._notify_safeguard(
+                guild, rule, "breaker", f"suspend_persist_failed:{why}")
+        return persisted
 
     async def _audit(self, guild, rule, action, outcome, reason, decision, event, member):
         recorder = getattr(self.bot.db, "record_flow_execution", None)
@@ -793,6 +1015,66 @@ class Flows(commands.Cog):
             })
         except Exception:
             log.exception("flows: audit write failed (rule=%s)", decision.get("rule_id"))
+
+    def _rate_limit_key(self, guild_id, rule_id):
+        return (str(guild_id), str(rule_id))
+
+    def _note_rate_limited(self, guild_id, rule_id, retry_after=None) -> float:
+        """Start/extend one rule's 429 backoff; returns the delay (M-10).
+
+        Honors Discord's Retry-After (bounded by the cap); without
+        one, consecutive 429s grow exponentially from the base.
+        """
+        key = self._rate_limit_key(guild_id, rule_id)
+        streak = getattr(self, "_rate_limit_streak", None)
+        if streak is None:
+            streak = self._rate_limit_streak = {}
+        until = getattr(self, "_rate_limit_backoff_until", None)
+        if until is None:
+            until = self._rate_limit_backoff_until = {}
+        delays = getattr(self, "_rate_limit_backoff_delay", None)
+        if delays is None:
+            delays = self._rate_limit_backoff_delay = {}
+        streak[key] = streak.get(key, 0) + 1
+        try:
+            retry_value = float(retry_after) if retry_after is not None else None
+        except (TypeError, ValueError):
+            retry_value = None
+        if retry_value is not None and retry_value >= 0:
+            delay = min(retry_value, _RATE_LIMIT_BACKOFF_CAP)
+        else:
+            exponent = min(streak[key] - 1, 16)
+            delay = min(_RATE_LIMIT_BACKOFF_CAP,
+                        _RATE_LIMIT_BACKOFF_BASE * (2 ** exponent))
+        until[key] = time.monotonic() + delay
+        delays[key] = delay
+        return delay
+
+    def _rate_limit_backoff_remaining(self, guild_id, rule_id) -> float:
+        """Seconds of 429 backoff left for a rule (0 when clear, M-10)."""
+        if not rule_id:
+            return 0.0
+        until = getattr(self, "_rate_limit_backoff_until", None)
+        if not until:
+            return 0.0
+        key = self._rate_limit_key(guild_id, rule_id)
+        deadline = until.get(key)
+        if deadline is None:
+            return 0.0
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            self._clear_rate_limit_backoff(guild_id, rule_id)
+            return 0.0
+        return remaining
+
+    def _clear_rate_limit_backoff(self, guild_id, rule_id):
+        """Reset a rule's 429 streak/deadline after a success (M-10)."""
+        key = self._rate_limit_key(guild_id, rule_id)
+        for attr in ("_rate_limit_backoff_until", "_rate_limit_streak",
+                     "_rate_limit_backoff_delay"):
+            store = getattr(self, attr, None)
+            if isinstance(store, dict):
+                store.pop(key, None)
 
     async def _execute(self, action, guild, member, channel, decision, rule_id, event=None, message=None) -> bool:
         """Execute one allowed action; False on any Discord failure."""
@@ -864,6 +1146,21 @@ class Flows(commands.Cog):
             if kind in ("grant_xp", "grant_coins"):
                 return await self._execute_reward(
                     kind, action, guild, member, event or {}, rule_id)
+        except discord.HTTPException as exc:
+            # M-10: a 429 starts a bounded per-rule backoff (honoring
+            # Retry-After) so the next event does not hammer the same
+            # action in a tight loop; other HTTP errors keep the
+            # existing count-and-fail behavior.
+            if getattr(exc, "status", None) == 429:
+                delay = self._note_rate_limited(
+                    guild.id, rule_id, getattr(exc, "retry_after", None))
+                log.warning(
+                    "flows: action %s rate-limited (429) rule=%s; "
+                    "backing off %.3fs",
+                    kind, rule_id, delay)
+            else:
+                log.exception("flows: action %s failed (rule=%s)", kind, rule_id)
+            return False
         except Exception:
             log.exception("flows: action %s failed (rule=%s)", kind, rule_id)
             return False
@@ -1090,6 +1387,13 @@ class Flows(commands.Cog):
     @akis.command(name="sil", aliases=("delete", "remove"))
     async def akis_sil(self, ctx, *, name=""):
         """Delete a flow rule by name."""
+        # M-2: rule mutations take the guild lock so a bot-path
+        # disable/edit/delete cannot interleave with dispatch +
+        # execution of a queued decision for the same guild.
+        async with self._guild_lock(getattr(ctx.guild, "id", 0)):
+            await self._akis_sil_locked(ctx, name=name)
+
+    async def _akis_sil_locked(self, ctx, *, name=""):
         if not await self._require_manager(ctx):
             return
         db = await self._db_or_none(ctx)
@@ -1107,6 +1411,10 @@ class Flows(commands.Cog):
             deleted = await db.delete_flow_rule(str(ctx.guild.id), str(record["id"]))
         except Exception:
             deleted = False
+        if deleted:
+            # M-9: a deleted rule carries no pending suspension.
+            self._memory_suspended_set().discard(
+                (str(ctx.guild.id), str(record["id"])))
         await ctx.send(t("flows.deleted_ok" if deleted else "flows.not_found", loc, name=name))
 
     @akis.command(name="test", aliases=("dryrun", "deneme"))
@@ -1169,6 +1477,11 @@ class Flows(commands.Cog):
     @akis.command(name="enable", aliases=("ac", "etkinlestir"))
     async def akis_enable(self, ctx, *, rest=""):
         """Enable a tested rule (snapshot ceiling + graph re-check)."""
+        # M-2: see akis_sil — serialize enable against dispatch.
+        async with self._guild_lock(getattr(ctx.guild, "id", 0)):
+            await self._akis_enable_locked(ctx, rest=rest)
+
+    async def _akis_enable_locked(self, ctx, *, rest=""):
         if not await self._require_manager(ctx):
             return
         db = await self._db_or_none(ctx)
@@ -1230,6 +1543,9 @@ class Flows(commands.Cog):
             log.exception("flows: enable persist failed")
             await ctx.send(t("flows.db_unavailable", loc))
             return
+        # M-9: a successful enable supersedes any memory-held suspension.
+        self._memory_suspended_set().discard(
+            (str(ctx.guild.id), str(record["id"])))
         if bypass:
             await self._audit_enable_bypass(ctx.guild, record)
         await ctx.send(t("flows.enabled_ok", loc, name=record.get("name") or name))
@@ -1237,6 +1553,11 @@ class Flows(commands.Cog):
     @akis.command(name="disable", aliases=("kapat", "pasif"))
     async def akis_disable(self, ctx, *, name=""):
         """Disable a flow rule (preserved, never fires)."""
+        # M-2: see akis_sil — serialize disable against dispatch.
+        async with self._guild_lock(getattr(ctx.guild, "id", 0)):
+            await self._akis_disable_locked(ctx, name=name)
+
+    async def _akis_disable_locked(self, ctx, *, name=""):
         if not await self._require_manager(ctx):
             return
         db = await self._db_or_none(ctx)
@@ -1257,6 +1578,9 @@ class Flows(commands.Cog):
         except Exception:
             await ctx.send(t("flows.db_unavailable", loc))
             return
+        # M-9: persisted disable supersedes a memory-held suspension.
+        self._memory_suspended_set().discard(
+            (str(ctx.guild.id), str(record["id"])))
         await ctx.send(t("flows.disabled_ok", loc, name=record.get("name") or name))
 
     async def _find_rule(self, db, guild_id, name):
@@ -1318,6 +1642,10 @@ class Flows(commands.Cog):
             # Cannot rebuild the ceiling without the rule (owner,
             # snapshot): fail closed instead of executing blind.
             return "denied_ceiling", "rule_unavailable", False
+        if (str(guild.id), str(rule_id)) in self._memory_suspended_set():
+            # M-9: suspension held in memory (persist pending/failed)
+            # blocks execution exactly like a persisted suspension.
+            return "denied_ceiling", "suspend_unpersisted", False
         if action.get("kind") == "send_message":
             ctx, _ch = self._send_ctx(guild, rule, action, channel)
         else:
@@ -1435,30 +1763,44 @@ class Flows(commands.Cog):
         if seed_actor:
             key = (str(guild.id), str(seed_actor))
             if key not in self._actor_seeded:
-                self._actor_seeded.add(key)
+                # M-13: mark seeded only after a successful read. A
+                # transient DB failure must retry on the next event
+                # instead of permanently zeroing this actor's stamps
+                # for the process lifetime (fail-open).
                 getter = getattr(db, "get_flow_actor_stamps", None)
                 if getter is not None:
+                    read_ok = False
                     try:
                         stamps = await getter(str(guild.id), str(seed_actor))
+                        read_ok = True
                     except Exception:
-                        log.exception("flows: actor stamp seed failed")
-                        stamps = {}
-                    for rule_id, stamp_ts in (stamps or {}).items():
-                        self.limiter.seed_actor_stamp(
-                            guild.id, rule_id, seed_actor, stamp_ts)
+                        log.exception("flows: actor stamp seed failed; "
+                                      "retrying on next event")
+                    if read_ok:
+                        self._actor_seeded.add(key)
+                        for rule_id, stamp_ts in (stamps or {}).items():
+                            self.limiter.seed_actor_stamp(
+                                guild.id, rule_id, seed_actor, stamp_ts)
+                else:
+                    self._actor_seeded.add(key)
         pending = [r for r in (rules or ())
                    if r.get("id") and (str(guild.id), str(r["id"]))
                    not in self._breaker_loaded]
         if pending:
-            for record in pending:
-                self._breaker_loaded.add((str(guild.id), str(record["id"])))
             getter = getattr(db, "get_flow_breaker_states", None)
             if getter is not None:
+                read_ok = False
                 try:
                     states = await getter(str(guild.id))
+                    read_ok = True
                 except Exception:
-                    log.exception("flows: breaker state seed failed")
-                    states = {}
+                    log.exception("flows: breaker state seed failed; "
+                                  "retrying on next event")
+                if not read_ok:
+                    # M-13: leave every pending key unloaded so the
+                    # next event re-reads; marking now would silently
+                    # zero breaker state for the process lifetime.
+                    return
                 for rule_id, snapshot in (states or {}).items():
                     key = _breaker_key(guild.id, rule_id)
                     self.breakers.restore(key, snapshot)
@@ -1468,6 +1810,10 @@ class Flows(commands.Cog):
                     self._breaker_persisted[key] = (
                         tuple(restored["denial_stamps"]),
                         restored["error_streak"], restored["target_streak"])
+            # Successful read (or no getter to read from): only now
+            # may the pending keys count as loaded.
+            for record in pending:
+                self._breaker_loaded.add((str(guild.id), str(record["id"])))
 
     async def _modlog_channel(self, guild):
         """Resolved mod-log channel, or None when not configured/found."""
@@ -1854,7 +2200,11 @@ def build_event(event_type, guild, member, channel=None, *, level=None, old_leve
         "old_level": int(old_level or 0),
         "trace_id": uuid.uuid4().hex,
         "depth": 0,
-        "origin": "bot" if getattr(member, "bot", False) else "user",
+        # M-11: a flow-caused event on a *user* member (bot granted a
+        # role to a user, bot timed a user out, ...) is flow-origin,
+        # never "user" — the member's own bot flag must not mask it.
+        "origin": ("flow" if bot_initiated
+                   else "bot" if getattr(member, "bot", False) else "user"),
         "bot_initiated": bool(bot_initiated),
         "values": values,
     }
