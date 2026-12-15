@@ -153,6 +153,7 @@ class TestEventMatrix(unittest.TestCase):
         "voice_join": (True, None, None),
         "voice_leave": (True, None, 42),
         "member_join": (False, None, None),
+        "message_created": (True, None, None),
     }
 
     def _event(self, event_type):
