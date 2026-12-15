@@ -631,11 +631,16 @@ class Flows(commands.Cog):
         # update_flow_rule and never depend on this flush.
         rule_cache = {(str(guild.id), str(r.get("id"))): r
                       for r in rules if r.get("id") is not None}
+        # M-2: fresh rule copies loaded at execution time (once per
+        # rule per event — the FLOW-LOAD read bound still holds),
+        # against which each queued decision is bound before it runs.
+        fresh_cache = {}
         breaker_dirty = set()
         for decision in decisions:
             await self._apply_decision(decision, guild, member, channel, event, message=message,
                                        _rule_cache=rule_cache,
-                                       _breaker_dirty=breaker_dirty)
+                                       _breaker_dirty=breaker_dirty,
+                                       _fresh_cache=fresh_cache)
         for dirty_guild, dirty_rule in breaker_dirty:
             await self._flush_breaker_persist(dirty_guild, dirty_rule)
         return decisions
@@ -721,7 +726,45 @@ class Flows(commands.Cog):
             # Fail closed for punitive actions: unknown lock = locked.
             return True
 
-    async def _apply_decision(self, decision, guild, member, channel, event, message=None, *, _rule_cache=None, _breaker_dirty=None):
+    async def _bind_executed_rule(self, guild, dispatch_rule, action, rule_id, fresh_cache):
+        """Bind one queued decision to the rule's current state (M-2).
+
+        Returns ``(fresh_rule, None)`` when execution may proceed, or
+        ``(None, (outcome, reason, suspend_rule))`` when the queued
+        decision must not apply. The fresh copy is re-read from the
+        DB (once per rule per event via ``fresh_cache`` — the
+        FLOW-LOAD bound) and must still be ``enabled``, still hash
+        to the dispatched ``rule_version``, and still contain the
+        dispatched action; any drift refuses the stale decision
+        (audited by the caller) instead of executing it. Backends
+        without a ``get_flow_rule`` getter cannot supply a fresher
+        copy and keep the dispatch copy (legacy fakes only).
+        """
+        if not rule_id or dispatch_rule is None:
+            return None, ("denied_ceiling", "rule_unavailable", False)
+        db = getattr(self.bot, "db", None) if self.bot is not None else None
+        getter = getattr(db, "get_flow_rule", None) if db is not None else None
+        key = (str(guild.id), str(rule_id))
+        if getter is None:
+            fresh = dispatch_rule
+        else:
+            if fresh_cache is not None and key in fresh_cache:
+                fresh = fresh_cache[key]
+            else:
+                fresh = await self._load_rule(guild.id, rule_id)
+                if fresh_cache is not None:
+                    fresh_cache[key] = fresh
+        if fresh is None:
+            return None, ("denied_ceiling", "rule_unavailable", False)
+        if fresh.get("state") != flow_core.LIVE_STATE:
+            return None, ("denied_ceiling", "rule_not_enabled", False)
+        if flow_core.rule_version(fresh) != flow_core.rule_version(dispatch_rule):
+            return None, ("denied_ceiling", "stale_decision", False)
+        if action not in (fresh.get("actions") or ()):
+            return None, ("denied_ceiling", "stale_decision", False)
+        return fresh, None
+
+    async def _apply_decision(self, decision, guild, member, channel, event, message=None, *, _rule_cache=None, _breaker_dirty=None, _fresh_cache=None):
         rule_id = decision.get("rule_id")
         rule = None
         action = decision.get("action") or {}
@@ -748,29 +791,43 @@ class Flows(commands.Cog):
             # audit row below already records this decision once).
             await self._record_suppressed(guild, event, member, reason or "bot_origin")
         if outcome == "executed" and not decision.get("dry_run"):
-            # Execution-time re-check (FLOW-NIGHT-6 item 2): the
-            # dispatch-time ceiling/kill-switch/target verdicts are
-            # minutes stale by the time a queued action runs, so every
-            # action path — timeout included — re-validates against
-            # fresh Discord objects right before executing.
-            recheck = await self._execution_recheck(
-                guild, rule, action, member, channel, rule_id)
-            if recheck is not None:
-                outcome, reason, suspend_after = recheck
+            # M-2: bind execution to the CURRENT rule, not the queued
+            # dispatch copy. A rule disabled/edited between dispatch
+            # and execution (web panel, another admin, a breaker
+            # suspend) must not let the stale decision apply: the
+            # fresh copy is loaded under the guild lock and execution
+            # proceeds only when state, computed version and the
+            # action itself all still match what was dispatched.
+            bound_rule, binding_denial = await self._bind_executed_rule(
+                guild, rule, action, rule_id, _fresh_cache)
+            if binding_denial is not None:
+                outcome, reason, suspend_after = binding_denial
             else:
-                ok = await self._execute(action, guild, member, channel, decision, rule_id,
-                                     event=event, message=message)
-                if not ok:
-                    outcome = "discord_error"
-                    reason = "discord_error"
-                    if rule_id and self.breakers.record_error(breaker_key):
-                        await self._suspend_rule(guild, rule, "breaker_discord_errors")
-                    if rule_id:
+                if bound_rule is not None:
+                    rule = bound_rule
+                # Execution-time re-check (FLOW-NIGHT-6 item 2): the
+                # dispatch-time ceiling/kill-switch/target verdicts are
+                # minutes stale by the time a queued action runs, so every
+                # action path — timeout included — re-validates against
+                # fresh Discord objects right before executing.
+                recheck = await self._execution_recheck(
+                    guild, rule, action, member, channel, rule_id)
+                if recheck is not None:
+                    outcome, reason, suspend_after = recheck
+                else:
+                    ok = await self._execute(action, guild, member, channel, decision, rule_id,
+                                         event=event, message=message)
+                    if not ok:
+                        outcome = "discord_error"
+                        reason = "discord_error"
+                        if rule_id and self.breakers.record_error(breaker_key):
+                            await self._suspend_rule(guild, rule, "breaker_discord_errors")
+                        if rule_id:
+                            await self._persist_breaker(guild.id, rule_id, dirty=_breaker_dirty)
+                    elif rule_id:
+                        self.breakers.record_error(breaker_key, success=True)
+                        self.breakers.record_target_ok(breaker_key)
                         await self._persist_breaker(guild.id, rule_id, dirty=_breaker_dirty)
-                elif rule_id:
-                    self.breakers.record_error(breaker_key, success=True)
-                    self.breakers.record_target_ok(breaker_key)
-                    await self._persist_breaker(guild.id, rule_id, dirty=_breaker_dirty)
         if outcome in ("denied_rate", "denied_ceiling", "denied_depth", "denied_loop",
                        "denied_target") \
                 and not decision.get("dry_run"):
@@ -1230,6 +1287,13 @@ class Flows(commands.Cog):
     @akis.command(name="sil", aliases=("delete", "remove"))
     async def akis_sil(self, ctx, *, name=""):
         """Delete a flow rule by name."""
+        # M-2: rule mutations take the guild lock so a bot-path
+        # disable/edit/delete cannot interleave with dispatch +
+        # execution of a queued decision for the same guild.
+        async with self._guild_lock(getattr(ctx.guild, "id", 0)):
+            await self._akis_sil_locked(ctx, name=name)
+
+    async def _akis_sil_locked(self, ctx, *, name=""):
         if not await self._require_manager(ctx):
             return
         db = await self._db_or_none(ctx)
@@ -1313,6 +1377,11 @@ class Flows(commands.Cog):
     @akis.command(name="enable", aliases=("ac", "etkinlestir"))
     async def akis_enable(self, ctx, *, rest=""):
         """Enable a tested rule (snapshot ceiling + graph re-check)."""
+        # M-2: see akis_sil — serialize enable against dispatch.
+        async with self._guild_lock(getattr(ctx.guild, "id", 0)):
+            await self._akis_enable_locked(ctx, rest=rest)
+
+    async def _akis_enable_locked(self, ctx, *, rest=""):
         if not await self._require_manager(ctx):
             return
         db = await self._db_or_none(ctx)
@@ -1384,6 +1453,11 @@ class Flows(commands.Cog):
     @akis.command(name="disable", aliases=("kapat", "pasif"))
     async def akis_disable(self, ctx, *, name=""):
         """Disable a flow rule (preserved, never fires)."""
+        # M-2: see akis_sil — serialize disable against dispatch.
+        async with self._guild_lock(getattr(ctx.guild, "id", 0)):
+            await self._akis_disable_locked(ctx, name=name)
+
+    async def _akis_disable_locked(self, ctx, *, name=""):
         if not await self._require_manager(ctx):
             return
         db = await self._db_or_none(ctx)
