@@ -181,6 +181,17 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
             if not channel_id:
                 return None, "bad_channel"
             conditions.append({"kind": "channel_is", "channel_id": channel_id})
+        elif (lowered.startswith("content_exact=")
+              or lowered.startswith("content_prefix=")
+              or lowered.startswith("content_contains=")
+              or lowered.startswith("content_word=")):
+            # FLOW-P3A: literal consumes the rest of the segment
+            # (spaces allowed); core validation owns the bounds.
+            ckind = segment.split("=", 1)[0].strip().lower()
+            literal = segment.split("=", 1)[1].strip()
+            if not literal:
+                return None, "bad_literal"
+            conditions.append({"kind": ckind, "literal": literal})
         elif lowered.startswith("cooldown="):
             value = _safe_int(segment.split("=", 1)[1])
             if value is None or value < 0 or value > 86400:
@@ -550,6 +561,10 @@ class Flows(commands.Cog):
                     dry_run=dry_run, rules=rules, message=message)
         finally:
             _FLOW_IN_FLIGHT.reset(token)
+            # §4.4: the ephemeral match view dies with this call stack —
+            # never retained on the caller's event dict, never audited.
+            if isinstance(event, dict):
+                event.pop("_content_match_view", None)
 
     async def _handle_event_inner(self, event, guild, member, channel=None, *, dry_run=False, rules=None, message=None):
         db = getattr(self.bot, "db", None)
@@ -624,6 +639,7 @@ class Flows(commands.Cog):
             event, rules, ctx_for=ctx_for, limiter=self.limiter,
             dry_run=dry_run,
             global_off=flow_core.global_kill_switch_active(),
+            content_feature_off=not flow_core.content_triggers_enabled(),
             guild_suspended=_guild_suspended(guild.id),
             panic_locked=panic_locked,
             daily_count=daily_count,
@@ -2159,6 +2175,15 @@ def _synthetic_event(record, ctx):
         values["channel_name"] = str(getattr(channel, "name", "") or "")
     if record.get("event_type") == "level_up":
         values["level"] = level_value
+    # §4.4 dry-run parity: a synthetic ephemeral view built from the
+    # rule's OWN literals (admin-authored), satisfying prefix/contains/
+    # word/exact shapes where jointly possible; never persisted.
+    _content_view = None
+    _lits = [str(c.get("literal") or "") for c in (record.get("conditions") or ())
+             if c.get("kind") in flow_core.CONTENT_CONDITION_KINDS
+             and c.get("literal")]
+    if _lits:
+        _content_view = _lits[0] if len(_lits) == 1 else " ".join(_lits)
     return {
         "type": record.get("event_type"),
         "guild_id": str(guild.id),
@@ -2172,13 +2197,15 @@ def _synthetic_event(record, ctx):
         "trace_id": f"test:{record.get('id')}",
         "depth": 0,
         "origin": "user",
+        "_content_match_view": _content_view,
         "values": values,
     }
 
 
 def build_event(event_type, guild, member, channel=None, *, level=None, old_level=0,
                 bot_initiated=False, duration_minutes=None, role_id=None,
-                role_name=None, message=None, message_id=None):
+                role_name=None, message=None, message_id=None,
+                is_command_invocation=False):
     """Build a core event dict from live objects for host listeners.
 
     Payload completeness contract (mirrors ``TEMPLATE_VAR_EVENTS``):
@@ -2218,6 +2245,13 @@ def build_event(event_type, guild, member, channel=None, *, level=None, old_leve
         values["role_id"] = str(role_id)
     if role_name:
         values["role_name"] = str(role_name)
+    # §4.4: ephemeral match view lives ONLY on the event dict (outside
+    # ``values``), capped, and is dropped by handle_event. It is never a
+    # template variable (§4.5: no {content} in TEMPLATE_VARS).
+    content_view = None
+    if event_type == "message_created" and message is not None:
+        content_view = str(getattr(message, "content", "") or "")[
+            :flow_core.CONTENT_EXAMINE_MAX_CHARS]
     return {
         "type": event_type,
         "guild_id": str(guild.id),
@@ -2236,6 +2270,8 @@ def build_event(event_type, guild, member, channel=None, *, level=None, old_leve
         "origin": ("flow" if bot_initiated
                    else "bot" if getattr(member, "bot", False) else "user"),
         "bot_initiated": bool(bot_initiated),
+        "is_command_invocation": bool(is_command_invocation),
+        "_content_match_view": content_view,
         "values": values,
     }
 
@@ -2246,11 +2282,18 @@ async def emit_flow_event(bot, event_type, guild, member, channel=None, **kwargs
         cog = bot.get_cog("Flows") if bot is not None else None
         if cog is None:
             return
+        if event_type == "message_created":
+            # §4.1 guards: guild-only, no bot authors, feature default-off.
+            if guild is None or member is None or getattr(member, "bot", False):
+                return
+            if not flow_core.content_triggers_enabled():
+                return
         event = build_event(event_type, guild, member, channel, **kwargs)
         # Template role placeholder: the rule's configured role is
         # filled per action at render time by the dispatcher values;
         # hosts only know the actor, so enrich from the first grant.
-        await cog.handle_event(event, guild, member, channel)
+        await cog.handle_event(event, guild, member, channel,
+                               message=kwargs.get("message"))
     except Exception:
         log.exception("flows: emission failed for %s (host unaffected)", event_type)
 

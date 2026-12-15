@@ -85,6 +85,7 @@ This is the most sensitive built-in action, so it carries an extra gate on top o
 | `voice_join` | A member joins a voice channel |
 | `voice_leave` | A member leaves a voice channel |
 | `member_join` | A member joins the server (after the join gate, if one is enabled) |
+| `message_created` | A member sends a guild message (content conditions match the text in memory only; bot commands are skipped for content matching) |
 
 ### Conditions (segments between `on=` and `action=`, all must be true)
 
@@ -94,6 +95,7 @@ This is the most sensitive built-in action, so it carries an extra gate on top o
 | `has_role=@Role` | The member currently has this role | `has_role=@VIP` |
 | `lacks_role=@Role` | The member does **not** have this role | `lacks_role=@Muted` |
 | `channel_is=#channel` | The event happened in this channel (`kanal=` is accepted as a legacy alias) | `channel_is=#genel` |
+| `content_exact=<literal>` / `content_prefix=<literal>` / `content_contains=<literal>` / `content_word=<literal>` | Case-sensitive closed literal match against a `message_created` message (exact = whole trimmed message, prefix = starts with, contains = substring, word = whole-word). Maximum 128 chars; matched content is never stored. | `content_contains=!sos` |
 | `cooldown=<seconds>` | Minimum seconds between two firings of this rule for the same member (0–86400; this can only slow a rule down, never speed it past the built-in limits below) | `cooldown=60` |
 
 ### Actions (repeat the `action=` segment to add more, up to 3)
@@ -105,7 +107,7 @@ This is the most sensitive built-in action, so it carries an extra gate on top o
 | `revoke_role` | `role=@Role` | Same position rules as `grant_role`. |
 | `timeout` | `minutes=<1-60>` | See Example 3 for the owner gate. |
 | `untimeout` | — | Removes a flow timeout from the event member. |
-| `add_reaction` | `emoji=<emoji>` | Reacts to the triggering message with the emoji. Needs a message-carrying event (the built-in events carry none today), so check `f.akıs son` — live fires without a message are denied as `missing_message_ref`. |
+| `add_reaction` | `emoji=<emoji>` | Reacts to the triggering message with the emoji. Fires live on `message_created` (the triggering message); on events without a message it is denied as `missing_message_ref`. |
 | `set_nickname` | `text=<template>` | Sets the event member's nickname from the template (max 32 chars rendered). |
 | `grant_xp` | `amount=<1-1000>` | Grants XP to the event member (per-fire cap; daily/weekly caps apply). |
 | `grant_coins` | `amount=<1-10000>` | Grants coins to the event member's wallet (per-fire, daily and guild-wide caps apply). |
