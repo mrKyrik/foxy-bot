@@ -2989,6 +2989,54 @@ class Database:
         )
         return True
 
+    async def revoke_flow_command(self, guild_id, flow_command_key) -> bool:
+        """Delete one per-guild invoke grant. True when a row was removed.
+
+        Revoking only narrows access, so this accessor deliberately
+        does not re-check the code registry: a grant left behind by a
+        dropped registry key must stay removable.
+        """
+        if not guild_id or not flow_command_key:
+            return False
+        if not await self.flow_command_granted(guild_id, flow_command_key):
+            return False
+        await self.execute(
+            "DELETE FROM flow_command_allowlist "
+            "WHERE guild_id = ? AND flow_command_key = ?",
+            str(guild_id), str(flow_command_key),
+        )
+        return True
+
+    async def list_flow_command_grants(self, guild_id) -> list:
+        """All invoke grants for one guild, oldest first (bound params)."""
+        if not guild_id:
+            return []
+        rows = await self.fetchall(
+            "SELECT flow_command_key, flow_granted_by, flow_granted_at "
+            "FROM flow_command_allowlist WHERE guild_id = ? "
+            "ORDER BY flow_granted_at, flow_command_key",
+            str(guild_id),
+        )
+        records = []
+        for row in rows or ():
+            try:
+                key = row["flow_command_key"]
+                granted_by = row["flow_granted_by"]
+                granted_at = row["flow_granted_at"]
+            except (KeyError, IndexError, TypeError):
+                try:
+                    key, granted_by, granted_at = row[0], row[1], row[2]
+                except (KeyError, IndexError, TypeError):
+                    continue
+            if not key:
+                continue
+            records.append({
+                "flow_command_key": str(key),
+                "flow_granted_by": str(granted_by) if granted_by else None,
+                "flow_granted_at": str(granted_at) if granted_at else None,
+            })
+        return records
+
     async def _ensure_intent_metric_tables(self) -> None:
         """Create the AI Phase 0 intent-metric counter table when missing.
 

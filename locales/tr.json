@@ -2060,8 +2060,19 @@
     "enable_denied": "Henüz etkinleştirilemez ({reason}). `f.akıs test <name>` ile kuralı denetleyin, nedeni düzeltin, sonra tekrar etkinleştirin.",
     "enabled_ok": "**{name}** akışı etkinleştirildi.",
     "guild_only": "Mantık akışları yalnızca bir sunucu içinde yönetilebilir.",
-    "help": "Mantık akışları: `f.akıs ekle <ad> | on=level_up | min_level=15 | action=grant_role role=@Rol` taslak oluşturur (sunucu başına en fazla 50, 3 eylem, 3 koşul); `f.akıs test <ad>` deneme çalıştırması yapar; `f.akıs enable <ad>` etkinleştirir; `f.akıs disable <ad>` devre dışı bırakır; `f.akıs liste` listeler; `f.akıs sil <ad>` siler. Olaylar: level_up, voice_join, voice_leave, member_join. Koşullar: min_level=, has_role=, lacks_role=, channel_is=, cooldown=. Eylemler: send_message channel= text= (değişkenler: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (sahip Üyeleri Yönete gerek duyar; kullanıcı başına saatte en fazla bir kez), add_reaction emoji= (tetikleyen mesaja tepki verir; mesaj taşıyan olay gerekir), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Son çalıştırmalar/sayaçlar: `f.akıs son [N] [kural]`, `f.akıs istatistik [kural]`. Bir akış, senin ve botun şu an yapabileceğinden fazlasını asla yapamaz; roller seninkinin ve botunkinin altında olmalı.",
+    "help": "Mantık akışları: `f.akıs ekle <ad> | on=level_up | min_level=15 | action=grant_role role=@Rol` taslak oluşturur (sunucu başına en fazla 50, 3 eylem, 3 koşul); `f.akıs test <ad>` deneme çalıştırması yapar; `f.akıs enable <ad>` etkinleştirir; `f.akıs disable <ad>` devre dışı bırakır; `f.akıs liste` listeler; `f.akıs sil <ad>` siler. Olaylar: level_up, voice_join, voice_leave, member_join. Koşullar: min_level=, has_role=, lacks_role=, channel_is=, cooldown=. Eylemler: send_message channel= text= (değişkenler: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (sahip Üyeleri Yönete gerek duyar; kullanıcı başına saatte en fazla bir kez), add_reaction emoji= (tetikleyen mesaja tepki verir; mesaj taşıyan olay gerekir), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Son çalıştırmalar/sayaçlar: `f.akıs son [N] [kural]`, `f.akıs istatistik [kural]`. Bir akış, senin ve botun şu an yapabileceğinden fazlasını asla yapamaz; roller seninkinin ve botunkinin altında olmalı. Invoke izinleri: `f.akıs invoke grant <anahtar>` (yalnızca sunucu sahibi), `f.akıs invoke list`, `f.akıs invoke revoke <anahtar>`.",
     "invalid_rule": "Kural reddedildi ({reason}).",
+    "invoke_already_granted": "**{cmd}** bu sunucuda zaten izinli.",
+    "invoke_granted_ok": "**{cmd}** bu sunucu için izinlendi. Bu anahtarı kullanan kurallar yine de deneme/etkinleştirme kapılarından geçmelidir (invoke L2 kalır).",
+    "invoke_help": "Invoke izinleri: `f.akıs invoke grant <anahtar>` (yalnızca sunucu sahibi), `f.akıs invoke list`, `f.akıs invoke revoke <anahtar>`. Kayıtlı anahtarlar: {keys}.",
+    "invoke_list_empty": "Bu sunucuda henüz invoke izni yok.",
+    "invoke_list_line": "**{cmd}** — izin veren: {by}, zaman: {at}",
+    "invoke_list_title": "Invoke izinleri",
+    "invoke_missing_key": "Bir akış komut anahtarı gerekli, örn. `f.akıs invoke grant rep_count`.",
+    "invoke_not_granted": "Bu sunucuda **{cmd}** için izin yok.",
+    "invoke_owner_only": "Invoke komutu iznini yalnızca sunucu sahibi verebilir. Sunucu sahibinden `f.akıs invoke grant {cmd}` çalıştırmasını isteyin.",
+    "invoke_revoked_ok": "**{cmd}** bu sunucu için kaldırıldı. Bu anahtarı kullanan kurallar artık reddedilecek (invoke_guild_denied).",
+    "invoke_unknown_key": "**{cmd}** kayıtlı bir invoke komutu değil. Kayıtlı anahtarlar: {keys}.",
     "list_empty": "Bu sunucuda henüz akış kuralı yok.",
     "list_line": "**{name}** — {event} (durum: {state}, kademe: {tier})",
     "list_title": "Mantık akışları",
@@ -2086,7 +2097,7 @@
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Deneme çalıştırması hiçbir şeyle eşleşmedi (koşullar sentetik olay için sağlanmıyor).",
     "unknown_option": "Bilinmeyen seçenek bölümü. on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= veya action= kullanın.",
-    "unknown_subcommand": "Bilinmeyen akış alt komutu **{name}**. ekle, liste, sil, test, enable, disable, son veya istatistik kullanın."
+    "unknown_subcommand": "Bilinmeyen akış alt komutu **{name}**. ekle, liste, sil, test, enable, disable, son veya istatistik kullanın or invoke."
   },
   "forms": {
     "admin_settings": {
