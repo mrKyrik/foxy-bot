@@ -72,6 +72,19 @@ def giveaway_web_cancel_enabled(env=None) -> bool:
     return str(env.get("FLOW_GIVEAWAY_WEB_CANCEL_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
 
 
+def giveaway_web_start_enabled(env=None) -> bool:
+    """True only when ``FLOW_GIVEAWAY_WEB_START_ENABLED`` is explicitly on.
+
+    Shared by the web API (queues a start request) and the bot's
+    giveaway cog (drains the queue through ``_create_giveaway``) so
+    both processes read the same gate the same way. Default OFF:
+    with it off the API refuses with ``feature_disabled`` and the
+    bot ignores queued start requests.
+    """
+    env = os.environ if env is None else env
+    return str(env.get("FLOW_GIVEAWAY_WEB_START_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
 # ---------------------------------------------------------------------------
 # Duration parser
 # ---------------------------------------------------------------------------

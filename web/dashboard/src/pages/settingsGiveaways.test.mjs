@@ -27,6 +27,18 @@ const GIVEAWAY_KEYS = [
   'settings.giveaways.history_ended_at',
   'settings.giveaways.history_winners',
   'settings.giveaways.history_no_winners',
+  'settings.giveaways.start_title',
+  'settings.giveaways.start_pick_channel',
+  'settings.giveaways.start_prize',
+  'settings.giveaways.start_duration_minutes',
+  'settings.giveaways.start_button',
+  'settings.giveaways.start_success',
+  'settings.giveaways.start_failed',
+  'settings.giveaways.start_disabled',
+  'settings.giveaways.start_invalid_channel',
+  'settings.giveaways.start_invalid_prize',
+  'settings.giveaways.start_invalid_winners',
+  'settings.giveaways.start_invalid_duration',
 ];
 
 test('giveaway keys exist in all five locales', () => {
@@ -39,7 +51,7 @@ test('giveaway keys exist in all five locales', () => {
   }
 });
 
-test('SettingsPage wires the read-only giveaways section to the API', () => {
+test('SettingsPage wires the giveaways section to the API', () => {
   assert.match(settingsPageSource, /settings\.giveaways\.title/);
   assert.match(settingsPageSource, /axios\.get\(`\$\{API_BASE_URL\}\/settings\/giveaways\/\$\{activeGuildId\}\?include_history=true`\)/);
   assert.match(settingsPageSource, /setGiveaways\(Array\.isArray\(res\.data\.active\)/);
@@ -52,6 +64,12 @@ test('SettingsPage wires the read-only giveaways section to the API', () => {
   assert.match(settingsPageSource, /settings\.giveaways\.history_winners/);
   assert.match(settingsPageSource, /settings\.giveaways\.history_no_winners/);
   assert.match(settingsPageSource, /giveawayHistory\.slice\(0, 20\)/);
-  // Read-only by design: no write call against the giveaways endpoint.
-  assert.doesNotMatch(settingsPageSource, /axios\.(post|put|delete|patch)\(`\$\{API_BASE_URL\}\/settings\/giveaways\//);
+  // The only write against the giveaways endpoint is the bot-mediated
+  // start POST (gated write/owner in UI, verify_write_access + env gate
+  // on the API); cancel/end/reroll stay Discord-only here.
+  assert.match(settingsPageSource, /axios\.post\(`\$\{API_BASE_URL\}\/settings\/giveaways\/\$\{activeGuildId\}\/start`/);
+  assert.match(settingsPageSource, /duration_minutes: Number\(giveawayStartDurationMinutes\)/);
+  assert.match(settingsPageSource, /!isReadOnlyGiveawayStart/);
+  assert.match(settingsPageSource, /feature_disabled: 'settings\.giveaways\.start_disabled'/);
+  assert.doesNotMatch(settingsPageSource, /axios\.(post|put|delete|patch)\(`\$\{API_BASE_URL\}\/settings\/giveaways\/\$\{activeGuildId\}\/(cancel|end|reroll)/);
 });
