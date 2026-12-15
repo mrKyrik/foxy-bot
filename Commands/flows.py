@@ -181,6 +181,15 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
         <name> | on=voice_join | action=send_message channel=#general text=hello {user}
         <name> | on=voice_leave | action=timeout minutes=30
         <name> | on=member_join | has_role=@Role | action=send_message text=welcome {user}
+        <name> | on=message_created | msg_burst=20/3m | action=send_message text=slow down {user}
+
+    ``msg_burst=<count>/<window>`` (FLOW6-BURST) is the velocity
+    grammar: ``count`` is 1-100 messages, ``window`` is seconds or
+    carries an ``s``/``m`` suffix (``90``, ``90s``, ``3m``), max 600s.
+    ``msg_burst=<count>`` alone uses the default 180s window. The
+    condition needs the ``FLOW_BURST_CONDITIONS_ENABLED`` feature
+    gate (default off) at fire time. ``burst_count=``/``burst_window=``
+    are deliberately NOT accepted — one segment, one grammar.
 
     ``text=`` consumes the rest of its segment (templates may contain
     spaces). Multiple ``action=`` segments build the action list.
@@ -244,6 +253,13 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
             if not literal:
                 return None, "bad_literal"
             conditions.append({"kind": ckind, "literal": literal})
+        elif lowered.startswith("msg_burst=") or lowered.startswith("message_velocity_at_least="):
+            parsed = _parse_msg_burst(segment.split("=", 1)[1])
+            if parsed is None:
+                return None, "bad_burst"
+            count, window = parsed
+            conditions.append({"kind": "msg_burst", "count": count,
+                               "window_seconds": window})
         elif lowered.startswith("cooldown="):
             value = _safe_int(segment.split("=", 1)[1])
             if value is None or value < 0 or value > 86400:
@@ -274,6 +290,43 @@ def _safe_int(text):
         return int(str(text).strip())
     except (TypeError, ValueError):
         return None
+
+
+def _parse_msg_burst(text):
+    """Parse ``<count>[/<window>]`` -> ``(count, window_seconds)`` or None.
+
+    Strict decimal only (no signs/floats/spaces inside a token):
+    count 1..BURST_MAX_COUNT, window bare seconds or ``s``/``m``
+    suffixed, 1..BURST_MAX_WINDOW_SECONDS. Bare count uses the
+    default window. Caps/defaults come from core so parser, graph
+    and matcher can never drift apart.
+    """
+    value = str(text or "").strip()
+    if not value or any(ch.isspace() for ch in value):
+        return None
+    parts = value.split("/")
+    if len(parts) > 2 or not parts[0].isascii() or not parts[0].isdigit():
+        return None
+    count = _safe_int(parts[0])
+    if count is None or not (1 <= count <= flow_core.BURST_MAX_COUNT):
+        return None
+    if len(parts) == 1:
+        return count, flow_core.BURST_DEFAULT_WINDOW_SECONDS
+    raw_window = parts[1].strip().lower()
+    multiplier = 1
+    if raw_window.endswith("m"):
+        multiplier, raw_window = 60, raw_window[:-1]
+    elif raw_window.endswith("s"):
+        raw_window = raw_window[:-1]
+    if not raw_window or not raw_window.isascii() or not raw_window.isdigit():
+        return None
+    window = _safe_int(raw_window)
+    if window is None:
+        return None
+    window *= multiplier
+    if not (1 <= window <= flow_core.BURST_MAX_WINDOW_SECONDS):
+        return None
+    return count, window
 
 
 def _parse_action_segment(segment, *, guild_id=None, guild=None):
@@ -590,6 +643,83 @@ def _rule_actions_label(record) -> str:
     return ", ".join(kinds) if kinds else "?"
 
 
+# FLOW6-BURST: in-memory rolling message-velocity window. Only
+# (guild, actor) ids and monotonic timestamps are stored — never
+# message text. Bounds are code constants: at most
+# BURST_TRACKER_MAX_ACTORS actors (LRU-evicted) each keeping at most
+# BURST_MAX_COUNT timestamps (the largest valid threshold, so a
+# longer deque could never change a crossing decision), pruned
+# lazily to BURST_MAX_WINDOW_SECONDS on every access. The clock is
+# injectable so tests can drive expiry deterministically.
+BURST_TRACKER_MAX_ACTORS = 4096
+
+
+class MessageBurstTracker:
+    """Rolling per-(guild, actor) message timestamps, bounded."""
+
+    def __init__(self, clock=None, *, max_actors=BURST_TRACKER_MAX_ACTORS,
+                 max_per_actor=flow_core.BURST_MAX_COUNT):
+        self.clock = clock or time.monotonic
+        self.max_actors = max(1, int(max_actors))
+        self.max_per_actor = max(1, int(max_per_actor))
+        self._windows = collections.OrderedDict()
+
+    def _prune(self, deque, now):
+        cutoff = now - flow_core.BURST_MAX_WINDOW_SECONDS
+        while deque and deque[0] <= cutoff:
+            deque.popleft()
+
+    def record(self, guild_id, actor_id, windows=()):
+        """Record one message; return ``(prev_counts, curr_counts)``.
+
+        Counts are per requested window (seconds), computed before
+        and after appending ``now`` so the pure core matcher can
+        apply crossing semantics.
+        """
+        now = float(self.clock())
+        key = (str(guild_id), str(actor_id))
+        deque = self._windows.get(key)
+        if deque is None:
+            while len(self._windows) >= self.max_actors:
+                self._windows.popitem(last=False)
+            deque = collections.deque(maxlen=self.max_per_actor)
+            self._windows[key] = deque
+        else:
+            self._windows.move_to_end(key)
+        self._prune(deque, now)
+        wanted = []
+        for window in windows or ():
+            window = flow_core._strict_int(window)
+            if window is not None and window not in wanted:
+                wanted.append(window)
+        previous = {w: sum(1 for ts in deque if ts > now - w) for w in wanted}
+        deque.append(now)
+        current = {w: sum(1 for ts in deque if ts > now - w) for w in wanted}
+        return previous, current
+
+    def count(self, guild_id, actor_id, window):
+        """Live count in ``window`` seconds; prunes lazily."""
+        key = (str(guild_id), str(actor_id))
+        deque = self._windows.get(key)
+        if deque is None:
+            return 0
+        now = float(self.clock())
+        self._prune(deque, now)
+        if not deque:
+            del self._windows[key]
+            return 0
+        self._windows.move_to_end(key)
+        return sum(1 for ts in deque if ts > now - window)
+
+    def timestamps(self, guild_id, actor_id):
+        """Stored timestamps for one actor (test/diagnostic aid)."""
+        deque = self._windows.get((str(guild_id), str(actor_id)))
+        return tuple(deque) if deque is not None else ()
+
+    def __len__(self):
+        return len(self._windows)
+
+
 class Flows(commands.Cog):
     """Logic flows: rule management commands and the live executor."""
 
@@ -599,6 +729,7 @@ class Flows(commands.Cog):
         self.category_emoji = "🔀"
         self.bot_ref = bot
         self.limiter = flow_core.FlowLimiter()
+        self.burst_tracker = MessageBurstTracker()
         self.breakers = flow_core.BreakerTracker()
         self.notices = flow_core.NoticeRateLimiter()
         # FLOW-NIGHT-6: per-guild execution serialization (item 3) —
@@ -859,6 +990,53 @@ class Flows(commands.Cog):
                 out[(str(rule.get("id")), key)] = extra
         return out
 
+    # -- burst velocity (FLOW6-BURST) -----------------------------------------
+
+    def _apply_burst_counts(self, event, guild, member, rules, *, dry_run=False):
+        """Feed message-velocity counts onto a message_created event.
+
+        Live events: record this message in the tracker (timestamps
+        and ids only, never text) and attach prev/current counts for
+        every window a loaded burst rule needs. Dry-runs record
+        nothing and synthesize a crossing, mirroring the content
+        synthetic view. Bot/flow-origin and hop events never record.
+        """
+        if not isinstance(event, dict) or event.get("type") != "message_created":
+            return
+        windows = []
+        synthesized = {}
+        for rule in rules or ():
+            for condition in rule.get("conditions") or ():
+                if (condition or {}).get("kind") not in flow_core.BURST_CONDITION_KINDS:
+                    continue
+                params = flow_core._burst_params(condition)
+                if params is None:
+                    continue
+                threshold, window = params
+                if window not in windows:
+                    windows.append(window)
+                synthesized[window] = (threshold - 1, threshold)
+        if dry_run:
+            event["_burst_prev_counts"] = {w: p for w, (p, _c) in synthesized.items()}
+            event["_burst_counts"] = {w: c for w, (_p, c) in synthesized.items()}
+            return
+        if not flow_core.burst_conditions_enabled():
+            return
+        if event.get("actor_is_bot") or event.get("origin") in ("bot", "flow"):
+            return
+        if event.get("internal_hop"):
+            return
+        guild_id = event.get("guild_id") or (str(guild.id) if guild is not None else None)
+        actor_id = event.get("actor_id") or (str(member.id) if member is not None else None)
+        if not guild_id or not actor_id:
+            return
+        tracker = getattr(self, "burst_tracker", None)
+        if tracker is None:
+            tracker = self.burst_tracker = MessageBurstTracker()
+        previous, current = tracker.record(guild_id, actor_id, windows)
+        event["_burst_prev_counts"] = previous
+        event["_burst_counts"] = current
+
     # -- dispatch + audit -------------------------------------------------------
 
     async def handle_event(self, event, guild, member, channel=None, *, dry_run=False, rules=None, message=None):
@@ -911,6 +1089,8 @@ class Flows(commands.Cog):
             # never retained on the caller's event dict, never audited.
             if isinstance(event, dict):
                 event.pop("_content_match_view", None)
+                event.pop("_burst_counts", None)
+                event.pop("_burst_prev_counts", None)
 
     async def _handle_event_inner(self, event, guild, member, channel=None, *, dry_run=False, rules=None, message=None):
         db = getattr(self.bot, "db", None)
@@ -926,6 +1106,10 @@ class Flows(commands.Cog):
             except Exception:
                 log.exception("flows: rule load failed; event dropped")
                 return []
+        # FLOW6-BURST: record/feed velocity counts before the no-rules
+        # return so history accumulates even with no burst rule loaded
+        # yet; a later rule's crossing is computed from stored stamps.
+        self._apply_burst_counts(event, guild, member, rules, dry_run=dry_run)
         if not rules:
             # M-11: bot-origin events dropped here (no loaded rules)
             # still count, without an audit row per drop.
@@ -1024,6 +1208,7 @@ class Flows(commands.Cog):
                     dry_run=dry_run,
                     global_off=flow_core.global_kill_switch_active(),
                     content_feature_off=not flow_core.content_triggers_enabled(),
+                    burst_feature_off=not flow_core.burst_conditions_enabled(),
                     guild_suspended=_guild_suspended(guild.id),
                     panic_locked=panic_locked,
                     daily_count=daily_count,
@@ -3046,6 +3231,18 @@ def _synthetic_event(record, ctx):
              and c.get("literal")]
     if _lits:
         _content_view = _lits[0] if len(_lits) == 1 else " ".join(_lits)
+    # FLOW6-BURST dry-run parity: synthesize a threshold crossing
+    # (prev = count-1, current = count) per burst condition; the
+    # dispatcher still applies the feature gate/cooldown layers.
+    _burst_counts = {}
+    _burst_prev_counts = {}
+    for _cond in record.get("conditions") or ():
+        if (_cond or {}).get("kind") in flow_core.BURST_CONDITION_KINDS:
+            _params = flow_core._burst_params(_cond)
+            if _params is not None:
+                _threshold, _window = _params
+                _burst_prev_counts[_window] = _threshold - 1
+                _burst_counts[_window] = _threshold
     return {
         "type": record.get("event_type"),
         "guild_id": str(guild.id),
@@ -3060,6 +3257,8 @@ def _synthetic_event(record, ctx):
         "depth": 0,
         "origin": "user",
         "_content_match_view": _content_view,
+        "_burst_counts": _burst_counts or None,
+        "_burst_prev_counts": _burst_prev_counts or None,
         "values": values,
     }
 
@@ -3067,7 +3266,8 @@ def _synthetic_event(record, ctx):
 def build_event(event_type, guild, member, channel=None, *, level=None, old_level=0,
                 bot_initiated=False, duration_minutes=None, role_id=None,
                 role_name=None, message=None, message_id=None,
-                is_command_invocation=False):
+                is_command_invocation=False, burst_counts=None,
+                burst_prev_counts=None):
     """Build a core event dict from live objects for host listeners.
 
     Payload completeness contract (mirrors ``TEMPLATE_VAR_EVENTS``):
@@ -3134,6 +3334,8 @@ def build_event(event_type, guild, member, channel=None, *, level=None, old_leve
         "bot_initiated": bool(bot_initiated),
         "is_command_invocation": bool(is_command_invocation),
         "_content_match_view": content_view,
+        "_burst_counts": burst_counts,
+        "_burst_prev_counts": burst_prev_counts,
         "values": values,
     }
 
@@ -3145,10 +3347,13 @@ async def emit_flow_event(bot, event_type, guild, member, channel=None, **kwargs
         if cog is None:
             return
         if event_type == "message_created":
-            # §4.1 guards: guild-only, no bot authors, feature default-off.
+            # §4.1 guards: guild-only, no bot authors, features
+            # default-off (either content or burst may admit the event;
+            # the dispatcher applies each feature gate per rule).
             if guild is None or member is None or getattr(member, "bot", False):
                 return
-            if not flow_core.content_triggers_enabled():
+            if not (flow_core.content_triggers_enabled()
+                    or flow_core.burst_conditions_enabled()):
                 return
         event = build_event(event_type, guild, member, channel, **kwargs)
         # Template role placeholder: the rule's configured role is
