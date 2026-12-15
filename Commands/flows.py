@@ -57,6 +57,12 @@ _FLOW_IN_FLIGHT = contextvars.ContextVar("flow_in_flight", default=False)
 # Nth — so a suppression storm cannot flood the audit table.
 _SUPPRESSED_AUDIT_SAMPLE = 100
 
+# M-10: 429 backoff bounds (seconds). A Discord-provided Retry-After
+# is honored up to the cap; without one, consecutive 429s back off
+# exponentially from the base.
+_RATE_LIMIT_BACKOFF_BASE = 1.0
+_RATE_LIMIT_BACKOFF_CAP = 300.0
+
 
 async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> str:
     """Resolve the effective locale; legacy fallback matches ozelkomut.py."""
@@ -400,6 +406,11 @@ class Flows(commands.Cog):
         # execution recheck) until the suspend write succeeds, so a
         # persist failure can never silently re-enable a rule.
         self._memory_suspended = set()
+        # M-10: per-(guild, rule) 429 backoff state — monotonic
+        # deadline, consecutive-429 streak, last computed delay.
+        self._rate_limit_backoff_until = {}
+        self._rate_limit_streak = {}
+        self._rate_limit_backoff_delay = {}
 
     # -- locale / gate ------------------------------------------------------
 
@@ -802,6 +813,13 @@ class Flows(commands.Cog):
                 guild, rule, action, rule_id, _fresh_cache)
             if binding_denial is not None:
                 outcome, reason, suspend_after = binding_denial
+            elif self._rate_limit_backoff_remaining(guild.id, rule_id) > 0:
+                # M-10: this rule recently hit Discord 429. Do not
+                # retry its next action in a tight loop — audited as
+                # a backoff hold (not a breaker denial/error, so the
+                # storm itself does not double-count), execution
+                # resumes when the backoff window passes.
+                outcome, reason = "discord_error", "discord_429_backoff"
             else:
                 if bound_rule is not None:
                     rule = bound_rule
@@ -827,6 +845,7 @@ class Flows(commands.Cog):
                     elif rule_id:
                         self.breakers.record_error(breaker_key, success=True)
                         self.breakers.record_target_ok(breaker_key)
+                        self._clear_rate_limit_backoff(guild.id, rule_id)
                         await self._persist_breaker(guild.id, rule_id, dirty=_breaker_dirty)
         if outcome in ("denied_rate", "denied_ceiling", "denied_depth", "denied_loop",
                        "denied_target") \
@@ -997,6 +1016,66 @@ class Flows(commands.Cog):
         except Exception:
             log.exception("flows: audit write failed (rule=%s)", decision.get("rule_id"))
 
+    def _rate_limit_key(self, guild_id, rule_id):
+        return (str(guild_id), str(rule_id))
+
+    def _note_rate_limited(self, guild_id, rule_id, retry_after=None) -> float:
+        """Start/extend one rule's 429 backoff; returns the delay (M-10).
+
+        Honors Discord's Retry-After (bounded by the cap); without
+        one, consecutive 429s grow exponentially from the base.
+        """
+        key = self._rate_limit_key(guild_id, rule_id)
+        streak = getattr(self, "_rate_limit_streak", None)
+        if streak is None:
+            streak = self._rate_limit_streak = {}
+        until = getattr(self, "_rate_limit_backoff_until", None)
+        if until is None:
+            until = self._rate_limit_backoff_until = {}
+        delays = getattr(self, "_rate_limit_backoff_delay", None)
+        if delays is None:
+            delays = self._rate_limit_backoff_delay = {}
+        streak[key] = streak.get(key, 0) + 1
+        try:
+            retry_value = float(retry_after) if retry_after is not None else None
+        except (TypeError, ValueError):
+            retry_value = None
+        if retry_value is not None and retry_value >= 0:
+            delay = min(retry_value, _RATE_LIMIT_BACKOFF_CAP)
+        else:
+            exponent = min(streak[key] - 1, 16)
+            delay = min(_RATE_LIMIT_BACKOFF_CAP,
+                        _RATE_LIMIT_BACKOFF_BASE * (2 ** exponent))
+        until[key] = time.monotonic() + delay
+        delays[key] = delay
+        return delay
+
+    def _rate_limit_backoff_remaining(self, guild_id, rule_id) -> float:
+        """Seconds of 429 backoff left for a rule (0 when clear, M-10)."""
+        if not rule_id:
+            return 0.0
+        until = getattr(self, "_rate_limit_backoff_until", None)
+        if not until:
+            return 0.0
+        key = self._rate_limit_key(guild_id, rule_id)
+        deadline = until.get(key)
+        if deadline is None:
+            return 0.0
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            self._clear_rate_limit_backoff(guild_id, rule_id)
+            return 0.0
+        return remaining
+
+    def _clear_rate_limit_backoff(self, guild_id, rule_id):
+        """Reset a rule's 429 streak/deadline after a success (M-10)."""
+        key = self._rate_limit_key(guild_id, rule_id)
+        for attr in ("_rate_limit_backoff_until", "_rate_limit_streak",
+                     "_rate_limit_backoff_delay"):
+            store = getattr(self, attr, None)
+            if isinstance(store, dict):
+                store.pop(key, None)
+
     async def _execute(self, action, guild, member, channel, decision, rule_id, event=None, message=None) -> bool:
         """Execute one allowed action; False on any Discord failure."""
         kind = action.get("kind")
@@ -1064,6 +1143,21 @@ class Flows(commands.Cog):
             if kind in ("grant_xp", "grant_coins"):
                 return await self._execute_reward(
                     kind, action, guild, member, event or {}, rule_id)
+        except discord.HTTPException as exc:
+            # M-10: a 429 starts a bounded per-rule backoff (honoring
+            # Retry-After) so the next event does not hammer the same
+            # action in a tight loop; other HTTP errors keep the
+            # existing count-and-fail behavior.
+            if getattr(exc, "status", None) == 429:
+                delay = self._note_rate_limited(
+                    guild.id, rule_id, getattr(exc, "retry_after", None))
+                log.warning(
+                    "flows: action %s rate-limited (429) rule=%s; "
+                    "backing off %.3fs",
+                    kind, rule_id, delay)
+            else:
+                log.exception("flows: action %s failed (rule=%s)", kind, rule_id)
+            return False
         except Exception:
             log.exception("flows: action %s failed (rule=%s)", kind, rule_id)
             return False

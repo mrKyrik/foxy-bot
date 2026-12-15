@@ -6261,3 +6261,9 @@ this log.
 - Mutating commands (`sil`, `enable`, `disable`) now run under the per-guild lock via thin locked wrappers (`_akis_*_locked`), so bot-path mutations cannot interleave with dispatch+execution. Note: web writers bypass the cog lock — the fresh-load binding is what covers that path.
 - Residual (noted, not fixed): a mutation landing between two actions of a multi-action rule within one event is seen from the next event (fresh copy is per-event).
 - Regression: test_m2_* (5 tests: disable/edit/delete mid-queue via a post-dispatch stamp hook, unchanged control, command-lock delay).
+
+## FIX-SEC-COG — step 5: M-10 429 backoff
+
+- `_execute`: `discord.HTTPException` split out — status 429 starts a bounded per-(guild, rule) backoff honoring `Retry-After` (cap 300s), exponential from 1s without one; other HTTP errors keep count-and-fail (breaker unchanged). 429s still count one error-breaker strike on the firing that hit them.
+- `_apply_decision`: while a rule is in backoff its next actions are held as audited `discord_error`/`discord_429_backoff` rows — no Discord call, no tight-loop retry, no double breaker counting. Success clears the streak.
+- Regression: test_m10_* (Retry-After honored + immediate retry blocked + resume after expiry, exponential/cap unit, 403 control).

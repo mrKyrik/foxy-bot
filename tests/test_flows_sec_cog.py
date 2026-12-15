@@ -489,5 +489,80 @@ class TestM2ExecutorBinding(unittest.TestCase):
         self.assertNotIn("rule-1", db.rules)
 
 
+class TestM10RateLimitBackoff(unittest.TestCase):
+    def setUp(self):
+        self._env = patch.dict(os.environ, {"FLOW_ENABLED": "1"})
+        self._env.start()
+        self.addCleanup(self._env.stop)
+
+    @staticmethod
+    def _http_error(status, retry_after=None):
+        import discord as _discord
+        exc = _discord.HTTPException.__new__(_discord.HTTPException)
+        exc.status = status
+        exc.retry_after = retry_after
+        exc.code = 0
+        exc.message = "injected"
+        return exc
+
+    def _fire(self, cog, guild, actor, trace, actor_id):
+        async def _run():
+            with patch("core.anti_nuke.is_guild_locked",
+                       new=AsyncMock(return_value=False)):
+                await cog.handle_event(
+                    make_event(trace_id=trace, actor_id=actor_id),
+                    guild, actor)
+        run(_run())
+
+    def test_m10_429_honors_retry_after_and_blocks_immediate_retry(self):
+        rule = make_rule()
+        db = FakeDB([rule])
+        cog = Flows(SimpleNamespace(db=db))
+        guild = FakeGuild()
+        actor = fake_actor()
+        actor.add_roles = AsyncMock(
+            side_effect=[self._http_error(429, retry_after=2.0), None])
+        key = (GUILD_ID, "rule-1")
+        self._fire(cog, guild, actor, "m10-a", "900000000000000101")
+        self.assertEqual(actor.add_roles.await_count, 1)
+        self.assertEqual(db.audit[-1]["outcome"], "discord_error")
+        self.assertEqual(db.audit[-1]["reason_code"], "discord_error")
+        # Retry-After honored exactly (bounded), breaker counted it.
+        self.assertEqual(cog._rate_limit_backoff_delay[key], 2.0)
+        self.assertGreater(cog._rate_limit_backoff_remaining(GUILD_ID, "rule-1"), 0)
+        self.assertEqual(
+            cog.breakers.snapshot(_breaker_key(GUILD_ID, "rule-1"))["error_streak"], 1)
+        # Immediate next event: no Discord retry, audited backoff hold.
+        self._fire(cog, guild, actor, "m10-b", "900000000000000102")
+        self.assertEqual(actor.add_roles.await_count, 1)
+        self.assertEqual(db.audit[-1]["outcome"], "discord_error")
+        self.assertEqual(db.audit[-1]["reason_code"], "discord_429_backoff")
+        # Backoff window passes -> execution resumes, streak cleared.
+        cog._rate_limit_backoff_until[key] = 0.0
+        self._fire(cog, guild, actor, "m10-c", "900000000000000103")
+        self.assertEqual(actor.add_roles.await_count, 2)
+        self.assertEqual(db.audit[-1]["outcome"], "executed")
+        self.assertNotIn(key, cog._rate_limit_backoff_delay)
+
+    def test_m10_exponential_backoff_without_retry_after_is_capped(self):
+        cog = Flows(SimpleNamespace(db=FakeDB()))
+        delays = [cog._note_rate_limited(GUILD_ID, "rule-1") for _ in range(4)]
+        self.assertEqual(delays, [1.0, 2.0, 4.0, 8.0])
+        capped = cog._note_rate_limited(GUILD_ID, "rule-1", retry_after=99999.0)
+        self.assertEqual(capped, 300.0)
+
+    def test_m10_non_429_http_error_counts_without_backoff(self):
+        rule = make_rule()
+        db = FakeDB([rule])
+        cog = Flows(SimpleNamespace(db=db))
+        guild = FakeGuild()
+        actor = fake_actor()
+        actor.add_roles = AsyncMock(side_effect=self._http_error(403))
+        self._fire(cog, guild, actor, "m10-d", "900000000000000104")
+        self.assertEqual(db.audit[-1]["outcome"], "discord_error")
+        self.assertEqual(cog._rate_limit_backoff_remaining(GUILD_ID, "rule-1"), 0.0)
+        self.assertEqual(cog._rate_limit_backoff_delay, {})
+
+
 if __name__ == "__main__":
     unittest.main()
