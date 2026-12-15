@@ -663,7 +663,15 @@ def ceiling_denial(rule, action, ctx):
         denial = _target_hierarchy_denial(ctx, owner_is_owner, owner_top, bot_top)
         if denial:
             return denial
-        if "target_member_top_position" not in ctx:
+        # Enable-time shape (FLOW-UX-PERSONA2): the cog builds the
+        # ceiling context with member=None, which still sets
+        # target_member_top_position=None as a present key. Without
+        # this guard a timeout rule could never enable through
+        # f.akıs enable (always ceiling_bot_lost) even though the
+        # dry-run passed — the hierarchy layer has no concrete target
+        # to judge yet and is re-checked at every live fire.
+        if "target_member_top_position" not in ctx \
+                or ctx.get("target_member_present") is False:
             return None
         target_top = ctx.get("target_member_top_position")
         if target_top is None or bot_top is None:
