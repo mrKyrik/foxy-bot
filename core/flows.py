@@ -104,7 +104,21 @@ ACTION_TIERS = {
 CONDITION_KINDS = ("level_at_least", "actor_has_role", "actor_lacks_role", "channel_is",
                    # Phase 3A (FLOW-PHASE3 §4): closed literal matchers only,
                    # case-sensitive, no regex/glob in v1 (task slice 3A).
-                   "content_exact", "content_prefix", "content_contains", "content_word")
+                   "content_exact", "content_prefix", "content_contains", "content_word",
+                   # FLOW6-BURST: message velocity. The cog owns the
+                   # rolling timestamp window and feeds prev/current
+                   # counts on the event; this module stays pure.
+                   "msg_burst",
+                   # Alias surface (graph builders may spell the same
+                   # condition message_velocity_at_least); validation
+                   # normalises it to the canonical "msg_burst" kind.
+                   "message_velocity_at_least")
+BURST_CONDITION_KINDS = frozenset({"msg_burst", "message_velocity_at_least"})
+BURST_CANONICAL_KIND = "msg_burst"
+BURST_DEFAULT_COUNT = 20
+BURST_DEFAULT_WINDOW_SECONDS = 180
+BURST_MAX_COUNT = 100
+BURST_MAX_WINDOW_SECONDS = 600
 CONTENT_CONDITION_KINDS = frozenset({
     "content_exact", "content_prefix", "content_contains", "content_word"})
 CONTENT_LITERAL_MAX_CHARS = 128
@@ -338,6 +352,17 @@ def content_triggers_enabled(env=None) -> bool:
     return str(env.get("FLOW_CONTENT_TRIGGERS_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
 
 
+def burst_conditions_enabled(env=None) -> bool:
+    """True only when ``FLOW_BURST_CONDITIONS_ENABLED`` is explicitly on.
+
+    Per-feature kill-switch, default OFF, independent of the global
+    ``FLOW_ENABLED`` and content gates. Rules using a ``msg_burst``
+    condition deny ``feature_off`` when this is off.
+    """
+    env = os.environ if env is None else env
+    return str(env.get("FLOW_BURST_CONDITIONS_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
 def chaining_enabled(env=None) -> bool:
     """True only when flow->flow chaining is deliberately on.
 
@@ -354,7 +379,8 @@ def chaining_enabled(env=None) -> bool:
 # §5.5): hops transport ids and numbers only, so a content
 # condition can never match bot-generated text through a chain.
 _HOP_STRIPPED_KEYS = ("_content_match_view", "content", "_content",
-                      "message_content", "content_view")
+                      "message_content", "content_view",
+                      "_burst_counts", "_burst_prev_counts")
 
 
 def build_hop_event(event, emitted_type, *, level=None, old_level=None,
@@ -583,7 +609,8 @@ def validate_rule(data) -> tuple:
             return False, reason, None
         conditions.append(condition)
     if event_type != "message_created" and any(
-            c.get("kind") in CONTENT_CONDITION_KINDS for c in conditions):
+            c.get("kind") in CONTENT_CONDITION_KINDS
+            or c.get("kind") in BURST_CONDITION_KINDS for c in conditions):
         return False, "bad_condition", None
 
     name = str(data.get("name") or "").strip()[:64]
@@ -709,6 +736,46 @@ def sanitise_nickname(rendered) -> str:
     return text.strip()
 
 
+def _strict_int(value):
+    """Int for a genuine int / decimal string param, else None.
+
+    Tamper surface: bools (``True == 1``), floats and partial strings
+    must never coerce into a valid burst count/window.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.strip().isascii():
+        try:
+            return int(value.strip())
+        except ValueError:
+            return None
+    return None
+
+
+def _burst_params(raw):
+    """Normalised ``(count, window_seconds)`` or None when tampered.
+
+    Missing/None params fall back to the code defaults (the shape
+    ``validate_rule`` writes); present-but-invalid or out-of-cap
+    values always reject/fail closed.
+    """
+    raw = raw or {}
+    count_raw = raw.get("count")
+    window_raw = raw.get("window_seconds")
+    count = BURST_DEFAULT_COUNT if count_raw is None else _strict_int(count_raw)
+    window = (BURST_DEFAULT_WINDOW_SECONDS if window_raw is None
+              else _strict_int(window_raw))
+    if count is None or window is None:
+        return None
+    if not (1 <= count <= BURST_MAX_COUNT):
+        return None
+    if not (1 <= window <= BURST_MAX_WINDOW_SECONDS):
+        return None
+    return count, window
+
+
 def _validate_condition(raw) -> tuple:
     if not isinstance(raw, dict):
         return None, "bad_condition"
@@ -724,6 +791,12 @@ def _validate_condition(raw) -> tuple:
         if not _is_snowflake(raw.get("channel_id")):
             return None, "bad_condition"
         return {"kind": kind, "channel_id": str(raw.get("channel_id"))}, "ok"
+    if kind in BURST_CONDITION_KINDS:
+        params = _burst_params(raw)
+        if params is None:
+            return None, "bad_condition"
+        count, window = params
+        return {"kind": BURST_CANONICAL_KIND, "count": count, "window_seconds": window}, "ok"
     if kind in CONTENT_CONDITION_KINDS:
         literal = raw.get("literal")
         if not isinstance(literal, str):
@@ -773,6 +846,8 @@ GRAPH_PARAM_KEYS = {
     "content_prefix": frozenset({"literal"}),
     "content_contains": frozenset({"literal"}),
     "content_word": frozenset({"literal"}),
+    "msg_burst": frozenset({"count", "window_seconds"}),
+    "message_velocity_at_least": frozenset({"count", "window_seconds"}),
     "send_message": frozenset({"template", "channel_id"}),
     "grant_role": frozenset({"role_id"}),
     "revoke_role": frozenset({"role_id"}),
@@ -1220,12 +1295,32 @@ def _rule_has_content_condition(rule) -> bool:
                for c in (rule.get("conditions") or ()))
 
 
+def _rule_has_burst_condition(rule) -> bool:
+    return any((c or {}).get("kind") in BURST_CONDITION_KINDS
+               for c in (rule.get("conditions") or ()))
+
+
+def _burst_count_for(counts, window):
+    """Count for ``window`` from a cog-fed counts dict, or None.
+
+    Keys may be ints (in-process cog) or decimal strings (any
+    serialised hop/test shape); anything else fails closed.
+    """
+    if not isinstance(counts, dict):
+        return None
+    for key in (window, str(window)):
+        if key in counts:
+            return _strict_int(counts[key])
+    return None
+
+
 def condition_matches(condition, event) -> bool:
     kind = condition.get("kind")
     # FLOW-P3 §5.5: content conditions are closed on hops in v1 —
     # a hop carries no content match view, so no content literal
     # may ever match bot-generated output through a chain.
-    if event.get("internal_hop") and str(kind or "").startswith("content_"):
+    if event.get("internal_hop") and (
+            str(kind or "").startswith("content_") or kind in BURST_CONDITION_KINDS):
         return False
     # RT3-15: a tampered condition with a missing/empty/non-snowflake
     # id must never match (empty == empty for channel_is, and a
@@ -1262,6 +1357,28 @@ def condition_matches(condition, event) -> bool:
         if not isinstance(view, str):
             return False
         return content_match(kind, condition.get("literal"), view)
+    if kind in BURST_CONDITION_KINDS:
+        # Crossing semantics (once-per-window): the cog feeds counts
+        # before/after recording this message; match only when this
+        # message crosses the threshold (prev < count <= current).
+        # Later messages in the same window stay silent until the
+        # count drops below threshold (window expiry) and re-crosses.
+        # A crossing consumed by a limiter denial does not retry.
+        if event.get("type") != "message_created":
+            return False
+        if not event.get("guild_id"):
+            return False
+        params = _burst_params(condition)
+        if params is None:
+            return False
+        threshold, window = params
+        current = _burst_count_for(event.get("_burst_counts"), window)
+        previous = _burst_count_for(event.get("_burst_prev_counts"), window)
+        if current is None or previous is None:
+            return False
+        if current < 0 or previous < 0:
+            return False
+        return previous < threshold <= current
     return False
 
 
@@ -1906,6 +2023,7 @@ def l2_approval_denial(rule, *, enabler_id=None, approval=None):
 def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
                        global_off=False, guild_suspended=False, panic_locked=None,
                        visited=None, daily_count=0, content_feature_off=None,
+                       burst_feature_off=None,
                        fired_so_far=0, invoke_feature_off=False):
     """Decide firing for every action of every matching rule.
 
@@ -1933,6 +2051,8 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
     limiter = limiter or FlowLimiter()
     if content_feature_off is None:
         content_feature_off = not content_triggers_enabled()
+    if burst_feature_off is None:
+        burst_feature_off = not burst_conditions_enabled()
 
     # Layer 1: bot-origin (and flow-origin) events never fire rules.
     # The one exception is a cog-generated internal hop
@@ -1976,9 +2096,15 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
         # internal hops — the hop carries no content view, so such a
         # rule simply does not match (no decision), instead of the
         # gateway feature_off denial below.
-        if is_internal_hop and _rule_has_content_condition(rule):
+        if is_internal_hop and (_rule_has_content_condition(rule)
+                                or _rule_has_burst_condition(rule)):
             continue
         if content_feature_off and _rule_has_content_condition(rule):
+            for _action in (rule.get("actions") or ()):
+                decisions.append(_decision(rule, _action, "denied_ceiling",
+                                           "feature_off", dry_run, None))
+            continue
+        if burst_feature_off and _rule_has_burst_condition(rule):
             for _action in (rule.get("actions") or ()):
                 decisions.append(_decision(rule, _action, "denied_ceiling",
                                            "feature_off", dry_run, None))
