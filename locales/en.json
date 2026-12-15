@@ -225,8 +225,17 @@
       "desc": "Logic flows: event -> condition -> action automations.",
       "help": "Logic flows: event -> condition -> action automations. Template variables for send_message text: {user} {user.id} {user.name} {server.name} (every event); {channel} (level_up, voice_join, voice_leave); {role} (only this rule's configured grant/revoke role); {level} (level_up only); {duration} (voice_leave only, minutes). Unprovided variables render empty; message sends never ping @everyone/@here or any role/user. Phase-3: the message_created event and content_exact=, content_prefix=, content_contains=, content_word= conditions (bot-owner switch FLOW_CONTENT_TRIGGERS_ENABLED); chaining via FLOW_CHAINING_ENABLED, invoke via FLOW_INVOKE_ENABLED. actor_is=<user> fires only for that user (max 3 per rule). Boolean conditions (canonical): group alternatives between group=any and group=end, and negate one condition with not_<key>= (NOT example: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hi`); OR example: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Accepted aliases only: any_of=<condition>;<condition> (alias or=), !<key>=, lacks_role= (prefer not_has_role=). min_level= (level_at_least) is a crossing test, not a state predicate: it fires only when a member reaches the threshold (9->10 for min_level=10), not whenever already at or above it."
     },
+    "akıs-disable": {
+      "help": "Disable a flow rule (preserved, never fires)."
+    },
     "akıs-ekle": {
       "help": "Create a draft rule: f.akıs ekle <name> | on=... | action=..."
+    },
+    "akıs-enable": {
+      "help": "Enable a tested rule (snapshot ceiling + graph re-check)."
+    },
+    "akıs-istatistik": {
+      "help": "Show per-rule counters: f.akıs istatistik [rule]."
     },
     "akıs-liste": {
       "help": "List this guild's flow rules."
@@ -234,20 +243,11 @@
     "akıs-sil": {
       "help": "Delete a flow rule by name."
     },
-    "akıs-test": {
-      "help": "Dry-run a rule with a synthetic event (no Discord change)."
-    },
-    "akıs-enable": {
-      "help": "Enable a tested rule (snapshot ceiling + graph re-check)."
-    },
-    "akıs-disable": {
-      "help": "Disable a flow rule (preserved, never fires)."
-    },
-    "akıs-istatistik": {
-      "help": "Show per-rule counters: f.akıs istatistik [rule]."
-    },
     "akıs-son": {
       "help": "Show recent flow runs: f.akıs son [N] [rule]."
+    },
+    "akıs-test": {
+      "help": "Dry-run a rule with a synthetic event (no Discord change)."
     },
     "anti-nuke": {
       "desc": "Anti-nuke panic lock settings and status.",

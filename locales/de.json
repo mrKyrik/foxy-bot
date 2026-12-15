@@ -225,8 +225,17 @@
       "desc": "Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen.",
       "help": "Logic Flows: Ereignis -> Bedingung -> Aktion-Automatisierungen. Template-Variablen für send_message-Text: {user} {user.id} {user.name} {server.name} (jedes Ereignis); {channel} (level_up, voice_join, voice_leave); {role} (nur die konfigurierte Grant-/Revoke-Rolle dieser Regel); {level} (nur level_up); {duration} (nur voice_leave, Minuten). Nicht angegebene Variablen werden leer gerendert; Nachrichten pingen nie @everyone/@here oder eine Rolle/einen Nutzer an. Phase-3: das message_created-Ereignis und die Bedingungen content_exact=, content_prefix=, content_contains=, content_word= (Bot-Besitzer-Schalter FLOW_CONTENT_TRIGGERS_ENABLED); Chaining per FLOW_CHAINING_ENABLED, Invoke per FLOW_INVOKE_ENABLED. actor_is=<Nutzer> feuert nur für diesen Nutzer (max. 3 pro Regel). Boolesche Bedingungen (kanonisch): Gruppieren Sie Alternativen zwischen group=any und group=end und negieren Sie eine Bedingung mit not_<key>= (NOT-Beispiel: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hallo`); OR-Beispiel: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Akzeptierte Aliase: any_of=<Bedingung>;<Bedingung> (Alias or=), !<key>=, lacks_role= (not_has_role= wird bevorzugt). min_level= (level_at_least) ist ein Crossing-Test, kein Zustandsprädikat: Es feuert nur beim Erreichen der Schwelle (9->10 für min_level=10), nicht wann immer die Stufe schon erreicht oder überschritten ist."
     },
+    "akıs-disable": {
+      "help": "Deaktiviert eine Flow-Regel (bleibt erhalten, feuert nie)."
+    },
     "akıs-ekle": {
       "help": "Entwurf erstellen: f.akıs ekle <name> | on=... | action=..."
+    },
+    "akıs-enable": {
+      "help": "Aktiviert eine getestete Regel (Snapshot-Decke + Graph-Prüfung)."
+    },
+    "akıs-istatistik": {
+      "help": "Zeigt Zähler pro Regel: f.akıs istatistik [Regel]."
     },
     "akıs-liste": {
       "help": "Listet die Flow-Regeln dieses Servers."
@@ -234,20 +243,11 @@
     "akıs-sil": {
       "help": "Löscht eine Flow-Regel mit Namen."
     },
-    "akıs-test": {
-      "help": "Führt einen Trockenlauf mit synthetischem Ereignis aus (keine Discord-Änderung)."
-    },
-    "akıs-enable": {
-      "help": "Aktiviert eine getestete Regel (Snapshot-Decke + Graph-Prüfung)."
-    },
-    "akıs-disable": {
-      "help": "Deaktiviert eine Flow-Regel (bleibt erhalten, feuert nie)."
-    },
-    "akıs-istatistik": {
-      "help": "Zeigt Zähler pro Regel: f.akıs istatistik [Regel]."
-    },
     "akıs-son": {
       "help": "Zeigt aktuelle Flow-Läufe: f.akıs son [N] [Regel]."
+    },
+    "akıs-test": {
+      "help": "Führt einen Trockenlauf mit synthetischem Ereignis aus (keine Discord-Änderung)."
     },
     "anti-nuke": {
       "desc": "Anti-Nuke-Paniksperre: Einstellungen und Status.",
