@@ -5,6 +5,7 @@ export default {
   'common.cancel': 'Cancelar',
   'common.saving': 'Guardando...',
   'common.clear': 'Borrar',
+  'common.close_aria': 'Cerrar',
   'common.selected_channel_id': '✓ ID del canal seleccionado: {id}',
   'common.toggle_switch': 'Activar/desactivar',
   'common.no_channel_selected': '— Sin canal seleccionado (no se enviará ningún registro) —',

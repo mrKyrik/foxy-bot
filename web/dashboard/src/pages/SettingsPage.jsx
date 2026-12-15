@@ -9,7 +9,7 @@ import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { SUPPORTED_LOCALES, LANGUAGE_NAMES } from '../i18n/i18n.js';
 
-const MultiSelectDropdown = ({ options, selected, onChange, placeholder }) => {
+const MultiSelectDropdown = ({ options, selected, onChange, placeholder, ariaLabel, id }) => {
   const { t } = useLocale();
   const [open, setOpen] = React.useState(false);
   const dropdownRef = React.useRef(null);
@@ -34,9 +34,14 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder }) => {
 
   return (
     <div style={{ position: 'relative' }} ref={dropdownRef}>
-      <div 
+      <button
+        type="button"
+        id={id}
+        aria-label={ariaLabel || placeholder}
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
-        style={{ width: '100%', minHeight: '52px', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '10px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}
+        style={{ width: '100%', minHeight: '52px', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', fontFamily: 'inherit', textAlign: 'left', padding: '10px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}
       >
         {selected.length === 0 && <span style={{color: 'var(--text-muted)'}}>{placeholder}</span>}
         {selected.map(val => {
@@ -44,30 +49,29 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder }) => {
            return (
              <span key={val} style={{ background: 'rgba(17,21,8,0.1)', border: '1px solid rgba(17,21,8,0.2)', padding: '4px 10px', borderRadius: '8px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                {opt ? opt.label : val}
-               <span 
-                 onClick={(e) => { e.stopPropagation(); toggle(val); }} 
-                 style={{ cursor: 'pointer', color: '#ff4444', fontWeight: 'bold' }}
-               >×</span>
+               <span aria-hidden="true" style={{ color: '#ff4444', fontWeight: 'bold' }}>×</span>
              </span>
            );
         })}
-      </div>
+      </button>
       {open && (
         <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1e1e2e', border: '1px solid var(--panel-border)', borderRadius: '12px', marginTop: '8px', zIndex: 50, maxHeight: '250px', overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
           {options.length === 0 ? (
             <div style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{t('common.not_found_or_loading')}</div>
           ) : (
             options.map(opt => (
-              <div 
+              <button
+                type="button"
                 key={opt.value}
+                aria-pressed={selected.includes(opt.value)}
                 onClick={() => toggle(opt.value)}
-                style={{ padding: '12px 16px', cursor: 'pointer', background: selected.includes(opt.value) ? 'rgba(17,21,8,0.08)' : 'transparent', color: opt.color || 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                style={{ width: '100%', border: 'none', fontFamily: 'inherit', textAlign: 'left', padding: '12px 16px', cursor: 'pointer', background: selected.includes(opt.value) ? 'rgba(17,21,8,0.08)' : 'transparent', color: opt.color || 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                 onMouseOver={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.05)'}
                 onMouseOut={(e) => e.currentTarget.style.background = selected.includes(opt.value) ? 'rgba(17,21,8,0.08)' : 'transparent'}
               >
                 <span>{opt.label}</span>
                 {selected.includes(opt.value) && <CheckCircle size={16} color="var(--color-cyan)" />}
-              </div>
+              </button>
             ))
           )}
         </div>
@@ -607,10 +611,11 @@ const SettingsPage = () => {
               {t('settings.welcome.enabled')}
             </label>
 
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+            <label htmlFor="settings-welcome-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
               {t('settings.welcome.channel')}
             </label>
             <select
+              id="settings-welcome-channel"
               value={welcomeChannelId}
               disabled={isReadOnlyWelcome || !welcomeEnabled}
               onChange={(e) => {
@@ -652,10 +657,11 @@ const SettingsPage = () => {
               </div>
             )}
 
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+            <label htmlFor="settings-welcome-message" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
               {t('settings.welcome.message')}
             </label>
             <textarea
+              id="settings-welcome-message"
               value={welcomeMessage}
               disabled={isReadOnlyWelcome || !welcomeEnabled}
               maxLength={1000}
@@ -803,8 +809,8 @@ const SettingsPage = () => {
                     <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '16px' }}>{t('settings.private_room.manual_title')}</h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                        <div>
-                         <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.private_room.category_label')}</label>
-                         <select 
+                         <label htmlFor="settings-pv-category" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.private_room.category_label')}</label>
+                         <select id="settings-pv-category" 
                            value={selectedCat} 
                            onChange={e => setSelectedCat(e.target.value)} 
                            style={{
@@ -817,8 +823,8 @@ const SettingsPage = () => {
                          </select>
                        </div>
                        <div>
-                         <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.private_room.create_channel_label')}</label>
-                         <select 
+                         <label htmlFor="settings-pv-voice" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.private_room.create_channel_label')}</label>
+                         <select id="settings-pv-voice" 
                            value={selectedVoice} 
                            onChange={e => setSelectedVoice(e.target.value)} 
                            style={{
@@ -847,9 +853,9 @@ const SettingsPage = () => {
 
               {/* ── Discord private-room log channel picker ── */}
               <div style={{ marginTop: '40px', background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '16px', border: '1px solid var(--panel-border)' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <label htmlFor="settings-oda-channel" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   <Hash size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} /> {t('settings.page.private_room_log_channel')}
-                </div>
+                </label>
 
                 {availableChannels.length === 0 ? (
                   <div style={{ fontSize: '0.9rem', color: 'var(--accent-yellow)', padding: '12px', background: 'rgba(234, 179, 8, 0.1)', borderRadius: '8px', border: '1px solid rgba(234, 179, 8, 0.2)' }}>
@@ -858,6 +864,7 @@ const SettingsPage = () => {
                 ) : (
                   <div style={{ position: 'relative' }}>
                     <select
+                      id="settings-oda-channel"
                       value={channelSettings['oda_channel'] || ''}
                       onChange={e => handleChannelChange('oda_channel', e.target.value)}
                       style={{
@@ -886,9 +893,9 @@ const SettingsPage = () => {
                 {channelSettings['oda_channel'] && (
                   <div style={{ fontSize: '0.85rem', color: 'var(--color-cyan)', marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {t('common.selected_channel_id', { id: channelSettings['oda_channel'] })}
-                    <span style={{ color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, padding: '4px 8px', background: 'rgba(244, 63, 94, 0.1)', borderRadius: '6px' }} onClick={() => handleChannelChange('oda_channel', null)}>
+                    <button type="button" style={{ color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', fontSize: 'inherit', border: 'none', padding: '4px 8px', background: 'rgba(244, 63, 94, 0.1)', borderRadius: '6px' }} onClick={() => handleChannelChange('oda_channel', null)}>
                       {t('common.clear')}
-                    </span>
+                    </button>
                   </div>
                 )}
               </div>
@@ -922,9 +929,9 @@ const SettingsPage = () => {
 
               {/* ── Discord channel picker ── */}
               <div style={{ marginBottom: '40px', background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '16px', border: '1px solid var(--panel-border)' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <label htmlFor="settings-log-channel" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   <Hash size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} /> {t('settings.page.discord_log_channel')}
-                </div>
+                </label>
 
                 {availableChannels.length === 0 ? (
                   <div style={{ fontSize: '0.9rem', color: 'var(--accent-yellow)', padding: '12px', background: 'rgba(234, 179, 8, 0.1)', borderRadius: '8px', border: '1px solid rgba(234, 179, 8, 0.2)' }}>
@@ -933,6 +940,7 @@ const SettingsPage = () => {
                 ) : (
                   <div style={{ position: 'relative' }}>
                     <select
+                      id="settings-log-channel"
                       value={channelSettings[activeCat?.channelKey] || ''}
                       onChange={e => handleChannelChange(activeCat.channelKey, e.target.value)}
                       style={{
@@ -961,9 +969,9 @@ const SettingsPage = () => {
                 {channelSettings[activeCat?.channelKey] && (
                   <div style={{ fontSize: '0.85rem', color: 'var(--color-cyan)', marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {t('common.selected_channel_id', { id: channelSettings[activeCat?.channelKey] })}
-                    <span style={{ color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, padding: '4px 8px', background: 'rgba(244, 63, 94, 0.1)', borderRadius: '6px' }} onClick={() => handleChannelChange(activeCat.channelKey, null)}>
+                    <button type="button" style={{ color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', fontSize: 'inherit', border: 'none', padding: '4px 8px', background: 'rgba(244, 63, 94, 0.1)', borderRadius: '6px' }} onClick={() => handleChannelChange(activeCat.channelKey, null)}>
                       {t('common.clear')}
-                    </span>
+                    </button>
                   </div>
                 )}
               </div>
@@ -1005,8 +1013,8 @@ const SettingsPage = () => {
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.category_label')}</label>
-                       <select 
+                       <label htmlFor="settings-ticket-category" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.category_label')}</label>
+                       <select id="settings-ticket-category" 
                          value={ticketSettings.category_id || ''} 
                          onChange={e => handleTicketSettingChange('category_id', e.target.value)} 
                          style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
@@ -1017,8 +1025,10 @@ const SettingsPage = () => {
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.support_roles_label')}</label>
-                       <MultiSelectDropdown 
+                       <label htmlFor="settings-ticket-support-roles" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.support_roles_label')}</label>
+                       <MultiSelectDropdown
+                         id="settings-ticket-support-roles"
+                         ariaLabel={t('settings.ticket.support_roles_label')}
                          options={discordRoles.map(r => ({ value: r.id, label: r.name, color: r.color ? `#${r.color.toString(16).padStart(6, '0')}` : '#111508' }))}
                          selected={getParsedArray(ticketSettings.support_role_id)}
                          onChange={(selected) => setTicketSettings(prev => ({ ...prev, support_role_id: JSON.stringify(selected) }))}
@@ -1027,8 +1037,10 @@ const SettingsPage = () => {
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.support_users_label')}</label>
-                       <MultiSelectDropdown 
+                       <label htmlFor="settings-ticket-support-users" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.support_users_label')}</label>
+                       <MultiSelectDropdown
+                         id="settings-ticket-support-users"
+                         ariaLabel={t('settings.ticket.support_users_label')}
                          options={discordMembers.map(m => ({ value: m.id, label: m.username }))}
                          selected={getParsedArray(ticketSettings.support_user_ids)}
                          onChange={(selected) => setTicketSettings(prev => ({ ...prev, support_user_ids: JSON.stringify(selected) }))}
@@ -1037,8 +1049,10 @@ const SettingsPage = () => {
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.admin_roles_label')}</label>
-                       <MultiSelectDropdown 
+                       <label htmlFor="settings-ticket-admin-roles" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.admin_roles_label')}</label>
+                       <MultiSelectDropdown
+                         id="settings-ticket-admin-roles"
+                         ariaLabel={t('settings.ticket.admin_roles_label')}
                          options={discordRoles.map(r => ({ value: r.id, label: r.name, color: r.color ? `#${r.color.toString(16).padStart(6, '0')}` : '#111508' }))}
                          selected={getParsedArray(ticketSettings.admin_role_id)}
                          onChange={(selected) => setTicketSettings(prev => ({ ...prev, admin_role_id: JSON.stringify(selected) }))}
@@ -1047,8 +1061,8 @@ const SettingsPage = () => {
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.log_channel_label')}</label>
-                       <select 
+                       <label htmlFor="settings-ticket-log-channel" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.log_channel_label')}</label>
+                       <select id="settings-ticket-log-channel" 
                          value={ticketSettings.log_channel_id || ''} 
                          onChange={e => handleTicketSettingChange('log_channel_id', e.target.value)} 
                          style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
@@ -1059,8 +1073,8 @@ const SettingsPage = () => {
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.panel_title_label')}</label>
-                       <input 
+                       <label htmlFor="settings-ticket-panel-title" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.panel_title_label')}</label>
+                       <input id="settings-ticket-panel-title" 
                          type="text" 
                          value={ticketSettings.panel_title || ''} 
                          onChange={e => handleTicketSettingChange('panel_title', e.target.value)} 
@@ -1070,8 +1084,8 @@ const SettingsPage = () => {
                      </div>
 
                      <div>
-                       <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.panel_desc_label')}</label>
-                       <textarea 
+                       <label htmlFor="settings-ticket-panel-desc" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.panel_desc_label')}</label>
+                       <textarea id="settings-ticket-panel-desc" 
                          value={ticketSettings.panel_desc || ''} 
                          onChange={e => handleTicketSettingChange('panel_desc', e.target.value)} 
                          placeholder={t('settings.ticket.panel_desc_placeholder')}
