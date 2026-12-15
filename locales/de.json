@@ -724,7 +724,7 @@
       "help": "Misst den IQ von jemandem."
     },
     "joingate": {
-      "desc": "Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.",
+      "desc": "Prüft neue Mitglieder: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes.",
       "help": "Prüft neue Mitglieder beim Beitritt: Kontoalter, Avatar, Namensmuster und Beitritts-Spikes."
     },
     "joingate-action": {

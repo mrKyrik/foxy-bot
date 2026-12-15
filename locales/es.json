@@ -365,7 +365,7 @@
       "help": "Obtén una foto aleatoria de un gato."
     },
     "category-permissions": {
-      "desc": "Sincroniza los permisos sobrescritos de la categoría con los canales o establece la visibilidad de un rol.",
+      "desc": "Sincroniza permisos de la categoría a sus canales o ajusta la visibilidad de un rol.",
       "help": "Sincroniza los permisos sobrescritos de una categoría con sus canales / establece la visibilidad de un rol."
     },
     "category-permissions-sync": {
@@ -447,14 +447,14 @@
       "help": "Interruptor de registro en la base de datos para los registros de moderadores (subcomandos: channel/msg/role)."
     },
     "db-mod-channel": {
-      "help": "Interruptor de creación/eliminación de canales del personal — activa/desactiva. Valores aceptados: `on`/`off`."
+      "help": "Interruptor de creación/eliminación de canales del personal — activa/desactiva."
     },
     "db-mod-msg": {
       "desc": "Activa o desactiva si el personal puede eliminar mensajes de otros miembros (`on`/`off`).",
       "help": "Interruptor de eliminación de mensajes ajenos por el personal — activa/desactiva. Valores aceptados: `on`/`off`."
     },
     "db-mod-role": {
-      "help": "Interruptor de concesión/eliminación de roles del personal — activa/desactiva. Valores aceptados: `on`/`off`."
+      "help": "Interruptor de concesión/eliminación de roles del personal — activa/desactiva."
     },
     "db-role": {
       "desc": "Activa o desactiva el registro en la base de datos de los registros de roles.",
@@ -474,10 +474,10 @@
       "help": "Interruptor de añadir/quitar emojis — activa/desactiva. Valores aceptados: `on`/`off`."
     },
     "db-server-perm": {
-      "help": "Interruptor de actualizaciones de permisos de canales — activa/desactiva. Valores aceptados: `on`/`off`."
+      "help": "Interruptor de actualizaciones de permisos de canales — activa/desactiva."
     },
     "db-server-role": {
-      "help": "Interruptor de creación/eliminación de roles del servidor — activa/desactiva. Valores aceptados: `on`/`off`."
+      "help": "Interruptor de creación/eliminación de roles del servidor — activa/desactiva."
     },
     "db-server-update": {
       "help": "Interruptor de ajustes del servidor — activa/desactiva. Valores aceptados: `on`/`off`."
@@ -879,14 +879,14 @@
       "help": "Interruptor para los registros de moderadores (subcomandos: channel/msg/role)."
     },
     "log-mod-channel": {
-      "help": "Interruptor de creación/eliminación de canales del personal — activa/desactiva. Valores aceptados: `on`/`off`."
+      "help": "Interruptor de creación/eliminación de canales del personal — activa/desactiva."
     },
     "log-mod-msg": {
       "desc": "Activa o desactiva si el personal puede eliminar mensajes de otros miembros (`on`/`off`).",
       "help": "Interruptor de eliminación de mensajes ajenos por el personal — activa/desactiva. Valores aceptados: `on`/`off`."
     },
     "log-mod-role": {
-      "help": "Interruptor de concesión/eliminación de roles del personal — activa/desactiva. Valores aceptados: `on`/`off`."
+      "help": "Interruptor de concesión/eliminación de roles del personal — activa/desactiva."
     },
     "log-role": {
       "help": "Interruptor para los registros de roles (subcomandos: add/remove)."
@@ -904,10 +904,10 @@
       "help": "Interruptor de añadir/quitar emojis — activa/desactiva. Valores aceptados: `on`/`off`."
     },
     "log-server-perm": {
-      "help": "Interruptor de actualizaciones de permisos de canales — activa/desactiva. Valores aceptados: `on`/`off`."
+      "help": "Interruptor de actualizaciones de permisos de canales — activa/desactiva."
     },
     "log-server-role": {
-      "help": "Interruptor de creación/eliminación de roles del servidor — activa/desactiva. Valores aceptados: `on`/`off`."
+      "help": "Interruptor de creación/eliminación de roles del servidor — activa/desactiva."
     },
     "log-server-update": {
       "help": "Interruptor de ajustes del servidor — activa/desactiva. Valores aceptados: `on`/`off`."
@@ -1251,7 +1251,7 @@
       "help": "Haz cosquillas a alguien."
     },
     "timeout": {
-      "desc": "Pone en timeout a un miembro durante la duración indicada (panel: `1d2h30m`; comando: solo minutos).",
+      "desc": "Pone en timeout a un miembro durante la duración indicada.",
       "help": "Pone en timeout a un miembro durante la duración indicada Panel: compuesto `1d2h30m` · Comando: solo minutos."
     },
     "trivia": {
