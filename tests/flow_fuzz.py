@@ -26,7 +26,10 @@ Invariants asserted after every event/batch (a violation raises
    conditions matched (independently recomputed), origin is a user,
    depth <= cap, no kill switch (global/guild), no panic lock for
    punitive actions, ceiling passes (recomputed from the same ctx),
-   target is not the guild owner, timeout never bot-initiated.
+   target is not a guild-owner target bound by the guard (persona-p4
+  S09: add_reaction/send_message/send_embed never mutate the target
+  member, so they may execute on an owner actor; mutating kinds may
+  not), timeout never bot-initiated.
 3. Per-(rule,actor) executed firings are spaced by at least the
    effective interval (rule cooldown or 5s floor; 1h floor when the
    rule carries a timeout action).
@@ -137,6 +140,9 @@ def random_raw_rule(rng, rule_id):
         elif kind == "channel_is":
             cond = {"kind": kind,
                     "channel_id": rng.choice(CHANNELS + [UNKNOWN_ID, "", None])}
+        elif kind == "actor_is":
+            cond = {"kind": kind,
+                    "actor_id": rng.choice(ACTORS + [UNKNOWN_ID, "", None])}
         else:
             cond = {"kind": kind,
                     "role_id": rng.choice(ROLES + [UNKNOWN_ID, ""])}
@@ -194,7 +200,7 @@ def make_dispatcher_rules(rng, count):
 
 
 def random_event(rng, step):
-    etype = rng.choices(list(fc.EVENTS), weights=[35, 25, 20, 20])[0]
+    etype = rng.choices(list(fc.EVENTS), weights=[35, 25, 20, 20, 20])[0]
     actor = rng.choice(ACTORS)
     is_bot = rng.random() < 0.08
     if is_bot:
@@ -353,7 +359,11 @@ def run_level_a(seed, events, rule_count, *, assert_invariants=True):
                 checks.append((fc.ceiling_denial(rule, action, ctx) is None,
                                "ceiling"))
                 checks.append((action.get("kind") in fc.ACTIONS, "allowlist"))
-                checks.append((not ctx.get("target_is_guild_owner"), "owner"))
+                # persona-p4 S09 rationale: the owner invariant binds
+                # only kinds that mutate the target member. Exempt
+                # non-mutating kinds (add_reaction/send_*) may execute
+                # with an owner actor; mutating kinds still may not.
+                checks.append((not fc.guild_owner_target_denied(action, ctx), "owner"))
                 if action.get("kind") == "timeout_member":
                     checks.append((not event.get("bot_initiated"), "bot_init"))
                 for passed, name in checks:
@@ -789,10 +799,10 @@ def run_flood_scenario(seed=7):
                                            "template": "hi",
                                            "channel_id": CHANNELS[0]}],
             "state": "enabled", "created_by": OWNER_ID,
-            "owner_role_ids_snapshot": [], "cooldown_seconds": 0}
+            "owner_role_ids_snapshot": [ROLES[0]], "cooldown_seconds": 0}
     ctx = {"owner_is_member": True, "owner_is_guild_owner": False,
-           "owner_top_position": 10, "owner_role_ids": set(),
-           "snapshot_owner_role_ids": set(), "owner_permissions": set(),
+           "owner_top_position": 10, "owner_role_ids": {ROLES[0]},
+           "snapshot_owner_role_ids": {ROLES[0]}, "owner_permissions": set(),
            "bot_top_position": 20,
            "bot_permissions": {"send_messages", "view_channel"},
            "target_role_position": 5, "target_role_permissions": set(),
@@ -832,8 +842,8 @@ def run_cap_scenario(seed=7):
     running at all, and must produce no decision (in the cog every
     decision becomes an audit row)."""
     ctx = {"owner_is_member": True, "owner_is_guild_owner": False,
-           "owner_top_position": 10, "owner_role_ids": set(),
-           "snapshot_owner_role_ids": set(), "owner_permissions": set(),
+           "owner_top_position": 10, "owner_role_ids": {ROLES[0]},
+           "snapshot_owner_role_ids": {ROLES[0]}, "owner_permissions": set(),
            "bot_top_position": 20,
            "bot_permissions": {"send_messages", "view_channel"},
            "target_role_position": 5, "target_role_permissions": set(),
@@ -846,7 +856,7 @@ def run_cap_scenario(seed=7):
                 "actions": [{"kind": "send_message", "template": "hi",
                              "channel_id": None}],
                 "state": state, "created_by": OWNER_ID,
-                "owner_role_ids_snapshot": [], "cooldown_seconds": 0}
+                "owner_role_ids_snapshot": [ROLES[0]], "cooldown_seconds": 0}
 
     rules = ([rule(f"cap{i}") for i in range(fc.MAX_RULES_PER_EVENT)]
              + [rule("cap-condfail", cond=False),
@@ -890,10 +900,10 @@ def run_dryrun_consistency(seed=7):
                                            "template": "hi",
                                            "channel_id": CHANNELS[0]}],
             "state": "enabled", "created_by": OWNER_ID,
-            "owner_role_ids_snapshot": [], "cooldown_seconds": 0}
+            "owner_role_ids_snapshot": [ROLES[0]], "cooldown_seconds": 0}
     ctx = {"owner_is_member": True, "owner_is_guild_owner": False,
-           "owner_top_position": 10, "owner_role_ids": set(),
-           "snapshot_owner_role_ids": set(), "owner_permissions": set(),
+           "owner_top_position": 10, "owner_role_ids": {ROLES[0]},
+           "snapshot_owner_role_ids": {ROLES[0]}, "owner_permissions": set(),
            "bot_top_position": 20,
            "bot_permissions": {"send_messages", "view_channel"},
            "target_role_position": 5, "target_role_permissions": set(),
@@ -1359,9 +1369,12 @@ async def run_m_write_amp(seed=7):
     """DB-op counts per event for healthy fires and denial floods.
 
     Bounds asserted by the suite (post-fix): no breaker upsert for an
-    unchanged (healthy) snapshot, at most one ``get_flow_rule`` read per
-    event regardless of decision count, at most one breaker upsert per
-    (rule, event) under a multi-action denial.
+    unchanged (healthy) snapshot, at most one ``get_flow_rule``
+    re-read per executed decision (RT3 §19: the executed-rule binding
+    re-reads before every action so a mid-fire disable refuses the
+    remaining actions — this supersedes the old per-event bound), at
+    most one breaker upsert per (rule, event) under a multi-action
+    denial.
     """
     env = _mg_setup(seed, [0], rules_per_guild=0)
     rng, db, cog = env["rng"], env["db"], env["cog"]

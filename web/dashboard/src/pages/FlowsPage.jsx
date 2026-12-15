@@ -17,6 +17,7 @@ const EVENT_LABEL_KEYS = {
   voice_join: 'flows.event_voice_join',
   voice_leave: 'flows.event_voice_leave',
   member_join: 'flows.event_member_join',
+  message_created: 'flows.graph_editor.event_message_created',
 };
 const ACTION_LABEL_KEYS = {
   send_message: 'flows.action_send_message',
@@ -45,14 +46,19 @@ const STATE_COLORS = {
   disabled: '#475569',
 };
 const FALLBACK_CATALOG = {
-  events: ['level_up', 'voice_join', 'voice_leave', 'member_join'],
+  // Mirrors core.flows Phase-3 vocabularies (message_created trigger,
+  // content_* conditions, invoke_command L2 action); the live catalog
+  // replaces these arrays wholesale once it loads.
+  events: ['level_up', 'voice_join', 'voice_leave', 'member_join', 'message_created'],
   actions: [
     { kind: 'send_message', tier: 'L0' },
     { kind: 'grant_role', tier: 'L1' },
     { kind: 'revoke_role', tier: 'L1' },
     { kind: 'timeout_member', tier: 'L2' },
+    { kind: 'invoke_command', tier: 'L2' },
   ],
-  condition_kinds: ['level_at_least', 'actor_has_role', 'actor_lacks_role', 'channel_is'],
+  condition_kinds: ['level_at_least', 'actor_has_role', 'actor_lacks_role', 'channel_is',
+    'content_exact', 'content_prefix', 'content_contains', 'content_word'],
   template_vars: ['user', 'user.id', 'user.name', 'server.name', 'channel', 'role', 'level'],
   rule_states: ['draft', 'testing', 'enabled', 'suspended', 'disabled'],
   limits: {
@@ -61,6 +67,7 @@ const FALLBACK_CATALOG = {
     max_conditions_per_rule: 3,
     max_template_chars: 2000,
     timeout_max_minutes: 60,
+    content_literal_max_chars: 128,
   },
 };
 const blankCondition = (kind) => ({ kind: kind || 'level_at_least', level: 15, role_id: '', channel_id: '' });
@@ -83,6 +90,7 @@ const FlowsPage = () => {
   const [auditRuleFilter, setAuditRuleFilter] = useState('');
   const [roles, setRoles] = useState([]);
   const [channels, setChannels] = useState([]);
+  const [members, setMembers] = useState([]);
   const [switches, setSwitches] = useState({ flow_enabled: true, kill_switch_global: false, guild_suspended: false });
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
@@ -145,10 +153,22 @@ const FlowsPage = () => {
       }
     }
     // Helper lists (role/channel picks) must never break the page.
-    const [rolesRes, channelsRes] = await Promise.allSettled([
+    const [rolesRes, channelsRes, membersRes] = await Promise.allSettled([
       axios.get(`${API_BASE_URL}/discord-roles/${activeGuildId}`, FLOW_OPTS),
       axios.get(`${API_BASE_URL}/discord-channels/${activeGuildId}`, FLOW_OPTS),
+      // Best-effort member list for the actor_is picker only; a failed
+      // fetch just leaves the snowflake text input in the editor.
+      axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`, FLOW_OPTS),
     ]);
+    if (membersRes.status === 'fulfilled') {
+      const raw = membersRes.value.data;
+      const list = Array.isArray(raw) ? raw : (raw?.members || []);
+      setMembers(list.map((m) => {
+        const id = String(m?.id || m?.user_id || m?.member_id || '');
+        const name = m?.username || m?.name || m?.global_name || m?.display_name || id;
+        return id ? { id, name: String(name) } : null;
+      }).filter(Boolean));
+    }
     if (rolesRes.status === 'fulfilled') setRoles(rolesRes.value.data.roles || []);
     if (channelsRes.status === 'fulfilled') {
       const d = channelsRes.value.data || {};
@@ -205,7 +225,7 @@ const FlowsPage = () => {
   const NODE_TYPE_COLORS = { trigger: '#2563eb', condition: '#d97706', action: '#16a34a' };
   const graphNodeLabel = (node) => {
     const entry = { kind: node.kind, ...(node.params || {}) };
-    if (node.type === 'trigger') return EVENT_LABELS[node.kind] || node.kind;
+    if (node.type === 'trigger') return eventLabel(node.kind);
     if (node.type === 'condition') return summarizeCondition(entry);
     return summarizeAction(entry);
   };
@@ -468,6 +488,7 @@ const FlowsPage = () => {
           rules={rules}
           roles={roles}
           channels={channels}
+          members={members}
           locked={locked}
           killSwitchGlobal={switches.kill_switch_global}
           guildSuspended={switches.guild_suspended}

@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException, Request, Depends, UploadFile, File, 
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import aiohttp
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt, model_validator
 import time
 import uuid
 import io
@@ -2562,17 +2562,110 @@ async def delete_custom_command(guild_id: str, trigger_name: str, _: dict = Depe
 
 class FlowActionIn(BaseModel):
     kind: str
+    # FLOW6 send_embed (core night/flow6-embed @5c797700): mirrors the
+    # core action params {title, template, color, footer, channel_id}
+    # (template/channel_id below/above are the shared send fields).
+    # Caps/colours stay in core validate_rule — title 256,
+    # description (template) 4096, footer 2048, color via
+    # core parse_embed_color palette name / #RRGGBB / 0xRRGGBB /
+    # decimal / int — transport-only here (same rule as FlowConditionIn
+    # leaves), so core is the sole authority and over-cap/bad-colour
+    # payloads surface its 400 reason, never a web-invented 422.
+    # INTEGRATION DEPENDENCY: this base's core has no send_embed kind
+    # yet (sibling night/flow6-embed), so validate_rule rejects it
+    # with its stable reason (400) until that slice merges; the same
+    # payload then validates/stores with no web change.
+    title: Optional[str] = None
     template: Optional[str] = None
+    # StrictInt: core parse_embed_color rejects bools/floats; lax int
+    # would silently coerce True -> 1.
+    color: Optional[Union[str, StrictInt]] = None
+    footer: Optional[str] = None
     channel_id: Optional[str] = None
     role_id: Optional[str] = None
     minutes: Optional[int] = None
+    # FLOW-P3 3C invoke argv (validated by core.flows.validate_rule).
+    flow_command_key: Optional[str] = None
+    flow_args: Optional[Dict[str, Any]] = None
+
+
+# FLOW-PHASE4 (design b89407c9, FLOW-PHASE4-DESIGN §2.1/§4.2/§6.2):
+# a condition entry is either a leaf (today's shape) or a boolean
+# group {"op": ..., "children": [...]}. INTEGRATION DEPENDENCY: this
+# base's core.flows has no group/_validate_condition_node support and
+# none of the Phase-4 leaf kinds below (msg_burst on night/flow6-burst,
+# voice/stream minutes on night/flow6-voicetime, actor_is on
+# night/flow6-actoris — all sibling branches, not on
+# night/flow5-integration4). The web model therefore accepts these
+# shapes permissively and passes them through _flow_rule_payload()
+# unchanged to core.flows.validate_rule, which remains the sole
+# authority: on this base it rejects groups/new kinds with the stable
+# "bad_condition" reason (400), and once the core slices merge the
+# same payloads validate and store with no web change. No shape here
+# invents a core semantics — param spellings mirror the sibling core
+# implementations (msg_burst{count,window_seconds},
+# voice_minutes_at_least/stream_minutes_at_least{minutes}) and the
+# design ({op,children} groups).
+# Transport bound only (design §2.1 rule 2): at most 2 nested group
+# levels; "not" wraps exactly one child. Leaf-count caps stay in core.
+FLOW_CONDITION_MAX_GROUP_DEPTH = 2
+_FLOW_CONDITION_OPS = frozenset({"and", "or", "not"})
+
+
+def _flow_condition_group_depth(node) -> int:
+    """Nested group levels at/below ``node`` (leaf = 0, group = 1+)."""
+    if node is None or not getattr(node, "op", None):
+        return 0
+    return 1 + max(
+        (_flow_condition_group_depth(c) for c in (node.children or [])), default=0)
 
 
 class FlowConditionIn(BaseModel):
-    kind: str
+    # Leaf fields (kind required when op is absent).
+    kind: Optional[str] = None
     level: Optional[int] = None
     role_id: Optional[str] = None
     channel_id: Optional[str] = None
+    # Shipped core content leaves (content_* {literal}).
+    literal: Optional[str] = None
+    # Phase-4 leaves (see INTEGRATION DEPENDENCY above):
+    #   msg_burst / message_velocity_at_least {count, window_seconds}
+    #   voice_minutes_at_least / stream_minutes_at_least {minutes}
+    #     (voice_minutes/stream_minutes accepted as aliases below)
+    #   actor_is {actor_id} (event actor identity; core sibling shape)
+    count: Optional[int] = None
+    window_seconds: Optional[int] = None
+    minutes: Optional[int] = None
+    voice_minutes: Optional[int] = None
+    stream_minutes: Optional[int] = None
+    actor_id: Optional[str] = None
+    # Boolean group fields (design §2.1): {"op": "or", "children": [...]}
+    op: Optional[str] = None
+    children: Optional[List["FlowConditionIn"]] = Field(default=None, max_length=16)
+
+    @model_validator(mode="after")
+    def _check_leaf_or_group(self):
+        op = str(self.op or "").strip().lower() or None
+        self.op = op
+        if op is not None:
+            if op not in _FLOW_CONDITION_OPS:
+                raise ValueError(f"unknown condition op: {op}")
+            if self.kind:
+                raise ValueError("boolean group must not carry a leaf kind")
+            if not self.children:
+                raise ValueError("boolean group requires non-empty children")
+            if op == "not" and len(self.children) != 1:
+                raise ValueError("not group requires exactly one child")
+            if _flow_condition_group_depth(self) > FLOW_CONDITION_MAX_GROUP_DEPTH:
+                raise ValueError(
+                    f"condition group nesting exceeds depth "
+                    f"{FLOW_CONDITION_MAX_GROUP_DEPTH}")
+        else:
+            if not str(self.kind or "").strip():
+                raise ValueError("leaf condition requires a kind")
+            if self.children:
+                raise ValueError("leaf condition must not carry children")
+        return self
 
 
 class FlowRuleCreate(BaseModel):
@@ -2594,6 +2687,12 @@ class FlowDryRunReq(BaseModel):
 
 class FlowEnableReq(BaseModel):
     l0_bypass: bool = False
+    # M-12: optional explicit L2 second-admin approval presented by
+    # the enabler. When omitted, the endpoint mints the approval
+    # from the authenticated enabler bound to the live content hash
+    # (the enable act itself, by a second admin != author).
+    l2_approver_id: Optional[str] = None
+    l2_approved_version: Optional[str] = None
 
 
 class FlowGraphNodeIn(BaseModel):
@@ -2653,7 +2752,58 @@ def _flow_switches(guild_id) -> dict:
         "flow_enabled": not global_off,
         "kill_switch_global": global_off,
         "guild_suspended": _flow_guild_suspended(guild_id),
+        # FLOW-P3 3C per-feature switch (default off in core.flows).
+        "invoke_enabled": not flow_core.invoke_kill_switch_active(),
     }
+
+
+def _flow_condition_payload(cond) -> dict:
+    """Shape one condition (leaf or group) for ``validate_rule``.
+
+    Groups serialise as the design's ``{"op", "children"}`` tree;
+    leaves keep only their non-None params. Voice/stream duration
+    leaves normalise their ``voice_minutes``/``stream_minutes``
+    aliases onto the sibling core's ``minutes`` param (explicit
+    ``minutes`` wins) so both spellings reach core in its shape.
+    """
+    if cond.op:
+        return {
+            "op": cond.op,
+            "children": [_flow_condition_payload(c) for c in (cond.children or [])],
+        }
+    minutes = cond.minutes
+    if minutes is None:
+        kind = str(cond.kind or "")
+        if "stream" in kind:
+            minutes = cond.stream_minutes
+        elif "voice" in kind:
+            minutes = cond.voice_minutes
+    return {k: v for k, v in (
+        ("kind", cond.kind), ("level", cond.level),
+        ("role_id", cond.role_id), ("channel_id", cond.channel_id),
+        ("literal", cond.literal), ("count", cond.count),
+        ("window_seconds", cond.window_seconds), ("minutes", minutes),
+        ("actor_id", cond.actor_id),
+    ) if v is not None}
+
+
+def _flow_action_payload(action) -> dict:
+    """Shape one action for ``validate_rule``.
+
+    Counterpart of ``_flow_condition_payload``: keeps only non-None
+    params (a ``color`` of ``0`` — black — is kept, core normalises
+    palette/hex colours at save). send_embed fields (title, template
+    as description, color, footer) pass through unchanged; core
+    validate_rule stays sole authority for caps/colour shape.
+    """
+    return {k: v for k, v in (
+        ("kind", action.kind), ("title", action.title),
+        ("template", action.template), ("color", action.color),
+        ("footer", action.footer), ("channel_id", action.channel_id),
+        ("role_id", action.role_id), ("minutes", action.minutes),
+        ("flow_command_key", action.flow_command_key),
+        ("flow_args", action.flow_args),
+    ) if v is not None}
 
 
 def _flow_rule_payload(req: FlowRuleCreate) -> dict:
@@ -2662,19 +2812,10 @@ def _flow_rule_payload(req: FlowRuleCreate) -> dict:
         "name": req.name or "",
         "event_type": req.event_type,
         "conditions": [
-            {k: v for k, v in (
-                ("kind", c.kind), ("level", c.level),
-                ("role_id", c.role_id), ("channel_id", c.channel_id),
-            ) if v is not None}
-            for c in (req.conditions or [])
+            _flow_condition_payload(c) for c in (req.conditions or [])
         ],
         "actions": [
-            {k: v for k, v in (
-                ("kind", a.kind), ("template", a.template),
-                ("channel_id", a.channel_id), ("role_id", a.role_id),
-                ("minutes", a.minutes),
-            ) if v is not None}
-            for a in (req.actions or [])
+            _flow_action_payload(a) for a in (req.actions or [])
         ],
     }
 
@@ -2736,6 +2877,46 @@ async def _flow_owner_snapshot(guild_id, user_id) -> list:
         raise _FlowCeilingUnavailable(f"owner snapshot load failed: {exc}") from exc
 
 
+def _flow_collect_leaves(entries, _negated=False):
+    """(positive, negated) leaves of a condition tree for dry-run events.
+
+    Mirrors Commands/flows.py ``_synthetic_event``: AND positions and
+    an OR group's first member are targeted positively; leaves under
+    a NOT (canonical op group or alias ``not: True``) are negated.
+    """
+    positive, negated = [], []
+
+    def _walk(entry, neg):
+        if not isinstance(entry, dict):
+            return
+        if "op" in entry or "any_of" in entry:
+            op = entry.get("op") or "or"
+            children = (entry.get("children") if "op" in entry
+                        else entry.get("any_of")) or ()
+            if op == "not":
+                for child in children:
+                    _walk(child, True)
+            elif op == "or" and children:
+                _walk(children[0], neg)
+            return
+        if neg or entry.get("not") is True:
+            negated.append(entry)
+        else:
+            positive.append(entry)
+
+    for _entry in entries or ():
+        _walk(_entry, _negated)
+    return positive, negated
+
+
+def _flow_positive_leaves(entries):
+    return _flow_collect_leaves(entries)[0]
+
+
+def _flow_negated_leaves(entries):
+    return _flow_collect_leaves(entries)[1]
+
+
 def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
     """Dict-only mirror of the bot's ``_synthetic_event`` (Commands/flows.py).
 
@@ -2747,12 +2928,27 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
     level_value = 15
     old_level = 14
     channel_id = str(req.channel_id) if req.channel_id else None
-    for condition in record.get("conditions") or ():
+    # FLOW6: walk the condition tree like the bot-side synthetic
+    # event — target AND-position leaves and an OR group's first
+    # member, never target NOT-wrapped leaves.
+    _positive = _flow_positive_leaves(record.get("conditions") or ())
+    _negated = _flow_negated_leaves(record.get("conditions") or ())
+    for condition in _positive:
         if condition.get("kind") == "level_at_least":
             level_value = int(condition.get("level") or 15)
             old_level = level_value - 1
         elif condition.get("kind") == "channel_is" and condition.get("channel_id"):
             channel_id = str(condition["channel_id"])
+        elif (condition.get("kind") == "actor_is" and not req.actor_id
+              and condition.get("actor_id")):
+            # Mirror _dry_run_member: the default preview actor is the
+            # configured user so the event satisfies the rule's own
+            # condition. An explicit req.actor_id fixture still wins
+            # (previewing other branches stays possible), and a
+            # tampered non-ASCII configured id never becomes the actor.
+            configured = str(condition["actor_id"])
+            if configured.isascii() and configured.isdigit() and len(configured) <= 32:
+                actor_id = configured
     if req.level is not None:
         level_value = int(req.level)
     if req.old_level is not None:
@@ -2763,9 +2959,12 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
             role_id = str(action["role_id"])
             break
     actor_role_ids = {str(r) for r in (req.actor_role_ids or ())}
-    for condition in record.get("conditions") or ():
+    for condition in _positive:
         if condition.get("kind") == "actor_has_role":
             actor_role_ids.add(str(condition["role_id"]))
+    for condition in _negated:
+        if condition.get("kind") == "actor_has_role":
+            actor_role_ids.discard(str(condition.get("role_id")))
     values = {
         "user_id": actor_id,
         "user_name": "",
@@ -2777,6 +2976,34 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
     }
     if req.values:
         values.update({k: v for k, v in req.values.items() if v is not None})
+    # Voice-time dry-run parity (mirror of Commands/flows.py
+    # ``_synthetic_event``, persona-p4): synthesize cumulative totals
+    # meeting each targeted voice/stream threshold (max wins), so a
+    # voice_minutes_at_least rule can pass its prescribed
+    # create -> test -> enable dry-run. An explicit req.values
+    # fixture still wins for previewing other branches. Live events
+    # are unaffected (this is a preview-only synthetic dict), and
+    # core ``condition_matches`` stays fail-closed on missing /
+    # non-numeric / bool totals.
+    _voice_minutes = None
+    _stream_minutes = None
+    for condition in _positive:
+        _kind = condition.get("kind")
+        if _kind in ("voice_minutes_at_least", "stream_minutes_at_least"):
+            try:
+                _mins = int(condition.get("minutes") or 0)
+            except (TypeError, ValueError):
+                _mins = 0
+            if _mins > 0:
+                if _kind == "voice_minutes_at_least":
+                    _voice_minutes = max(_voice_minutes or 0, _mins)
+                else:
+                    _stream_minutes = max(_stream_minutes or 0, _mins)
+    if isinstance(req.values, dict):
+        if req.values.get("voice_minutes") is not None:
+            _voice_minutes = req.values.get("voice_minutes")
+        if req.values.get("stream_minutes") is not None:
+            _stream_minutes = req.values.get("stream_minutes")
     return {
         "type": record.get("event_type"),
         "guild_id": str(guild_id),
@@ -2786,6 +3013,8 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
         "channel_id": channel_id,
         "level": level_value,
         "old_level": old_level,
+        "voice_minutes": _voice_minutes,
+        "stream_minutes": _stream_minutes,
         "trace_id": f"test:{record.get('id')}",
         "depth": 0,
         "origin": "user",
@@ -2808,6 +3037,7 @@ _FLOW_PERMISSION_BITS = {
     0x40: "add_reactions",
     0x400: "view_channel",
     0x800: "send_messages",
+    0x4000: "embed_links",
     0x2000: "manage_messages",
     0x20000: "mention_everyone",
     0x8000000: "manage_nicknames",
@@ -2960,6 +3190,7 @@ def _flow_ceiling_facts(guild_id, owner_id, actor_id=None) -> dict:
         "bot_permissions": bot["permissions"],
         "actor": actor,
         "actor_id": str(actor_id) if actor_id else None,
+        "owner_id": str(owner_id) if owner_id else None,
     }
 
 
@@ -2974,7 +3205,53 @@ def _flow_facts_or_503(guild_id, owner_id, actor_id=None) -> dict:
             detail="Ceiling facts unavailable; flow enable/dry-run refused.")
 
 
-def _flow_ceiling_ctx(facts, record, action, event=None) -> dict:
+def _flow_invoke_target_flags(facts, action, event=None):
+    """(invoke_target_missing, invoke_channel_missing) from REST facts.
+
+    Mirrors the cog's ``_build_invoke_ctx`` resolution as far as the
+    web facts reach: an ``actor`` ref is missing only when actor facts
+    were actually loaded and show a non-member (enable-time / default
+    preview shape has no actor facts and is judged at fire time, like
+    the target-hierarchy layer); a snowflake member ref that is
+    neither the loaded actor nor the rule owner was never loaded here,
+    so it fails closed. Channel refs degrade like ``send_message``
+    above when the auxiliary channel list is unavailable; the cog
+    re-proves the concrete output channel at fire time.
+    """
+    try:
+        args, _reason = _flow_core().validate_invoke_args(
+            action.get("flow_command_key"), action.get("flow_args"))
+    except Exception:
+        return False, False
+    if args is None:
+        # Bad argv is the dispatcher's/ceiling's verdict to report.
+        return False, False
+    facts = facts or {}
+    actor = facts.get("actor")
+    actor_id = facts.get("actor_id")
+    target_ref = args.get("target_member_ref") or "actor"
+    if target_ref == "actor":
+        target_missing = bool(actor is not None and not actor["is_member"])
+    elif actor_id and str(target_ref) == str(actor_id):
+        target_missing = bool(actor is None or not actor["is_member"])
+    elif facts.get("owner_id") and str(target_ref) == str(facts["owner_id"]):
+        target_missing = not bool(facts.get("owner_is_member"))
+    else:
+        target_missing = True
+    channel_ids = facts.get("channel_ids")
+    channel_ref = args.get("target_channel_ref") or "event"
+    if channel_ref == "event":
+        channel_id = (event or {}).get("channel_id") or action.get("channel_id")
+        channel_missing = bool(
+            channel_id and channel_ids is not None
+            and str(channel_id) not in channel_ids)
+    else:
+        channel_missing = bool(
+            channel_ids is not None and str(channel_ref) not in channel_ids)
+    return target_missing, channel_missing
+
+
+def _flow_ceiling_ctx(facts, record, action, event=None, invoke_facts=None) -> dict:
     """Plain-dict ceiling context mirroring the bot's ``_ceiling_ctx``.
 
     Built from the real REST facts above — no fictional positions or
@@ -2986,6 +3263,16 @@ def _flow_ceiling_ctx(facts, record, action, event=None) -> dict:
     bot re-checks live. Channel-overwrite facts are not observable
     here, so ``send_message`` channel permissions remain a fire-time
     bot check (``_send_ctx``); channel existence is real.
+
+    ``invoke_command`` actions additionally carry the FLOW-P3 3C
+    prefetched gate facts (``invoke_facts``, keyed
+    ``(rule_id, flow_command_key)`` like the cog's ``_invoke_context``):
+    the per-guild ``flow_command_allowlist`` grant and the
+    owner-as-invoker gate. Absent facts stay False — the core
+    four-gate evaluation then fails closed (``invoke_guild_denied`` /
+    ``invoke_owner_lost``), never a vacuous pass. Bot permissions are
+    the guild-level REST flags (the cog's enable-time shape);
+    output-channel permissions are re-proven at fire time.
     """
     roles_by_id = facts.get("roles_by_id") or {}
     role_id = str(action.get("role_id")) if action.get("role_id") else None
@@ -2996,10 +3283,10 @@ def _flow_ceiling_ctx(facts, record, action, event=None) -> dict:
     if not channel_id and event:
         channel_id = event.get("channel_id")
     channel_missing = bool(
-        action.get("kind") == "send_message" and channel_id
+        action.get("kind") in ("send_message", "send_embed") and channel_id
         and facts.get("channel_ids") is not None
         and str(channel_id) not in facts["channel_ids"])
-    return {
+    ctx = {
         "guild_unavailable": False,
         "member_not_in_guild": bool(actor and not actor["is_member"]),
         "target_role_missing": bool(role_id) and target_role is None,
@@ -3027,24 +3314,175 @@ def _flow_ceiling_ctx(facts, record, action, event=None) -> dict:
             _flow_perm_names(target_role["permissions"]) if target_role else set()),
         "panic_locked": False,
     }
+    if action.get("kind") == "invoke_command":
+        gate = {}
+        if invoke_facts:
+            gate = invoke_facts.get(
+                (str(record.get("id")), action.get("flow_command_key"))) or {}
+        ctx["invoke_guild_granted"] = gate.get("invoke_guild_granted") is True
+        ctx["invoke_owner_gate"] = gate.get("invoke_owner_gate") is True
+        target_missing, channel_missing_inv = _flow_invoke_target_flags(
+            facts, action, event)
+        ctx["invoke_target_missing"] = bool(target_missing)
+        ctx["invoke_channel_missing"] = bool(channel_missing_inv)
+    return ctx
 
 
-def _flow_lazy_ctx_for(guild_id, record, actor_id, cache):
+async def _flow_invoke_gate_facts(guild_id, record, facts) -> dict:
+    """Prefetch invoke gate facts for one record, mirroring the cog.
+
+    Returns ``{(rule_id, flow_command_key): {"invoke_guild_granted":
+    bool, "invoke_owner_gate": bool}}`` for each invoke action. Two
+    facts core cannot compute from REST facts alone: the per-guild
+    grant (``flow_command_allowlist`` via
+    ``shared_db.flow_command_granted``) and the owner-as-invoker gate
+    (the manual command's kumiho gate via
+    ``evaluate_kumiho_permissions_for_principal``, evaluated for the
+    RULE OWNER with the live REST owner facts — roles, administrator
+    flag, guild-owner id — never a synthesized ctx). Any failure —
+    missing accessor/evaluator, DB error, owner not a member — leaves
+    the fact False so core fails closed.
+    """
+    flow_core = _flow_core()
+    out = {}
+    facts = facts or {}
+    owner_id = str(record.get("created_by") or facts.get("owner_id") or "")
+    for action in record.get("actions") or ():
+        if (action or {}).get("kind") != "invoke_command":
+            continue
+        key = action.get("flow_command_key")
+        gate = {"invoke_guild_granted": False, "invoke_owner_gate": False}
+        entry = flow_core.invoke_registry_entry(key)
+        if entry is not None and owner_id:
+            grantor = getattr(shared_db, "flow_command_granted", None)
+            if grantor is not None:
+                try:
+                    gate["invoke_guild_granted"] = bool(
+                        await grantor(str(guild_id), str(key)))
+                except Exception:
+                    logger.warning(
+                        "flows api: invoke grant check failed (guild=%s key=%s)",
+                        guild_id, key)
+                    gate["invoke_guild_granted"] = False
+            if facts.get("owner_is_member"):
+                try:
+                    from core.checks import (
+                        evaluate_kumiho_permissions_for_principal,
+                    )
+                except Exception:
+                    evaluate_kumiho_permissions_for_principal = None
+                if evaluate_kumiho_permissions_for_principal is not None:
+                    try:
+                        await evaluate_kumiho_permissions_for_principal(
+                            shared_db,
+                            user_id=owner_id,
+                            guild_id=str(guild_id),
+                            guild_owner_id=facts.get("guild_owner_id"),
+                            is_administrator=bool(
+                                "administrator" in
+                                (facts.get("owner_permissions") or set())),
+                            user_role_ids=[
+                                str(r) for r in
+                                (facts.get("owner_role_ids") or ())],
+                            cmd_name=entry["permission_key"],
+                            default_access=entry["default_access"],
+                        )
+                        gate["invoke_owner_gate"] = True
+                    except Exception:
+                        gate["invoke_owner_gate"] = False
+        out[(str(record.get("id")), key)] = gate
+    return out
+
+
+def _flow_record_has_invoke(record) -> bool:
+    return any((a or {}).get("kind") == "invoke_command"
+               for a in (record or {}).get("actions") or ())
+
+
+def _flow_lazy_ctx_for(guild_id, record, actor_id, cache, invoke_facts=None):
     """``ctx_for`` callback loading real ceiling facts on first use.
 
     Lazy so kill-switch/state/condition short-circuits in the
     dispatcher never pay for REST facts they do not judge; a load
     failure raises ``_FlowCeilingUnavailable`` before any audit row
     is written, so no fictional dry-run can enter the enable gate.
+    ``invoke_facts`` (prefetched async gate facts, see
+    ``_flow_prepare_ctx_for``) pass through to the ctx builder.
     """
 
     def ctx_for(rule, action, ev):
         if "facts" not in cache:
             cache["facts"] = _flow_ceiling_facts(
                 guild_id, record.get("created_by"), actor_id=actor_id)
-        return _flow_ceiling_ctx(cache["facts"], rule, action, ev)
+        return _flow_ceiling_ctx(
+            cache["facts"], rule, action, ev, invoke_facts=invoke_facts)
 
     return ctx_for
+
+
+async def _flow_prepare_ctx_for(guild_id, record, actor_id, cache,
+                                prefetch_invoke=True):
+    """``ctx_for`` for a preview, with invoke gate facts prefetched.
+
+    The owner-as-invoker gate reads the same REST owner facts the
+    ceiling ctx is built from, so for invoke rules the facts load
+    eagerly (failing closed 503 like the lazy path) and the async
+    grant/gate prefetch runs before dispatch — the cog's
+    ``_invoke_context`` shape. Callers pass ``prefetch_invoke=False``
+    when a kill switch short-circuits the dispatcher before any
+    ceiling judgment, preserving the lazy no-facts behavior there.
+    """
+    invoke_facts = {}
+    if prefetch_invoke and _flow_record_has_invoke(record):
+        cache["facts"] = _flow_facts_or_503(
+            guild_id, record.get("created_by"), actor_id=actor_id)
+        invoke_facts = await _flow_invoke_gate_facts(
+            guild_id, record, cache["facts"])
+    return _flow_lazy_ctx_for(
+        guild_id, record, actor_id, cache, invoke_facts=invoke_facts)
+
+
+def _flow_feature_off_message(switch):
+    """English API wording naming the bot-owner switch to flip."""
+    return (
+        f"This feature is turned off by a bot-owner switch ({switch}): "
+        f"ask the bot owner to set {switch}=1 (and restart) - "
+        "testing/enabling again before that will keep failing the same way."
+    )
+
+
+def _flow_decision_views(flow_core, record, decisions):
+    """Preview decision views; feature_off rows name their switch.
+
+    Reason codes stay exactly as dispatched (audit parity); the
+    switch lives only in the display fields added here.
+    """
+    views = []
+    for decision in decisions or ():
+        action = decision.get("action") or {}
+        view = {
+            "rule_id": decision.get("rule_id"),
+            "action_kind": action.get("kind"),
+            "action_tier": flow_core.ACTION_TIERS.get(action.get("kind") or ""),
+            "outcome": decision.get("outcome"),
+            "reason": decision.get("reason"),
+            "dry_run": bool(decision.get("dry_run")),
+            "rendered": decision.get("rendered"),
+        }
+        switch = flow_core.feature_off_switch_for_decision(
+            decision, rule=record)
+        if switch:
+            view["feature_off_switch"] = switch
+            view["message"] = _flow_feature_off_message(switch)
+        views.append(view)
+    return views
+
+
+def _flow_preview_message(flow_core, record, decisions):
+    """Top-level preview message naming the first off switch, or None."""
+    switches = flow_core.feature_off_switches_for_decisions(
+        decisions, rule=record)
+    return _flow_feature_off_message(switches[0]) if switches else None
 
 
 def _flow_dispatch_or_503(flow_core, event, eval_record, ctx_for, switches):
@@ -3055,6 +3493,10 @@ def _flow_dispatch_or_503(flow_core, event, eval_record, ctx_for, switches):
             global_off=switches["kill_switch_global"],
             guild_suspended=switches["guild_suspended"],
             panic_locked=False, daily_count=0,
+            # FLOW-P3 3C per-feature switch, mirroring the cog: a
+            # preview must not mint a dry-run credit while invoke is
+            # off (missing switch entry fails closed).
+            invoke_feature_off=not switches.get("invoke_enabled", False),
         )
     except _FlowCeilingUnavailable:
         logger.warning("flows api: dry-run ceiling facts unavailable (guild=%s)",
@@ -3084,6 +3526,7 @@ async def _flow_audit_decisions(guild_id, record, event, decisions):
                 "trigger_actor_id": str(event["actor_id"]) if event.get("actor_id") else None,
                 "rule_owner_id": record.get("created_by"),
                 "action_kind": action.get("kind"),
+                "flow_command_key": action.get("flow_command_key"),
                 "action_tier": flow_core.ACTION_TIERS.get(action.get("kind") or ""),
                 "target_member_id": str(event["actor_id"]) if event.get("actor_id") else None,
                 "target_channel_id": (str(action["channel_id"]) if action.get("channel_id")
@@ -3180,6 +3623,17 @@ def _flow_graph_for_record(record, stored):
 @app.get("/api/flows/{guild_id}/catalog")
 async def get_flow_catalog(guild_id: str, _: dict = Depends(verify_guild_access)):
     flow_core = _flow_core()
+    invoke_registry = {}
+    for key, entry in (flow_core.INVOKE_REGISTRY or {}).items():
+        invoke_registry[key] = {
+            "flow_command_key": entry.get("flow_command_key", key),
+            "manual_command": entry.get("manual_command"),
+            "arg_schema": {
+                arg: {"enum": list(spec.get("enum", ())),
+                      "default": spec.get("default")}
+                for arg, spec in (entry.get("arg_schema") or {}).items()
+            },
+        }
     return {
         "events": list(flow_core.EVENTS),
         "actions": [{"kind": kind, "tier": flow_core.ACTION_TIERS.get(kind)}
@@ -3187,11 +3641,14 @@ async def get_flow_catalog(guild_id: str, _: dict = Depends(verify_guild_access)
         "condition_kinds": list(flow_core.CONDITION_KINDS),
         "template_vars": list(flow_core.TEMPLATE_VARS),
         "rule_states": list(flow_core.RULE_STATES),
+        "invoke_keys": list(invoke_registry),
+        "invoke_registry": invoke_registry,
         "limits": {
             "max_rules_per_guild": flow_core.MAX_RULES_PER_GUILD,
             "max_actions_per_rule": flow_core.MAX_ACTIONS_PER_RULE,
             "max_conditions_per_rule": flow_core.MAX_CONDITIONS_PER_RULE,
             "max_template_chars": flow_core.MAX_TEMPLATE_CHARS,
+            "content_literal_max_chars": flow_core.CONTENT_LITERAL_MAX_CHARS,
             "timeout_max_minutes": flow_core.TIMEOUT_MAX_MINUTES,
             "max_graph_nodes": flow_core.MAX_GRAPH_NODES,
             "max_graph_conditions": flow_core.GRAPH_MAX_CONDITIONS,
@@ -3252,6 +3709,19 @@ async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
     existing_count = await shared_db.count_flow_rules(str(guild_id))
     if existing_count >= flow_core.MAX_RULES_PER_GUILD:
         raise HTTPException(status_code=400, detail="Rule cap reached for this server.")
+    # MOD-DEADLOCK (persona-p4): stamp the creator's synced roles
+    # at CREATE via the same _flow_owner_snapshot the enable path
+    # restamps from, so the dry-run ceiling's RT3-01 empty-snapshot
+    # fail-close does not deadlock non-owner creators. Author-side
+    # facts only: enable restamps fresh and re-evaluates the ceiling
+    # live. An unavailable snapshot at create stores [] (still a
+    # draft; dry-run/enable/live fail closed on it) rather than
+    # refusing a create that grants no authority by itself.
+    try:
+        owner_role_ids_snapshot = await _flow_owner_snapshot(
+            guild_id, str(payload.get("user_id") or "") or None)
+    except _FlowCeilingUnavailable:
+        owner_role_ids_snapshot = []
     record = {
         "id": uuid.uuid4().hex[:32],
         # M-8: guild_id is part of rule_version; stamp it at create
@@ -3263,7 +3733,7 @@ async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
         "actions": normalised["actions"],
         "state": "draft",
         "created_by": str(payload.get("user_id") or "") or None,
-        "owner_role_ids_snapshot": [],
+        "owner_role_ids_snapshot": owner_role_ids_snapshot,
         "tier": "",
         "version": "",
         "cooldown_seconds": _flow_cooldown(req),
@@ -3359,8 +3829,11 @@ async def dry_run_flow_rule(guild_id: str, rule_id: str,
     # target hierarchy/guild-owner guards against it would deny
     # every owner-authored preview. Owner/bot/role ceiling facts are
     # real either way; target-member guards re-judge at fire time.
-    ctx_for = _flow_lazy_ctx_for(
-        guild_id, record, getattr(req, "actor_id", None), facts_cache)
+    ctx_for = await _flow_prepare_ctx_for(
+        guild_id, eval_record, getattr(req, "actor_id", None), facts_cache,
+        prefetch_invoke=not (
+            switches["kill_switch_global"] or switches["guild_suspended"]
+            or not switches.get("invoke_enabled", False)))
     decisions = _flow_dispatch_or_503(
         flow_core, event, eval_record, ctx_for, switches)
     await _flow_audit_decisions(guild_id, record, event, decisions)
@@ -3371,18 +3844,12 @@ async def dry_run_flow_rule(guild_id: str, rule_id: str,
         promoted["state"] = "testing"
         await shared_db.update_flow_rule(str(guild_id), str(rule_id), promoted)
         record = promoted
-    view_decisions = [{
-        "rule_id": d.get("rule_id"),
-        "action_kind": (d.get("action") or {}).get("kind"),
-        "action_tier": flow_core.ACTION_TIERS.get((d.get("action") or {}).get("kind") or ""),
-        "outcome": d.get("outcome"),
-        "reason": d.get("reason"),
-        "dry_run": bool(d.get("dry_run")),
-        "rendered": d.get("rendered"),
-    } for d in decisions]
+    view_decisions = _flow_decision_views(flow_core, eval_record, decisions)
+    preview_message = _flow_preview_message(flow_core, eval_record, decisions)
     return {
         "status": "success",
         "dry_run": True,
+        **({"message": preview_message} if preview_message else {}),
         "ceiling_verified": "facts" in facts_cache,
         "kill_switch_global": switches["kill_switch_global"],
         "guild_suspended": switches["guild_suspended"],
@@ -3409,7 +3876,10 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
     alone is not manager authority), and a per-action
     ``ceiling_denial`` pre-check over the candidate actions with the
     same context shape the bot builds at enable time. Only then is
-    the rule stored enabled with the fresh snapshot.
+    the rule stored enabled with the fresh snapshot. L2 rules also
+    require a second-admin approval (M-12): approver != author,
+    approver == authenticated enabler, hash-bound to the current
+    rule content; consumed approvals are audited.
     """
     flow_core = _flow_core()
     switches = _flow_switches(guild_id)
@@ -3426,14 +3896,37 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
     dry_runs = await shared_db.count_flow_dry_runs(
         str(guild_id), str(record["id"]), str(record.get("version") or ""))
     candidate = dict(record)
-    bypass = bool(req and req.l0_bypass) and record.get("tier") == "L0"
-    if bypass:
-        candidate["_l0_bypass"] = True
+    candidate.pop("_l0_bypass", None)
+    # RT3-04: bypass is an explicit caller argument, never a flag
+    # inside the (tamperable) rule dict.
+    bypass = bool(req and req.l0_bypass) and flow_core.rule_tier(record) == "L0"
+    # M-12: L2 (timeout/untimeout/invoke) enable needs a second-admin
+    # approval — approver must differ from the rule author, must be
+    # the authenticated enabler, and must be bound to the current
+    # content hash. Explicit approval fields win when presented;
+    # otherwise the approval is minted from the authenticated
+    # enabler for the live rule content (single-use, audited below).
+    enabler_id = str(payload.get("user_id") or "")
+    l2_approval = None
+    if flow_core.rule_tier(record) == "L2":
+        l2_approval = {
+            "approver_id": str(
+                (req.l2_approver_id if req else None) or enabler_id),
+            "rule_version": str(
+                (req.l2_approved_version if req else None)
+                or flow_core.rule_version(record)),
+            "rule_id": str(record.get("id") or ""),
+        }
     allowed, reason = flow_core.can_enable(
-        candidate, dry_runs_for_version=dry_runs)
+        candidate, dry_runs_for_version=dry_runs,
+        enabler_id=enabler_id, approval=l2_approval,
+        allow_l0_bypass=bypass)
     if not allowed:
-        raise HTTPException(status_code=400,
-                            detail=f"Enable denied ({reason}).")
+        detail = f"Enable denied ({reason})."
+        switch = flow_core.disabled_feature_switch_for_rule(record)
+        if switch:
+            detail += " " + _flow_feature_off_message(switch)
+        raise HTTPException(status_code=400, detail=detail)
     candidate.pop("_l0_bypass", None)
     # Owner snapshot (synced roles): a load failure or an empty
     # snapshot means the owner's authority was never observed —
@@ -3474,16 +3967,57 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
     if not enabler_is_manager:
         raise HTTPException(status_code=403, detail="flow_enable_manager_required")
     # Enable-time ceiling pre-check (RES-1 R4), same per-action loop
-    # as the bot: panic is neutral here (fire-time gate).
-    for action in record.get("actions") or ():
-        denial = flow_core.ceiling_denial(
-            record, action, _flow_ceiling_ctx(facts, record, action))
-        if denial:
-            raise HTTPException(status_code=403,
-                                detail=f"Enable denied ({denial}).")
+    # as the bot: panic is neutral here (fire-time gate). Invoke
+    # actions additionally see the prefetched four-gate facts
+    # (guild grant + owner-as-invoker) and are subset-checked against
+    # the FRESH snapshot being stored, so a stale synced role the
+    # owner no longer holds live fails closed here instead of
+    # passing on a vacuous/old snapshot (RT3-01: the fresh snapshot
+    # also lands on the candidate that will be persisted).
+    invoke_facts = await _flow_invoke_gate_facts(guild_id, record, facts)
     candidate["owner_role_ids_snapshot"] = snapshot
+    snapshot_record = dict(record)
+    snapshot_record["owner_role_ids_snapshot"] = snapshot
+    for action in record.get("actions") or ():
+        ctx_record = (snapshot_record
+                      if action.get("kind") == "invoke_command" else candidate)
+        denial = flow_core.ceiling_denial(
+            ctx_record, action,
+            _flow_ceiling_ctx(facts, ctx_record, action,
+                              invoke_facts=invoke_facts))
+        if denial:
+            detail = f"Enable denied ({denial})."
+            switch = flow_core.feature_off_switch_name(
+                action=action, reason=denial)
+            if switch and flow_core.feature_switch_enabled(switch) is False:
+                detail += " " + _flow_feature_off_message(switch)
+            raise HTTPException(status_code=403, detail=detail)
     candidate["state"] = "enabled"
-    await shared_db.update_flow_rule(str(guild_id), str(rule_id), candidate)
+    # RT3-16 + M-12 + sec-delta F-1: write audits BEFORE the enabled
+    # commit, fail-closed. The L0-bypass audit failure must refuse
+    # the enable outright (503, in the bypass block below) rather
+    # than leave the rule enabled with no audit row exactly when
+    # the bypass matters; the L2 approval audit likewise refuses
+    # (503) instead of being logged-and-swallowed after the commit.
+    # A failure of the update below propagates after the audit rows,
+    # which is fail-closed (rule never live).
+    if l2_approval is not None:
+        try:
+            await shared_db.record_flow_execution(str(guild_id), {
+                "execution_id": uuid.uuid4().hex,
+                "rule_id": record.get("id"),
+                "rule_version": l2_approval.get("rule_version"),
+                "trigger_actor_id": l2_approval.get("approver_id"),
+                "rule_owner_id": record.get("created_by"),
+                "action_tier": "L2",
+                "outcome": "executed",
+                "reason_code": "l2_second_admin_approval",
+            })
+        except Exception:
+            logger.exception("flows api: L2 approval audit failed")
+            raise HTTPException(
+                status_code=503,
+                detail="Enable audit unavailable; flow enable refused.")
     if bypass:
         try:
             await shared_db.record_flow_execution(str(guild_id), {
@@ -3496,6 +4030,10 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
             })
         except Exception:
             logger.exception("flows api: enable-bypass audit failed")
+            raise HTTPException(
+                status_code=503,
+                detail="Enable audit unavailable; flow enable refused.")
+    await shared_db.update_flow_rule(str(guild_id), str(rule_id), candidate)
     return {"status": "success",
             "rule": await _flow_rule_view(guild_id, candidate)}
 
@@ -3598,6 +4136,13 @@ async def convert_flow_graph(guild_id: str, req: FlowGraphIn,
     existing_count = await shared_db.count_flow_rules(str(guild_id))
     if existing_count >= flow_core.MAX_RULES_PER_GUILD:
         raise HTTPException(status_code=400, detail="Rule cap reached for this server.")
+    # MOD-DEADLOCK: same create-time owner snapshot stamp as the
+    # plain create endpoint (see create_flow_rule).
+    try:
+        owner_role_ids_snapshot = await _flow_owner_snapshot(
+            guild_id, str(payload.get("user_id") or "") or None)
+    except _FlowCeilingUnavailable:
+        owner_role_ids_snapshot = []
     record = {
         "id": uuid.uuid4().hex[:32],
         # M-8: guild_id is part of rule_version; stamp it at create
@@ -3609,7 +4154,7 @@ async def convert_flow_graph(guild_id: str, req: FlowGraphIn,
         "actions": normalised["actions"],
         "state": "draft",
         "created_by": str(payload.get("user_id") or "") or None,
-        "owner_role_ids_snapshot": [],
+        "owner_role_ids_snapshot": owner_role_ids_snapshot,
         "tier": "",
         "version": "",
         "cooldown_seconds": max(
@@ -3680,8 +4225,11 @@ async def dry_run_flow_graph(guild_id: str, rule_id: str,
         eval_record["state"] = "testing"
     facts_cache = {}
     # Explicitly fixtured actor only (see the plain dry-run handler).
-    ctx_for = _flow_lazy_ctx_for(
-        guild_id, candidate, fixture.actor_id, facts_cache)
+    ctx_for = await _flow_prepare_ctx_for(
+        guild_id, eval_record, fixture.actor_id, facts_cache,
+        prefetch_invoke=not (
+            switches["kill_switch_global"] or switches["guild_suspended"]
+            or not switches.get("invoke_enabled", False)))
     decisions = _flow_dispatch_or_503(
         flow_core, event, eval_record, ctx_for, switches)
     await _flow_audit_decisions(guild_id, candidate, event, decisions)
@@ -3695,18 +4243,12 @@ async def dry_run_flow_graph(guild_id: str, rule_id: str,
         promoted["state"] = "testing"
         await shared_db.update_flow_rule(str(guild_id), str(rule_id), promoted)
         record = promoted
-    view_decisions = [{
-        "rule_id": d.get("rule_id"),
-        "action_kind": (d.get("action") or {}).get("kind"),
-        "action_tier": flow_core.ACTION_TIERS.get((d.get("action") or {}).get("kind") or ""),
-        "outcome": d.get("outcome"),
-        "reason": d.get("reason"),
-        "dry_run": bool(d.get("dry_run")),
-        "rendered": d.get("rendered"),
-    } for d in decisions]
+    view_decisions = _flow_decision_views(flow_core, eval_record, decisions)
+    preview_message = _flow_preview_message(flow_core, eval_record, decisions)
     return {
         "status": "success",
         "dry_run": True,
+        **({"message": preview_message} if preview_message else {}),
         "ceiling_verified": "facts" in facts_cache,
         "graph_applied": graph_applied,
         "candidate_version": candidate.get("version") or "",

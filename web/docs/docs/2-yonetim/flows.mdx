@@ -85,27 +85,37 @@ This is the most sensitive built-in action, so it carries an extra gate on top o
 | `voice_join` | A member joins a voice channel |
 | `voice_leave` | A member leaves a voice channel |
 | `member_join` | A member joins the server (after the join gate, if one is enabled) |
+| `message_created` | A member sends a guild message (content conditions match the text in memory only; bot commands are skipped for content matching) |
 
 ### Conditions (segments between `on=` and `action=`, all must be true)
 
 | Condition | Meaning | Example |
 |---|---|---|
-| `min_level=<n>` | The member crosses up to at least this level | `min_level=15` |
+| `min_level=<n>` | The member crosses up to at least this level — a **crossing test** (`level_at_least`): it fires only when the member reaches/crosses the threshold, **not a state predicate** for already being at or above it | `min_level=15` |
 | `has_role=@Role` | The member currently has this role | `has_role=@VIP` |
-| `lacks_role=@Role` | The member does **not** have this role | `lacks_role=@Muted` |
+| `lacks_role=@Role` | The member does **not** have this role (accepted alias of the canonical `not_has_role=`; prefer `not_has_role=` — it also composes inside a `group=any` group) | `lacks_role=@Muted` |
 | `channel_is=#channel` | The event happened in this channel (`kanal=` is accepted as a legacy alias) | `channel_is=#genel` |
+| `content_exact=<literal>` / `content_prefix=<literal>` / `content_contains=<literal>` / `content_word=<literal>` | Case-sensitive closed literal match against a `message_created` message (exact = whole trimmed message, prefix = starts with, contains = substring, word = whole-word). Maximum 128 chars; matched content is never stored. | `content_contains=!sos` |
+| `actor_is=<user>` | The event actor is exactly this user. The value may be a user mention (`<@id>`), a bare user ID, or a member name (an optional leading `@` is fine); role/channel names and role mentions do **not** resolve as a user. At most 3 per rule (and still within the 3-condition total below) | `actor_is=<@123456789012345678>` |
+| `msg_burst=<count>[/<window>]` | Message velocity (`message_created` rules only): the member sends at least `<count>` messages within `<window>` — bare seconds, or an `s`/`m` suffix such as `90s` / `3m`. Fires only on the crossing into the burst, not on every later message. Alias: `message_velocity_at_least=`. Count 1–100, window 1–600 seconds; a bare count uses the default 20 messages / 180 seconds. This needs the server owner's `FLOW_BURST_CONDITIONS_ENABLED` switch on (default off — while it is off, rules using this condition are denied as `feature_off`) | `msg_burst=20/3m` |
+| `voice_minutes_at_least=<minutes>` / `stream_minutes_at_least=<minutes>` | Cumulative voice/stream minutes at least this many minutes (1–10080). `voice_leave` rules only, evaluated when the session ends. The totals are kept **in memory only**: they reset on bot restart, and a restart also loses any session still open at that moment. This needs the server owner's `FLOW_VOICE_TIME_CONDITIONS_ENABLED` switch on (default off — while it is off, rules using these conditions are denied as `feature_off`) | `voice_minutes_at_least=60` |
 | `cooldown=<seconds>` | Minimum seconds between two firings of this rule for the same member (0–86400; this can only slow a rule down, never speed it past the built-in limits below) | `cooldown=60` |
+| `not_<condition>` (canonical; accepted alias `!<condition>`) | Negates that one condition only (`{"op": "not", "children": [<leaf>]}`) | `not_has_role=@Muted` |
+| `group=any` … `group=end` around condition segments (canonical OR form) | OR group (`{"op": "or", "children": [...]}`): true when any member is true; members may be negated with `not_`. Group nesting depth at most 2 (see the boolean note below); a one-segment accepted alias `any_of=<condition>;<condition>` (accepted alias `or=`) also works | `group=any \| has_role=@VIP \| has_role=@Sponsor \| group=end` |
+
+Boolean grammar: condition entries are AND-ed (at most 3 condition leaves in total counting group members — groups reorganise conditions, they do not multiply them; group nesting depth at most 2). Canonical spellings are `group=any` … `group=end` for OR and `not_<condition>` for negation; `any_of=`/`or=`, `!` and `lacks_role=` are accepted aliases only. Warning: `not_min_level=` on a `level_up` rule is true on every level-up that does not cross the threshold, so it can fire repeatedly unless a cooldown is set. Boolean combinations are live with **no dedicated switch** — only the global flows on/off switch (`FLOW_ENABLED`) applies (content conditions inside a combination still need their own switch, as above). Relatedly, `actor_is=` also has no dedicated switch.
 
 ### Actions (repeat the `action=` segment to add more, up to 3)
 
 | Action | Parameters | Notes |
 |---|---|---|
 | `send_message` | `channel=#channel` (optional), `text=<template>` | Sent as the bot, pings nobody. Without `channel=`, uses the event's channel. |
+| `send_embed` | `channel=#channel` (optional), `title=<template>`, `text=<template>`, `color=<colour>`, `footer=<template>` (at least one of `title=`/`text=`) | Sends an embed as the bot (tier L1, no dedicated switch — only the global flows switch applies; the bot needs the Embed Links permission). The template variables below render in `title=`, `text=` and `footer=`. Saved lengths are capped at title 256 / text 4096 / footer 2048 characters (rendered overflow is clipped). `color=` accepts a palette name (`black, white, red, green, blue, blurple, yellow, gold, orange, purple, pink, teal, grey, gray, dark`), a `#RRGGBB` or `0xRRGGBB` hex value, or a decimal 0–16777215; anything else is rejected when the rule is saved. Shares the one-send-per-firing budget with `send_message` — a rule cannot send both in one firing. |
 | `grant_role` | `role=@Role` | The role must sit **below your highest role and below the bot's highest role**. |
 | `revoke_role` | `role=@Role` | Same position rules as `grant_role`. |
 | `timeout` | `minutes=<1-60>` | See Example 3 for the owner gate. |
 | `untimeout` | — | Removes a flow timeout from the event member. |
-| `add_reaction` | `emoji=<emoji>` | Reacts to the triggering message with the emoji. Needs a message-carrying event (the built-in events carry none today), so check `f.akıs son` — live fires without a message are denied as `missing_message_ref`. |
+| `add_reaction` | `emoji=<emoji>` | Reacts to the triggering message with the emoji. Fires live on `message_created` (the triggering message); on events without a message it is denied as `missing_message_ref`. |
 | `set_nickname` | `text=<template>` | Sets the event member's nickname from the template (max 32 chars rendered). |
 | `grant_xp` | `amount=<1-1000>` | Grants XP to the event member (per-fire cap; daily/weekly caps apply). |
 | `grant_coins` | `amount=<1-10000>` | Grants coins to the event member's wallet (per-fire, daily and guild-wide caps apply). |
@@ -125,7 +135,19 @@ Templates may use these variables; anything else in `{...}` is rejected when you
 | `{level}` | The member's new level |
 | `{duration}` | Minutes the member spent in voice (voice_leave only) |
 
-Names coming from users are escaped before they are placed into a message: `@everyone`/`@here` cannot ping, markdown characters are neutralized, and a name that literally contains `{level}` stays plain text — values are never re-parsed. Templates are limited to 2000 characters, checked again after the variables are filled in.
+Names coming from users are escaped before they are placed into a message: `@everyone`/`@here` cannot ping, markdown characters are neutralized, and a name that literally contains `{level}` stays plain text — values are never re-parsed. Templates are limited to 2000 characters, checked again after the variables are filled in. The same variables also render in a `send_embed` action's `title=`, `text=` and `footer=` fields.
+
+### Presets (`from=`)
+
+A preset is shorthand for a rule you could write out in full: `f.akıs ekle <name> from=<preset> [params…]` (pipes optional; put a multi-word `text=` last). It expands to a plain rule through the normal validation path — nothing preset-shaped is stored — and then follows the same draft → test → enable lifecycle. `f.akıs templates` lists the five live presets. Any preset may also take `cooldown=<seconds>` (0–86400).
+
+| Preset | Parameters (required first) | Expands to |
+|---|---|---|
+| `person-watch` | `user=<@user>` required; optional `text=` (default: a localized "{user} joined the voice channel!"), `channel=` | `voice_join` when that user joins voice → sends a message (as the bot) |
+| `person-speak` | `user=<@user>` required; optional `emoji=` (default 👀), `content_contains=` | `message_created` by that user (optionally only when the message contains the literal) → reacts with the emoji |
+| `selam-reaction` | `channel=#channel` required; optional `emoji=` (default 👋), `content_contains=` (default `selam`) | `message_created` in that channel containing the literal → reacts with the emoji (the content part sits under the usual content-conditions switch) |
+| `level-swap` | `revoke_role=@Role` and `grant_role=@Role` required; optional `min_level=` (default 10) | `level_up` crossing that level → revokes the first role, then grants the second |
+| `welcome-voice` | all optional: `text=` (default a localized "Welcome {user}!"), `channel=` | `voice_join` → sends the welcome message |
 
 ---
 
@@ -148,7 +170,11 @@ Flows are powerful because they run without anyone typing a command. These bound
 |---|---|
 | Rules per server | 50 |
 | Actions per rule | 3 |
-| Conditions per rule | 3 |
+| Conditions per rule | 3 leaves total (boolean groups count their leaves; nesting depth ≤ 2) |
+| `actor_is=` per rule | 3 |
+| Message burst (`msg_burst=`) | 1–100 messages in 1–600 seconds (default 20 / 180s); `message_created` only |
+| Voice/stream minutes conditions | 1–10080 minutes; `voice_leave` only; in-memory (lost on restart) |
+| Embed fields (`send_embed`) | title ≤ 256, text ≤ 4096, footer ≤ 2048 characters; at most 1 send action’s worth per firing, shared with `send_message` |
 | Rule name | 1 word, up to 64 characters |
 | Message template | 2000 characters (before and after filling in variables) |
 | Timeout length | 1–60 minutes |
@@ -165,12 +191,12 @@ Flows are powerful because they run without anyone typing a command. These bound
 Work through this list in order. `f.akıs liste` shows each rule's state; `f.akıs test <name>` shows, per action, the outcome and reason a dry-run produced — that is the fastest way to see exactly which check failed.
 
 1. **State.** Is the rule `enabled`? A `draft` has never been tested, a `testing` rule passed a dry-run but is not live yet, a `disabled` rule was turned off, and a `suspended` rule was stopped automatically (see 4–6 below). Run `f.akıs test <name>`, then `f.akıs enable <name>`.
-2. **Condition not met.** `min_level=` fires only on the upward crossing of that exact threshold — a member already above it who keeps levelling will not re-fire it. `has_role=`/`lacks_role=` read the member's roles at the moment of the event. `channel_is=` must match the event's channel.
+2. **Condition not met.** `min_level=` fires only on the upward crossing of that exact threshold — a member already above it who keeps levelling will not re-fire it. `has_role=`/`lacks_role=` read the member's roles at the moment of the event. `channel_is=` must match the event's channel. `actor_is=` must name the exact member who caused the event. A `msg_burst=` rule needs its burst switch on and fires only on the crossing; a voice/stream-minutes rule needs its switch on, must be a `voice_leave` rule, and its totals restart from zero whenever the bot restarts. If a dry-run reports `feature_off`, the switch for that condition is off — ask the bot owner; there is no per-feature switch for boolean combinations, `actor_is=`, `send_embed` or presets beyond the global flows switch.
 3. **The event actor is a bot.** Flows deliberately ignore bot actors and anything the bot itself caused, so flow actions can never chain into other flows.
 4. **Permission ceiling lost (`suspended`).** You (the owner) no longer hold what the rule needs — for example the role moved above your highest role, you lost Moderate Members for a timeout rule, the bot lost its permission or channel access, or a snapshotted role was removed from you. Restore the permission, then dry-run and re-enable. A promotion does **not** silently widen an old rule: re-enabling records a fresh check.
 5. **Breaker tripped (`suspended`).** 50 denials in a minute or 10 Discord errors in a row suspend the rule. The usual cause is a condition that matches constantly (e.g. voice flapping) or a deleted role/channel target. Fix the cause, add a `cooldown=`, then re-enable.
 6. **Rate limit.** Rapid repeats are denied silently: the 5-second per-member floor, your own `cooldown=`, the per-rule and per-server minute buckets, the 5-rules-per-event cap, or the daily cap. Voice join/leave flapping is the classic case — add a cooldown.
-7. **Target problem.** The role or channel was deleted, the channel is no longer one the bot can post in, or the action targets the server owner (always denied). Recreate the target, update the rule, dry-run, re-enable.
+7. **Target problem.** The role or channel was deleted, the channel is no longer one the bot can post in (for `send_embed`, the bot also needs the Embed Links permission there), or the action targets the server owner (always denied). Recreate the target, update the rule, dry-run, re-enable.
 8. **Panic lock.** While a server is panic-locked, flow timeouts are blocked.
 
 Every firing decision — executed, dry-run, or denied, with its reason — is written to the flow audit log (`flow_executions`, metadata only; rendered message text is never stored). Use the dry-run output and the rule state in `f.akıs liste` as your in-bot view of that log: if a reason like `ceiling_owner_lost`, `rate_rule_actor`, or a breaker code appears there, the checks above tell you which one it was.

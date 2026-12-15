@@ -221,6 +221,34 @@
     "about": {
       "help": "Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir"
     },
+    "akıs": {
+      "desc": "Mantık akışları: olay -> koşul -> eylem otomasyonları.",
+      "help": "Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil. Burst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir)."
+    },
+    "akıs-disable": {
+      "help": "Bir akış kuralını devre dışı bırakır (korunur, asla ateşlenmez)."
+    },
+    "akıs-ekle": {
+      "help": "Taslak kural oluşturur: f.akıs ekle <ad> | on=... | action=..."
+    },
+    "akıs-enable": {
+      "help": "Test edilmiş kuralı etkinleştirir (anlık tavan + grafik yeniden denetimi)."
+    },
+    "akıs-istatistik": {
+      "help": "Kural başına sayaçları gösterir: f.akıs istatistik [kural]."
+    },
+    "akıs-liste": {
+      "help": "Bu sunucudaki akış kurallarını listeler."
+    },
+    "akıs-sil": {
+      "help": "Bir akış kuralını adıyla siler."
+    },
+    "akıs-son": {
+      "help": "Son akış çalıştırmalarını gösterir: f.akıs son [N] [kural]."
+    },
+    "akıs-test": {
+      "help": "Bir kuralı sahte olayla dener (Discord'da değişiklik yapmaz)."
+    },
     "anti-nuke": {
       "desc": "Anti-nuke panik kilidi ayarları ve durumu.",
       "help": "Anti-nuke panik kilidi: tehlikeli aksiyon patlamasında otomatik kilit, durum ve eşikler."
@@ -2039,20 +2067,25 @@
     "welcome_ping": "Hoş geldin {mention}! Sana küçük bir tur hazırladım 🧭"
   },
   "flows": {
-    "action_not_allowlisted": "Bu eylem izin listesinde yok (send_message, grant_role, revoke_role, timeout, untimeout, add_reaction, set_nickname, grant_xp, grant_coins).",
+    "action_not_allowlisted": "Bu eylem izin listesinde yok (send_message, send_embed, grant_role, revoke_role, timeout, untimeout, add_reaction, set_nickname, grant_xp, grant_coins).",
     "added_ok": "**{name}** akışı taslak olarak oluşturuldu (seviye {tier}). Deneme çalıştırması için `f.akıs test {name}`, etkinleştirmek için `f.akıs enable {name}` kullanın.",
     "bad_channel": "Geçersiz kanal. Bir kanal etiketi veya kimliği kullanın.",
     "bad_cooldown": "Bekleme süresi 0-86400 saniye arasında tam sayı olmalı.",
     "bad_amount": "amount tam sayı ve aralık içinde olmalı (grant_xp: 1-1000, grant_coins: 1-10000).",
     "bad_emoji": "add_reaction için emoji=<unicode emoji veya özel emoji etiketi> gerekir.",
     "kill_switch_hint": "Akışlar şu anda bir kill switch ile kapalı (bot sahibi düzeyi): bot sahibi akışları yeniden açana (FLOW_ENABLED) kadar hiçbir şey çalışmaz.",
+    "feature_off": "Bu özellik bot sahibi anahtarıyla kapalı ({switch}): bot sahibinden {switch}=1 yapmasını (ve yeniden başlatmasını) isteyin — ondan önce test/etkinleştirme aynı şekilde başarısız olur.",
+    "bad_condition": "Geçersiz koşul. Geçerli bir değerle min_level=, has_role=, lacks_role=, channel_is=, actor_is=, content_exact=, content_prefix=, content_contains=, content_word= veya voice_minutes_at_least=, stream_minutes_at_least=, cooldown= kullanın (content_* koşulları on=message_created gerektirir). voice_minutes_at_least=/stream_minutes_at_least= yalnızca voice_leave içindir.",
     "reaction_hint": "add_reaction, tetikleyen mesaja tepki verir; yerleşik olaylar mesaj taşımaz, bu yüzden canlı çalıştırmalar bir mesaj taşıyan olay eklenene kadar `f.akıs son` içinde missing_message_ref olarak görünür.",
     "bad_level": "min_level tam sayı olmalı.",
+    "bad_event": "Bu olay geçerli değil. on=level_up, on=voice_join, on=voice_leave, on=member_join veya on=message_created kullanın.",
+    "comma_action": "Birden fazla eylem virgülle değil `|` ile ayrılmalı — örn. `| action=send_message text=merhaba | action=grant_xp amount=10`.",
     "bad_minutes": "timeout için minutes=<1-60> gerekir.",
     "bad_name": "Kural adı eksik veya çok uzun (en fazla 64 karakter).",
     "bad_role": "Geçersiz rol. Bir rol etiketi veya kimliği kullanın (@everyone olmaz).",
     "bad_template": "text= sonrasına bir şablon metni gerekir (send_message ve set_nickname metinlerini buradan alır).",
-    "cycle_rejected": "Reddedildi: bu kural bir döngü oluşturur: {cycle}",
+    "cycle_rejected": "Reddedildi: bu kural bir döngü oluşturur ({cycle}). Bu akışların birbirini tetikleyemeyeceği şekilde tetikleyiciyi veya bir eylemi değiştirip yeniden deneyin.",
+    "cycle_unnamed_rule": "adsız bir akış",
     "db_unavailable": "Akış deposu şu anda kullanılamıyor; hiçbir şey değiştirilmedi.",
     "deleted_ok": "**{name}** akışı silindi.",
     "disabled_ok": "**{name}** akışı devre dışı bırakıldı (saklanıyor, çalışmayacak).",
@@ -2060,14 +2093,25 @@
     "enable_denied": "Henüz etkinleştirilemez ({reason}). `f.akıs test <name>` ile kuralı denetleyin, nedeni düzeltin, sonra tekrar etkinleştirin.",
     "enabled_ok": "**{name}** akışı etkinleştirildi.",
     "guild_only": "Mantık akışları yalnızca bir sunucu içinde yönetilebilir.",
-    "help": "Mantık akışları: `f.akıs ekle <ad> | on=level_up | min_level=15 | action=grant_role role=@Rol` taslak oluşturur (sunucu başına en fazla 50, 3 eylem, 3 koşul); `f.akıs test <ad>` deneme çalıştırması yapar; `f.akıs enable <ad>` etkinleştirir; `f.akıs disable <ad>` devre dışı bırakır; `f.akıs liste` listeler; `f.akıs sil <ad>` siler. Olaylar: level_up, voice_join, voice_leave, member_join. Koşullar: min_level=, has_role=, lacks_role=, channel_is=, cooldown=. Eylemler: send_message channel= text= (değişkenler: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (sahip Üyeleri Yönete gerek duyar; kullanıcı başına saatte en fazla bir kez), add_reaction emoji= (tetikleyen mesaja tepki verir; mesaj taşıyan olay gerekir), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Son çalıştırmalar/sayaçlar: `f.akıs son [N] [kural]`, `f.akıs istatistik [kural]`. Bir akış, senin ve botun şu an yapabileceğinden fazlasını asla yapamaz; roller seninkinin ve botunkinin altında olmalı.",
+    "help": "Mantık akışları — olay -> koşul -> eylem otomasyonları.\nOluştur: `f.akıs ekle <ad> | on=level_up | min_level=15 | action=grant_role role=@Rol` (taslak; sunucu başına en fazla 50, 3 eylem, 3 koşul)\nÖrnekler: OR: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol` · NOT: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`\nNot: min_level= bir geçiş testidir (level_at_least), durum koşulu değildir: yalnızca üye eşiğe ulaştığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil.\nYaşam döngüsü: `f.akıs test <ad>` deneme çalıştırması yapar -> `f.akıs enable <ad>` etkinleştirir -> `f.akıs disable <ad>` devre dışı bırakır (korunur, asla ateşlenmez)\nYönet: `f.akıs liste` · `f.akıs sil <ad>`\nSon çalıştırmalar/sayaçlar: `f.akıs son [N] [kural]` · `f.akıs istatistik [kural]`\nOlaylar: level_up, voice_join, voice_leave, member_join, message_created\nKoşullar: min_level=, has_role=, lacks_role=, channel_is=, actor_is=, msg_burst=, voice_minutes_at_least=, stream_minutes_at_least=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown=\nEylemler: send_message channel= text= (değişkenler: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), send_embed title= text= color= footer= channel=, grant_role role=, revoke_role role=, timeout minutes=1-60 (sahip Üyeleri Yönete gerek duyar; kullanıcı başına saatte en fazla bir kez), add_reaction emoji= (tetikleyen mesaja tepki verir; mesaj taşıyan olay gerekir), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout\nKatmanlar: L0 = yalnızca send_message (etkinleştirmeden önce deneme çalıştırması veya denetimli bypass `f.akıs enable <ad> bypass`); L1 = grant_role, revoke_role, add_reaction, send_embed, set_nickname, grant_xp, grant_coins (ilk etkinleştirmeden önce deneme çalıştırması gerekir); L2 = timeout, untimeout (deneme çalıştırması gerekir)\nBir akış, senin ve botun şu an yapabileceğinden fazlasını asla yapamaz; roller seninkinin ve botunkinin altında olmalı. Invoke izinleri: `f.akıs invoke grant <anahtar>` (yalnızca sunucu sahibi), `f.akıs invoke list`, `f.akıs invoke revoke <anahtar>`. Faz-3 olayları/koşulları: message_created; content_exact=, content_prefix=, content_contains=, content_word=. Bot sahibi anahtarları: FLOW_CONTENT_TRIGGERS_ENABLED, FLOW_CHAINING_ENABLED, FLOW_INVOKE_ENABLED.\nBoolean koşulları (tercih edilen yazım): OR alternatifleri için group=any ... group=end kullanın ve bir koşulu olumsuzlamak için not_<key>= kullanın (ör. not_has_role=@Rol; grup üyeleri not_ kullanabilir; toplam en fazla 3 koşul; iç içe grup yok). Kabul edilen alternatif yazımlar: tek bölümlük any_of=<koşul>;<koşul> (kısa yolu or=), !<key>= ve not_has_role= için alternatif olarak lacks_role= (özellikle grup içinde not_has_role= tercih edin).\nŞablonlar: `f.akıs templates` · `f.akıs ekle <ad> from=selam-reaction channel=#kanal` (hazır akışlar burst-alert ve voice-vip dahil, normal taslak olarak oluşur)\nBurst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir).",
     "invalid_rule": "Kural reddedildi ({reason}).",
+    "invoke_already_granted": "**{cmd}** bu sunucuda zaten izinli.",
+    "invoke_granted_ok": "**{cmd}** bu sunucu için izinlendi. Bu anahtarı kullanan kurallar yine de deneme/etkinleştirme kapılarından geçmelidir (invoke L2 kalır).",
+    "invoke_help": "Invoke izinleri: `f.akıs invoke grant <anahtar>` (yalnızca sunucu sahibi), `f.akıs invoke list`, `f.akıs invoke revoke <anahtar>`. Kayıtlı anahtarlar: {keys}.",
+    "invoke_list_empty": "Bu sunucuda henüz invoke izni yok.",
+    "invoke_list_line": "**{cmd}** — izin veren: {by}, zaman: {at}",
+    "invoke_list_title": "Invoke izinleri",
+    "invoke_missing_key": "Bir akış komut anahtarı gerekli, örn. `f.akıs invoke grant rep_count`.",
+    "invoke_not_granted": "Bu sunucuda **{cmd}** için izin yok.",
+    "invoke_owner_only": "Invoke komutu iznini yalnızca sunucu sahibi verebilir. Sunucu sahibinden `f.akıs invoke grant {cmd}` çalıştırmasını isteyin.",
+    "invoke_revoked_ok": "**{cmd}** bu sunucu için kaldırıldı. Bu anahtarı kullanan kurallar artık reddedilecek (invoke_guild_denied).",
+    "invoke_unknown_key": "**{cmd}** kayıtlı bir invoke komutu değil. Kayıtlı anahtarlar: {keys}.",
     "list_empty": "Bu sunucuda henüz akış kuralı yok.",
-    "list_line": "**{name}** — {event} (durum: {state}, kademe: {tier})",
+    "list_line": "**{name}** — {event} -> {actions} (durum: {state}, kademe: {tier})",
     "list_title": "Mantık akışları",
     "missing_action": "En az bir action bölümü ekleyin, örn. `| action=send_message text=merhaba {user}`.",
     "missing_event": "Tetikleyici bölümünü ekleyin, örn. `| on=level_up`.",
-    "missing_name": "Kullanım: `f.akıs ekle <ad> | on=<olay> | [min_level=|has_role=|lacks_role=|channel_is=|cooldown=] | action=...`",
+    "missing_name": "Kullanım: `f.akıs ekle <ad> | on=<olay> | [min_level=|has_role=|lacks_role=|channel_is=|actor_is=|cooldown=] | action=...`",
     "missing_rule_name": "Bir kural adı gerekli, örn. `f.akıs test <ad>`.",
     "no_permission": "Mantık akışlarını yönetmek için Sunucuyu Yönet izni gerekir.",
     "not_found": "Bu sunucuda **{name}** adlı akış kuralı yok.",
@@ -2085,8 +2129,29 @@
     "stats_title": "Akış sayaçları",
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Deneme çalıştırması hiçbir şeyle eşleşmedi (koşullar sentetik olay için sağlanmıyor).",
-    "unknown_option": "Bilinmeyen seçenek bölümü. on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= veya action= kullanın.",
-    "unknown_subcommand": "Bilinmeyen akış alt komutu **{name}**. ekle, liste, sil, test, enable, disable, son veya istatistik kullanın."
+    "unknown_option": "Bilinmeyen seçenek bölümü. on=, min_level=, has_role=, lacks_role=, channel_is=, actor_is=, msg_burst=, voice_minutes_at_least=, stream_minutes_at_least=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown= veya action= kullanın. Alternatifleri group=any ... group=end ile gruplandırın, bir koşulu not_<key>= ile olumsuzlayın. voice_minutes_at_least=/stream_minutes_at_least= yalnızca voice_leave içindir.",
+    "unknown_subcommand": "Bilinmeyen akış alt komutu **{name}**. ekle (add/create/kur), liste (list), sil (delete/remove), test (dryrun/deneme), enable (ac/etkinlestir), disable (kapat/pasif), son (recent/executions/gecmis) veya istatistik (stats/counters/sayac), templates veya invoke kullanın.",
+    "did_you_mean": "Bunu mu demek istedin: **{suggestion}**?",
+    "bare_no_permission": "Mantık akışlarını yönetmek için Sunucuyu Yönet izni gerekir. Bir akış kurdurman gerekirse sunucu sahibine veya Sunucuyu Yönet yetkisi olan bir yöneticiye sor.",
+    "bad_actor": "Geçersiz kullanıcı. Bir kullanıcı bahsedilmesi veya id kullanın.",
+    "bad_any_of": "Geçersiz any_of grubu. group=any ... group=end kullanın (veya any_of=<koşul>;<koşul>); en az iki koşul, iç içe grup yok (koşullar VE ile bağlanır; toplam en fazla 3 koşul).",
+    "bad_group": "Geçersiz boolean grubu. group=any ... group=end arasına en az iki koşul koyun; iç içe grup ve başıboş group=end kullanılamaz (koşullar VE ile bağlanır; toplam en fazla 3 koşul).",
+    "too_many_conditions": "Çok fazla koşul. Bir kural, grupların içindeki koşullar dahil, toplam en fazla 3 koşul alabilir.",
+    "bad_burst": "msg_burst <sayı>[/<pencere>] biçiminde olmalı; sayı 1-100, pencere en fazla 600 saniye (örn. msg_burst=20/3m).",
+    "bad_voice_minutes": "voice_minutes_at_least için 1-10080 arası tam sayı (dakika) gerekir (yalnızca voice_leave).",
+    "bad_stream_minutes": "stream_minutes_at_least için 1-10080 arası tam sayı (dakika) gerekir (yalnızca voice_leave).",
+    "bad_color": "send_embed için color=<palet adı (red, green, blue...) veya #RRGGBB> gerekir.",
+    "preset_level_swap": "`level-swap` — seviye atlayınca eski rolü alıp yeni rolü verir: `from=level-swap revoke_role=@Eski grant_role=@Yeni [min_level=10]`",
+    "preset_selam_reaction": "`selam-reaction` — kanalda `selam` içeren mesaja tepki verir: `from=selam-reaction channel=#kanal [emoji=👋] [content=selam]`",
+    "preset_welcome_voice": "`welcome-voice` — ses kanalına gireni selamlar: `from=welcome-voice [channel=#kanal] [text=Hoş geldin {user}!]`",
+    "templates_title": "Akış şablonları",
+    "templates_usage": "Şablondan taslak akış oluşturun: `f.akıs ekle <ad> from=<şablon> [parametreler]` — sonuç, normal doğrulamadan geçen olağan bir akış kuralıdır.",
+    "unknown_preset": "Bilinmeyen şablon **{preset}**. Listeyi görmek için `f.akıs templates` kullanın.",
+    "preset_person_watch": "`person-watch` — belirli bir kişi ses kanalına girince mesaj gönderir: `from=person-watch user=@Kullanıcı [channel=#kanal] [text={user} sese katıldı!]`",
+    "preset_person_speak": "`person-speak` — belirli bir kişi mesaj gönderince tepki verir: `from=person-speak user=@Kullanıcı [emoji=👀] [content_contains=selam]`",
+    "preset_burst_alert": "`burst-alert` — üye art arda mesaj gönderince bir günlük kanalına embed uyarısı gönderir: `from=burst-alert channel=#log [count=20] [window=180]`",
+    "preset_voice_vip": "`voice-vip` — üye yeterince dakika sesli kaldıktan sonra ayrılınca rol verir: `from=voice-vip role=@VIP [minutes=300]`",
+    "ceiling_owner_perm_lost": "Kural sahibi bu eylemin gerektirdiği izne artık sahip değil (etkinleştirme anındaki anlık görüntüsü kayıtlı)."
   },
   "forms": {
     "admin_settings": {
@@ -4776,7 +4841,8 @@
     "try_button": "Örnekle Dene",
     "welcome_body": "Ben **Kumiho** 🤖 Topluluğu yönetmek, eğlenmek ve seviye atlamak için buradayım.\n\n👇 **Bir kategori seç** — sana uygun komutları göstereyim. Sonra **Örnekle Dene** butonuyla güvenli bir örneğe bakabilirsin.\n\n🔒 Merak etme: butonlara bastığında verdiğim yanıtları **yalnızca sen** görürsün, kanala bir şey yazılmaz.\n\nİpucu: her komut üç yolla çalışır — `f.tur`, `/tur` veya `@Kumiho tur`; hangisi kolaysa onu seç.",
     "welcome_guidance": "**İlk adımlar:** Bu turu istediğin an `/tur` ile tekrar açabilir, tüm komutları `f.help` ile görebilir ve botun dilini `/language` ile değiştirebilirsin. Davet butonuyla Kumiho'yu başka bir sunucuya da ekleyebilirsin.",
-    "welcome_title": "🎉 {guild} sunucusuna hoş geldin, {member}!"
+    "welcome_title": "🎉 {guild} sunucusuna hoş geldin, {member}!",
+    "entry_flow": "Mantık akışları: yöneticiler olay -> koşul -> eylem otomasyonu kurar (Sunucuyu Yönet izni gerekir)."
   },
   "utils": {
     "about": {

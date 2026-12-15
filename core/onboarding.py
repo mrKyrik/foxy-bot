@@ -147,6 +147,7 @@ CATEGORIES: tuple[dict, ...] = (
             ("f.purge", "Bulk-delete messages (permission required)."),
             ("f.warn", "Warns a member; undo with Undo when wrong (permission required)."),
             ("f.modlogs", "Shows moderation history; pick the last 7/30 days or all via the period filter (permission required)."),
+            ("f.flow", "Logic flows: event -> condition -> action automations that admins set up with Manage Server permission (permission required)."),
             ("f.automod", "Automatic filters (anti-link, anti-spam, profanity and zalgo) plus a whitelist, toggled from one panel or with subcommands (permission required)."),
         ),
         "demo_usage": "f.modpanel",

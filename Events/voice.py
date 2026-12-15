@@ -78,6 +78,57 @@ class VoiceEvents(commands.Cog):
         except (TypeError, ValueError):
             return None
 
+    async def _voice_leave_bot_initiated(self, member, action) -> bool:
+        """True when this bot disconnected/moved the member from voice.
+
+        Resolves the audit-log actor for a recent (<=10s) ``action``
+        entry (``member_disconnect`` for a leave, ``member_move`` for
+        a channel switch) targeting ``member``: bot-initiated only
+        when the entry's user is this bot itself, so a mod kick from
+        voice executed through the bot never fires timeout-on-leave
+        rules (catalog E6). Every failure mode — no audit-log
+        permission, fake/missing guild surface, stale or foreign
+        entry — falls back to False (the member's own leave) and
+        never raises into the voice listener.
+        """
+        try:
+            guild = getattr(member, "guild", None)
+            bot_user = getattr(self.bot, "user", None)
+            if guild is None or bot_user is None:
+                return False
+            me = getattr(guild, "me", None)
+            perms = getattr(me, "guild_permissions", None)
+            if not bool(getattr(perms, "view_audit_log", False)):
+                return False
+            audit_logs = getattr(guild, "audit_logs", None)
+            if audit_logs is None:
+                return False
+            now = discord.utils.utcnow()
+            async for entry in audit_logs(action=action, limit=5):
+                target = getattr(entry, "target", None)
+                if target is None or getattr(target, "id", None) != member.id:
+                    continue
+                created = getattr(entry, "created_at", None)
+                age = 0.0
+                if created is not None:
+                    try:
+                        age = (now - created).total_seconds()
+                    except Exception:
+                        age = 0.0
+                if age < -5 or age > 10:
+                    return False  # newest-first: older entries only stale
+                user = getattr(entry, "user", None)
+                return user is not None and getattr(user, "id", None) == bot_user.id
+            return False
+        except Exception:
+            log.warning(
+                "voice: bot-initiated audit lookup failed guild=%s member=%s",
+                getattr(getattr(member, "guild", None), "id", None),
+                getattr(member, "id", None),
+                exc_info=True,
+            )
+            return False
+
     async def _apply_voice_role_grants(self, member, channel, *, adopt_existing=False) -> None:
         """Grant mapped roles for a voice join (best effort, never raises).
 
@@ -345,11 +396,14 @@ class VoiceEvents(commands.Cog):
             try:
                 from Commands.flows import emit_flow_event
 
-                # bot_initiated stays False: audit-actor resolution for
-                # bot disconnects is catalogued as E6 (Phase 2).
+                # bot_initiated is resolved from the audit log (E6):
+                # a bot-caused disconnect never reads as a voluntary
+                # leave, so timeout-on-leave rules stay closed.
                 # duration_minutes lifts the session length computed
                 # above into a numeric payload field (catalog E3).
                 await emit_flow_event(self.bot, "voice_leave", member.guild, member, before.channel,
+                                      bot_initiated=await self._voice_leave_bot_initiated(
+                                          member, discord.AuditLogAction.member_disconnect),
                                       duration_minutes=duration_minutes)
             except Exception:
                 log.exception("flows: voice_leave emission failed (voice listener unaffected)")
@@ -385,9 +439,11 @@ class VoiceEvents(commands.Cog):
             try:
                 from Commands.flows import emit_flow_event
 
-                # bot_initiated stays False: audit-actor resolution for
-                # bot disconnects is catalogued as E6 (Phase 2).
-                await emit_flow_event(self.bot, "voice_leave", member.guild, member, before.channel)
+                # bot_initiated is resolved from the audit log (E6):
+                # a bot-caused move never reads as a voluntary leave.
+                await emit_flow_event(self.bot, "voice_leave", member.guild, member, before.channel,
+                                      bot_initiated=await self._voice_leave_bot_initiated(
+                                          member, discord.AuditLogAction.member_move))
             except Exception:
                 log.exception("flows: voice_leave emission failed (voice listener unaffected)")
             await self._apply_voice_role_grants(member, after.channel)
@@ -397,6 +453,16 @@ class VoiceEvents(commands.Cog):
                 await emit_flow_event(self.bot, "voice_join", member.guild, member, after.channel)
             except Exception:
                 log.exception("flows: voice_join emission failed (voice listener unaffected)")
+            # FLOW6 v1: the switch's voice_leave closed any stream
+            # segment; reopen it when the member is still streaming
+            # in the new channel (no self_stream transition fires).
+            try:
+                from Commands.flows import note_voice_stream_transition
+
+                note_voice_stream_transition(
+                    self.bot, member.guild, member, bool(after.self_stream))
+            except Exception:
+                log.exception("flows: voice-stream transition note failed (voice listener unaffected)")
             
             if send_embed and settings["ses_switch_on"]:
                 embed.title = t("events.voice.switch_title", loc)
@@ -413,6 +479,16 @@ class VoiceEvents(commands.Cog):
         if before.self_stream != after.self_stream:
             # Open/closed event depending on the new state
             event_name = "ses_stream_on" if after.self_stream else "ses_stream_off"
+
+            # FLOW6 v1: feed the Flows cog's in-memory stream-time
+            # tracker (stream segments also close on voice_leave).
+            try:
+                from Commands.flows import note_voice_stream_transition
+
+                note_voice_stream_transition(
+                    self.bot, member.guild, member, bool(after.self_stream))
+            except Exception:
+                log.exception("flows: voice-stream transition note failed (voice listener unaffected)")
 
             # DB log
             db_details = {

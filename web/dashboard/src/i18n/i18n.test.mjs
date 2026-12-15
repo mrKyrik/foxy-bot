@@ -16,16 +16,18 @@ import flowsTr from './locales/tr/flows.js';
 import flowsEn from './locales/en/flows.js';
 import flowsDe from './locales/de/flows.js';
 import flowsFr from './locales/fr/flows.js';
+import flowsEs from './locales/es/flows.js';
 
 test('normalizeLocale: bolge kodu ve buyuk harf indirgenir', () => {
   assert.equal(normalizeLocale('tr-TR'), 'tr');
   assert.equal(normalizeLocale('EN_us'), 'en');
   assert.equal(normalizeLocale(' de '), 'de');
   assert.equal(normalizeLocale('fr-FR'), 'fr');
+  assert.equal(normalizeLocale('es'), 'es');
+  assert.equal(normalizeLocale('es-ES'), 'es');
 });
 
 test('normalizeLocale: desteklenmeyen/bos -> null (zincirde sonraki halka)', () => {
-  assert.equal(normalizeLocale('es'), null);
   assert.equal(normalizeLocale(''), null);
   assert.equal(normalizeLocale(null), null);
   assert.equal(normalizeLocale(undefined), null);
@@ -35,7 +37,8 @@ test('detectLocale zinciri: stored > navigator > en', () => {
   assert.equal(detectLocale({ stored: 'de', navigatorLanguage: 'tr-TR' }), 'de');
   assert.equal(detectLocale({ stored: 'xx', navigatorLanguage: 'tr-TR' }), 'tr');
   assert.equal(detectLocale({ stored: null, navigatorLanguage: 'fr-FR' }), 'fr');
-  assert.equal(detectLocale({ stored: null, navigatorLanguage: 'es-ES' }), 'en');
+  assert.equal(detectLocale({ stored: null, navigatorLanguage: 'es-ES' }), 'es');
+  assert.equal(detectLocale({ stored: null, navigatorLanguage: 'xx-YY' }), 'en');
   assert.equal(detectLocale({}), 'en');
 });
 
@@ -102,6 +105,43 @@ test('locale parity: identical key sets across tr/en/de/fr (common + settings)',
     for (const [k, v] of Object.entries(dict)) {
       assert.equal(typeof v, 'string', `${k} must be a string`);
       assert.ok(v.trim().length > 0, `${k} must not be empty`);
+    }
+  }
+});
+
+test('flows.graph_editor parity: identical key sets across tr/en/de/fr/es', () => {
+  const pick = (o) => Object.keys(o).filter((k) => k.startsWith('flows.graph_editor.')).sort();
+  const dicts = [flowsTr, flowsEn, flowsDe, flowsFr, flowsEs];
+  const baseKeys = pick(flowsTr);
+  assert.ok(baseKeys.length > 0, 'graph_editor keys exist');
+  for (const d of dicts) assert.deepEqual(pick(d), baseKeys);
+});
+
+test('flows.graph_editor Phase-3 keys exist in all five locales', () => {
+  const phase3 = [
+    'flows.graph_editor.event_message_created',
+    'flows.graph_editor.condition_content_exact',
+    'flows.graph_editor.condition_content_prefix',
+    'flows.graph_editor.condition_content_contains',
+    'flows.graph_editor.condition_content_word',
+    'flows.graph_editor.action_invoke_command',
+    'flows.graph_editor.param_literal',
+    'flows.graph_editor.param_literal_hint',
+    'flows.graph_editor.param_flow_command_key',
+    'flows.graph_editor.param_flow_args',
+    'flows.graph_editor.param_target_member_ref',
+    'flows.graph_editor.param_target_channel_ref',
+    'flows.graph_editor.invoke_key_rep_count',
+    'flows.graph_editor.invoke_key_disabled_reason',
+    'flows.graph_editor.invoke_disabled_backend',
+    'flows.graph_editor.invoke_arg_target_member_ref_actor',
+    'flows.graph_editor.invoke_arg_target_channel_ref_event',
+    'flows.graph_editor.content_condition_requires_message_created',
+  ];
+  for (const dict of [flowsTr, flowsEn, flowsDe, flowsFr, flowsEs]) {
+    for (const k of phase3) {
+      assert.equal(typeof dict[k], 'string', `${k} must exist`);
+      assert.ok(dict[k].trim().length > 0, `${k} must not be empty`);
     }
   }
 });

@@ -221,6 +221,34 @@
     "about": {
       "help": "Shows the bot's version, latency and system usage info."
     },
+    "akıs": {
+      "desc": "Logic flows: event -> condition -> action automations.",
+      "help": "Logic flows: event -> condition -> action automations. Template variables for send_message text: {user} {user.id} {user.name} {server.name} (every event); {channel} (level_up, voice_join, voice_leave); {role} (only this rule's configured grant/revoke role); {level} (level_up only); {duration} (voice_leave only, minutes). Unprovided variables render empty; message sends never ping @everyone/@here or any role/user. Phase-3: the message_created event and content_exact=, content_prefix=, content_contains=, content_word= conditions (bot-owner switch FLOW_CONTENT_TRIGGERS_ENABLED); chaining via FLOW_CHAINING_ENABLED, invoke via FLOW_INVOKE_ENABLED. actor_is=<user> fires only for that user (max 3 per rule). Boolean conditions (canonical): group alternatives between group=any and group=end, and negate one condition with not_<key>= (NOT example: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hi`); OR example: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role`. Accepted aliases only: any_of=<condition>;<condition> (alias or=), !<key>=, lacks_role= (prefer not_has_role=). min_level= (level_at_least) is a crossing test, not a state predicate: it fires only when a member reaches the threshold (9->10 for min_level=10), not whenever already at or above it. Burst/voice-time: msg_burst=<count>[/<window>] e.g. msg_burst=20/3m (defaults count=20 window=180s; needs FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<minutes> (voice_leave only; needs FLOW_VOICE_TIME_CONDITIONS_ENABLED)."
+    },
+    "akıs-disable": {
+      "help": "Disable a flow rule (preserved, never fires)."
+    },
+    "akıs-ekle": {
+      "help": "Create a draft rule: f.akıs ekle <name> | on=... | action=..."
+    },
+    "akıs-enable": {
+      "help": "Enable a tested rule (snapshot ceiling + graph re-check)."
+    },
+    "akıs-istatistik": {
+      "help": "Show per-rule counters: f.akıs istatistik [rule]."
+    },
+    "akıs-liste": {
+      "help": "List this guild's flow rules."
+    },
+    "akıs-sil": {
+      "help": "Delete a flow rule by name."
+    },
+    "akıs-son": {
+      "help": "Show recent flow runs: f.akıs son [N] [rule]."
+    },
+    "akıs-test": {
+      "help": "Dry-run a rule with a synthetic event (no Discord change)."
+    },
     "anti-nuke": {
       "desc": "Anti-nuke panic lock settings and status.",
       "help": "Anti-nuke panic lock: automatic lock on dangerous-action bursts, plus status and thresholds."
@@ -2044,20 +2072,25 @@
     "welcome_ping": "Welcome {mention}! I prepared a small tour for you 🧭"
   },
   "flows": {
-    "action_not_allowlisted": "That action is not allowlisted (send_message, grant_role, revoke_role, timeout, untimeout, add_reaction, set_nickname, grant_xp, grant_coins).",
+    "action_not_allowlisted": "That action is not allowlisted (send_message, send_embed, grant_role, revoke_role, timeout, untimeout, add_reaction, set_nickname, grant_xp, grant_coins).",
     "added_ok": "Flow **{name}** created as a draft (tier {tier}). Run `f.akıs test {name}` for a dry-run, then `f.akıs enable {name}`.",
     "bad_channel": "Invalid channel. Use a channel mention or id.",
     "bad_cooldown": "Cooldown must be a whole number between 0 and 86400 seconds.",
     "bad_amount": "amount must be a whole number in range (grant_xp: 1-1000, grant_coins: 1-10000).",
     "bad_emoji": "add_reaction needs emoji=<a unicode emoji or a custom emoji mention>.",
     "kill_switch_hint": "Flows are currently turned off by a kill switch (bot-owner level): nothing will fire until the bot owner enables flows again (FLOW_ENABLED).",
+    "feature_off": "This feature is turned off by a bot-owner switch ({switch}): ask the bot owner to set {switch}=1 (and restart) - testing/enabling again before that will keep failing the same way.",
+    "bad_condition": "Invalid condition. Use min_level=, has_role=, lacks_role=, channel_is=, actor_is=, content_exact=, content_prefix=, content_contains=, content_word= or voice_minutes_at_least=, stream_minutes_at_least=, cooldown= with a valid value (content_* conditions need on=message_created). voice_minutes_at_least=/stream_minutes_at_least= are voice_leave only.",
     "reaction_hint": "add_reaction reacts to the triggering message; the built-in events carry no message, so live fires show up as missing_message_ref in `f.akıs son` until a message-carrying event exists.",
     "bad_level": "min_level must be a whole number.",
+    "bad_event": "That event is not valid. Use on=level_up, on=voice_join, on=voice_leave , on=member_join or on=message_created.",
+    "comma_action": "Multiple actions must be separated with `|`, not a comma — e.g. `| action=send_message text=hi | action=grant_xp amount=10`.",
     "bad_minutes": "timeout needs minutes=<1-60>.",
     "bad_name": "Rule name is missing or too long (max 64 characters).",
     "bad_role": "Invalid role. Use a role mention or id (not @everyone).",
     "bad_template": "A template text is required after text= (send_message and set_nickname both take their text there).",
-    "cycle_rejected": "Rejected: this rule would create a loop: {cycle}",
+    "cycle_rejected": "Rejected: this rule would create a loop ({cycle}). Change the trigger or an action so these flows cannot trigger each other, then try again.",
+    "cycle_unnamed_rule": "an unnamed flow",
     "db_unavailable": "Flow storage is unavailable right now; nothing was changed.",
     "deleted_ok": "Flow **{name}** deleted.",
     "disabled_ok": "Flow **{name}** disabled (preserved, will not fire).",
@@ -2065,14 +2098,25 @@
     "enable_denied": "Cannot enable yet ({reason}). Run `f.akıs test <name>` to check the rule, fix the cause, then enable again.",
     "enabled_ok": "Flow **{name}** enabled.",
     "guild_only": "Logic flows can only be managed inside a server.",
-    "help": "Logic flows: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` creates a draft (max 50/server, 3 actions, 3 conditions); `f.akıs test <name>` dry-runs; `f.akıs enable <name>` enables; `f.akıs disable <name>` disables; `f.akıs liste` lists; `f.akıs sil <name>` deletes. Events: level_up, voice_join, voice_leave, member_join. Conditions: min_level=, has_role=, lacks_role=, channel_is=, cooldown=. Actions: send_message channel= text= (vars: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (owner needs Moderate Members; max once per hour per user), add_reaction emoji= (reacts to the triggering message; needs a message-carrying event), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Recent runs/counters: `f.akıs son [N] [rule]`, `f.akıs istatistik [rule]`. A flow can never do more than you + the bot could do right now; roles must be below yours and the bot's.",
+    "help": "Logic flows — event -> condition -> action automations.\nCreate: `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` (draft; max 50/server, 3 actions, 3 conditions)\nExamples: OR: `f.akıs ekle <name> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Role` · NOT: `f.akıs ekle <name> | on=level_up | not_has_role=@Muted | action=send_message text=hi`\nNote: min_level= is a crossing test (level_at_least), not a state predicate: it fires only when a member reaches the threshold (9->10 for min_level=10), not whenever the member is already at or above it.\nLifecycle: `f.akıs test <name>` dry-runs -> `f.akıs enable <name>` enables -> `f.akıs disable <name>` disables (preserved, will not fire)\nManage: `f.akıs liste` · `f.akıs sil <name>`\nRecent/counters: `f.akıs son [N] [rule]` · `f.akıs istatistik [rule]`\nEvents: level_up, voice_join, voice_leave, member_join, message_created (kill-switch FLOW_CONTENT_TRIGGERS_ENABLED)\nConditions: min_level=, has_role=, lacks_role=, channel_is=, actor_is=, msg_burst=, voice_minutes_at_least=, stream_minutes_at_least=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown=\nActions: send_message channel= text= (vars: {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), send_embed title= text= color= footer= channel=, grant_role role=, revoke_role role=, timeout minutes=1-60 (owner needs Moderate Members; max once per hour per user), add_reaction emoji= (reacts to the triggering message; needs a message-carrying event), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout\nTiers: L0 = send_message only (dry-run before enable, or audited bypass `f.akıs enable <name> bypass`); L1 = grant_role, revoke_role, add_reaction, send_embed, set_nickname, grant_xp, grant_coins (dry-run required before first enable); L2 = timeout, untimeout (dry-run required)\nA flow can never do more than you + the bot could do right now; roles must be below yours and the bot's. Invoke grants: `f.akıs invoke grant <key>` (server owner only), `f.akıs invoke list`, `f.akıs invoke revoke <key>`. Phase-3 events/conditions: message_created; content_exact=, content_prefix=, content_contains=, content_word=. Bot-owner switches: FLOW_CONTENT_TRIGGERS_ENABLED, FLOW_CHAINING_ENABLED, FLOW_INVOKE_ENABLED.\nBoolean conditions (canonical): use group=any ... group=end for OR alternatives and not_<key>= to negate one condition (e.g. not_has_role=@Role; group members may use not_; at most 3 conditions in total; no nested groups). Accepted aliases only: one-segment any_of=<condition>;<condition> (alias or=), !<key>=, and lacks_role= as an alias of not_has_role= (prefer not_has_role=, especially inside a group).\nTemplates: `f.akıs templates` · `f.akıs ekle <name> from=selam-reaction channel=#channel` (ready-made flows incl. burst-alert and voice-vip, created as normal drafts)\nBurst/voice-time: msg_burst=<count>[/<window>] e.g. msg_burst=20/3m (defaults count=20 window=180s; needs FLOW_BURST_CONDITIONS_ENABLED); voice_minutes_at_least=<minutes> (voice_leave only; needs FLOW_VOICE_TIME_CONDITIONS_ENABLED).",
     "invalid_rule": "Rule rejected ({reason}).",
+    "invoke_already_granted": "**{cmd}** is already granted for this server.",
+    "invoke_granted_ok": "**{cmd}** granted for this server. Rules using it still need the usual dry-run/enable gates (invoke stays L2).",
+    "invoke_help": "Invoke grants: `f.akıs invoke grant <key>` (server owner only), `f.akıs invoke list`, `f.akıs invoke revoke <key>`. Registered keys: {keys}.",
+    "invoke_list_empty": "No invoke grants in this server yet.",
+    "invoke_list_line": "**{cmd}** — granted by {by} at {at}",
+    "invoke_list_title": "Invoke grants",
+    "invoke_missing_key": "A flow command key is required, e.g. `f.akıs invoke grant rep_count`.",
+    "invoke_not_granted": "No grant for **{cmd}** in this server.",
+    "invoke_owner_only": "Only the server owner can grant an invoke command. Ask the server owner to run `f.akıs invoke grant {cmd}`.",
+    "invoke_revoked_ok": "**{cmd}** revoked for this server. Rules using it will now be denied (invoke_guild_denied).",
+    "invoke_unknown_key": "**{cmd}** is not a registered invoke command. Registered keys: {keys}.",
     "list_empty": "No flow rules in this server yet.",
-    "list_line": "**{name}** — {event} (state: {state}, tier: {tier})",
+    "list_line": "**{name}** — {event} -> {actions} (state: {state}, tier: {tier})",
     "list_title": "Logic flows",
     "missing_action": "Add at least one action segment, e.g. `| action=send_message text=hello {user}`.",
     "missing_event": "Add the trigger segment, e.g. `| on=level_up`.",
-    "missing_name": "Usage: `f.akıs ekle <name> | on=<event> | [min_level=|has_role=|lacks_role=|channel_is=|cooldown=] | action=...`",
+    "missing_name": "Usage: `f.akıs ekle <name> | on=<event> | [min_level=|has_role=|lacks_role=|channel_is=|actor_is=|cooldown=] | action=...`",
     "missing_rule_name": "A rule name is required, e.g. `f.akıs test <name>`.",
     "no_permission": "You need the Manage Server permission to manage logic flows.",
     "not_found": "No flow rule named **{name}** in this server.",
@@ -2090,8 +2134,29 @@
     "stats_title": "Flow counters",
     "test_line": "• {kind}: {outcome} ({reason})",
     "test_no_match": "Dry-run matched nothing (conditions not met for the synthetic event).",
-    "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= or action=.",
-    "unknown_subcommand": "Unknown flow subcommand **{name}**. Use ekle, liste, sil, test, enable, disable, son or istatistik."
+    "unknown_option": "Unknown option segment. Use on=, min_level=, has_role=, lacks_role=, channel_is=, actor_is=, msg_burst=, voice_minutes_at_least=, stream_minutes_at_least=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown= or action=. Group alternatives with group=any ... group=end, and negate one condition with not_<key>=. voice_minutes_at_least=/stream_minutes_at_least= are voice_leave only.",
+    "unknown_subcommand": "Unknown flow subcommand **{name}**. Use ekle (add/create/kur), liste (list), sil (delete/remove), test (dryrun/deneme), enable (ac/etkinlestir), disable (kapat/pasif), son (recent/executions/gecmis) or istatistik (stats/counters/sayac), templates or invoke.",
+    "did_you_mean": "Did you mean **{suggestion}**?",
+    "bare_no_permission": "You need the Manage Server permission to manage logic flows. Ask the server owner or an admin with Manage Server if you need one set up.",
+    "bad_actor": "Invalid user. Use a user mention or id.",
+    "bad_any_of": "Invalid any_of group. Use group=any ... group=end (or any_of=<condition>;<condition>) with at least two conditions and no nested group (conditions are AND-ed; at most 3 conditions in total).",
+    "bad_group": "Invalid boolean group. Use group=any ... group=end around at least two conditions, with no nested group and no stray group=end (conditions are AND-ed; at most 3 conditions in total).",
+    "too_many_conditions": "Too many conditions. A rule takes at most 3 conditions in total, including conditions inside groups.",
+    "bad_burst": "msg_burst must be <count>[/<window>] with count 1-100 and window up to 600s (e.g. msg_burst=20/3m).",
+    "bad_voice_minutes": "voice_minutes_at_least needs a whole number of minutes between 1 and 10080 (voice_leave only).",
+    "bad_stream_minutes": "stream_minutes_at_least needs a whole number of minutes between 1 and 10080 (voice_leave only).",
+    "bad_color": "send_embed needs color=<a palette name (red, green, blue...) or #RRGGBB>.",
+    "preset_level_swap": "`level-swap` — on level-up, removes the old role and grants the new one: `from=level-swap revoke_role=@Old grant_role=@New [min_level=10]`",
+    "preset_selam_reaction": "`selam-reaction` — reacts to messages containing `selam` in a channel: `from=selam-reaction channel=#channel [emoji=👋] [content=selam]`",
+    "preset_welcome_voice": "`welcome-voice` — greets whoever joins a voice channel: `from=welcome-voice [channel=#channel] [text=Welcome {user}!]`",
+    "templates_title": "Flow templates",
+    "templates_usage": "Create a draft flow from a template: `f.akıs ekle <name> from=<preset> [params]` — the result is a normal flow rule that passes regular validation.",
+    "unknown_preset": "Unknown preset **{preset}**. Run `f.akıs templates` to list them.",
+    "preset_person_watch": "`person-watch` — sends a message when a specific person joins a voice channel: `from=person-watch user=@User [channel=#channel] [text={user} joined!]`",
+    "preset_person_speak": "`person-speak` — reacts when a specific person sends a message: `from=person-speak user=@User [emoji=👀] [content_contains=selam]`",
+    "preset_burst_alert": "`burst-alert` — sends an embed alert to a log channel when a member bursts messages: `from=burst-alert channel=#log [count=20] [window=180]`",
+    "preset_voice_vip": "`voice-vip` — grants a role when a member leaves voice after enough minutes: `from=voice-vip role=@VIP [minutes=300]`",
+    "ceiling_owner_perm_lost": "The rule owner no longer holds the permission this action requires (their enable-time snapshot is on file)."
   },
   "forms": {
     "admin_settings": {
@@ -4790,7 +4855,8 @@
     "try_button": "Try Example",
     "welcome_body": "I'm **Kumiho** 🤖 I'm here to help you manage the community, have fun and level up.\n\n👇 **Pick a category** — let me show you the commands for you. Then you can look at a safe example with the **Try Example** button.\n\n🔒 Don't worry: only **you** see the answers when you press the buttons; nothing is written to the channel.\n\nTip: every command works three ways — `f.tur`, `/tur`, or `@Kumiho tur`; pick whichever suits you.",
     "welcome_guidance": "**First steps:** Reopen this tour anytime with `/tur`, see every command with `f.help`, and change the bot's language with `/language`. Use the invite button to add Kumiho to another server too.",
-    "welcome_title": "🎉 Welcome to {guild}, {member}!"
+    "welcome_title": "🎉 Welcome to {guild}, {member}!",
+    "entry_flow": "Logic flows: admins automate an event -> condition -> action (Manage Server permission required)."
   },
   "utils": {
     "about": {

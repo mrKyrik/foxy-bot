@@ -249,14 +249,26 @@ class CogCase(unittest.TestCase):
 
 class TestLoopAttacks(unittest.TestCase):
     def test_self_triggering_send_message_cannot_refire(self):
-        # A voice-join rule whose bot message contains the "trigger phrase"
-        # pattern. Phase 1 has no message-content trigger at all, and the
-        # bot's own message arrives bot-originated, so it can never refire.
+        # FLOW-P3A: message_created is now a real event, but the bot's
+        # own output arriving bot/flow-originated is suppressed at the
+        # dispatcher (R13/R27) — a send_message can never refire itself
+        # through a content rule.
         ok, reason, _ = fc.validate_rule({
             "event_type": "message_created",
+            "conditions": [{"kind": "content_contains", "literal": "meow"}],
             "actions": [{"kind": "send_message", "template": "meow {user}"}],
         })
-        self.assertEqual((ok, reason), (False, "bad_event"))
+        self.assertEqual((ok, reason), (True, "ok"))
+        content_rule = make_rule(
+            event_type="message_created",
+            conditions=[{"kind": "content_contains", "literal": "meow"}],
+            actions=[{"kind": "send_message", "template": "meow {user}"}])
+        for spoof in ({"actor_is_bot": True},
+                      {"origin": "bot"},
+                      {"origin": "flow"}):
+            decisions = decide(make_event(type="message_created", **spoof),
+                               [content_rule])
+            self.assertEqual(decisions[0]["outcome"], "suppressed_bot_origin")
         rule = make_rule(event_type="voice_join", conditions=[],
                          actions=[{"kind": "send_message",
                                    "template": "meow {user}"}])
@@ -326,16 +338,18 @@ class TestPrivilegeAttacks(unittest.TestCase):
         # R5 stale authority: author keeps the snapshotted roles (snapshot
         # subset passes) but lost ManageRoles/Administrator/gild-owner.
         # The grant/revoke ceiling must re-check the live permission.
+        # FLOW7-CEILREASON: snapshot present + perm loss is the distinct
+        # ceiling_owner_perm_lost (not the empty-snapshot owner_lost).
         for kind in ("grant_role", "revoke_role"):
             action = {"kind": kind, "role_id": ROLE_ID}
             self.assertEqual(
                 fc.ceiling_denial(make_rule(), action,
                                   ceiling_ctx(owner_permissions=set())),
-                "ceiling_owner_lost", kind)
+                "ceiling_owner_perm_lost", kind)
             self.assertEqual(
                 fc.ceiling_denial(make_rule(), action,
                                   ceiling_ctx(owner_permissions={"moderate_members"})),
-                "ceiling_owner_lost", kind)
+                "ceiling_owner_perm_lost", kind)
 
     def test_promotion_does_not_widen_to_elevated_role(self):
         # R6: even a guild-owner-promoted author can never grant an
@@ -430,8 +444,10 @@ class TestDryRunAttacks(CogCase):
         decisions = self._handle(cog, make_event(trace_id="dry"), guild, actor,
                                  dry_run=True, rules=[rule])
         self.assertEqual(decisions[0]["outcome"], "denied_ceiling")
-        self.assertTrue(decisions[0]["suspend_rule"])  # live would suspend...
-        actor.add_roles.assert_not_awaited()           # ...but dry-run must not
+        # RT3-13: a dry-run decision never requests suspension (live
+        # ceiling loss still would; pinned in test_flows_redteam3).
+        self.assertFalse(decisions[0]["suspend_rule"])
+        actor.add_roles.assert_not_awaited()           # ...and dry-run must not act
         self.assertEqual(db.rules["rule-1"]["state"], "enabled")
         self.assertEqual(db.audit[-1]["outcome"], "denied_ceiling")
 
@@ -694,11 +710,13 @@ class TestRaceAttacks(CogCase):
 
 class TestParserAttacks(unittest.TestCase):
     def test_parser_rejects_invoke_and_spoofed_targets(self):
+        # FLOW-P3 3C: the invoke grammar needs a registry key=; a bare
+        # say= segment is free text, never argv, and still rejects.
         data, err = parse_add_rest(
             "X | on=voice_join | action=invoke_command say=meow",
             guild_id=GUILD_ID)
         self.assertIsNone(data)
-        self.assertEqual(err, "action_not_allowlisted")
+        self.assertEqual(err, "bad_invoke")
         for bad in ("@everyone", "<@everyone>", "here"):
             data, err = parse_add_rest(
                 f"X | on=level_up | action=grant_role role={bad}",

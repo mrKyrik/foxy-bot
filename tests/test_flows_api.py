@@ -60,6 +60,16 @@ VALID_L0_BODY = {
                  "template": "GG {user.name} reached {level} in {server.name}"}],
 }
 
+# FLOW-P3 3C: the one registered read-only invoke adapter (L2 tier).
+VALID_INVOKE_BODY = {
+    "name": "Rep count on level",
+    "event_type": "level_up",
+    "conditions": [{"kind": "level_at_least", "level": 15}],
+    "actions": [{"kind": "invoke_command", "flow_command_key": "rep_count",
+                 "flow_args": {"target_member_ref": "actor",
+                               "target_channel_ref": "event"}}],
+}
+
 
 def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
     payload = {
@@ -153,6 +163,7 @@ def _make_ceiling_facts(member_id, override=None, actor_id=None) -> dict:
         "bot_permissions": set(_FULL_PERMS),
         "actor": actor,
         "actor_id": str(actor_id) if actor_id else None,
+        "owner_id": str(member_id) if member_id else None,
     }
     facts.update(override)
     return facts
@@ -165,6 +176,17 @@ class _FakeSharedDb:
         self.rules = {}       # guild_id -> {rule_id: record}
         self.executions = []  # appended audit rows (insertion order)
         self._seq = 0
+        # FLOW-P3 3C invoke gate doubles: flow_command_allowlist grants
+        # and the command_permissions row the owner-as-invoker gate
+        # reads through fetchone (None = no row -> default access).
+        self.flow_command_grants = set()
+        self.command_permission_row = None
+
+    async def flow_command_granted(self, guild_id, flow_command_key):
+        return (str(guild_id), str(flow_command_key)) in self.flow_command_grants
+
+    async def fetchone(self, sql, *params):
+        return self.command_permission_row
 
     # pool plumbing (_ensure_shared_db_pool compatibility)
     def is_pool_open(self):
@@ -330,7 +352,8 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
 
     def _env(self, **overrides):
         """patch.dict context: FLOW_ENABLED off unless overridden to '1'."""
-        env = {"FLOW_ENABLED": "", "FLOW_SUSPENDED_GUILDS": ""}
+        env = {"FLOW_ENABLED": "", "FLOW_SUSPENDED_GUILDS": "",
+               "FLOW_INVOKE_ENABLED": ""}
         env.update(overrides)
         return patch.dict(os.environ, env, clear=False)
 
@@ -421,19 +444,121 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rule["state"], "draft")
         self.assertEqual(rule["tier"], "L1")
         self.assertEqual(rule["created_by"], USER_ID)
-        self.assertEqual(rule["owner_role_ids_snapshot"], [])
+        # MOD-DEADLOCK: creator's synced roles are stamped at create
+        # (same _flow_owner_snapshot the enable path restamps from).
+        self.assertEqual(rule["owner_role_ids_snapshot"], [SNAPSHOT_ROLE_ID])
         self.assertEqual(rule["dry_run_count"], 0)
         self.assertTrue(rule["id"])
         self.assertTrue(rule["version"])
         stored = await self.shared.get_flow_rule(GUILD_ID, rule["id"])
         self.assertEqual(stored["name"], "Level 15 reward")
 
+    async def _moderator_setup(self):
+        """Panel-write user who is a guild manager but NOT the guild
+        owner on live ceiling facts (persona-p4 moderator)."""
+        other_owner = "999000888777666555"
+        self.panel.user_permission = "write"
+        self.ceiling_overrides[USER_ID] = {
+            "guild_owner_id": other_owner,
+            "owner_is_guild_owner": False,
+        }
+        return _member_headers()
+
+    async def test_moderator_l0_create_stamps_dry_run_enable(self):
+        # persona-p4 deadlock regression (web): non-owner manager
+        # creates an L0 send rule; the create-time snapshot lets the
+        # RT3-01 dry-run ceiling pass, then enable succeeds.
+        headers = await self._moderator_setup()
+        api_main.ip_request_counts.clear()
+        with self._env(FLOW_ENABLED="1"):
+            res = await self._create(body=VALID_L0_BODY, headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            rule = res.json()["rule"]
+            self.assertEqual(rule["tier"], "L0")
+            self.assertEqual(rule["created_by"], USER_ID)
+            self.assertEqual(rule["owner_role_ids_snapshot"],
+                             [SNAPSHOT_ROLE_ID])
+            rid = rule["id"]
+            stored = await self.shared.get_flow_rule(GUILD_ID, rid)
+            self.assertEqual(stored["version"],
+                             flow_core.rule_version(stored))
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{rid}/dry-run", json={},
+                headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            decision = res.json()["decisions"][0]
+            self.assertEqual(decision["outcome"], "dry_run")
+            self.assertNotEqual(decision["reason"], "ceiling_owner_lost")
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{rid}/enable", json={},
+                headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            enabled = res.json()["rule"]
+            self.assertEqual(enabled["state"], "enabled")
+            self.assertEqual(enabled["owner_role_ids_snapshot"],
+                             [SNAPSHOT_ROLE_ID])
+
+    async def test_moderator_l1_create_stamps_dry_run_enable(self):
+        # L1 moderator path (web): grant_role create stamps the
+        # snapshot, dry-run passes the role ceiling, enable goes live.
+        headers = await self._moderator_setup()
+        api_main.ip_request_counts.clear()
+        with self._env(FLOW_ENABLED="1"):
+            res = await self._create(body=VALID_L1_BODY, headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            rule = res.json()["rule"]
+            self.assertEqual(rule["tier"], "L1")
+            self.assertEqual(rule["owner_role_ids_snapshot"],
+                             [SNAPSHOT_ROLE_ID])
+            rid = rule["id"]
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{rid}/dry-run", json={},
+                headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            decision = res.json()["decisions"][0]
+            self.assertEqual(decision["outcome"], "dry_run")
+            self.assertEqual(decision["action_kind"], "grant_role")
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{rid}/enable", json={},
+                headers=headers)
+            self.assertEqual(res.status_code, 200, res.text)
+            enabled = res.json()["rule"]
+            self.assertEqual(enabled["state"], "enabled")
+            self.assertEqual(enabled["owner_role_ids_snapshot"],
+                             [SNAPSHOT_ROLE_ID])
+
+    async def test_tampered_empty_snapshot_dry_run_denied_ceiling(self):
+        # RT3-01 (web live ceiling): a tampered stored empty snapshot
+        # for a non-owner creator still fails closed at dry-run —
+        # no dry-run credit, no draft->testing promotion. (Enable
+        # with an empty synced snapshot 503s; see
+        # test_enable_empty_snapshot_503.)
+        record = await self._seed(_seeded_rule(
+            body=VALID_L0_BODY, created_by=USER_ID, snapshot=()))
+        self.ceiling_overrides[USER_ID] = {
+            "guild_owner_id": "999000888777666555",
+            "owner_is_guild_owner": False,
+        }
+        api_main.ip_request_counts.clear()
+        with self._env(FLOW_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        decision = res.json()["decisions"][0]
+        self.assertEqual(decision["outcome"], "denied_ceiling")
+        self.assertEqual(decision["reason"], "ceiling_owner_lost")
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "draft")
+
     async def test_create_invalid_bodies_400_with_reason(self):
         cases = [
             ({**VALID_L1_BODY, "event_type": "message_create"}, "bad_event"),
             ({**VALID_L1_BODY,
               "actions": [{"kind": "invoke_command", "command": "ban x"}]},
-             "action_not_allowlisted"),
+             # FLOW-P3 3C: a command string is never argv; the closed
+             # registry key (flow_command_key) is required instead.
+             "invoke_not_allowlisted"),
             ({**VALID_L0_BODY,
               "actions": [{"kind": "send_message", "channel_id": CHANNEL_ID,
                            "template": "hi {user.password}"}]},
@@ -450,6 +575,220 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
                 res = await self._create(body=body)
                 self.assertEqual(res.status_code, 400)
                 self.assertIn(reason, res.json().get("detail", ""))
+        self.assertEqual(await self.shared.count_flow_rules(GUILD_ID), 0)
+
+    # -- FLOW-PHASE4 boolean groups + new leaf kinds (web model) -------
+    # INTEGRATION DEPENDENCY: core.flows on night/flow5-integration4 has
+    # no boolean groups and none of msg_burst / voice+stream minutes /
+    # actor_is (sibling branches night/flow6-burst, night/flow6-voicetime,
+    # night/flow6-actoris; design b89407c9 §2.1/§4.2/§6.2). The web
+    # model accepts the shapes and _flow_rule_payload passes them to
+    # the same core validate_rule the create endpoint uses; the API
+    # tests below assert a clean round-trip when core accepts and the
+    # stable core rejection (nothing stored) while it does not.
+
+    def test_flow_condition_payload_nested_and_phase4_leaves(self):
+        from pydantic import ValidationError
+
+        body = {
+            "name": "phase4",
+            "event_type": "message_created",
+            "conditions": [
+                {"op": "OR", "children": [
+                    {"kind": "content_contains", "literal": "selam"},
+                    {"kind": "msg_burst", "count": 20, "window_seconds": 180},
+                ]},
+                {"op": "not", "children": [
+                    {"kind": "actor_lacks_role", "role_id": ROLE_ID}]},
+                {"kind": "voice_minutes_at_least", "voice_minutes": 60},
+                {"kind": "stream_minutes_at_least", "minutes": 120},
+                {"kind": "actor_is", "actor_id": USER_ID},
+            ],
+            "actions": [{"kind": "send_message", "template": "hi"}],
+        }
+        payload = api_main._flow_rule_payload(
+            api_main.FlowRuleCreate(**body))
+        self.assertEqual(payload["conditions"], [
+            {"op": "or", "children": [
+                {"kind": "content_contains", "literal": "selam"},
+                {"kind": "msg_burst", "count": 20, "window_seconds": 180},
+            ]},
+            {"op": "not", "children": [
+                {"kind": "actor_lacks_role", "role_id": ROLE_ID}]},
+            # voice_minutes alias normalises onto core's minutes param.
+            {"kind": "voice_minutes_at_least", "minutes": 60},
+            {"kind": "stream_minutes_at_least", "minutes": 120},
+            {"kind": "actor_is", "actor_id": USER_ID},
+        ])
+
+        def _bad(conditions):
+            return api_main.FlowRuleCreate(
+                event_type="level_up", conditions=conditions,
+                actions=[{"kind": "send_message", "template": "hi"}])
+
+        level_leaf = {"kind": "level_at_least", "level": 1}
+        for bad in (
+            [{"op": "not", "children": [level_leaf, level_leaf]}],
+            [{"op": "xor", "children": [level_leaf]}],
+            [{"op": "or", "children": []}],
+            [{"op": "or", "children": [{"op": "or", "children": [
+                {"op": "or", "children": [level_leaf]}]}]}],
+            [{"level": 3}],
+            [{"kind": "level_at_least", "level": 1,
+              "children": [level_leaf]}],
+            [{"op": "or", "kind": "level_at_least",
+              "children": [level_leaf]}],
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValidationError):
+                    _bad(bad)
+
+    async def test_create_boolean_and_phase4_leaves_roundtrip_or_deferred(self):
+        send = [{"kind": "send_message", "template": "hi {user}"}]
+        bodies = [
+            # Nested boolean over shipped leaves (design §2.1 example).
+            {"name": "bool-or", "event_type": "message_created",
+             "conditions": [{"op": "or", "children": [
+                 {"kind": "content_contains", "literal": "selam"},
+                 {"kind": "channel_is", "channel_id": CHANNEL_ID}]}],
+             "actions": send},
+            {"name": "burst", "event_type": "message_created",
+             "conditions": [{"kind": "msg_burst", "count": 20,
+                             "window_seconds": 180}],
+             "actions": send},
+            {"name": "voice", "event_type": "voice_leave",
+             "conditions": [{"kind": "voice_minutes_at_least",
+                             "voice_minutes": 60}],
+             "actions": send},
+            {"name": "stream", "event_type": "voice_leave",
+             "conditions": [{"kind": "stream_minutes_at_least",
+                             "stream_minutes": 30}],
+             "actions": send},
+            {"name": "actor", "event_type": "member_join",
+             "conditions": [{"kind": "actor_is", "actor_id": USER_ID}],
+             "actions": send},
+        ]
+        for body in bodies:
+            with self.subTest(name=body["name"]):
+                req = api_main.FlowRuleCreate(**body)
+                ok, reason, normalised = flow_core.validate_rule(
+                    api_main._flow_rule_payload(req))
+                res = await self._create(body=body)
+                if ok:
+                    self.assertEqual(res.status_code, 200, res.text)
+                    stored = await self.shared.get_flow_rule(
+                        GUILD_ID, res.json()["rule"]["id"])
+                    self.assertEqual(stored["conditions"],
+                                     normalised["conditions"])
+                else:
+                    # Deferred on this base: core has no such kind/group
+                    # yet, so the endpoint surfaces its stable reason
+                    # and stores nothing (never a web-invented shape).
+                    self.assertEqual(res.status_code, 400, res.text)
+                    self.assertIn(reason, res.json().get("detail", ""))
+                    self.assertEqual(
+                        await self.shared.count_flow_rules(GUILD_ID), 0)
+
+    # -- FLOW6 send_embed action fields (web model) -----------------------
+    # INTEGRATION DEPENDENCY: core.flows on this base has no send_embed
+    # kind (sibling night/flow6-embed @5c797700: params {title,
+    # template, color, footer, channel_id}, caps title 256 /
+    # description-template 4096 / footer 2048, color palette/#hex via
+    # parse_embed_color). The web model accepts the fields and
+    # _flow_action_payload passes them unchanged to the same core
+    # validate_rule the create/update endpoints use; tests below
+    # assert a clean round-trip when core accepts and the stable core
+    # rejection (nothing stored/changed) while it does not.
+
+    def test_flow_action_payload_send_embed_fields(self):
+        body = {
+            "name": "embed",
+            "event_type": "voice_join",
+            "conditions": [],
+            "actions": [{"kind": "send_embed", "title": "Hi {user}",
+                         "template": "Welcome {user.name}", "color": 0,
+                         "footer": "flow", "channel_id": CHANNEL_ID}],
+        }
+        payload = api_main._flow_rule_payload(
+            api_main.FlowRuleCreate(**body))
+        # color=0 (black) is a real core colour and must survive the
+        # non-None filter; absent fields stay absent.
+        self.assertEqual(payload["actions"], [
+            {"kind": "send_embed", "title": "Hi {user}",
+             "template": "Welcome {user.name}", "color": 0,
+             "footer": "flow", "channel_id": CHANNEL_ID}])
+        self.assertEqual(
+            api_main._flow_action_payload(api_main.FlowActionIn(
+                kind="send_embed", template="body only")),
+            {"kind": "send_embed", "template": "body only"})
+        # Palette/hex strings pass through for core to normalise.
+        self.assertEqual(
+            api_main._flow_action_payload(api_main.FlowActionIn(
+                kind="send_embed", title="t", color="#00ff00"))["color"],
+            "#00ff00")
+        # Core parse_embed_color rejects bools; the web model must not
+        # lax-coerce True -> 1 either.
+        from pydantic import ValidationError
+        with self.assertRaises(ValidationError):
+            api_main.FlowActionIn(
+                kind="send_embed", template="x", color=True)
+
+    async def test_create_and_update_send_embed_roundtrip_or_deferred(self):
+        body = {
+            "name": "embed",
+            "event_type": "voice_join",
+            "conditions": [],
+            "actions": [{"kind": "send_embed", "title": "Hi {user}",
+                         "template": "Welcome {user.name}",
+                         "color": "red", "footer": "flow",
+                         "channel_id": CHANNEL_ID}],
+        }
+        ok, reason, normalised = flow_core.validate_rule(
+            api_main._flow_rule_payload(api_main.FlowRuleCreate(**body)))
+        res = await self._create(body=body)
+        if ok:
+            self.assertEqual(res.status_code, 200, res.text)
+            rule_id = res.json()["rule"]["id"]
+            stored = await self.shared.get_flow_rule(GUILD_ID, rule_id)
+            self.assertEqual(stored["actions"], normalised["actions"])
+            self.assertEqual(stored["actions"][0]["title"], "Hi {user}")
+            self.assertEqual(
+                stored["actions"][0]["template"], "Welcome {user.name}")
+            self.assertEqual(stored["actions"][0]["footer"], "flow")
+            # Update takes the same validate_rule path: fields survive.
+            res = await self.client.put(
+                f"/api/flows/{GUILD_ID}/{rule_id}", json=body,
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 200, res.text)
+            stored = await self.shared.get_flow_rule(GUILD_ID, rule_id)
+            self.assertEqual(stored["actions"], normalised["actions"])
+        else:
+            # Deferred on this base: core has no send_embed kind yet,
+            # so both endpoints surface its stable reason (400) and
+            # store/change nothing (never a web-invented shape).
+            self.assertEqual(res.status_code, 400, res.text)
+            self.assertIn(reason, res.json().get("detail", ""))
+            self.assertEqual(
+                await self.shared.count_flow_rules(GUILD_ID), 0)
+            record = await self._seed(_seeded_rule())
+            res = await self.client.put(
+                f"/api/flows/{GUILD_ID}/{record['id']}", json=body,
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 400, res.text)
+            self.assertIn(reason, res.json().get("detail", ""))
+            stored = await self.shared.get_flow_rule(
+                GUILD_ID, record["id"])
+            self.assertEqual(stored["actions"], record["actions"])
+
+    async def test_create_over_deep_boolean_group_422(self):
+        leaf = {"kind": "level_at_least", "level": 1}
+        deep = {"op": "or", "children": [{"op": "or", "children": [
+            {"op": "or", "children": [leaf]}]}]}
+        res = await self._create(body={
+            "name": "deep", "event_type": "level_up",
+            "conditions": [deep],
+            "actions": [{"kind": "send_message", "template": "hi"}]})
+        self.assertEqual(res.status_code, 422, res.text)
         self.assertEqual(await self.shared.count_flow_rules(GUILD_ID), 0)
 
     async def test_create_at_guild_cap_400(self):
@@ -793,6 +1132,28 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 400, res.text)
         self.assertIn("not_tested", res.json().get("detail", ""))
 
+    async def test_preview_snapshot_present_no_perm_new_reason(self):
+        # FLOW7-CEILREASON: snapshot on file + owner lost manage_roles
+        # -> ceiling_owner_perm_lost in the web preview (contrast the
+        # empty-snapshot case above, which stays ceiling_owner_lost).
+        other = "999000888777666555"
+        record = await self._seed(_seeded_rule(snapshot=(SNAPSHOT_ROLE_ID,)))
+        self.ceiling_overrides[USER_ID] = {
+            "guild_owner_id": other,
+            "owner_is_guild_owner": False,
+            "owner_permissions": {"manage_guild"},
+        }
+        with self._env(FLOW_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 200, res.text)
+            body = res.json()
+            self.assertEqual(body["decisions"][0]["outcome"], "denied_ceiling")
+            self.assertEqual(body["decisions"][0]["reason"],
+                             "ceiling_owner_perm_lost")
+            self.assertEqual(body["rule"]["dry_run_count"], 0)
+
     async def test_enable_owner_ceiling_denied_403(self):
         # Dry-run credit exists (e.g. from the bot) but the rule owner
         # no longer passes the live ceiling: enable must refuse.
@@ -809,7 +1170,147 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
                 f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
                 headers=_owner_headers())
         self.assertEqual(res.status_code, 403, res.text)
-        self.assertIn("ceiling_owner_lost", res.json().get("detail", ""))
+        # FLOW7-CEILREASON: web enable stamps the fresh (non-empty)
+        # snapshot before the ceiling loop, so a live perm loss reads
+        # ceiling_owner_perm_lost, not the empty-snapshot owner_lost.
+        self.assertIn("ceiling_owner_perm_lost", res.json().get("detail", ""))
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
+
+    # -- FLOW-P3 3C invoke_command ceiling (web) --------------------------------
+
+    def _grant_invoke(self):
+        self.shared.flow_command_grants.add((GUILD_ID, "rep_count"))
+
+    async def test_invoke_granted_dry_run_and_enable_pass(self):
+        # Granted + owner-as-invoker gate proven: preview mints the
+        # credit (with flow_command_key audited) and enable succeeds
+        # with the fresh snapshot stored.
+        # M-12 (base): L2 enable needs approver != author; the token
+        # user (guild owner) enables a rule authored by another admin.
+        record = await self._seed(_seeded_rule(
+            body=VALID_INVOKE_BODY, created_by="999000888777666555"))
+        self.assertEqual(record["tier"], "L2")
+        self._grant_invoke()
+        with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 200, res.text)
+            body = res.json()
+            self.assertTrue(body["ceiling_verified"])
+            decision = body["decisions"][0]
+            self.assertEqual(decision["outcome"], "dry_run")
+            self.assertEqual(decision["action_kind"], "invoke_command")
+            self.assertEqual(decision["action_tier"], "L2")
+            self.assertEqual(
+                self.shared.executions[0].get("flow_command_key"), "rep_count")
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(res.json()["rule"]["state"], "enabled")
+        self.assertEqual(res.json()["rule"]["owner_role_ids_snapshot"],
+                         [SNAPSHOT_ROLE_ID])
+
+    async def test_invoke_without_guild_grant_preview_denied_no_credit(self):
+        # No flow_command_allowlist grant: four-gate ceiling denies
+        # invoke_guild_denied, no dry-run credit, no promotion.
+        record = await self._seed(_seeded_rule(body=VALID_INVOKE_BODY))
+        with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertTrue(body["ceiling_verified"])  # real facts ran
+        self.assertEqual(body["decisions"][0]["outcome"], "denied_ceiling")
+        self.assertEqual(body["decisions"][0]["reason"], "invoke_guild_denied")
+        self.assertEqual(body["rule"]["dry_run_count"], 0)
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "draft")
+
+    async def test_invoke_enable_without_grant_403(self):
+        # A bot-minted credit cannot enable past a missing grant.
+        # (Author != enabler for M-12 L2 approval, as above.)
+        record = await self._seed(_seeded_rule(
+            state="testing", body=VALID_INVOKE_BODY,
+            created_by="999000888777666555"))
+        await self._credited_dry_run(record)
+        with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 403, res.text)
+        self.assertIn("invoke_guild_denied", res.json().get("detail", ""))
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
+
+    async def test_invoke_owner_gate_denied_preview_and_enable(self):
+        # Owner-as-invoker gate fails (command disabled for the guild
+        # in command_permissions): preview denies invoke_owner_lost
+        # and enable refuses even with a credit and a grant. The rule
+        # owner is a non-guild-owner member; the enabler (token user)
+        # is the guild owner, so the L2 enabler gate passes and the
+        # denial is the owner gate itself.
+        other = "999000888777666555"
+        record = await self._seed(_seeded_rule(
+            state="testing", body=VALID_INVOKE_BODY, created_by=other))
+        self._grant_invoke()
+        self.shared.command_permission_row = (0, "[]")  # disabled
+        self.ceiling_overrides[other] = {
+            "owner_permissions": {"manage_guild"},  # manager, not admin
+        }
+        with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 200, res.text)
+            decision = res.json()["decisions"][0]
+            self.assertEqual(decision["outcome"], "denied_ceiling")
+            self.assertEqual(decision["reason"], "invoke_owner_lost")
+            await self._credited_dry_run(record)
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 403, res.text)
+        self.assertIn("invoke_owner_lost", res.json().get("detail", ""))
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
+
+    async def test_invoke_feature_off_preview_denied_no_credit(self):
+        # FLOW_INVOKE_ENABLED off: preview denies invoke_feature_off
+        # (cog dispatcher parity) even granted, and mints no credit.
+        record = await self._seed(_seeded_rule(body=VALID_INVOKE_BODY))
+        self._grant_invoke()
+        with self._env(FLOW_ENABLED="1"):  # FLOW_INVOKE_ENABLED off
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertEqual(body["decisions"][0]["outcome"], "denied_ceiling")
+        self.assertEqual(body["decisions"][0]["reason"], "invoke_feature_off")
+        self.assertEqual(body["rule"]["dry_run_count"], 0)
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "draft")
+
+    async def test_invoke_enable_snapshot_lost_403(self):
+        # Fresh enable snapshot holds a role the owner no longer
+        # holds live: snapshot ceiling denies invoke_owner_lost.
+        # (Author != enabler for M-12 L2 approval, as above.)
+        record = await self._seed(_seeded_rule(
+            state="testing", body=VALID_INVOKE_BODY,
+            created_by="999000888777666555"))
+        await self._credited_dry_run(record)
+        self._grant_invoke()
+        self.ceiling_overrides["999000888777666555"] = {"owner_role_ids": set()}
+        with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 403, res.text)
+        self.assertIn("invoke_owner_lost", res.json().get("detail", ""))
         stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
         self.assertEqual(stored["state"], "testing")
 

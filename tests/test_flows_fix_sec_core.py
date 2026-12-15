@@ -90,8 +90,11 @@ class TestM1CycleMap(unittest.TestCase):
     def test_M1_remaining_kinds_explicitly_emit_nothing(self):
         for kind in ("grant_coins", "add_reaction", "set_nickname",
                      "timeout_member", "untimeout_member",
-                     "send_message", "grant_role", "revoke_role"):
+                     "grant_role", "revoke_role"):
             self.assertEqual(fc.ACTION_EMITTED_EVENTS[kind], (), kind)
+        # FLOW-P3 §5.2: send_message declares its internal hop.
+        self.assertEqual(fc.ACTION_EMITTED_EVENTS["send_message"],
+                         ("message_created",))
         # Every allowlisted kind has an explicit entry.
         self.assertEqual(set(fc.ACTION_EMITTED_EVENTS), set(fc.ACTIONS))
         # A non-level_up grant_xp rule is not a cycle by itself... it
@@ -109,7 +112,7 @@ class TestM3LimiterOrder(unittest.TestCase):
         denied = decide(make_event(), [make_rule()], limiter,
                         ctx={"owner_permissions": set()})
         self.assertEqual((denied[0]["outcome"], denied[0]["reason"]),
-                         ("denied_ceiling", "ceiling_owner_lost"))
+                         ("denied_ceiling", "ceiling_owner_perm_lost"))
         self.assertIsNone(limiter.actor_stamp(GUILD_ID, "rule-1", ACTOR_ID))
         # A valid fire at the same clock is not rate-blocked by the
         # denied one (no stamp, no token burn), but does spend.

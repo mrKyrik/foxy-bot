@@ -144,6 +144,7 @@ TABLE_PRIMARY_KEYS = {
     "ticket_autoclose_reminders": ["guild_id", "ticket_id"],
     "custom_commands": ["guild_id", "trigger_name"],
     "flow_rules": ["rule_id"],
+    "flow_rule_graphs": ["rule_id"],
     "flow_executions": ["execution_id"],
     "intent_metric_counters": ["metric_kind", "metric_key"],
     "guild_string_overrides": ["guild_id", "string_key"],
@@ -154,6 +155,7 @@ TABLE_PRIMARY_KEYS = {
     "rep_rewards": ["guild_id", "min_rep"],
     "flow_reward_ledger": ["ledger_id"],
     "flow_guard_state": ["state_key"],
+    "flow_command_allowlist": ["allow_id"],
 }
 
 def _split_sql_segments(query: str):
@@ -2544,6 +2546,10 @@ class Database:
                 "rule_owner_id VARCHAR2(20), "
                 "action_kind VARCHAR2(32), "
                 "action_tier VARCHAR2(4), "
+                # FLOW-P3 3C: registry key for invoke_command rows
+                # (NULL = not an invoke); guarded ALTER below adds it
+                # to pre-existing tables.
+                "flow_command_key VARCHAR2(64), "
                 "target_member_id VARCHAR2(20), "
                 "target_channel_id VARCHAR2(20), "
                 "target_role_id VARCHAR2(20), "
@@ -2607,6 +2613,21 @@ class Database:
                 "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
                 "PRIMARY KEY (state_key))",
             ),
+            (
+                # FLOW-P3 3C per-guild invoke grants (design §3.4.2/§7):
+                # one row per (guild, flow_command_key). Grants only
+                # narrow the code registry; a grant for a dropped key
+                # stays inert because the registry gate runs first.
+                # No bare keyword column names (house DDL lesson).
+                "flow_command_allowlist",
+                "CREATE TABLE flow_command_allowlist "
+                "(allow_id VARCHAR2(40) NOT NULL, "
+                "guild_id VARCHAR2(20) NOT NULL, "
+                "flow_command_key VARCHAR2(64), "
+                "flow_granted_by VARCHAR2(20), "
+                "flow_granted_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (allow_id))",
+            ),
         )
         for table, ddl in ddls:
             try:
@@ -2618,6 +2639,21 @@ class Database:
                     pass
                 else:
                     log.error("%s table could not be created: %s", table, e)
+        # FLOW-P3 3C: flow_command_key on pre-existing flow_executions
+        # tables (guarded ALTER, house pattern; duplicate-column
+        # errors — Oracle ORA-01430 / SQLite wording — are success).
+        try:
+            await self.execute(
+                "ALTER TABLE flow_executions ADD (flow_command_key VARCHAR2(64))")
+            log.info("flow_command_key column added by _ensure_flow_tables.")
+        except Exception as e:
+            msg = str(e)
+            if ("01430" in msg or "00955" in msg
+                    or "already exists" in msg.lower()
+                    or "duplicate column" in msg.lower()):
+                pass
+            else:
+                log.error("flow_command_key column could not be added: %s", e)
         # FLOW-LOAD: the hot read paths filter by guild (daily-cap COUNT
         # per event, rule loads) over append-only tables; without these
         # indexes every event pays a growing full scan. Idempotent:
@@ -2852,10 +2888,10 @@ class Database:
         await self.execute(
             "INSERT INTO flow_executions (execution_id, guild_id, rule_id, "
             "rule_version, trace_id, depth, trigger_type, trigger_actor_id, "
-            "rule_owner_id, action_kind, action_tier, target_member_id, "
-            "target_channel_id, target_role_id, outcome, reason_code, "
+            "rule_owner_id, action_kind, action_tier, flow_command_key, "
+            "target_member_id, target_channel_id, target_role_id, outcome, reason_code, "
             "rendered_preview_hash, rendered_preview_len, target_name, "
-            "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+            "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
             "?, ?, ?, ?, ?, SYSTIMESTAMP)",
             str(row["execution_id"]), str(guild_id),
             str(row["rule_id"]) if row.get("rule_id") else None,
@@ -2867,6 +2903,7 @@ class Database:
             str(row["rule_owner_id"]) if row.get("rule_owner_id") else None,
             str(row["action_kind"]) if row.get("action_kind") else None,
             str(row["action_tier"]) if row.get("action_tier") else None,
+            str(row["flow_command_key"]) if row.get("flow_command_key") else None,
             str(row["target_member_id"]) if row.get("target_member_id") else None,
             str(row["target_channel_id"]) if row.get("target_channel_id") else None,
             str(row["target_role_id"]) if row.get("target_role_id") else None,
@@ -2892,10 +2929,11 @@ class Database:
             rows = await self.fetchall(
                 "SELECT execution_id, guild_id, rule_id, rule_version, "
                 "trace_id, depth, trigger_type, trigger_actor_id, "
-                "rule_owner_id, action_kind, action_tier, target_member_id, "
-                "target_channel_id, target_role_id, outcome, reason_code, "
-                "rendered_preview_hash, rendered_preview_len, target_name, "
-                "created_at FROM flow_executions "
+                "rule_owner_id, action_kind, action_tier, "
+                "target_member_id, target_channel_id, target_role_id, "
+                "outcome, reason_code, rendered_preview_hash, "
+                "rendered_preview_len, target_name, created_at, "
+                "flow_command_key FROM flow_executions "
                 "WHERE guild_id = ? AND rule_id = ? "
                 "ORDER BY created_at DESC LIMIT ?",
                 str(guild_id), str(rule_id), limit,
@@ -2904,10 +2942,11 @@ class Database:
             rows = await self.fetchall(
                 "SELECT execution_id, guild_id, rule_id, rule_version, "
                 "trace_id, depth, trigger_type, trigger_actor_id, "
-                "rule_owner_id, action_kind, action_tier, target_member_id, "
-                "target_channel_id, target_role_id, outcome, reason_code, "
-                "rendered_preview_hash, rendered_preview_len, target_name, "
-                "created_at FROM flow_executions "
+                "rule_owner_id, action_kind, action_tier, "
+                "target_member_id, target_channel_id, target_role_id, "
+                "outcome, reason_code, rendered_preview_hash, "
+                "rendered_preview_len, target_name, created_at, "
+                "flow_command_key FROM flow_executions "
                 "WHERE guild_id = ? ORDER BY created_at DESC LIMIT ?",
                 str(guild_id), limit,
             )
@@ -2916,6 +2955,87 @@ class Database:
             record = self._flow_execution_record(row)
             if record is not None:
                 records.append(record)
+        return records
+
+    async def flow_command_granted(self, guild_id, flow_command_key) -> bool:
+        """True when this guild holds a 3C grant for the registry key.
+
+        Grants only narrow the code registry (design §3.4.2): the
+        dispatcher checks the registry key first, so a grant naming a
+        dropped key is inert. Read errors propagate to the caller,
+        which fails closed (``invoke_guild_denied``).
+        """
+        if not guild_id or not flow_command_key:
+            return False
+        row = await self.fetchone(
+            "SELECT allow_id FROM flow_command_allowlist "
+            "WHERE guild_id = ? AND flow_command_key = ?",
+            str(guild_id), str(flow_command_key),
+        )
+        return row is not None
+
+    async def grant_flow_command(self, guild_id, flow_command_key, granted_by) -> bool:
+        """Record one per-guild invoke grant (existence-first, bound params)."""
+        if not guild_id or not flow_command_key:
+            return False
+        if await self.flow_command_granted(guild_id, flow_command_key):
+            return True
+        import uuid as _uuid
+        await self.execute(
+            "INSERT INTO flow_command_allowlist "
+            "(allow_id, guild_id, flow_command_key, flow_granted_by, flow_granted_at) "
+            "VALUES (?, ?, ?, ?, SYSTIMESTAMP)",
+            _uuid.uuid4().hex, str(guild_id), str(flow_command_key),
+            str(granted_by) if granted_by else None,
+        )
+        return True
+
+    async def revoke_flow_command(self, guild_id, flow_command_key) -> bool:
+        """Delete one per-guild invoke grant. True when a row was removed.
+
+        Revoking only narrows access, so this accessor deliberately
+        does not re-check the code registry: a grant left behind by a
+        dropped registry key must stay removable.
+        """
+        if not guild_id or not flow_command_key:
+            return False
+        if not await self.flow_command_granted(guild_id, flow_command_key):
+            return False
+        await self.execute(
+            "DELETE FROM flow_command_allowlist "
+            "WHERE guild_id = ? AND flow_command_key = ?",
+            str(guild_id), str(flow_command_key),
+        )
+        return True
+
+    async def list_flow_command_grants(self, guild_id) -> list:
+        """All invoke grants for one guild, oldest first (bound params)."""
+        if not guild_id:
+            return []
+        rows = await self.fetchall(
+            "SELECT flow_command_key, flow_granted_by, flow_granted_at "
+            "FROM flow_command_allowlist WHERE guild_id = ? "
+            "ORDER BY flow_granted_at, flow_command_key",
+            str(guild_id),
+        )
+        records = []
+        for row in rows or ():
+            try:
+                key = row["flow_command_key"]
+                granted_by = row["flow_granted_by"]
+                granted_at = row["flow_granted_at"]
+            except (KeyError, IndexError, TypeError):
+                try:
+                    key, granted_by, granted_at = row[0], row[1], row[2]
+                except (KeyError, IndexError, TypeError):
+                    continue
+            if not key:
+                continue
+            records.append({
+                "flow_command_key": str(key),
+                "flow_granted_by": str(granted_by) if granted_by else None,
+                "flow_granted_at": str(granted_at) if granted_at else None,
+            })
         return records
 
     async def _ensure_intent_metric_tables(self) -> None:
@@ -3551,6 +3671,7 @@ class Database:
             "target_member_id", "target_channel_id", "target_role_id",
             "outcome", "reason_code", "rendered_preview_hash",
             "rendered_preview_len", "target_name", "created_at",
+            "flow_command_key",
         )
         if isinstance(row, (tuple, list)) and len(row) == 15:
             # Observability queries select an explicit 15-column
@@ -3567,6 +3688,11 @@ class Database:
             try:
                 value = row[column]
             except (KeyError, IndexError, TypeError):
+                if column == "flow_command_key":
+                    # Pre-3C projections have no such column; NULL there
+                    # means "not an invoke", never a malformed row.
+                    record[column] = None
+                    continue
                 try:
                     value = row[index]
                 except (IndexError, TypeError, KeyError):
@@ -3608,6 +3734,7 @@ class Database:
             "rendered_preview_len": preview_len,
             "target_name": _text("target_name"),
             "created_at": str(created_at) if created_at is not None else None,
+            "flow_command_key": _text("flow_command_key"),
         }
 
     async def flow_reward_exists(self, guild_id, rule_id, trace_id, reward_kind, target_member_id) -> bool:
