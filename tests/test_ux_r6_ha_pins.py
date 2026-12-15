@@ -132,7 +132,17 @@ def test_fake_channel_send_message_surface():
         await first.add_reaction("🎉")
         await first.add_reaction("🎉")
         reaction = discord.utils.get(first.reactions, emoji="🎉")
-        assert reaction is not None and reaction.count == 2
+        # FLOW12-EMUFakeReact: one reactor per user like real
+        # Discord -- the two anonymous adds are both the bot author,
+        # so count derives from the deduped users() store (was a
+        # count-only counter that incremented per call).
+        assert reaction is not None and reaction.count == 1
+        assert [u.id async for u in reaction.users()] == [server.bot_uye.id]
+        await first.add_reaction("🎉", user=server.uye)
+        await first.add_reaction("🎉", user=server.uye)
+        assert reaction.count == 2
+        assert [u.id async for u in reaction.users()] == [
+            server.bot_uye.id, server.uye.id]
         await first.edit(content="edited")
         assert first.content == "edited"
         await first.delete()
