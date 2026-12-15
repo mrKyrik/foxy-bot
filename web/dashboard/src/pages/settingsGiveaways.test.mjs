@@ -22,6 +22,11 @@ const GIVEAWAY_KEYS = [
   'settings.giveaways.channel',
   'settings.giveaways.ends_at',
   'settings.giveaways.winners',
+  'settings.giveaways.history_title',
+  'settings.giveaways.history_empty',
+  'settings.giveaways.history_ended_at',
+  'settings.giveaways.history_winners',
+  'settings.giveaways.history_no_winners',
 ];
 
 test('giveaway keys exist in all five locales', () => {
@@ -36,9 +41,17 @@ test('giveaway keys exist in all five locales', () => {
 
 test('SettingsPage wires the read-only giveaways section to the API', () => {
   assert.match(settingsPageSource, /settings\.giveaways\.title/);
-  assert.match(settingsPageSource, /axios\.get\(`\$\{API_BASE_URL\}\/settings\/giveaways\/\$\{activeGuildId\}`\)/);
+  assert.match(settingsPageSource, /axios\.get\(`\$\{API_BASE_URL\}\/settings\/giveaways\/\$\{activeGuildId\}\?include_history=true`\)/);
   assert.match(settingsPageSource, /setGiveaways\(Array\.isArray\(res\.data\.active\)/);
+  assert.match(settingsPageSource, /setGiveawayHistory\(\(Array\.isArray\(res\.data\.history\) \? res\.data\.history : \[\]\)\.slice\(0, 20\)\)/);
   assert.match(settingsPageSource, /settings\.giveaways\.empty/);
+  assert.match(settingsPageSource, /<details/);
+  assert.match(settingsPageSource, /settings\.giveaways\.history_title/);
+  assert.match(settingsPageSource, /settings\.giveaways\.history_empty/);
+  assert.match(settingsPageSource, /settings\.giveaways\.history_ended_at/);
+  assert.match(settingsPageSource, /settings\.giveaways\.history_winners/);
+  assert.match(settingsPageSource, /settings\.giveaways\.history_no_winners/);
+  assert.match(settingsPageSource, /giveawayHistory\.slice\(0, 20\)/);
   // Read-only by design: no write call against the giveaways endpoint.
   assert.doesNotMatch(settingsPageSource, /axios\.(post|put|delete|patch)\(`\$\{API_BASE_URL\}\/settings\/giveaways\//);
 });

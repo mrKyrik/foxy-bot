@@ -252,6 +252,7 @@ const SettingsPage = () => {
   // list` (Data/giveaways.json active entries). Start/end/reroll need
   // the bot, so there is deliberately no save/cancel action here.
   const [giveaways, setGiveaways] = useState([]);
+  const [giveawayHistory, setGiveawayHistory] = useState([]);
   const [giveawaysLoaded, setGiveawaysLoaded] = useState(false);
   const [giveawayError, setGiveawayError] = useState("");
 
@@ -356,6 +357,7 @@ const SettingsPage = () => {
     setAutoRoleLoaded(false);
     setAutoRoleSaved(null);
     setGiveaways([]);
+    setGiveawayHistory([]);
     setGiveawaysLoaded(false);
     setGiveawayError("");
     setLevelRewardsLoaded(false);
@@ -444,9 +446,10 @@ const SettingsPage = () => {
       })
       .catch(err => setAutoRoleError(getRequestError(err, t('settings.auto_role.load_failed'))));
 
-    const fetchGiveaways = axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}`)
+    const fetchGiveaways = axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}?include_history=true`)
       .then(res => {
         setGiveaways(Array.isArray(res.data.active) ? res.data.active : []);
+        setGiveawayHistory((Array.isArray(res.data.history) ? res.data.history : []).slice(0, 20));
         setGiveawaysLoaded(true);
       })
       .catch(err => setGiveawayError(getRequestError(err, t('settings.giveaways.load_failed'))));
@@ -1555,6 +1558,32 @@ const SettingsPage = () => {
               </div>
             );
           })
+        )}
+        {giveawaysLoaded && (
+          <details style={{ marginTop: '4px', marginBottom: '12px' }}>
+            <summary style={{ cursor: 'pointer', color: 'var(--text-primary)', fontWeight: 600, fontSize: '0.95rem' }}>
+              {t('settings.giveaways.history_title')}
+            </summary>
+            {giveawayHistory.length === 0 ? (
+              <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '10px' }}>
+                {t('settings.giveaways.history_empty')}
+              </div>
+            ) : (
+              giveawayHistory.slice(0, 20).map((gw) => {
+                const chan = availableChannels.find(c => String(c.id) === String(gw.channel_id));
+                const endedAt = gw.ended_at ? new Date(gw.ended_at * 1000).toLocaleString() : '—';
+                const winnerIds = Array.isArray(gw.winner_ids) ? gw.winner_ids : (Array.isArray(gw.winners) ? gw.winners : []);
+                return (
+                  <div key={gw.message_id} style={{ padding: '10px 14px', border: '1px solid var(--panel-border)', borderRadius: '10px', marginTop: '10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>🎉 {gw.prize}</strong>
+                    {' • '}{t('settings.giveaways.channel')}: {chan ? chan.name : `#${gw.channel_id}`}
+                    {' • '}{t('settings.giveaways.history_ended_at')}: {endedAt}
+                    {' • '}{t('settings.giveaways.history_winners')}: {winnerIds.length > 0 ? winnerIds.join(', ') : t('settings.giveaways.history_no_winners')}
+                  </div>
+                );
+              })
+            )}
+          </details>
         )}
         <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
           {t('settings.giveaways.hint')}

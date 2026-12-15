@@ -5531,51 +5531,118 @@ def _load_giveaways_data() -> dict:
     return data
 
 
-def _giveaways_payload(guild_id: str, data: dict) -> dict:
+# History is opt-in (?include_history=true, default false) so the
+# original response shape stays byte-compatible for existing clients.
+_GIVEAWAY_HISTORY_LIMIT = 20
+_GIVEAWAY_WINNER_IDS_CAP = 20
+
+
+def _float_or_none(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _normalized_giveaway(gw: dict) -> dict:
+    """Shared active/history normalization (legacy records included)."""
+    try:
+        winners_count = int(gw.get("winners_count") or 1)
+    except (TypeError, ValueError):
+        winners_count = 1
+    prize_type = str(gw.get("prize_type") or "text").lower()
+    if prize_type not in ("text", "coins", "xp"):
+        prize_type = "text"
+    try:
+        prize_amount = int(gw.get("prize_amount") or 0)
+    except (TypeError, ValueError):
+        prize_amount = 0
+    if prize_type == "text":
+        prize_amount = 0
+    return {
+        "message_id": str(gw["message_id"]),
+        "channel_id": str(gw["channel_id"]) if gw.get("channel_id") else None,
+        "prize": str(gw.get("prize") or ""),
+        "prize_type": prize_type,
+        "prize_amount": max(0, prize_amount),
+        "winners_count": max(1, winners_count),
+        "end_time": _float_or_none(gw.get("end_time")),
+        "created_at": _float_or_none(gw.get("created_at")),
+    }
+
+
+def _giveaway_winner_ids(gw: dict) -> list:
+    """Winner ids recorded on a history entry, capped and deduped.
+
+    The cog stores the draw (plus any rerolls) in ``winners`` and paid
+    coin/XP winners in ``paid_winners``; mirror past_winner_ids() in
+    Commands/giveaways.py (union, draw order first) so an entry whose
+    ``winners`` was never written still surfaces its paid winners.
+    """
+    seen = set()
+    winner_ids = []
+    for key in ("winners", "paid_winners"):
+        raw = gw.get(key)
+        if not isinstance(raw, (list, tuple)):
+            continue
+        for uid in raw:
+            if uid is None:
+                continue
+            text = str(uid)
+            if text in seen:
+                continue
+            seen.add(text)
+            winner_ids.append(text)
+            if len(winner_ids) >= _GIVEAWAY_WINNER_IDS_CAP:
+                return winner_ids
+    return winner_ids
+
+
+def _normalized_history_entry(gw: dict) -> dict:
+    entry = _normalized_giveaway(gw)
+    ended_at = None
+    for key in ("ended_at", "ended_time", "end_time"):
+        ended_at = _float_or_none(gw.get(key))
+        if ended_at is not None:
+            break
+    winner_ids = _giveaway_winner_ids(gw)
+    entry["ended_at"] = ended_at
+    entry["winner_ids"] = winner_ids
+    # ``winners`` mirrors the capped id list (the stored field name);
+    # exposed alongside winner_ids so either consumer shape works.
+    entry["winners"] = winner_ids
+    return entry
+
+
+def _giveaways_payload(guild_id: str, data: dict, include_history: bool = False) -> dict:
     active = []
     for gw in data.get("active") or []:
         if not isinstance(gw, dict):
             continue
         if str(gw.get("guild_id")) != str(guild_id) or gw.get("message_id") is None:
             continue
-        try:
-            end_time = float(gw.get("end_time"))
-        except (TypeError, ValueError):
-            end_time = None
-        try:
-            created_at = float(gw.get("created_at"))
-        except (TypeError, ValueError):
-            created_at = None
-        try:
-            winners_count = int(gw.get("winners_count") or 1)
-        except (TypeError, ValueError):
-            winners_count = 1
-        prize_type = str(gw.get("prize_type") or "text").lower()
-        if prize_type not in ("text", "coins", "xp"):
-            prize_type = "text"
-        try:
-            prize_amount = int(gw.get("prize_amount") or 0)
-        except (TypeError, ValueError):
-            prize_amount = 0
-        if prize_type == "text":
-            prize_amount = 0
-        active.append({
-            "message_id": str(gw["message_id"]),
-            "channel_id": str(gw["channel_id"]) if gw.get("channel_id") else None,
-            "prize": str(gw.get("prize") or ""),
-            "prize_type": prize_type,
-            "prize_amount": max(0, prize_amount),
-            "winners_count": max(1, winners_count),
-            "end_time": end_time,
-            "created_at": created_at,
-        })
+        active.append(_normalized_giveaway(gw))
     active.sort(key=lambda g: (g["end_time"] is None, g["end_time"] or 0))
-    return {"guild_id": str(guild_id), "active": active}
+    payload = {"guild_id": str(guild_id), "active": active}
+    if include_history:
+        history = []
+        for gw in data.get("history") or []:
+            if not isinstance(gw, dict):
+                continue
+            if str(gw.get("guild_id")) != str(guild_id) or gw.get("message_id") is None:
+                continue
+            history.append(_normalized_history_entry(gw))
+        # Latest first (most recently ended); undated entries last.
+        history.sort(key=lambda g: (g["ended_at"] is None, -(g["ended_at"] or 0)))
+        payload["history"] = history[:_GIVEAWAY_HISTORY_LIMIT]
+    return payload
 
 
 @app.get("/api/settings/giveaways/{guild_id}")
-async def get_active_giveaways(guild_id: str, _: dict = Depends(verify_guild_access)):
-    return _giveaways_payload(guild_id, _load_giveaways_data())
+async def get_active_giveaways(guild_id: str, include_history: bool = False,
+                               _: dict = Depends(verify_guild_access)):
+    return _giveaways_payload(guild_id, _load_giveaways_data(),
+                              include_history=include_history)
 # Leveling settings (Discord: f.setup -> Leveling, /level channel_set /
 # channel_remove / xp_rate_set / ignore_add / ignore_remove /
 # multiplier_add / multiplier_remove). Same three tables the Discord
