@@ -649,6 +649,13 @@ const FlowsPage = () => {
                     {preset.event_type && badge(eventLabel(preset.event_type), '#2563eb')}
                   </div>
                   <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{presetDescription(preset)}</p>
+                  {preset.env_gate && preset.env_gate.enabled === false && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap' }}>
+                      <span style={{ background: '#d97706', color: '#ffffff', borderRadius: '999px', padding: '2px 10px', fontSize: '12px', fontWeight: 600, overflowWrap: 'anywhere' }} title={t('flows.preset_env_gate_off', { switch: preset.env_gate.switch })}>
+                        {t('flows.preset_env_gate_badge', { switch: preset.env_gate.switch })}
+                      </span>
+                    </div>
+                  )}
                   {required.length > 0 && (
                     <p style={{ margin: 0, fontSize: '12px' }}>{t('flows.presets_required_params', { params: required.join(', ') })}</p>
                   )}

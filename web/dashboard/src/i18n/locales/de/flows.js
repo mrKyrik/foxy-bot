@@ -289,6 +289,7 @@ export default {
   'flows.preset_param_cooldown': 'Abklingzeit (Sekunden)',
   'flows.preset_param_default': 'Standardwert, wenn leer: {default}',
   'flows.preset_env_gate_off': 'Die Funktion hinter dieser Vorlage ist durch einen Bot-Owner-Schalter ({switch}) ausgeschaltet. Sie können den Entwurf trotzdem erstellen, aber er kann erst getestet oder aktiviert werden, wenn der Bot-Owner den Schalter einschaltet.',
+  'flows.preset_env_gate_badge': 'Funktion aus: {switch}',
   'flows.error_catalog_load': 'Der Flow-Katalog konnte nicht geladen werden; es wird der integrierte Fallback angezeigt. Einige Optionen sind möglicherweise veraltet.',
   'flows.error_status_load': 'Der Flow-Status konnte nicht geladen werden; die Zählungen oben sind möglicherweise veraltet.',
   'flows.error_presets_load': 'Die Vorlagen konnten nicht geladen werden.',
