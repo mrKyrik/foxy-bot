@@ -1,5 +1,6 @@
 export default {
   'common.loading': 'Yükleniyor...',
+  'common.skip_to_content': 'Ana içeriğe geç',
   'common.save': 'Kaydet',
   'common.saved': 'Kaydedildi.',
   'common.cancel': 'İptal',
