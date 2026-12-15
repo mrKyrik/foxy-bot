@@ -6067,3 +6067,10 @@ this log.
 - `tests/test_flows_impl1.py`: 49 passed (48 inherited + 1 new help/guide/parser alignment pin).
 - Full `pytest -q`: **2680 passed, 7 skipped, 668 subtests passed, 0 failed** (2679 baseline + 1 new pin; no new failures).
 - No behavior change shipped: only the MDX guide, `flows.help`/`enable_denied`/`missing_name` locale strings (x5), one parser docstring note, and one pin test. Sandbox rule honored throughout — no live Discord/production testing, no emulator needed for text/doc work. No push.
+
+## FLOW-WEB-N8N-API (t_52fef281) — step 1: graph model (core) + storage
+
+- `git merge main` first (local main, clean).
+- `core/flows.py`: pure graph model. `rule_to_graph(record)` renders a validated rule with deterministic ids (`trigger`, `conditionN`, `actionN`) and generated positions. `validate_graph` accepts ONLY a single linear chain trigger -> conditions* -> actions+ (indegree/outdegree <=1, connected, acyclic, stage-ordered) — branching/cyclic/disconnected graphs are rejected with stable reasons, because a rule can only express that one shape; anything else would convert lossily. Param keys are allowlisted per kind (`GRAPH_PARAM_KEYS`); unknown keys are rejected rather than dropped by `validate_rule`. Caps: `MAX_GRAPH_NODES=9` (1 trigger + research §6.1's 5 conditions + 3 actions); conversion still runs `validate_rule`, whose tighter `MAX_CONDITIONS_PER_RULE=3` binds, so the graph path never widens the rule path. `graph_to_rule` returns the exact `validate_rule` normalised dict.
+- Storage (`core/database.py`, `_ensure_flow_tables` pattern): new `flow_rule_graphs` table (rule_id PK, guild_id, `graph_json CLOB` — CLOB because template params can exceed the VARCHAR2(4000) rule columns; no bare keyword columns). `get_flow_graph` (corrupt JSON reads as None so a broken view never breaks reads) / `put_flow_graph` (upsert); `delete_flow_rule` cleans the graph row up in the same call.
+- Smoke: round-trip rule->graph->rule equality verified inline for level->role, voice->message, voice-leave timeout; `test_ddl_guard` green (10 tests).
