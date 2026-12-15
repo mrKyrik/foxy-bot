@@ -119,7 +119,7 @@ export default {
   'settings.ticket.select_role': '— Selecciona un rol —',
   'settings.ticket.support_users_label': 'Usuarios de soporte (permiso especial, opcional)',
   'settings.ticket.select_user': '— Selecciona un usuario —',
-  'settings.ticket.admin_roles_label': 'Roles de supervisión/administración (permanecen en la sala aunque se reclame el ticket)',
+  'settings.ticket.admin_roles_label': 'Roles de supervisión/administración (permanecen en el canal aunque alguien tome el ticket)',
   'settings.ticket.select_admin_role': '— Selecciona un rol de administración/supervisión —',
   'settings.ticket.log_channel_label': 'Canal de registro de tickets',
   'settings.ticket.select_text_channel': '— Selecciona un canal de texto —',
