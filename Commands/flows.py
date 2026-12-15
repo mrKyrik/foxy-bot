@@ -3162,8 +3162,8 @@ class Flows(commands.Cog):
             return "denied_target", "target_guild_owner", False
         denial = flow_core.ceiling_denial(rule, action, ctx)
         if denial:
-            suspend = denial in ("ceiling_owner_lost", "ceiling_role_elevated",
-                                 "invoke_owner_lost")
+            suspend = denial in ("ceiling_owner_lost", "ceiling_owner_perm_lost",
+                                 "ceiling_role_elevated", "invoke_owner_lost")
             return "denied_ceiling", denial, suspend
         return None
 

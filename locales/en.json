@@ -2153,7 +2153,8 @@
     "templates_usage": "Create a draft flow from a template: `f.akıs ekle <name> from=<preset> [params]` — the result is a normal flow rule that passes regular validation.",
     "unknown_preset": "Unknown preset **{preset}**. Run `f.akıs templates` to list them.",
     "preset_person_watch": "`person-watch` — sends a message when a specific person joins a voice channel: `from=person-watch user=@User [text={user} joined!] [channel=#channel]`",
-    "preset_person_speak": "`person-speak` — reacts when a specific person sends a message: `from=person-speak user=@User [emoji=👀] [content_contains=selam]`"
+    "preset_person_speak": "`person-speak` — reacts when a specific person sends a message: `from=person-speak user=@User [emoji=👀] [content_contains=selam]`",
+    "ceiling_owner_perm_lost": "The rule owner no longer holds the permission this action requires (their enable-time snapshot is on file)."
   },
   "forms": {
     "admin_settings": {

@@ -264,7 +264,7 @@ class TestCeiling(unittest.TestCase):
         self.assertEqual(
             fc.ceiling_denial(make_rule(), action,
                               ceiling_ctx(owner_permissions={"manage_roles"})),
-            "ceiling_owner_lost")
+            "ceiling_owner_perm_lost")
         # Unknown lock state fails closed for punitive actions.
         self.assertEqual(
             fc.ceiling_denial(make_rule(), action, ceiling_ctx(panic_locked=None)),
