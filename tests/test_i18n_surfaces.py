@@ -18,6 +18,7 @@ os.environ.setdefault("TOKEN", "dummy-token-for-test")
 import discord  # noqa: E402
 from discord import app_commands  # noqa: E402
 from discord.app_commands.translator import (  # noqa: E402
+    TranslationContext,
     TranslationContextLocation,
     locale_str,
 )
@@ -413,6 +414,106 @@ class TestTranslator(unittest.TestCase):
             self.assertEqual(
                 main._cmd_help_summary(cmd, code),
                 t("cmd.suggest.help", code), code)
+
+    def test_real_translation_context_data_branch(self):
+        # flow11-translator2 (hand-adapted from flow11-translator
+        # dfe7dbb5): discord.py builds a REAL TranslationContext whose
+        # command/group/parameter object lives in `.data` (slots:
+        # location/data only -- there is no `.context`). The old code
+        # read only `.context`, so for a literal (non-key) description
+        # the command-name derivation silently returned None and the
+        # description stayed untranslated. `.data` must be read first,
+        # with `.context` kept as the fallback for fake contexts.
+        translator = main.KumihoTranslator()
+        expected = {
+            "ping": "cmd.ping.help",     # no .desc sibling: help fitted
+            "mine": "cmd.mine.help",     # no .desc sibling: help fitted
+            "suggest": "cmd.suggest.desc",  # help >100: desc wins
+        }
+        for name, key in expected.items():
+            for loc_enum, code in (
+                (discord.Locale.german, "de"),
+                (discord.Locale.french, "fr"),
+            ):
+                with self.subTest(cmd=name, locale=code):
+                    real_ctx = TranslationContext(
+                        location=TranslationContextLocation.command_description,
+                        data=SimpleNamespace(name=name),
+                    )
+                    out = run(translator.translate(
+                        "literal description", loc_enum, real_ctx))
+                    self.assertEqual(out, t(key, code))
+                    self.assertLessEqual(len(out), 100)
+                    # Fallback: a context carrying only `.context`
+                    # (the fake shape used above) still derives.
+                    fake_ctx = SimpleNamespace(
+                        location=TranslationContextLocation.command_description,
+                        context=SimpleNamespace(name=name),
+                    )
+                    self.assertEqual(
+                        run(translator.translate(
+                            "literal description", loc_enum, fake_ctx)),
+                        t(key, code))
+        # `.data` wins when both attributes are present.
+        both = SimpleNamespace(
+            location=TranslationContextLocation.command_description,
+            data=SimpleNamespace(name="ping"),
+            context=SimpleNamespace(name="suggest"),
+        )
+        self.assertEqual(
+            run(translator.translate(
+                "literal description", discord.Locale.german, both)),
+            t("cmd.ping.help", "de"))
+
+    def test_get_translated_payload_walk_de_fr_within_100(self):
+        # flow11-translator2: end-to-end through discord.py's own
+        # get_translated_payload, which constructs real
+        # TranslationContext(data=self) objects. Literal descriptions
+        # (the shape discord wraps into locale_str internally, e.g.
+        # mine's Turkish literal) must come back with populated
+        # de/fr description_localizations, all within Discord's
+        # 100-char cap. Walks nested payloads (options included).
+        translator = main.KumihoTranslator()
+        state = SimpleNamespace(_command_tree=None, _translator=None)
+        client = SimpleNamespace(http=object(), _connection=state)
+        tree = app_commands.CommandTree(client=client)
+
+        async def _cb(interaction: discord.Interaction):
+            pass
+
+        cases = [
+            ("ping", "Ping ölçer.", "cmd.ping.help"),
+            ("mine", "Madencilik yaparak envantere maden ekler.",
+             "cmd.mine.help"),
+            ("suggest", "Öneri gönderir.", "cmd.suggest.desc"),
+        ]
+
+        def _walk(node):
+            if isinstance(node, dict):
+                if "description_localizations" in node:
+                    yield node["description_localizations"]
+                for value in node.values():
+                    yield from _walk(value)
+            elif isinstance(node, (list, tuple)):
+                for item in node:
+                    yield from _walk(item)
+
+        for name, literal_desc, key in cases:
+            with self.subTest(cmd=name):
+                cmd = app_commands.Command(
+                    name=name, description=literal_desc, callback=_cb)
+                payload = run(cmd.get_translated_payload(tree, translator))
+                localizations = list(_walk(payload))
+                self.assertTrue(localizations, name)
+                for loc_map in localizations:
+                    for code in ("de", "fr"):
+                        self.assertIn(code, loc_map, f"{name} {code}")
+                        self.assertEqual(loc_map[code], t(key, code),
+                                         f"{name} {code}")
+                        self.assertLessEqual(len(loc_map[code]), 100,
+                                             f"{name} {code}")
+                        self.assertFalse(loc_map[code].endswith("…"),
+                                         f"{name} {code}")
 
 
 class TestHelpSurfaces(unittest.TestCase):
