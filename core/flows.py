@@ -749,13 +749,16 @@ def _validate_condition(raw) -> tuple:
 # caps and template safety apply unchanged, and any future preset
 # (e.g. the presets branch) merges by adding registry entries here.
 #
-# NOTE (standalone path): this registry landed directly on the actor_is
-# base because the presets branch commit was not present in this repo
-# at build time, so the planned merge could not be taken. Expansion
-# reasons reuse existing ``flows.<reason>`` locale keys only
-# (unknown_option / bad_actor / bad_channel / bad_template / bad_emoji /
-# bad_condition / invalid_rule — all present in tr/en/de/es/fr), so an
-# unknown preset or param localizes with no new strings.
+# NOTE (unified): the parser-side presets branch (selam-reaction /
+# level-swap / welcome-voice + ``f.akıs templates``) merged into this
+# registry — there is exactly one preset system, here in core. The
+# Commands layer only tokenises ``from=`` args and resolves guild
+# names to ids before delegating to ``expand_preset``.
+# Expansion reasons reuse existing ``flows.<reason>`` locale keys
+# (unknown_option / bad_actor / bad_channel / bad_role / bad_level /
+# bad_cooldown / bad_template / bad_emoji / bad_condition /
+# invalid_rule — all present in tr/en/de/es/fr), so an unknown preset
+# or param localizes with no new reason strings.
 # ---------------------------------------------------------------------------
 
 # Localized default text for person-watch. English is the default
@@ -768,16 +771,28 @@ PERSON_WATCH_DEFAULT_TEXT = {
     "fr": "{user} a rejoint le canal vocal!",
 }
 PERSON_SPEAK_DEFAULT_EMOJI = "👀"
+SELAM_REACTION_DEFAULT_EMOJI = "👋"
+SELAM_REACTION_DEFAULT_LITERAL = "selam"
+LEVEL_SWAP_DEFAULT_LEVEL = 10
+WELCOME_VOICE_DEFAULT_TEXT = {
+    "en": "Welcome {user}!",
+    "tr": "Hoş geldin {user}!",
+    "de": "Willkommen {user}!",
+    "es": "¡Bienvenido {user}!",
+    "fr": "Bienvenue {user} !",
+}
+PRESET_COOLDOWN_MAX_SECONDS = 86400
 
 _PRESET_USER_MENTION_RE = re.compile(r"^<@!?([0-9]+)>$")
 _PRESET_CHANNEL_MENTION_RE = re.compile(r"^<#([0-9]+)>$")
+_PRESET_ROLE_MENTION_RE = re.compile(r"^<@&([0-9]+)>$")
 
 # Param aliases normalized before the unknown-param check. Canonical
 # params are listed in each entry's "params" mapping.
 PRESET_REGISTRY = {
     "person-watch": {
         "event_type": "voice_join",
-        "params": ("user", "text", "channel"),
+        "params": ("user", "text", "channel", "cooldown"),
         "required_params": ("user",),
         "aliases": {
             "user_id": "user", "actor_id": "user",
@@ -786,12 +801,42 @@ PRESET_REGISTRY = {
     },
     "person-speak": {
         "event_type": "message_created",
-        "params": ("user", "emoji", "content_contains"),
+        "params": ("user", "emoji", "content_contains", "cooldown"),
         "required_params": ("user",),
         "aliases": {
             "user_id": "user", "actor_id": "user",
             "reaction": "emoji", "content": "content_contains",
             "contains": "content_contains",
+        },
+    },
+    "selam-reaction": {
+        "event_type": "message_created",
+        "params": ("channel", "emoji", "content_contains", "cooldown"),
+        "required_params": ("channel",),
+        "aliases": {
+            "channel_id": "channel", "reaction": "emoji",
+            "content": "content_contains",
+            "contains": "content_contains",
+        },
+    },
+    "level-swap": {
+        "event_type": "level_up",
+        "params": ("min_level", "revoke_role", "grant_role", "cooldown"),
+        "required_params": ("revoke_role", "grant_role"),
+        "aliases": {
+            "level": "min_level", "revoke": "revoke_role",
+            "grant": "grant_role", "old_role": "revoke_role",
+            "new_role": "grant_role",
+            "revoke_role_id": "revoke_role",
+            "grant_role_id": "grant_role",
+        },
+    },
+    "welcome-voice": {
+        "event_type": "voice_join",
+        "params": ("text", "channel", "cooldown"),
+        "required_params": (),
+        "aliases": {
+            "template": "text", "channel_id": "channel",
         },
     },
 }
@@ -801,7 +846,8 @@ PRESETS = PRESET_REGISTRY
 # Reasons expand_preset may return: every one is an existing
 # flows.<reason> locale key in all five locales (or "ok").
 PRESET_REASONS = frozenset({
-    "ok", "unknown_option", "bad_actor", "bad_channel", "bad_template",
+    "ok", "unknown_option", "bad_actor", "bad_channel", "bad_role",
+    "bad_level", "bad_cooldown", "bad_template",
     "bad_emoji", "bad_condition", "invalid_rule",
 })
 
@@ -833,6 +879,34 @@ def _preset_id(value, mention_re) -> str:
     return _ascii_snowflake(text)
 
 
+def _preset_int(value):
+    """Strict int for preset params: int or ASCII digit string, else None."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if text.isascii() and text.isdigit():
+            return int(text)
+    return None
+
+
+def _preset_literal_ok(literal) -> bool:
+    return (isinstance(literal, str)
+            and 1 <= len(literal) <= CONTENT_LITERAL_MAX_CHARS
+            and literal == literal.strip() and literal.strip()
+            and not any(ord(c) < 32 or ord(c) == 127 for c in literal))
+
+
+def _preset_text_ok(text) -> bool:
+    if (not isinstance(text, str) or not text.strip()
+            or len(text) > MAX_TEMPLATE_CHARS):
+        return False
+    ok, _reason = validate_template(text)
+    return ok and not _COMMA_ACTION_RE.search(text)
+
+
 def expand_preset(name, params=None, *, locale="en", rule_name=None,
                   **kwargs):
     """Expand a preset to a plain validated rule dict.
@@ -844,10 +918,16 @@ def expand_preset(name, params=None, *, locale="en", rule_name=None,
 
         expand_preset("person-watch", {"user": "<@123>", "text": "hi {user}"})
         expand_preset("person-speak", {"user": "123", "content_contains": "selam"})
+        expand_preset("selam-reaction", {"channel": "2002"})
+        expand_preset("level-swap", {"revoke_role": "4003", "grant_role": "4004"})
+        expand_preset("welcome-voice", {"channel": "2002"})
 
-    ``locale`` (or a ``locale`` param) only selects the localized
-    default text; unknown locales fall back to English. ``rule_name``
-    overrides the default rule name (the preset name).
+    Any preset may also take ``cooldown`` (0..86400 seconds); when
+    supplied it is carried as ``cooldown_seconds`` on the returned
+    rule alongside the ``validate_rule``-normalised shape. ``locale``
+    (or a ``locale`` param) only selects the localized default text;
+    unknown locales fall back to English. ``rule_name`` overrides the
+    default rule name (the preset name).
     """
     entry = preset_registry_entry(name)
     if entry is None:
@@ -873,21 +953,27 @@ def expand_preset(name, params=None, *, locale="en", rule_name=None,
             return None, "unknown_option"
         normalised_params[canonical] = value
 
-    actor_id = _preset_id(
-        normalised_params.get("user"), _PRESET_USER_MENTION_RE)
-    if not actor_id:
-        return None, "bad_actor"
-    conditions = [{"kind": "actor_is", "actor_id": actor_id}]
+    cooldown = None
+    if "cooldown" in normalised_params:
+        cooldown = _preset_int(normalised_params["cooldown"])
+        if (cooldown is None or cooldown < 0
+                or cooldown > PRESET_COOLDOWN_MAX_SECONDS):
+            return None, "bad_cooldown"
+
     preset_name = str(name).strip().lower().replace("_", "-")
+    conditions = []
+
+    if "user" in entry["params"]:
+        actor_id = _preset_id(
+            normalised_params.get("user"), _PRESET_USER_MENTION_RE)
+        if not actor_id:
+            return None, "bad_actor"
+        conditions.append({"kind": "actor_is", "actor_id": actor_id})
 
     if preset_name == "person-watch":
         text = normalised_params.get(
             "text", PERSON_WATCH_DEFAULT_TEXT[loc])
-        if (not isinstance(text, str) or not text.strip()
-                or len(text) > MAX_TEMPLATE_CHARS):
-            return None, "bad_template"
-        ok, _reason = validate_template(text)
-        if not ok or _COMMA_ACTION_RE.search(text):
+        if not _preset_text_ok(text):
             return None, "bad_template"
         channel_id = None
         if normalised_params.get("channel") not in (None, ""):
@@ -902,10 +988,7 @@ def expand_preset(name, params=None, *, locale="en", rule_name=None,
     elif preset_name == "person-speak":
         literal = normalised_params.get("content_contains")
         if literal is not None:
-            if (not isinstance(literal, str)
-                    or not (1 <= len(literal) <= CONTENT_LITERAL_MAX_CHARS)
-                    or literal != literal.strip() or not literal.strip()
-                    or any(ord(c) < 32 or ord(c) == 127 for c in literal)):
+            if not _preset_literal_ok(literal):
                 return None, "bad_condition"
             conditions.append(
                 {"kind": "content_contains", "literal": literal})
@@ -913,6 +996,59 @@ def expand_preset(name, params=None, *, locale="en", rule_name=None,
         if not isinstance(emoji, str) or not _valid_emoji(emoji):
             return None, "bad_emoji"
         actions = [{"kind": "add_reaction", "emoji": emoji.strip()}]
+    elif preset_name == "selam-reaction":
+        channel_id = _preset_id(
+            normalised_params.get("channel"), _PRESET_CHANNEL_MENTION_RE)
+        if not channel_id:
+            return None, "bad_channel"
+        literal = normalised_params.get(
+            "content_contains", SELAM_REACTION_DEFAULT_LITERAL)
+        if not _preset_literal_ok(literal):
+            return None, "bad_condition"
+        emoji = normalised_params.get(
+            "emoji", SELAM_REACTION_DEFAULT_EMOJI)
+        if not isinstance(emoji, str) or not _valid_emoji(emoji):
+            return None, "bad_emoji"
+        conditions = [
+            {"kind": "channel_is", "channel_id": channel_id},
+            {"kind": "content_contains", "literal": literal},
+        ]
+        actions = [{"kind": "add_reaction", "emoji": emoji.strip()}]
+    elif preset_name == "level-swap":
+        level = LEVEL_SWAP_DEFAULT_LEVEL
+        if "min_level" in normalised_params:
+            level = _preset_int(normalised_params["min_level"])
+            if level is None or level < 1:
+                return None, "bad_level"
+        revoke_id = _preset_id(
+            normalised_params.get("revoke_role"), _PRESET_ROLE_MENTION_RE)
+        grant_id = _preset_id(
+            normalised_params.get("grant_role"), _PRESET_ROLE_MENTION_RE)
+        if not revoke_id or not grant_id:
+            return None, "bad_role"
+        conditions = [{"kind": "level_at_least", "level": level}]
+        actions = [
+            {"kind": "revoke_role", "role_id": revoke_id},
+            {"kind": "grant_role", "role_id": grant_id},
+        ]
+    elif preset_name == "welcome-voice":
+        text = normalised_params.get(
+            "text", WELCOME_VOICE_DEFAULT_TEXT[loc])
+        # The parser layer strips text= values; keep the stored
+        # template exactly as supplied here (validate_template and
+        # the comma check still apply).
+        if isinstance(text, str):
+            text = text.strip()
+        if not _preset_text_ok(text):
+            return None, "bad_template"
+        action = {"kind": "send_message", "template": text}
+        if normalised_params.get("channel") not in (None, ""):
+            channel_id = _preset_id(
+                normalised_params["channel"], _PRESET_CHANNEL_MENTION_RE)
+            if not channel_id:
+                return None, "bad_channel"
+            action["channel_id"] = channel_id
+        actions = [action]
     else:  # registry grew without an expansion branch: fail closed
         return None, "unknown_option"
 
@@ -925,6 +1061,8 @@ def expand_preset(name, params=None, *, locale="en", rule_name=None,
     ok, reason, normalised = validate_rule(rule)
     if not ok:
         return None, reason if reason in PRESET_REASONS else "invalid_rule"
+    if cooldown is not None:
+        normalised["cooldown_seconds"] = cooldown
     return normalised, "ok"
 
 

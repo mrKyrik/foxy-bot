@@ -50,6 +50,7 @@ _CATEGORY = "Genel Araçlar"
 _FLOW_SUBCOMMAND_WORDS = (
     "ekle", "add", "create", "kur",
     "liste", "list",
+    "templates", "template", "preset", "presets", "hazir", "sablon", "şablon",
     "sil", "delete", "remove",
     "test", "dryrun", "deneme",
     "enable", "ac", "etkinlestir",
@@ -218,12 +219,110 @@ def _extract_actor_id(token, guild=None) -> str:
                 return candidate if candidate.isascii() and candidate.isdigit() else ""
     return ""
 
+# PRESET templates (parser sugar only): ``f.akıs ekle <name>
+# from=<preset> [params...]`` delegates to the single preset
+# registry in core.flows (``PRESET_REGISTRY`` / ``expand_preset``).
+# This layer only tokenises the ``from=`` rest and resolves guild
+# names/mentions to snowflake ids; expansion, bounds and reason
+# keys are core's, so the result is indistinguishable from a
+# hand-written rule (no new stored shape, no preset marker).
+_FLOW_PRESET_NAMES = tuple(flow_core.PRESET_REGISTRY)
+
+_FLOW_PRESET_LOCALE_KEYS = {
+    name: f"flows.preset_{name.replace('-', '_')}"
+    for name in _FLOW_PRESET_NAMES
+}
+
+# A ``from=`` token anywhere after the rule name selects the preset
+# grammar instead of the pipe grammar.
+_PRESET_FROM_RE = re.compile(r"(?i)(?:^|\s)from\s*=")
+_PRESET_TEXT_RE = re.compile(r"(?i)(?:^|\s)text=")
+
+
+def expand_flow_preset(name, preset, params=None, *, guild_id=None, guild=None):
+    """Expand one preset template into a normal rule dict.
+
+    ``params`` maps preset parameter names to raw string values
+    (``text=`` may be multi-word; callers tokenise it). Guild names
+    for channel/role/user params are resolved here; everything else
+    is core's ``expand_preset``. Returns ``(data, "")`` or
+    ``(None, reason_key)`` with the same reason keys
+    ``parse_add_rest`` uses, so the ekle reply stays localized. The
+    returned dict always carries ``cooldown_seconds`` (0 when the
+    preset was given none), matching the full grammar's shape.
+    """
+    params = {str(k).strip().lower(): str(v)
+              for k, v in dict(params or {}).items()}
+    preset_name = str(preset or "").strip().lower().replace("_", "-")
+    if flow_core.preset_registry_entry(preset_name) is None:
+        return None, "unknown_preset"
+    resolved = dict(params)
+    for key in ("channel", "channel_id"):
+        if resolved.get(key):
+            channel_id = _extract_id(resolved[key], guild)
+            if not channel_id:
+                return None, "bad_channel"
+            resolved[key] = channel_id
+    for key in ("revoke_role", "grant_role", "revoke_role_id",
+                "grant_role_id", "revoke", "grant", "old_role", "new_role"):
+        if resolved.get(key):
+            role_id = _extract_id(resolved[key], guild)
+            if not role_id or str(role_id) == str(guild_id or ""):
+                return None, "bad_role"
+            resolved[key] = role_id
+    for key in ("user", "user_id", "actor_id"):
+        if resolved.get(key):
+            user_id = _extract_actor_id(resolved[key], guild)
+            if not user_id:
+                return None, "bad_actor"
+            resolved[key] = user_id
+    rule, reason = flow_core.expand_preset(
+        preset_name, resolved, rule_name=name)
+    if rule is None:
+        return None, reason
+    rule["cooldown_seconds"] = int(rule.get("cooldown_seconds") or 0)
+    return rule, ""
+
+
+def _expand_preset_rest(name, segments, *, guild_id=None, guild=None):
+    """Tokenise ``from=`` rest segments into preset params and expand.
+
+    Params are ``key=value`` tokens (``|`` separators optional);
+    ``text=`` consumes the rest of its segment, mirroring the full
+    grammar's multi-word templates. A bare token (no ``=``) is an
+    unknown option, same as the pipe grammar.
+    """
+    preset = ""
+    params = {}
+    for segment in segments:
+        if not segment:
+            continue
+        head = segment
+        text_match = _PRESET_TEXT_RE.search(segment)
+        if text_match:
+            params["text"] = segment[text_match.end():].strip()
+            head = segment[:text_match.start()]
+        for token in head.split():
+            if "=" not in token:
+                return None, "unknown_option"
+            key, value = token.split("=", 1)
+            key = key.strip().lower()
+            if not key:
+                return None, "unknown_option"
+            if key == "from":
+                preset = value.strip()
+            else:
+                params[key] = value.strip()
+    return expand_flow_preset(
+        name, preset, params, guild_id=guild_id, guild=guild)
+
 
 def parse_add_rest(rest, *, guild_id=None, guild=None):
     """Parse ``f.flow add`` arguments into a rule dict for validation.
 
     Grammar (``|`` separates segments, options are ``key=value``)::
 
+        <name> from=selam-reaction channel=#general emoji=👋 (preset sugar)
         <name> | on=level_up | min_level=15 | action=grant_role role=@Role
         <name> | on=voice_join | action=send_message channel=#general text=hello {user}
         <name> | on=voice_leave | action=timeout minutes=30
@@ -241,9 +340,28 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
     if not rest or not str(rest).strip():
         return None, "missing_name"
     segments = [s.strip() for s in str(rest).split("|")]
+    # PRESET templates v1: a ``from=`` token selects the preset
+    # grammar (``<name> from=<preset> [params...]``, pipes optional);
+    # expansion yields an ordinary rule dict for the same validation
+    # and storage path below. The name is the first token (the preset
+    # form carries no pipe after it), unless a ``from=`` token rides
+    # in a later segment after a pipe-delimited name.
+    first_tokens = segments[0].split()
+    if len(first_tokens) > 1 and any(
+            token.lower().startswith("from=")
+            for token in first_tokens[1:]):
+        name = first_tokens[0]
+        if not name or len(name) > 64:
+            return None, "bad_name"
+        return _expand_preset_rest(
+            name, [" ".join(first_tokens[1:])] + segments[1:],
+            guild_id=guild_id, guild=guild)
     name = segments[0].strip()
     if not name or len(name) > 64:
         return None, "bad_name"
+    if any(_PRESET_FROM_RE.search(segment) for segment in segments[1:]):
+        return _expand_preset_rest(
+            name, segments[1:], guild_id=guild_id, guild=guild)
     event_type = ""
     conditions = []
     actions = []
@@ -1907,7 +2025,11 @@ class Flows(commands.Cog):
             # F2: the old flows.invalid_<reason> lookup missed every
             # locale key); fall back to the generic rejection line
             # instead of echoing the raw key when one is missing.
-            message = t(f"flows.{reason_key}", loc)
+            extra = {}
+            if reason_key == "unknown_preset":
+                match = re.search(r"(?i)\bfrom=\s*([^\s|]+)", rest or "")
+                extra["preset"] = match.group(1) if match else ""
+            message = t(f"flows.{reason_key}", loc, **extra)
             if message.startswith("flows."):
                 message = t("flows.invalid_rule", loc, reason=reason_key)
             await ctx.send(message)
@@ -2009,6 +2131,26 @@ class Flows(commands.Cog):
             for r in records
         ]
         embed = discord.Embed(title=t("flows.list_title", loc), description="\n".join(lines)[:4000])
+        await ctx.send(embed=embed)
+
+    @akis.command(
+        name="templates",
+        aliases=("template", "preset", "presets", "hazir", "sablon", "şablon"))
+    async def akis_templates(self, ctx):
+        """List the preset templates usable via ``ekle ... from=...``."""
+        if not await self._require_manager(ctx):
+            return
+        loc = await self._loc(ctx)
+        lines = [t("flows.templates_usage", loc), ""]
+        lines.extend(
+            # The welcome-voice line shows the literal {user}
+            # template variable; pass it through so t() neither
+            # warns nor mangles it.
+            t(_FLOW_PRESET_LOCALE_KEYS[name], loc, user="{user}")
+            for name in _FLOW_PRESET_NAMES)
+        embed = discord.Embed(
+            title=t("flows.templates_title", loc),
+            description="\n".join(lines)[:4000])
         await ctx.send(embed=embed)
 
     @akis.command(name="sil", aliases=("delete", "remove"))
