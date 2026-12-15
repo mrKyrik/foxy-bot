@@ -1032,6 +1032,9 @@
     "ozelkomut-sil": {
       "help": "Löscht einen statischen Antwort-Auslöser von diesem Server."
     },
+    "panel": {
+      "help": "Zeigt die Web-Panel-(Dashboard-)Adresse."
+    },
     "panel-ekle": {
       "desc": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehle).",
       "help": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehlsberechtigung; dafür Rolle hinzufügen)."
@@ -1353,9 +1356,6 @@
     },
     "yetki-liste": {
       "help": "Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf."
-    },
-    "panel": {
-      "help": "Zeigt die Web-Panel-(Dashboard-)Adresse."
     }
   },
   "common": {
@@ -3850,6 +3850,11 @@
     "user_not_found_body": "Der angegebene Zielbenutzer konnte nicht aufgelöst werden. Versuche eine Erwähnung, eine ID oder den Benutzernamen auf diesem Server.",
     "user_not_found_title": "Benutzer nicht gefunden"
   },
+  "panel": {
+    "title": "🌐 Web-Panel",
+    "body": "Web-Panel, in dem du Servereinstellungen im Browser verwalten kannst: {url}",
+    "button": "Web-Panel öffnen"
+  },
   "perm": {
     "cat_already_used": "Diese Bestätigung wurde bereits verwendet.",
     "cat_cancel_button": "❌ Abbrechen",
@@ -5088,10 +5093,5 @@
     "state_on": "an",
     "status_body": "Status: {state}\n{mappings}",
     "title_status": "🎧 Sprachrollen"
-  },
-  "panel": {
-    "title": "🌐 Web-Panel",
-    "body": "Web-Panel, in dem du Servereinstellungen im Browser verwalten kannst: {url}",
-    "button": "Web-Panel öffnen"
   }
 }

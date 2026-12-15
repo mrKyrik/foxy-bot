@@ -1032,6 +1032,9 @@
     "ozelkomut-sil": {
       "help": "Deletes a static reply trigger from this server."
     },
+    "panel": {
+      "help": "Shows the web panel (dashboard) address."
+    },
     "panel-ekle": {
       "desc": "Grants web panel access to a role or member (not bot commands).",
       "help": "Grants web panel access to a role or member (not bot command permission; use role-add for that)."
@@ -1353,9 +1356,6 @@
     },
     "yetki-liste": {
       "help": "Lists this server's custom command permissions."
-    },
-    "panel": {
-      "help": "Shows the web panel (dashboard) address."
     }
   },
   "common": {
@@ -3850,6 +3850,11 @@
     "user_not_found_body": "The specified target user could not be resolved. Try a mention, ID, or the username on this server.",
     "user_not_found_title": "User Not Found"
   },
+  "panel": {
+    "title": "🌐 Web Panel",
+    "body": "Web panel where you can manage server settings from your browser: {url}",
+    "button": "Open Web Panel"
+  },
   "perm": {
     "cat_already_used": "This confirmation has already been used.",
     "cat_cancel_button": "❌ Cancel",
@@ -5101,10 +5106,5 @@
     "state_on": "on",
     "status_body": "State: {state}\n{mappings}",
     "title_status": "🎧 Voice Roles"
-  },
-  "panel": {
-    "title": "🌐 Web Panel",
-    "body": "Web panel where you can manage server settings from your browser: {url}",
-    "button": "Open Web Panel"
   }
 }
