@@ -3622,6 +3622,126 @@ class Database:
             )
         return await self.get_level_rewards(guild_id)
 
+    async def get_level_settings(self, guild_id) -> dict:
+        """Return one guild's leveling settings as a plain dict.
+
+        ``{"channel_id": str|None, "min_xp": int|None, "max_xp": int|None,
+        "ignored_channel_ids": [str, ...],
+        "multipliers": [(role_id, float), ...]}``
+
+        Reads the same rows the Discord writers maintain
+        (``level_settings`` via ``level channel_set``/``xp_rate_set`` and
+        the setup wizard, ``level_ignores`` via ``level ignore_add``,
+        ``level_multipliers`` via ``level multiplier_add``); NULL/absent
+        values stay None here -- the cog applies its 15/25 defaults.
+        Also backs the leveling cog's TTL cache refresh, so web writes
+        (PUT /api/level-settings) reach the running bot without a restart.
+        """
+        def _val(row, key, idx):
+            try:
+                return row[key]
+            except (KeyError, IndexError, TypeError):
+                try:
+                    return row[idx]
+                except (KeyError, IndexError, TypeError):
+                    return None
+
+        row = await self.fetchone(
+            "SELECT level_channel_id, min_xp, max_xp FROM level_settings "
+            "WHERE guild_id = ?",
+            str(guild_id),
+        )
+        if row is None:
+            channel_id, min_xp, max_xp = None, None, None
+        else:
+            channel_val = _val(row, "level_channel_id", 0)
+            channel_id = str(channel_val) if channel_val is not None else None
+            min_val = _val(row, "min_xp", 1)
+            max_val = _val(row, "max_xp", 2)
+            min_xp = int(min_val) if min_val is not None else None
+            max_xp = int(max_val) if max_val is not None else None
+
+        ignore_rows = await self.fetchall(
+            "SELECT channel_id FROM level_ignores WHERE guild_id = ? "
+            "ORDER BY channel_id ASC",
+            str(guild_id),
+        )
+        ignored = [
+            str(_val(r, "channel_id", 0))
+            for r in (ignore_rows or [])
+            if _val(r, "channel_id", 0) is not None
+        ]
+
+        mult_rows = await self.fetchall(
+            "SELECT role_id, multiplier FROM level_multipliers "
+            "WHERE guild_id = ? ORDER BY multiplier DESC, role_id ASC",
+            str(guild_id),
+        )
+        multipliers = [
+            (str(_val(r, "role_id", 0)), float(_val(r, "multiplier", 1)))
+            for r in (mult_rows or [])
+            if _val(r, "role_id", 0) is not None and _val(r, "multiplier", 1) is not None
+        ]
+
+        return {
+            "channel_id": channel_id,
+            "min_xp": min_xp,
+            "max_xp": max_xp,
+            "ignored_channel_ids": ignored,
+            "multipliers": multipliers,
+        }
+
+    async def replace_level_settings(
+        self, guild_id, channel_id, min_xp, max_xp, ignored_channel_ids, multipliers
+    ) -> dict:
+        """Replace one guild's leveling settings (all three tables).
+
+        Delete-then-insert per table (the replace_level_rewards pattern;
+        plain INSERTs stay Oracle-safe), mirroring the Discord writers'
+        statements: one ``level_settings`` row, ``level_ignores`` rows,
+        ``level_multipliers`` rows. Caller validates everything before
+        any write, so a bad payload never reaches here. Returns the
+        re-read settings dict.
+        """
+        gid = str(guild_id)
+        await self.execute(
+            "DELETE FROM level_settings WHERE guild_id = ?",
+            gid,
+        )
+        await self.execute(
+            "INSERT INTO level_settings "
+            "(guild_id, level_channel_id, min_xp, max_xp) VALUES (?, ?, ?, ?)",
+            gid,
+            str(channel_id) if channel_id is not None else None,
+            int(min_xp) if min_xp is not None else None,
+            int(max_xp) if max_xp is not None else None,
+        )
+        await self.execute(
+            "DELETE FROM level_ignores WHERE guild_id = ?",
+            gid,
+        )
+        ignore_pairs = [(gid, str(c)) for c in (ignored_channel_ids or [])]
+        if ignore_pairs:
+            await self.executemany(
+                "INSERT INTO level_ignores (guild_id, channel_id) VALUES (?, ?)",
+                ignore_pairs,
+            )
+        await self.execute(
+            "DELETE FROM level_multipliers WHERE guild_id = ?",
+            gid,
+        )
+        mult_pairs = [
+            (gid, str(role_id), float(multiplier))
+            for role_id, multiplier in (multipliers or [])
+        ]
+        if mult_pairs:
+            await self.executemany(
+                "INSERT INTO level_multipliers "
+                "(guild_id, role_id, multiplier) VALUES (?, ?, ?)",
+                mult_pairs,
+            )
+        return await self.get_level_settings(guild_id)
+
     async def _ensure_member_update_log_columns(self) -> None:
         """Add the GAP-G21R log toggles to log_settings/db_log_settings.
 

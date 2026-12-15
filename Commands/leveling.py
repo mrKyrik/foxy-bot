@@ -34,6 +34,14 @@ from discord.ext import commands, tasks
 
 log = logging.getLogger(__name__)
 
+# Web writes (PUT /api/level-settings) and setup-panel writes land in
+# the DB without touching this cog's cache, so the per-guild settings
+# cache (level_settings/level_ignores/level_multipliers) is re-read
+# from the DB at most once per guild per TTL window on the XP path
+# (the rewards cache is refreshed at grant time, which is rare enough
+# there; settings are read on nearly every message, hence the TTL).
+LEVEL_SETTINGS_CACHE_TTL_SECONDS = 60.0
+
 
 # ── Locale helpers (i18n) ───────────────────────────────────────────────────────
 # User-visible texts come from locales/*.json via core.i18n.t(). Resolution goes
@@ -607,6 +615,7 @@ class Leveling(commands.Cog):
         self.level_rewards: dict[str, dict[int, int]] = {} # guild_id -> {level: role_id}
         self.level_settings: dict[str, dict] = {} # guild_id -> {"channel_id": int, "min_xp": int, "max_xp": int}
         self.level_multipliers: dict[str, dict[int, float]] = {} # guild_id -> {role_id: multiplier}
+        self._level_settings_refreshed_at: dict[str, float] = {} # guild_id -> last DB refresh epoch
 
     async def cog_load(self):
         self.cleanup_xp_cd.start()
@@ -681,6 +690,80 @@ class Leveling(commands.Cog):
             if gid not in self.level_multipliers:
                 self.level_multipliers[gid] = {}
             self.level_multipliers[gid][int(r["role_id"])] = float(r["multiplier"])
+
+        # The full load above is fresh as of now; stamp the TTL cache so
+        # the per-guild refresh does not re-read right away.
+        stamps = getattr(self, "_level_settings_refreshed_at", None)
+        if stamps is None:
+            stamps = self._level_settings_refreshed_at = {}
+        _now = time.time()
+        for _gid in set(self.level_settings) | set(self.level_multipliers) | {
+            entry.split(":", 1)[0] for entry in self.ignored_channels
+        }:
+            stamps[_gid] = _now
+
+    async def _refresh_level_guild_cache(self, guild_id_str: str) -> None:
+        """Re-read one guild's leveling settings caches from the DB (TTL-guarded).
+
+        Web/setup-panel writes bypass this cog's in-memory caches, so
+        ``level_settings``/``level_ignores``/``level_multipliers`` for
+        the guild are refreshed here at most once per
+        LEVEL_SETTINGS_CACHE_TTL_SECONDS. DBs without
+        ``get_level_settings`` keep the cache-only behaviour; a failed
+        read keeps the stale cache (and the stamp, so a broken DB is
+        not retried on every message).
+        """
+        stamps = getattr(self, "_level_settings_refreshed_at", None)
+        if stamps is None:
+            stamps = self._level_settings_refreshed_at = {}
+        now = time.time()
+        if now - stamps.get(guild_id_str, 0.0) < LEVEL_SETTINGS_CACHE_TTL_SECONDS:
+            return
+        stamps[guild_id_str] = now
+        _get = getattr(self.db, "get_level_settings", None)
+        if _get is None:
+            return
+        try:
+            settings = await _get(guild_id_str)
+        except Exception:
+            log.warning(
+                "level settings cache refresh failed: guild_id=%s",
+                guild_id_str, exc_info=True,
+            )
+            return
+        if not settings:
+            return
+        channel_id = settings.get("channel_id")
+        try:
+            channel_val = int(channel_id) if channel_id else None
+        except (TypeError, ValueError):
+            channel_val = None
+        self.level_settings[guild_id_str] = {
+            "channel_id": channel_val,
+            "min_xp": settings.get("min_xp"),
+            "max_xp": settings.get("max_xp"),
+        }
+        prefix = f"{guild_id_str}:"
+        self.ignored_channels = {
+            entry for entry in self.ignored_channels if not entry.startswith(prefix)
+        } | {f"{prefix}{c}" for c in settings.get("ignored_channel_ids") or []}
+        multipliers: dict[int, float] = {}
+        for item in settings.get("multipliers") or []:
+            if isinstance(item, dict):
+                role_id, value = item.get("role_id"), item.get("multiplier")
+            else:
+                try:
+                    role_id, value = item[0], item[1]
+                except (KeyError, IndexError, TypeError):
+                    continue
+            try:
+                multipliers[int(role_id)] = float(value)
+            except (TypeError, ValueError):
+                continue
+        if multipliers:
+            self.level_multipliers[guild_id_str] = multipliers
+        else:
+            self.level_multipliers.pop(guild_id_str, None)
 
     def _get_setting(self, guild_id: str, key: str, default):
         if guild_id in self.level_settings and key in self.level_settings[guild_id]:
@@ -797,6 +880,10 @@ class Leveling(commands.Cog):
     async def add_xp(self, member: discord.Member, xp_gain: int, is_voice: bool = False, voice_minutes: int = 0, fallback_channel: discord.TextChannel = None) -> None:
         user_id_str = str(member.id)
         guild_id_str = str(member.guild.id)
+
+        # TTL-guarded refresh (no-op on the message path right after
+        # on_message's own refresh; covers voice/manual XP adds).
+        await self._refresh_level_guild_cache(guild_id_str)
 
         # Apply Role Multipliers (Stacking) if not applied before
         total_multiplier = 1.0
@@ -950,6 +1037,10 @@ class Leveling(commands.Cog):
             return
 
         guild_id_str = str(message.guild.id)
+
+        # Pick up web/setup-panel settings writes (TTL-guarded) before
+        # the ignored-channel check reads the cache.
+        await self._refresh_level_guild_cache(guild_id_str)
 
         if f"{guild_id_str}:{message.channel.id}" in self.ignored_channels:
             return
