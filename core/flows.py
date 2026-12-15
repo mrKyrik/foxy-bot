@@ -4,10 +4,13 @@ An admin defines a rule (trigger + <=3 AND conditions + <=3 actions);
 when the event occurs the deterministic dispatcher decides whether the
 rule may fire and the bot executes only allowlisted, bounded actions.
 The rule proposes; this code authorizes, bounds, and executes. There
-is deliberately no "run a command" action, no scripting, no regex and
-no template re-parsing in Phase 1 (see
+is deliberately no generic "run a command" action, no scripting, no
+regex and no template re-parsing in Phase 1 (see
 ``docs/night-shift/flows/FLOW-SECURITY-RESEARCH.md`` §4 and
-``FLOW-EVENTS-CATALOG.md`` §5/§6).
+``FLOW-EVENTS-CATALOG.md`` §5/§6). FLOW-P3 slice 3C adds a bounded
+``invoke_command`` kind that selects a registered leaf adapter
+(never generic command dispatch) behind a feature kill-switch that
+defaults off; see the registry section below.
 
 Guardrails implemented here (each pinned by tests):
 
@@ -59,6 +62,10 @@ ACTIONS = (
     # timeout undo path. Every kind stays closed and typed.
     "add_reaction", "set_nickname", "grant_xp", "grant_coins",
     "untimeout_member",
+    # FLOW-P3 slice 3C (minimal v1): bounded leaf-adapter invocation.
+    # The kind only SELECTS a key in INVOKE_REGISTRY below; it never
+    # dispatches a discord.py command.
+    "invoke_command",
 )
 ACTION_TIERS = {
     "send_message": "L0",
@@ -80,6 +87,17 @@ ACTION_TIERS = {
     # L2 gate as timeout_member and blocked while panic-locked, so a
     # flow can never lift an anti-nuke timeout mid-lock.
     "untimeout_member": "L2",
+    # FLOW-P3 3C invoke is L2-tiered (design §3.5): dry-run required
+    # before first enable via the generic L1/L2 lifecycle, audit rows
+    # carry tier L2. INTEGRATION DEPENDENCY: the hash-bound
+    # second-admin approval machinery (M-12 / RES-1 §4.8) is NOT
+    # present on this base, so L2 here means exactly what it means
+    # for timeout_member today (Deviation 1) — it must not be read
+    # as approval-gated. When M-12 lands, invoke enable must consult
+    # it (approval-compatible: the tier + rule_version hash are the
+    # binding surface) instead of bypassing it; bot-tier invoke
+    # stays deferred behind that machinery (design §3.2/D8).
+    "invoke_command": "L2",
 }
 CONDITION_KINDS = ("level_at_least", "actor_has_role", "actor_lacks_role", "channel_is")
 RULE_STATES = ("draft", "testing", "enabled", "suspended", "disabled")
@@ -124,7 +142,7 @@ MAX_RULES_PER_EVENT = 5
 # DM-send kind exists yet — a future one joins the set and shares
 # this one cap instead of getting its own budget).
 MAX_SENDS_PER_FIRE = 1
-SEND_MESSAGE_ACTIONS = frozenset({"send_message"})
+SEND_MESSAGE_ACTIONS = frozenset({"send_message", "invoke_command"})
 # Dispatcher-side hard bound for a rule's actor cooldown (M-8):
 # a tampered/negative value can never zero the interval, and an
 # oversized one cannot exceed a day.
@@ -261,6 +279,9 @@ ACTION_EMITTED_EVENTS = {
     "grant_xp": ("level_up",),
     "grant_coins": (),
     "untimeout_member": (),
+    # FLOW-P3 3C: the single v1 adapter is read-only and declares no
+    # internal-emission edge (design §3.7) — invoke can never chain.
+    "invoke_command": (),
 }
 
 
@@ -272,6 +293,124 @@ def global_kill_switch_active(env=None) -> bool:
     """
     env = os.environ if env is None else env
     return str(env.get("FLOW_ENABLED", "")).strip().lower() not in ("1", "true", "yes", "on")
+
+
+# ---------------------------------------------------------------------------
+# FLOW-P3 slice 3C: bounded invoke_command (leaf-adapter registry).
+#
+# The action stores only a closed registry key + structured argv
+# (``flow_args``); there is no command-line string anywhere (design
+# §3.3). The executor in Commands/flows.py maps the key to a leaf
+# adapter function — it never dispatches a discord.py command.
+# Authority is invoker-tier per §3.2: the rule owner is the invoker,
+# evaluated at fire time; the trigger actor is only a subject.
+#
+# v1 scope is deliberately ONE read-only adapter. ``slowmode`` is OUT
+# of this slice (the only write in the design starter set): adding it
+# later means one registry row here (mutating, panic_blocked, a
+# bounded ``seconds`` arg) plus its leaf in the cog — until then an
+# unregistered ``slowmode`` key denies as invoke_not_allowlisted.
+# ---------------------------------------------------------------------------
+
+INVOKE_REGISTRY = {
+    "rep_count": {
+        "flow_command_key": "rep_count",
+        # Manual surface mirrored: `rep count [@member]`.
+        "manual_command": "rep count",
+        # command_permissions key for the owner-as-invoker gate; the
+        # manual command is public (no kumiho_check restriction).
+        "permission_key": "rep",
+        "default_access": "public",
+        # Owner invokes; target is a read-only subject (design §3.2
+        # identity trap: no adapter may act-as/debit the trigger actor).
+        "actor_binding": "subject_read_only",
+        "mutating": False,
+        # Read-only adapters are not panic-blocked (design §3.4.3);
+        # a future mutating adapter sets this True and unknown lock
+        # state then fails closed.
+        "panic_blocked": False,
+        # Owner-scoped command cooldown (design §3.4.4): keyed
+        # (key, guild, owner) in FlowLimiter, never trigger-actor or
+        # per-rule keyed, so rule churn cannot refund it. The manual
+        # command has no cooldown; this floor is the flow-side bound
+        # that keeps a trigger from becoming a rep-count cannon.
+        "cooldown_seconds": 5,
+        # Bot must hold these in the OUTPUT channel at fire time.
+        "bot_permissions": frozenset({"send_messages", "view_channel"}),
+        "emitted_events": (),
+        # Closed argv schema (design §3.3): ref enums or ASCII
+        # snowflakes only. No free-text args exist in v1.
+        "arg_schema": {
+            "target_member_ref": {"enum": ("actor",), "default": "actor"},
+            "target_channel_ref": {"enum": ("event",), "default": "event"},
+        },
+    },
+}
+
+# Invoke audit reason codes (design §3.8, stable strings).
+INVOKE_REASONS = frozenset({
+    "invoke_not_allowlisted", "invoke_guild_denied", "invoke_owner_lost",
+    "invoke_bot_lost", "invoke_cooldown", "invoke_bad_args",
+    "invoke_panic_locked", "invoke_feature_off",
+})
+
+_INVOKE_ARG_TOKEN_RE = re.compile(r"\A[A-Za-z0-9_-]+\Z")
+_INVOKE_SNOWFLAKE_RE = re.compile(r"\A[0-9]{5,32}\Z")
+
+
+def invoke_kill_switch_active(env=None) -> bool:
+    """True when invoke_command is off (``FLOW_INVOKE_ENABLED`` unset).
+
+    Per-feature kill-switch (design §6), independent of the global
+    FLOW_ENABLED switch. Default OFF at first deploy; rule rows using
+    invoke stay inert (denied ``invoke_feature_off``) while it is off.
+    """
+    env = os.environ if env is None else env
+    return str(env.get("FLOW_INVOKE_ENABLED", "")).strip().lower() not in ("1", "true", "yes", "on")
+
+
+def invoke_registry_entry(flow_command_key):
+    """Registry row for a key, or None. Non-str keys never match."""
+    if not isinstance(flow_command_key, str):
+        return None
+    return INVOKE_REGISTRY.get(flow_command_key)
+
+
+def validate_invoke_args(flow_command_key, flow_args) -> tuple:
+    """Validate structured argv against the closed per-key schema.
+
+    Returns ``(normalised, "ok")`` or ``(None, reason)`` where reason
+    is ``invoke_not_allowlisted`` / ``invoke_bad_args``. Every value
+    must be a string token (enum literal or ASCII snowflake): any
+    whitespace, template braces, mention markup, punctuation, quotes
+    or non-ASCII digits reject — event text, display names and
+    template rendering can never reach argv (design §3.3, R23).
+    Missing keys are filled from schema defaults so the stored form
+    is explicit. Re-run at fire time against tampered rows.
+    """
+    entry = invoke_registry_entry(flow_command_key)
+    if entry is None:
+        return None, "invoke_not_allowlisted"
+    if flow_args is None:
+        flow_args = {}
+    if not isinstance(flow_args, dict):
+        return None, "invoke_bad_args"
+    schema = entry["arg_schema"]
+    for key in flow_args:
+        if key not in schema:
+            return None, "invoke_bad_args"
+    normalised = {}
+    for key, spec in schema.items():
+        value = flow_args.get(key, spec["default"])
+        if not isinstance(value, str) or not _INVOKE_ARG_TOKEN_RE.match(value):
+            return None, "invoke_bad_args"
+        if value in spec["enum"]:
+            normalised[key] = value
+        elif _INVOKE_SNOWFLAKE_RE.match(value):
+            normalised[key] = value
+        else:
+            return None, "invoke_bad_args"
+    return normalised, "ok"
 
 
 def _is_snowflake(value) -> bool:
@@ -296,7 +435,9 @@ def validate_rule(data) -> tuple:
     Returns ``(ok, reason, normalised)``. Reasons are stable enum
     strings: ``ok``, ``bad_shape``, ``bad_event``, ``too_many_actions``,
     ``too_many_send_actions`` (M-5),
-    ``action_not_allowlisted``, ``bad_action_params``, ``too_many_conditions``,
+    ``action_not_allowlisted``, ``bad_action_params``,
+    ``invoke_not_allowlisted`` / ``invoke_bad_args`` (3C),
+    ``too_many_conditions``,
     ``bad_condition``, ``bad_template``, ``unknown_template_var``,
     ``template_too_long``.
     """
@@ -409,6 +550,21 @@ def _validate_action(kind, raw) -> tuple:
         if amount < 1 or amount > cap:
             return None, "bad_action_params"
         return {"kind": kind, "amount": amount}, "ok"
+    if kind == "invoke_command":
+        # FLOW-P3 3C: closed registry key + closed argv schema only.
+        # An unregistered key (including the deferred slowmode write)
+        # rejects at save; fire-time revalidation catches tampered rows.
+        flow_command_key = raw.get("flow_command_key")
+        if invoke_registry_entry(flow_command_key) is None:
+            return None, "invoke_not_allowlisted"
+        args, reason = validate_invoke_args(flow_command_key, raw.get("flow_args"))
+        if args is None:
+            return None, reason
+        return {
+            "kind": kind,
+            "flow_command_key": flow_command_key,
+            "flow_args": args,
+        }, "ok"
     # timeout_member fall-through kept unreachable: every allowlisted
     # kind is handled above and unknown kinds never reach here.
     minutes = _coerce_int(raw.get("minutes"), 0)
@@ -500,6 +656,7 @@ GRAPH_PARAM_KEYS = {
     "add_reaction": frozenset({"emoji", "channel_id"}),
     "grant_xp": frozenset({"amount"}),
     "grant_coins": frozenset({"amount"}),
+    "invoke_command": frozenset({"flow_command_key", "flow_args"}),
 }
 _GRAPH_STAGE = {"trigger": 0, "condition": 1, "action": 2}
 
@@ -909,6 +1066,53 @@ def _target_hierarchy_denial(ctx, owner_is_owner, owner_top, bot_top):
     return None
 
 
+def _invoke_ceiling_denial(rule, action, ctx):
+    """FLOW-P3 3C four-gate fire-time evaluation (design §3.4), fail-closed.
+
+    Gates, in order — all must pass:
+    1. code allowlist: key in INVOKE_REGISTRY (``invoke_not_allowlisted``)
+plus guild allowlist: ctx ``invoke_guild_granted`` is True
+       (``invoke_guild_denied``; the cog prefetches the per-guild grant,
+       absent/unknown denies);
+    2. panic: entries flagged ``panic_blocked`` deny unless the lock
+       state is proven unlocked — unknown = locked
+       (``invoke_panic_locked``). Read-only v1 entries are not flagged.
+    3. snapshot ceiling + owner-as-invoker: owner still a member and
+       still holding every snapshotted role, and the prefetched
+       owner-as-invoker gate (ctx ``invoke_owner_gate``: the manual
+       command's own kumiho gate evaluated for the rule owner) is
+       proven True — False/None/missing denies (``invoke_owner_lost``);
+    4. bot permission: the entry's required flags present in
+       ``bot_permissions`` (output-channel facts from the cog)
+       (``invoke_bot_lost``).
+    Args are re-validated here too (``invoke_bad_args``) so a tampered
+    row cannot widen argv through any single layer.
+    """
+    entry = invoke_registry_entry(action.get("flow_command_key"))
+    if entry is None:
+        return "invoke_not_allowlisted"
+    _args, reason = validate_invoke_args(
+        action.get("flow_command_key"), action.get("flow_args"))
+    if _args is None:
+        return reason
+    if ctx.get("invoke_guild_granted") is not True:
+        return "invoke_guild_denied"
+    if entry.get("panic_blocked") and ctx.get("panic_locked") is not False:
+        return "invoke_panic_locked"
+    if not ctx.get("owner_is_member"):
+        return "invoke_owner_lost"
+    snapshot_roles = {str(r) for r in (ctx.get("snapshot_owner_role_ids") or ())}
+    current_roles = {str(r) for r in (ctx.get("owner_role_ids") or ())}
+    if snapshot_roles and not snapshot_roles.issubset(current_roles):
+        return "invoke_owner_lost"
+    if ctx.get("invoke_owner_gate") is not True:
+        return "invoke_owner_lost"
+    bot_perms = {str(p) for p in (ctx.get("bot_permissions") or ())}
+    if not set(entry.get("bot_permissions") or ()).issubset(bot_perms):
+        return "invoke_bot_lost"
+    return None
+
+
 def ceiling_denial(rule, action, ctx):
     """Return a stable denial reason, or ``None`` when the ceiling passes.
 
@@ -916,6 +1120,10 @@ def ceiling_denial(rule, action, ctx):
     """
     kind = action.get("kind")
     ctx = ctx or {}
+    # FLOW-P3 3C: invoke has its own reason vocabulary (design §3.8);
+    # route before the shared prelude so denials read invoke_*.
+    if kind == "invoke_command":
+        return _invoke_ceiling_denial(rule, action, ctx)
     if not ctx.get("owner_is_member"):
         return "ceiling_owner_lost"
     # Panic lock blocks punitive actions while locked; unknown = locked.
@@ -1061,6 +1269,13 @@ def target_denial(action, ctx):
         return "target_role_missing"
     if kind == "send_message" and ctx.get("target_channel_missing"):
         return "target_channel_missing"
+    # FLOW-P3 3C: unresolved invoke target member / output channel
+    # (prefetched by the cog from live objects) fails soft like other
+    # dangling references.
+    if kind == "invoke_command" and ctx.get("invoke_target_missing"):
+        return "member_not_in_guild"
+    if kind == "invoke_command" and ctx.get("invoke_channel_missing"):
+        return "target_channel_missing"
     return None
 
 
@@ -1169,6 +1384,11 @@ class FlowLimiter:
         self._actor_stamps = {}
         self._rule_buckets = {}
         self._guild_buckets = {}
+        # FLOW-P3 3C: owner-scoped invoke cooldown stamps keyed
+        # (guild, owner, flow_command_key) — never trigger-actor or
+        # per-rule keyed (design §3.4.4/R9). In-memory like the token
+        # buckets; a restart can refund at most one cooldown window.
+        self._invoke_stamps = {}
 
     def _bucket(self, store, key, rate, burst):
         bucket = store.get(key)
@@ -1242,10 +1462,36 @@ class FlowLimiter:
             return False
         return True
 
+    def invoke_cooldown(self, *, guild_id, owner_id, flow_command_key,
+                        cooldown_seconds, consume=True) -> tuple:
+        """Owner-scoped invoke cooldown (FLOW-P3 3C, design §3.4.4).
+
+        Returns ``(allowed, reason)``; stamps only when allowed and
+        ``consume`` (dry-runs peek). Keyed (guild, owner, key) so a
+        spamming trigger actor cannot burn another owner's bucket and
+        rule churn cannot reset it.
+        """
+        now = float(self._clock())
+        interval = max(0, int(cooldown_seconds or 0))
+        stamps = getattr(self, "_invoke_stamps", None)
+        if stamps is None:
+            stamps = self._invoke_stamps = {}
+        key = (str(guild_id), _actor_key_part(owner_id), str(flow_command_key))
+        if interval > 0:
+            last = stamps.get(key)
+            if last is not None and now - float(last) < interval:
+                return False, "invoke_cooldown"
+        if consume:
+            stamps[key] = now
+        return True, "ok"
+
     def reset(self):
         self._actor_stamps.clear()
         self._rule_buckets.clear()
         self._guild_buckets.clear()
+        stamps = getattr(self, "_invoke_stamps", None)
+        if stamps is not None:
+            stamps.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -1303,7 +1549,7 @@ def preview_hash(text) -> str:
 
 def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
                        global_off=False, guild_suspended=False, panic_locked=None,
-                       visited=None, daily_count=0):
+                       visited=None, daily_count=0, invoke_feature_off=False):
     """Decide firing for every action of every matching rule.
 
     ``ctx_for(rule, action, event)`` builds the ceiling context dict.
@@ -1400,6 +1646,7 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
                 global_off=global_off, guild_suspended=guild_suspended,
                 panic_locked=panic_locked, depth=depth,
                 daily_count=daily_count,
+                invoke_feature_off=invoke_feature_off,
             ))
         if any(d.get("outcome") in ("executed", "dry_run")
                for d in rule_decisions):
@@ -1441,7 +1688,7 @@ def _decision(rule, action, outcome, reason, dry_run, rendered, suspend=False):
 
 def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
                    global_off, guild_suspended, panic_locked, depth,
-                   daily_count):
+                   daily_count, invoke_feature_off=False):
     kind = (action or {}).get("kind")
     # Deny-by-default executor: unknown kinds fail closed (§4.4).
     if kind not in ACTIONS:
@@ -1451,7 +1698,12 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
         return _decision(rule, action, "denied_ceiling", "kill_switch_global", dry_run, None)
     if guild_suspended:
         return _decision(rule, action, "denied_ceiling", "kill_switch_guild", dry_run, None)
-    # Depth cap (§4.2 Layer 3).
+    # FLOW-P3 3C per-feature kill-switch (design §6): independent of
+    # the global/guild switches, default off.
+    if kind == "invoke_command" and invoke_feature_off:
+        return _decision(rule, action, "denied_ceiling", "invoke_feature_off", dry_run, None)
+    # Depth cap (§4.2 Layer 3). An invoke is one hop: depth is the
+    # trace depth unchanged (design §3.7), so the same cap binds.
     if depth > DEPTH_CAP:
         return _decision(rule, action, "denied_depth", "depth_exceeded", dry_run, None)
     # Daily guild cap: caller supplies today's execution count.
@@ -1466,7 +1718,12 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
     dangling = target_denial(action, ctx)
     if dangling:
         return _decision(rule, action, "denied_target", dangling, dry_run, None)
-    if ctx.get("target_is_guild_owner"):
+    if ctx.get("target_is_guild_owner") and not (
+            kind == "invoke_command"
+            and (invoke_registry_entry(action.get("flow_command_key")) or {}).get("mutating") is False):
+        # FLOW-P3 3C: the guild-owner target guard binds writes; a
+        # read-only adapter may describe the guild owner exactly like
+        # the manual command may (design §3.4.3 target-side rules).
         return _decision(rule, action, "denied_target", "target_guild_owner", dry_run, None)
     # Self-target guard (Phase 2): a punitive/naming flow may never aim
     # at the rule owner themselves (equal hierarchy would also deny
@@ -1486,16 +1743,36 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
         minutes = _coerce_int(action.get("minutes"), 0)
         if minutes < 1 or minutes > TIMEOUT_MAX_MINUTES:
             return _decision(rule, action, "denied_target", "bad_action_params", dry_run, None)
-    if kind in PUNITIVE_ACTIONS:
+    if kind in PUNITIVE_ACTIONS or kind == "invoke_command":
         # L-1: direct assignment — a pre-set ctx value must never beat
-        # the dispatcher's authoritative panic state.
+        # the dispatcher's authoritative panic state. (Invoke entries
+        # decide in the ceiling layer whether panic blocks them.)
         ctx["panic_locked"] = panic_locked
+    # FLOW-P3 3C: argv re-validated at fire time (design §3.3) — a
+    # tampered row must not widen the invocation past save-time bounds.
+    if kind == "invoke_command":
+        _args, _reason = validate_invoke_args(
+            action.get("flow_command_key"), action.get("flow_args"))
+        if _args is None:
+            return _decision(rule, action, "denied_target", _reason, dry_run, None)
     # Permission ceiling (§4.1): bot ∩ owner ∩ snapshot at fire time.
     denial = ceiling_denial(rule, action, ctx)
     if denial:
-        suspend = denial in ("ceiling_owner_lost", "ceiling_role_elevated")
+        suspend = denial in ("ceiling_owner_lost", "ceiling_role_elevated",
+                             "invoke_owner_lost")
         return _decision(rule, action, "denied_ceiling", denial, dry_run, None,
                          suspend=suspend)
+    # FLOW-P3 3C gate 4 (cooldowns): owner-scoped command cooldown,
+    # spent only after every other gate passes, peeked on dry-run.
+    if kind == "invoke_command":
+        _entry = invoke_registry_entry(action.get("flow_command_key")) or {}
+        _allowed, _cd_reason = limiter.invoke_cooldown(
+            guild_id=event.get("guild_id"), owner_id=rule.get("created_by"),
+            flow_command_key=action.get("flow_command_key"),
+            cooldown_seconds=_entry.get("cooldown_seconds", 0),
+            consume=not dry_run)
+        if not _allowed:
+            return _decision(rule, action, "denied_rate", _cd_reason, dry_run, None)
     # Rate limits (§4.3) were spent once per rule by the dispatcher;
     # dry-run peeks never reach execution here.
     # Render the send_message preview with the same sanitiser as live
