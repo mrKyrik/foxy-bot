@@ -3636,6 +3636,19 @@ async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
     existing_count = await shared_db.count_flow_rules(str(guild_id))
     if existing_count >= flow_core.MAX_RULES_PER_GUILD:
         raise HTTPException(status_code=400, detail="Rule cap reached for this server.")
+    # MOD-DEADLOCK (persona-p4): stamp the creator's synced roles
+    # at CREATE via the same _flow_owner_snapshot the enable path
+    # restamps from, so the dry-run ceiling's RT3-01 empty-snapshot
+    # fail-close does not deadlock non-owner creators. Author-side
+    # facts only: enable restamps fresh and re-evaluates the ceiling
+    # live. An unavailable snapshot at create stores [] (still a
+    # draft; dry-run/enable/live fail closed on it) rather than
+    # refusing a create that grants no authority by itself.
+    try:
+        owner_role_ids_snapshot = await _flow_owner_snapshot(
+            guild_id, str(payload.get("user_id") or "") or None)
+    except _FlowCeilingUnavailable:
+        owner_role_ids_snapshot = []
     record = {
         "id": uuid.uuid4().hex[:32],
         # M-8: guild_id is part of rule_version; stamp it at create
@@ -3647,7 +3660,7 @@ async def create_flow_rule(guild_id: str, req: FlowRuleCreate,
         "actions": normalised["actions"],
         "state": "draft",
         "created_by": str(payload.get("user_id") or "") or None,
-        "owner_role_ids_snapshot": [],
+        "owner_role_ids_snapshot": owner_role_ids_snapshot,
         "tier": "",
         "version": "",
         "cooldown_seconds": _flow_cooldown(req),
@@ -4049,6 +4062,13 @@ async def convert_flow_graph(guild_id: str, req: FlowGraphIn,
     existing_count = await shared_db.count_flow_rules(str(guild_id))
     if existing_count >= flow_core.MAX_RULES_PER_GUILD:
         raise HTTPException(status_code=400, detail="Rule cap reached for this server.")
+    # MOD-DEADLOCK: same create-time owner snapshot stamp as the
+    # plain create endpoint (see create_flow_rule).
+    try:
+        owner_role_ids_snapshot = await _flow_owner_snapshot(
+            guild_id, str(payload.get("user_id") or "") or None)
+    except _FlowCeilingUnavailable:
+        owner_role_ids_snapshot = []
     record = {
         "id": uuid.uuid4().hex[:32],
         # M-8: guild_id is part of rule_version; stamp it at create
@@ -4060,7 +4080,7 @@ async def convert_flow_graph(guild_id: str, req: FlowGraphIn,
         "actions": normalised["actions"],
         "state": "draft",
         "created_by": str(payload.get("user_id") or "") or None,
-        "owner_role_ids_snapshot": [],
+        "owner_role_ids_snapshot": owner_role_ids_snapshot,
         "tier": "",
         "version": "",
         "cooldown_seconds": max(
