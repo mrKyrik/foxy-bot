@@ -14,6 +14,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import sys
 import unittest
 from types import SimpleNamespace
@@ -128,7 +129,7 @@ class TestValidation(unittest.TestCase):
 
     def test_unknown_event_and_action_rejected(self):
         ok, reason, _ = fc.validate_rule({
-            "event_type": "message_created",
+            "event_type": "message_edited",
             "actions": [{"kind": "send_message", "template": "hi"}],
         })
         self.assertFalse(ok)
@@ -137,8 +138,10 @@ class TestValidation(unittest.TestCase):
             "event_type": "voice_join",
             "actions": [{"kind": "invoke_command", "command": "say meow"}],
         })
+        # FLOW-P3 3C: invoke_command exists now, but a bare command
+        # string is never argv — the closed registry key is required.
         self.assertFalse(ok)
-        self.assertEqual(reason, "action_not_allowlisted")
+        self.assertEqual(reason, "invoke_not_allowlisted")
 
     def test_caps_on_actions_and_conditions(self):
         ok, reason, _ = fc.validate_rule({
@@ -261,7 +264,7 @@ class TestCeiling(unittest.TestCase):
         self.assertEqual(
             fc.ceiling_denial(make_rule(), action,
                               ceiling_ctx(owner_permissions={"manage_roles"})),
-            "ceiling_owner_lost")
+            "ceiling_owner_perm_lost")
         # Unknown lock state fails closed for punitive actions.
         self.assertEqual(
             fc.ceiling_denial(make_rule(), action, ceiling_ctx(panic_locked=None)),
@@ -320,6 +323,75 @@ class TestDispatcher(unittest.TestCase):
                            ctx_for=lambda r, a, e: ceiling_ctx(target_is_guild_owner=True))
         self.assertEqual((decisions[0]["outcome"], decisions[0]["reason"]),
                          ("denied_target", "target_guild_owner"))
+
+    # persona-p4 S09: add_reaction reacts to the owner's *message*; it
+    # never mutates the owner member, so the guild-owner guard must not
+    # deny it (selam-reaction on an owner-authored message). The same
+    # logic exempts the channel sends (their target is a channel, not
+    # the actor). Member-mutating kinds stay denied — pinned below and
+    # by test_guild_owner_target_denied / test_timeout_guild_owner_denied.
+    def _owner_ctx(self, **overrides):
+        base = {
+            "target_is_guild_owner": True,
+            "owner_permissions": {"manage_roles", "moderate_members",
+                                  "manage_nicknames", "add_reactions"},
+            "bot_permissions": {"manage_roles", "moderate_members",
+                                "manage_nicknames", "add_reactions",
+                                "send_messages", "view_channel",
+                                "embed_links"},
+        }
+        base.update(overrides)
+        return ceiling_ctx(**base)
+
+    def test_add_reaction_on_guild_owner_message_passes(self):
+        rule = make_rule(
+            event_type="message_created", conditions=[],
+            actions=[{"kind": "add_reaction", "emoji": "👋"}])
+        event = make_event(type="message_created",
+                           message_id="900000000000000099")
+        for dry_run, expected in ((False, "executed"), (True, "dry_run")):
+            # dry-run parity: same verdict live and in dry-run.
+            decisions = decide(event, [rule], dry_run=dry_run,
+                               ctx_for=lambda r, a, e: self._owner_ctx())
+            self.assertEqual((decisions[0]["outcome"], decisions[0]["reason"]),
+                             (expected, "ok"))
+
+    def test_send_kinds_on_guild_owner_actor_pass(self):
+        # send_message/send_embed target a channel, not the actor
+        # member: verified exempt alongside add_reaction (web ctx sets
+        # target_is_guild_owner from the actor for every kind).
+        for action in ({"kind": "send_message", "template": "hi {user}"},
+                       {"kind": "send_embed", "title": "hi",
+                        "description": "body"}):
+            rule = make_rule(event_type="message_created", conditions=[],
+                             actions=[action])
+            decisions = decide(make_event(type="message_created"), [rule],
+                               ctx_for=lambda r, a, e: self._owner_ctx())
+            self.assertEqual((decisions[0]["outcome"], decisions[0]["reason"]),
+                             ("executed", "ok"), action)
+
+    def test_guild_owner_mutating_kinds_still_denied(self):
+        mutating = [
+            {"kind": "grant_role", "role_id": ROLE_ID},
+            {"kind": "revoke_role", "role_id": ROLE_ID},
+            {"kind": "timeout_member", "minutes": 30},
+            {"kind": "untimeout_member"},
+            {"kind": "set_nickname", "template": "Nick {user}"},
+            # Ledger-crediting rewards mutate the target's records and
+            # were never exempted; pin them with the mutating kinds.
+            {"kind": "grant_xp", "amount": 10},
+            {"kind": "grant_coins", "amount": 10},
+        ]
+        for action in mutating:
+            with self.subTest(kind=action["kind"]):
+                rule = make_rule(actions=[action])
+                for dry_run in (False, True):
+                    decisions = decide(
+                        make_event(), [rule], dry_run=dry_run,
+                        ctx_for=lambda r, a, e: self._owner_ctx())
+                    self.assertEqual(
+                        (decisions[0]["outcome"], decisions[0]["reason"]),
+                        ("denied_target", "target_guild_owner"))
 
     def test_per_event_rule_cap(self):
         rules = [make_rule(id=f"r{i}") for i in range(7)]
@@ -408,8 +480,12 @@ class TestLimiterBreakerLifecycle(unittest.TestCase):
         self.assertEqual(fc.can_enable(make_rule(state="draft"),
                                        dry_runs_for_version=5)[1], "not_tested")
         l0 = make_rule(state="testing", actions=[{"kind": "send_message", "template": "hi"}])
-        self.assertTrue(fc.can_enable({**l0, "_l0_bypass": True},
-                                      dry_runs_for_version=0)[0])
+        # RT3-04: a _l0_bypass flag inside the rule dict must not
+        # self-grant; only the explicit caller argument bypasses.
+        self.assertFalse(fc.can_enable({**l0, "_l0_bypass": True},
+                                       dry_runs_for_version=0)[0])
+        self.assertTrue(fc.can_enable(l0, dry_runs_for_version=0,
+                                      allow_l0_bypass=True)[0])
         self.assertFalse(fc.can_enable(l0, dry_runs_for_version=0)[0])
 
     def test_edit_returns_enabled_rule_to_testing(self):
@@ -667,11 +743,13 @@ class TestManagementSurface(unittest.TestCase):
         self.assertEqual(err, "")
         self.assertEqual(data["actions"][0]["kind"], "timeout_member")
 
-    def test_parse_rejects_invoke_and_bad_role(self):
+    def test_parse_rejects_unregistered_invoke_and_bad_role(self):
+        # FLOW-P3 3C: invoke grammar exists (key=<registry key>), but a
+        # free-text `say=` segment is not argv and still rejects.
         data, err = parse_add_rest(
             "X | on=voice_join | action=invoke_command say=meow", guild_id=GUILD_ID)
         self.assertIsNone(data)
-        self.assertEqual(err, "action_not_allowlisted")
+        self.assertEqual(err, "bad_invoke")
         data, err = parse_add_rest(
             "X | on=level_up | action=grant_role role=@everyone", guild_id=GUILD_ID)
         self.assertIsNone(data)
@@ -719,12 +797,15 @@ class TestStoreHooksLocales(unittest.TestCase):
             run(db._ensure_flow_tables())
         finally:
             logging.disable(logging.NOTSET)
-        self.assertEqual(len(ddls), 7)  # 5 tables + 2 FLOW-LOAD indexes
+        self.assertEqual(len(ddls), 9)  # 6 tables + 1 ALTER + 2 FLOW-LOAD indexes
         self.assertTrue(any("CREATE TABLE flow_rules" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_executions" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_reward_ledger" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_rule_graphs" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_guard_state" in d for d in ddls))
+        # FLOW-P3 3C: per-guild invoke grants table + audit column ALTER.
+        self.assertTrue(any("CREATE TABLE flow_command_allowlist" in d for d in ddls))
+        self.assertTrue(any("ALTER TABLE flow_executions ADD (flow_command_key" in d for d in ddls))
         self.assertTrue(any("CREATE INDEX ix_flow_exec_g_c" in d for d in ddls))
         self.assertTrue(any("CREATE INDEX ix_flow_rules_g_s" in d for d in ddls))
 
@@ -769,6 +850,8 @@ class TestStoreHooksLocales(unittest.TestCase):
             "f.akıs disable", "f.akıs liste", "f.akıs sil",
             *fc.EVENTS,
             "min_level=", "has_role=", "lacks_role=", "channel_is=",
+            # FLOW-P3A: content_* closed literal matchers.
+            *(f"{kind}=" for kind in sorted(fc.CONTENT_CONDITION_KINDS)),
             "cooldown=",
             "send_message", "grant_role", "revoke_role", "timeout",
             *fc.TEMPLATE_VARS,
@@ -784,6 +867,26 @@ class TestStoreHooksLocales(unittest.TestCase):
         for text in (help_text, guide):
             self.assertIn("Moderate Members", text)
             self.assertIn("once per hour", text)
+
+    def test_locales_flows_help_phase3a_parity(self):
+        # FLOW-P3A localisation: every locale's flows.help must list
+        # the full event set (incl. message_created) and the content_*
+        # conditions, with placeholder parity against en.
+        helps = {}
+        for lang in ("en", "tr", "de", "fr", "es"):
+            with open(os.path.join(PROJECT_ROOT, "locales", f"{lang}.json"),
+                      encoding="utf-8") as fh:
+                helps[lang] = json.load(fh)["flows"]["help"]
+        en_placeholders = set(re.findall(r"\{([^{}]+)\}", helps["en"]))
+        self.assertEqual(en_placeholders, set(fc.TEMPLATE_VARS))
+        content_tokens = [f"{k}=" for k in sorted(fc.CONTENT_CONDITION_KINDS)]
+        for lang, help_text in helps.items():
+            for token in (*fc.EVENTS, *content_tokens,
+                          "min_level=", "has_role=", "lacks_role=",
+                          "channel_is=", "cooldown="):
+                self.assertIn(token, help_text, f"{lang}:flows.help {token}")
+            self.assertEqual(set(re.findall(r"\{([^{}]+)\}", help_text)),
+                             en_placeholders, lang)
 
 
 if __name__ == "__main__":

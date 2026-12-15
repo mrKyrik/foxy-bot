@@ -213,6 +213,21 @@ def test_persona_memberships_p1_to_p5(emu):
     assert len({m.id for m in members.values()}) == 5
 
 
+def test_p4_administrator_permissions_expanded_like_live_discord(emu):
+    # S24 (flow3 persona report): the yonetici/p4 template used raw
+    # Permissions(administrator=True); discord.py does not expand that
+    # into individual flags, so manage_guild gates (e.g. Commands/flows.py
+    # flow commands) denied p4 even though live Discord guild_permissions
+    # for an administrator is Permissions.all(). Pin the expansion.
+    import discord
+
+    s = emu.create_session("p4", "en")
+    perms = s.member.guild_permissions
+    assert perms.administrator
+    assert perms.manage_guild
+    assert perms == discord.Permissions.all()
+
+
 def test_p2_setup_panel_opens_real_dispatch(emu):
     # EMU-05 evidence: the founder persona passes the real check chain and opens the panel.
     s = emu.create_session("p2", "tr")
@@ -2066,3 +2081,61 @@ def test_hb2_seeded_open_poll_is_votable_and_starboard_record_exists(emu):
             _rec["votes"] = {}
     with open(_poll_path, "w", encoding="utf-8") as fh:
         json.dump(_data, fh, indent=4, ensure_ascii=False)
+
+
+# -- FLOW5-EMU-MESSAGE pin ---------------------------------------------------
+# A plain emu chat act is a real gateway message: it must run the real
+# Messages.on_message cog listener so message_created content rules
+# fire live in the emulator (persona-p3 BLOCKED-HARNESS: the emu
+# command path reproduced only main.on_message, so the listener --
+# and every content rule -- never ran). The guards stay in the
+# product listener and are pinned here end-to-end: feature env off
+# and DM acts stay silent. Bot-author skipping is the listener's own
+# guard, pinned live in tests/test_flows_p3_content.py
+# (test_bot_author_ignored_live); emu chat acts are always authored
+# by the human persona member, so it cannot be driven via an act.
+def test_flow5_content_rule_fires_from_plain_chat_act(emu, monkeypatch):
+    from core import flows as fc
+
+    monkeypatch.setenv("FLOW_CONTENT_TRIGGERS_ENABLED", "1")
+    s = emu.create_session("kurucu", "tr")
+    marker = "FLOW5PIN-YANIT yardim geliyor"
+    rec = {
+        "id": "ruleflow5pin", "name": "pin-yardim",
+        "event_type": "message_created",
+        "guild_id": str(s.server.guild.id),
+        "conditions": [{"kind": "content_contains", "literal": "yardim"}],
+        "actions": [{"kind": "send_message", "template": marker,
+                     "channel_id": None}],
+        "state": "enabled", "created_by": str(s.member.id),
+        "owner_role_ids_snapshot": [str(r.id) for r in s.member.roles],
+        "cooldown_seconds": 0,
+    }
+    rec["tier"] = fc.rule_tier(rec)
+    rec["version"] = fc.rule_version(rec)
+    s.db.flow_rules[rec["id"]] = rec
+
+    def _pin_count():
+        return sum(1 for m in s.state()["messages"]
+                   if marker in (m["content"] or ""))
+
+    assert _pin_count() == 0
+    # Plain (non-command) chat act -> content rule fires via the
+    # real Messages.on_message listener and renders into STATE.
+    _act(s, {"type": "message", "content": "yardim lazim bana"})
+    assert _pin_count() == 1
+    executed = [e for e in s.db.flow_executions
+                if e.get("rule_id") == rec["id"]
+                and e.get("outcome") == "executed"]
+    assert executed and executed[0]["action_kind"] == "send_message"
+    assert "on_message listener" in emu.transcript(s)
+
+    # DM act: guild-only guard in the listener keeps it silent.
+    _act_dm(s, "yardim dm iletisi")
+    assert _pin_count() == 1
+
+    # Feature off: FLOW_CONTENT_TRIGGERS_ENABLED=0 is a silent no-op.
+    monkeypatch.setenv("FLOW_CONTENT_TRIGGERS_ENABLED", "0")
+    _act(s, {"type": "message", "content": "yardim ikinci kez"})
+    assert _pin_count() == 1
+    assert "act hatasi" not in emu.transcript(s)

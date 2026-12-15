@@ -15,7 +15,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 os.environ.setdefault("TOKEN", "dummy-token-for-tests")
 
-from Commands.flows import Flows, _breaker_key, build_event  # noqa: E402
+from Commands.flows import Flows, _FLOW_IN_FLIGHT, _breaker_key, build_event  # noqa: E402
 from core import flows as fc  # noqa: E402
 
 
@@ -292,7 +292,11 @@ class TestM11OriginTagging(unittest.TestCase):
                         rules=[rule])
                 token_ctx = cog._guild_lock(guild.id)
                 async with token_ctx:
-                    from Commands.flows import _FLOW_IN_FLIGHT
+                    # Use the import-time _FLOW_IN_FLIGHT above (the one
+                    # the Flows class under test reads), NOT a runtime
+                    # `from Commands.flows import ...`: load_extension
+                    # re-execs the module and swaps sys.modules, giving
+                    # a fresh ContextVar that handle_event never sees.
                     tok = _FLOW_IN_FLIGHT.set(True)
                     try:
                         await _nested()

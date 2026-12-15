@@ -158,7 +158,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 **Komut Listesi:**
 - `f.[about|botinfo|stats] `: Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir
-- `f.[akıs|akis|flow|flows] [rest]`: Logic flows: event -> condition -> action automations.
+- `f.[akıs|akis|flow|flows] [rest]`: Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil. Burst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir).
 - `f.analytics `: Community analytics and activity roles.
 - `f.[avatar|pfp|profile picture] [member]`: Bir kullanıcının avatarını gösterir
 - `f.banner [member]`: Bir kullanıcının profil banner görselini gösterir
@@ -378,7 +378,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 **🔀 Genel Araçlar 🔀**
 **Logic flows: rule management commands and the live executor.**
-- `f.[akıs|akis|flow|flows] [rest]`: Logic flows: event -> condition -> action automations.
+- `f.[akıs|akis|flow|flows] [rest]`: Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil. Burst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir).
 
 **📝 Başvuru ve Formlar 📝**
 *Kategori açıklaması belirtilmemiş.*
@@ -582,32 +582,39 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 ### Grup sayfaları
 #### `f.akıs`
 **🔀 AKIS 🔀**
-Logic flows: event -> condition -> action automations.
-
-Template variables for send_message text: {user} {user.id}
-{user.name} {server.name} (every event); {channel} (level_up,
-voice_join, voice_leave); {role} (only this rule's configured
-grant/revoke role); {level} (level_up only); {duration}
-(voice_leave only, minutes). Unprovided variables render empty;
-message sends never ping @everyone/@here or any role/user.
+Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil. Burst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir).
 - Grup Temel İmzası: ```json
 f.[akıs|akis|flow|flows] [rest]```
-- Kullanılabilir Alt Komutlar: `akıs disable` - Disable a flow rule (preserved, never fires).
-`akıs ekle` - Create a draft rule: f.flow add <name> | on=... | action=...
-`akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
-`akıs istatistik` - Per-rule counters derived from the audit table (no silent state).
-`akıs liste` - List this guild's flow rules.
-`akıs sil` - Delete a flow rule by name.
-`akıs son` - Show recent flow runs (rule, event, action, outcome, reason).
-`akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
+- Kullanılabilir Alt Komutlar: `akıs disable` - Bir akış kuralını devre dışı bırakır (korunur, asla ateşlenmez).
+`akıs ekle` - Taslak kural oluşturur: f.akıs ekle <ad> | on=... | action=...
+`akıs enable` - Test edilmiş kuralı etkinleştirir (anlık tavan + grafik yeniden denetimi).
+`akıs invoke` - Per-guild invoke_command grants: grant / list / revoke.
+`akıs istatistik` - Kural başına sayaçları gösterir: f.akıs istatistik [kural].
+`akıs liste` - Bu sunucudaki akış kurallarını listeler.
+`akıs sil` - Bir akış kuralını adıyla siler.
+`akıs son` - Son akış çalıştırmalarını gösterir: f.akıs son [N] [kural].
+`akıs templates` - List the preset templates usable via ``ekle ... from=...``.
+`akıs test` - Bir kuralı sahte olayla dener (Discord'da değişiklik yapmaz).
 
 - Kısayol Takma Adları: `akis` `flow` `flows`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.analytics`
-**📊 Genel Araçlar 📊**
-*Kategori açıklaması belirtilmemiş.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 ANALYTICS 📊**
+Show the busiest channels. Usage: `{prefix}analytics`
+- Grup Temel İmzası: ```json
+f.analytics ```
+- Kullanılabilir Alt Komutlar: `analytics activity` - Show the activity-role configuration.
+`analytics activity-clear` - Clear the activity-role configuration.
+`analytics activity-disable` - Turn activity roles off.
+`analytics activity-enable` - Turn activity roles on.
+`analytics activity-set-active` - Set the active-member role and window.
+`analytics activity-set-inactive` - Set the inactive-member role and window.
+`analytics activity-sync` - Reconcile activity roles now.
+`analytics channels` - Show the busiest channels by message count.
+`analytics member` - Show one member's level, balance and channel split.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.anti-nuke`
 **🛡️ ANTI-NUKE 🛡️**
@@ -623,10 +630,24 @@ f.anti-nuke ```
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.automod`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ AUTOMOD 🛡️**
+Otomatik moderasyon filtrelerini yönetir.
+- Grup Temel İmzası: ```json
+f.automod ```
+- Kullanılabilir Alt Komutlar: `automod anticaps` - Büyük harf filtresini açar veya kapatır.
+`automod antiduplicate` - Tekrar mesaj filtresini açar veya kapatır.
+`automod antilink` - Anti-link filtresini açar veya kapatır.
+`automod antimention` - Bahsetme sınırı filtresini açar veya kapatır.
+`automod antiprofanity` - Küfür filtresini açar veya kapatır.
+`automod antispam` - Anti-spam filtresini açar veya kapatır.
+`automod antizalgo` - Zalgo (bozuk karakter) filtresini açar veya kapatır.
+`automod exemptchannel` - Exempts (or un-exempts) a channel from one filter.
+`automod exemptrole` - Exempts (or un-exempts) a role from one filter.
+`automod ladder` - AutoMod ceza merdiveni tablosunu gösterir.
+`automod punishment` - Bir AutoMod filtresinin cezasını ayarlar veya gösterir.
+`automod whitelist` - Bağlantı beyaz listesini yönetir.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.ban`
 **🔨 BAN 🔨**
@@ -768,9 +789,24 @@ f.invite ```
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.joingate`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ JOINGATE 🛡️**
+Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Grup Temel İmzası: ```json
+f.joingate ```
+- Kullanılabilir Alt Komutlar: `joingate action` - Engellenen katılımların bekletilip bekletilmeyeceğini ya da atılacağını seçer.
+`joingate age` - Katılımlar için en küçük hesap yaşını ayarlar.
+`joingate avatar` - Varsayılan avatar filtresini açar ya da kapatır.
+`joingate disable` - Bu sunucu için katılım kapısını kapatır.
+`joingate enable` - Bu sunucu için katılım kapısını açar.
+`joingate holdrole` - Bekletilen üyelere verilen karantina rolünü ayarlar.
+`joingate holds` - Katılım kapısı tarafından bekletilen üyeleri listeler.
+`joingate pattern` - Engellenen isim desenlerini ekler, kaldırır ya da listeler.
+`joingate release` - Bekletilen bir üyeyi katılım kapısından serbest bırakır.
+`joingate spike` - Ani artış korumasını açar ya da kapatır ve ayarlar.
+`joingate status` - Geçerli katılım kapısı ayarlarını gösterir.
+`joingate verify` - Yeni üyelerin kapı kanalında bir doğrulama butonuna basmasını sağlar.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.kanal`
 **🔨 KANAL 🔨**
@@ -858,21 +894,28 @@ f.[market|shop|store] ```
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.nsfw`
-**🔞 Eğlence ve Araçlar 🔞**
-*Kategori açıklaması belirtilmemiş.*
-- `f.nsfw `: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
+**🔞 NSFW 🔞**
+18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
+- Grup Temel İmzası: ```json
+f.nsfw ```
+- Kullanılabilir Alt Komutlar: `nsfw bdsm` - BDSM kategorisini ister (şaka yanıtı döner)
+`nsfw feet` - Ayak kategorisini ister (şaka yanıtı döner)
+`nsfw hentai` - Hentai kategorisini ister (şaka yanıtı döner)
+`nsfw rule34` - Rule34 araması yapar (şaka yanıtı döner)
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.owner`
-**⚙️ Yönetim ve Ayarlar ⚙️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.[botban|banbot] [target]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
-- `f.[botunban|unbanbot] [target]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
-- `f.[ecoban|economyban] [target]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
-- `f.[ecounban|economyunban] [target]`: Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).
-- `f.owner `: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
-- `f.sync `: Slash komutlarını bu sunucuya senkronize eder.
-- `f.[takemoney|ecotake] [target] [amount]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
+**⚙️ OWNER ⚙️**
+Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
+- Grup Temel İmzası: ```json
+f.owner ```
+- Kullanılabilir Alt Komutlar: `owner ban` - Ekonomi veya bot sisteminde kullanıcıyı yasaklar/yasağı kaldırır.
+`owner eco-give` - Bir kullanıcıya ekonomi bakiyesi ekler.
+`owner eco-take` - Bir kullanıcıdan ekonomi bakiyesi düşer.
+`owner intent-summary` - Faz 0'ın saydığı en çok kaçırılan amaçları gösterir (yalnızca sahipler).
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.ozelkomut`
 **⌨️ OZELKOMUT ⌨️**
@@ -979,9 +1022,15 @@ f.social ```
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.starboard`
-**⭐ Genel Araçlar ⭐**
-*Kategori açıklaması belirtilmemiş.*
-- `f.starboard `: Starboard settings (Manage Server).
+**⭐ STARBOARD ⭐**
+Show the starboard settings. Usage: `{prefix}starboard`
+- Grup Temel İmzası: ```json
+f.starboard ```
+- Kullanılabilir Alt Komutlar: `starboard channel` - Set the starboard channel.
+`starboard disable` - Disable the starboard.
+`starboard threshold` - Set the ⭐ threshold.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
@@ -1026,9 +1075,16 @@ f.timeout [user] [minutes] [reason]```
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.voiceroles`
-**🎧 Genel Araçlar 🎧**
-*Kategori açıklaması belirtilmemiş.*
-- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+**🎧 VOICEROLES 🎧**
+Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+- Grup Temel İmzası: ```json
+f.voiceroles ```
+- Kullanılabilir Alt Komutlar: `voiceroles add` - Bir ses kanalını, girişte verilen bir role eşler.
+`voiceroles disable` - Bu sunucuda ses rollerini kapatır.
+`voiceroles enable` - Bu sunucuda ses rollerini açar.
+`voiceroles remove` - Bir kanal-rol eşlemesini kaldırır.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.wallet`
 **💰 WALLET 💰**
@@ -1205,6 +1261,7 @@ Yalnızca yetkili üyeler kullanır; yetkin yoksa bot sana 'yetkin yok' der, kor
 - `f.purge`: Mesajları toplu silmek (yetki gerekir).
 - `f.warn`: Üyeyi uyarır; yanlışsa Geri Al ile geri alınır (yetki gerekir).
 - `f.modlogs`: Moderasyon geçmişini gösterir; dönem filtresiyle son 7/30 günü veya tümünü seç (yetki gerekir).
+- `f.flow`: Mantık akışları: yöneticiler olay -> koşul -> eylem otomasyonu kurar (Sunucuyu Yönet izni gerekir).
 - `f.automod`: Otomatik filtreler (bağlantı engelleme, spam engelleme, küfür ve zalgo) ile izin listesi tek panelden veya alt komutlarla açılır kapatılır (yetki gerekir).
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
@@ -1267,24 +1324,19 @@ f.[about|botinfo|stats] ```
 
 #### `f.akıs`
 **🔀 AKIS 🔀**
-Logic flows: event -> condition -> action automations.
-
-Template variables for send_message text: {user} {user.id}
-{user.name} {server.name} (every event); {channel} (level_up,
-voice_join, voice_leave); {role} (only this rule's configured
-grant/revoke role); {level} (level_up only); {duration}
-(voice_leave only, minutes). Unprovided variables render empty;
-message sends never ping @everyone/@here or any role/user.
+Mantık akışları: olay -> koşul -> eylem otomasyonları. send_message metni için şablon değişkenleri: {user} {user.id} {user.name} {server.name} (her olay); {channel} (level_up, voice_join, voice_leave); {role} (yalnızca bu kuralın yapılandırılmış grant/revoke rolü); {level} (yalnızca level_up); {duration} (yalnızca voice_leave, dakika). Sağlanmayan değişkenler boş görünür; mesaj gönderimleri @everyone/@here veya herhangi bir rol/kullanıcıyı asla ping'lemez. Faz-3: message_created olayı ve content_exact=, content_prefix=, content_contains=, content_word= koşulları (bot sahibi anahtarı FLOW_CONTENT_TRIGGERS_ENABLED); zincirleme FLOW_CHAINING_ENABLED, invoke FLOW_INVOKE_ENABLED ile açılır. actor_is=<kullanıcı> yalnızca o kullanıcı için çalışır (kural başına en fazla 3). Boolean koşulları (tercih edilen yazım): alternatifleri group=any ile group=end arasına alın ve bir koşulu not_<key>= ile olumsuzlayın (NOT örneği: `f.akıs ekle <ad> | on=level_up | not_has_role=@Muted | action=send_message text=merhaba`); OR örneği: `f.akıs ekle <ad> | on=level_up | group=any | min_level=10 | has_role=@VIP | group=end | action=grant_role role=@Rol`. Kabul edilen alternatif yazımlar: any_of=<koşul>;<koşul> (kısa yolu or=), !<key>=, lacks_role= (not_has_role= tercih edilir). min_level= (level_at_least) bir geçiş testidir, durum koşulu değildir: yalnızca eşik değerine ulaşıldığında ateşlenir (min_level=10 için 9->10), zaten eşikte veya üzerindeyken değil. Burst/ses süresi: msg_burst=<sayı>[/<pencere>] örn. msg_burst=20/3m (varsayılanlar count=20 window=180s; FLOW_BURST_CONDITIONS_ENABLED gerekir); voice_minutes_at_least=<dakika> (yalnızca voice_leave; FLOW_VOICE_TIME_CONDITIONS_ENABLED gerekir).
 - Grup Temel İmzası: ```json
 f.[akıs|akis|flow|flows] [rest]```
-- Kullanılabilir Alt Komutlar: `akıs disable` - Disable a flow rule (preserved, never fires).
-`akıs ekle` - Create a draft rule: f.flow add <name> | on=... | action=...
-`akıs enable` - Enable a tested rule (snapshot ceiling + graph re-check).
-`akıs istatistik` - Per-rule counters derived from the audit table (no silent state).
-`akıs liste` - List this guild's flow rules.
-`akıs sil` - Delete a flow rule by name.
-`akıs son` - Show recent flow runs (rule, event, action, outcome, reason).
-`akıs test` - Dry-run a rule with a synthetic event (no Discord mutation).
+- Kullanılabilir Alt Komutlar: `akıs disable` - Bir akış kuralını devre dışı bırakır (korunur, asla ateşlenmez).
+`akıs ekle` - Taslak kural oluşturur: f.akıs ekle <ad> | on=... | action=...
+`akıs enable` - Test edilmiş kuralı etkinleştirir (anlık tavan + grafik yeniden denetimi).
+`akıs invoke` - Per-guild invoke_command grants: grant / list / revoke.
+`akıs istatistik` - Kural başına sayaçları gösterir: f.akıs istatistik [kural].
+`akıs liste` - Bu sunucudaki akış kurallarını listeler.
+`akıs sil` - Bir akış kuralını adıyla siler.
+`akıs son` - Son akış çalıştırmalarını gösterir: f.akıs son [N] [kural].
+`akıs templates` - List the preset templates usable via ``ekle ... from=...``.
+`akıs test` - Bir kuralı sahte olayla dener (Discord'da değişiklik yapmaz).
 
 - Kısayol Takma Adları: `akis` `flow` `flows`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -1294,7 +1346,7 @@ f.[akıs|akis|flow|flows] [rest]```
 
 #### `f.akıs disable`
 **🔀 akıs disable 🔀**
-Disable a flow rule (preserved, never fires).
+Bir akış kuralını devre dışı bırakır (korunur, asla ateşlenmez).
 - Sözdizimi Biçimi: ```
 f.akıs [disable|kapat|pasif] [name]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1303,7 +1355,7 @@ f.akıs [disable|kapat|pasif] [name]```
 
 #### `f.akıs ekle`
 **🔀 akıs ekle 🔀**
-Create a draft rule: f.flow add <name> | on=... | action=...
+Taslak kural oluşturur: f.akıs ekle <ad> | on=... | action=...
 - Sözdizimi Biçimi: ```
 f.akıs [ekle|add|create|kur] [rest]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1312,16 +1364,54 @@ f.akıs [ekle|add|create|kur] [rest]```
 
 #### `f.akıs enable`
 **🔀 akıs enable 🔀**
-Enable a tested rule (snapshot ceiling + graph re-check).
+Test edilmiş kuralı etkinleştirir (anlık tavan + grafik yeniden denetimi).
 - Sözdizimi Biçimi: ```
 f.akıs [enable|ac|etkinlestir] [rest]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 - Kısayol Takma Adları: `ac` `etkinlestir`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 
+#### `f.akıs invoke`
+**🔀 AKIS INVOKE 🔀**
+Per-guild invoke_command grants: grant / list / revoke.
+- Grup Temel İmzası: ```json
+f.akıs invoke ```
+- Kullanılabilir Alt Komutlar: `akıs invoke grant` - Grant one registered invoke key for this guild (owner only).
+`akıs invoke list` - List this guild's invoke_command grants.
+`akıs invoke revoke` - Revoke one guild invoke grant (managers; narrows access only).
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
+#### `f.akıs invoke grant`
+**🔀 akıs invoke grant 🔀**
+Grant one registered invoke key for this guild (owner only).
+- Sözdizimi Biçimi: ```
+f.akıs invoke [grant|allow|ver] [rest]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `allow` `ver`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.akıs invoke list`
+**🔀 akıs invoke list 🔀**
+List this guild's invoke_command grants.
+- Sözdizimi Biçimi: ```
+f.akıs invoke [list|liste|ls] ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `liste` `ls`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.akıs invoke revoke`
+**🔀 akıs invoke revoke 🔀**
+Revoke one guild invoke grant (managers; narrows access only).
+- Sözdizimi Biçimi: ```
+f.akıs invoke [revoke|remove|iptal] [rest]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `remove` `iptal`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
 #### `f.akıs istatistik`
 **🔀 akıs istatistik 🔀**
-Per-rule counters derived from the audit table (no silent state).
+Kural başına sayaçları gösterir: f.akıs istatistik [kural].
 - Sözdizimi Biçimi: ```
 f.akıs [istatistik|stats|counters|sayac] [name]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1330,7 +1420,7 @@ f.akıs [istatistik|stats|counters|sayac] [name]```
 
 #### `f.akıs liste`
 **🔀 akıs liste 🔀**
-List this guild's flow rules.
+Bu sunucudaki akış kurallarını listeler.
 - Sözdizimi Biçimi: ```
 f.akıs [liste|list] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1339,7 +1429,7 @@ f.akıs [liste|list] ```
 
 #### `f.akıs sil`
 **🔀 akıs sil 🔀**
-Delete a flow rule by name.
+Bir akış kuralını adıyla siler.
 - Sözdizimi Biçimi: ```
 f.akıs [sil|delete|remove] [name]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1348,16 +1438,25 @@ f.akıs [sil|delete|remove] [name]```
 
 #### `f.akıs son`
 **🔀 akıs son 🔀**
-Show recent flow runs (rule, event, action, outcome, reason).
+Son akış çalıştırmalarını gösterir: f.akıs son [N] [kural].
 - Sözdizimi Biçimi: ```
 f.akıs [son|recent|executions|gecmis] [rest]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 - Kısayol Takma Adları: `recent` `executions` `gecmis`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 
+#### `f.akıs templates`
+**🔀 akıs templates 🔀**
+List the preset templates usable via ``ekle ... from=...``.
+- Sözdizimi Biçimi: ```
+f.akıs [templates|template|preset|presets|hazir|sablon|şablon] ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `template` `preset` `presets` `hazir` `sablon` `şablon`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
 #### `f.akıs test`
 **🔀 akıs test 🔀**
-Dry-run a rule with a synthetic event (no Discord mutation).
+Bir kuralı sahte olayla dener (Discord'da değişiklik yapmaz).
 - Sözdizimi Biçimi: ```
 f.akıs [test|dryrun|deneme] [name]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1365,72 +1464,111 @@ f.akıs [test|dryrun|deneme] [name]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 
 #### `f.analytics`
-**📊 Genel Araçlar 📊**
-*Kategori açıklaması belirtilmemiş.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 ANALYTICS 📊**
+Show the busiest channels. Usage: `{prefix}analytics`
+- Grup Temel İmzası: ```json
+f.analytics ```
+- Kullanılabilir Alt Komutlar: `analytics activity` - Show the activity-role configuration.
+`analytics activity-clear` - Clear the activity-role configuration.
+`analytics activity-disable` - Turn activity roles off.
+`analytics activity-enable` - Turn activity roles on.
+`analytics activity-set-active` - Set the active-member role and window.
+`analytics activity-set-inactive` - Set the inactive-member role and window.
+`analytics activity-sync` - Reconcile activity roles now.
+`analytics channels` - Show the busiest channels by message count.
+`analytics member` - Show one member's level, balance and channel split.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/analytics`
 - **Örnek sonuç (statik fixture):**
   - **✅ Sonuç**
   - - `analytics` çalıştırıldı; sonuç gösterildi.
 
 #### `f.analytics activity`
-**📊 Genel Araçlar 📊**
-*Kategori açıklaması belirtilmemiş.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity 📊**
+Usage: `{prefix}analytics activity`
+- Sözdizimi Biçimi: ```
+f.analytics activity ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/analytics activity`
 
 #### `f.analytics activity-clear`
-**📊 Genel Araçlar 📊**
-*Kategori açıklaması belirtilmemiş.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-clear 📊**
+Usage: `{prefix}analytics activity-clear`
+- Sözdizimi Biçimi: ```
+f.analytics activity-clear ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/analytics activity-clear`
 
 #### `f.analytics activity-disable`
-**📊 Genel Araçlar 📊**
-*Kategori açıklaması belirtilmemiş.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-disable 📊**
+Usage: `{prefix}analytics activity-disable`
+- Sözdizimi Biçimi: ```
+f.analytics activity-disable ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/analytics activity-disable`
 
 #### `f.analytics activity-enable`
-**📊 Genel Araçlar 📊**
-*Kategori açıklaması belirtilmemiş.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-enable 📊**
+Usage: `{prefix}analytics activity-enable`
+- Sözdizimi Biçimi: ```
+f.analytics activity-enable ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/analytics activity-enable`
 
 #### `f.analytics activity-set-active`
-**📊 Genel Araçlar 📊**
-*Kategori açıklaması belirtilmemiş.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-set-active 📊**
+Usage: `{prefix}analytics activity-set-active <@role> [days] [min]`
+- Sözdizimi Biçimi: ```
+f.analytics activity-set-active <role> [days=30] [min_messages=1]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/analytics activity-set-active <role> [days] [min_messages]` (boş → panel/kullanım açılır)
   - `role`: …
   - `days`: …
   - `min_messages`: …
 
 #### `f.analytics activity-set-inactive`
-**📊 Genel Araçlar 📊**
-*Kategori açıklaması belirtilmemiş.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-set-inactive 📊**
+Usage: `{prefix}analytics activity-set-inactive <@role> [days]`
+- Sözdizimi Biçimi: ```
+f.analytics activity-set-inactive <role> [days=30]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/analytics activity-set-inactive <role> [days]` (boş → panel/kullanım açılır)
   - `role`: …
   - `days`: …
 
 #### `f.analytics activity-sync`
-**📊 Genel Araçlar 📊**
-*Kategori açıklaması belirtilmemiş.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics activity-sync 📊**
+Usage: `{prefix}analytics activity-sync`
+- Sözdizimi Biçimi: ```
+f.analytics activity-sync ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/analytics activity-sync`
 
 #### `f.analytics channels`
-**📊 Genel Araçlar 📊**
-*Kategori açıklaması belirtilmemiş.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics channels 📊**
+Usage: `{prefix}analytics channels [limit]`
+- Sözdizimi Biçimi: ```
+f.analytics channels [limit=10]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/analytics channels [limit]` (boş → panel/kullanım açılır)
   - `limit`: …
 
 #### `f.analytics member`
-**📊 Genel Araçlar 📊**
-*Kategori açıklaması belirtilmemiş.*
-- `f.analytics `: Community analytics and activity roles.
+**📊 analytics member 📊**
+Usage: `{prefix}analytics member [@user]`
+- Sözdizimi Biçimi: ```
+f.analytics member [member]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/analytics member [member]` (boş → panel/kullanım açılır)
   - `member`: …
 
@@ -1503,109 +1641,172 @@ f.anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]```
   - `channel_delete`: Pencere içindeki kanal-silme eşiği (0 kapatır)
 
 #### `f.automod`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ AUTOMOD 🛡️**
+Otomatik moderasyon filtrelerini yönetir.
+- Grup Temel İmzası: ```json
+f.automod ```
+- Kullanılabilir Alt Komutlar: `automod anticaps` - Büyük harf filtresini açar veya kapatır.
+`automod antiduplicate` - Tekrar mesaj filtresini açar veya kapatır.
+`automod antilink` - Anti-link filtresini açar veya kapatır.
+`automod antimention` - Bahsetme sınırı filtresini açar veya kapatır.
+`automod antiprofanity` - Küfür filtresini açar veya kapatır.
+`automod antispam` - Anti-spam filtresini açar veya kapatır.
+`automod antizalgo` - Zalgo (bozuk karakter) filtresini açar veya kapatır.
+`automod exemptchannel` - Exempts (or un-exempts) a channel from one filter.
+`automod exemptrole` - Exempts (or un-exempts) a role from one filter.
+`automod ladder` - AutoMod ceza merdiveni tablosunu gösterir.
+`automod punishment` - Bir AutoMod filtresinin cezasını ayarlar veya gösterir.
+`automod whitelist` - Bağlantı beyaz listesini yönetir.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/automod`
 - **Örnek sonuç (statik fixture):**
   - **✅ Sonuç**
   - - `automod` çalıştırıldı; sonuç gösterildi.
 
 #### `f.automod anticaps`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod anticaps 🛡️**
+Büyük harf filtresini açar veya kapatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod anticaps [action] [threshold] [timeout_minutes]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod anticaps [action: Aç|Kapat] [threshold] [timeout_minutes]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
   - `threshold`: Bu filtre için izin verilen en yüksek değer
   - `timeout_minutes`: İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)
 
 #### `f.automod antiduplicate`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod antiduplicate 🛡️**
+Tekrar mesaj filtresini açar veya kapatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod antiduplicate [action] [threshold] [timeout_minutes]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod antiduplicate [action: Aç|Kapat] [threshold] [timeout_minutes]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
   - `threshold`: Bu filtre için izin verilen en yüksek değer
   - `timeout_minutes`: İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)
 
 #### `f.automod antilink`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod antilink 🛡️**
+Anti-link filtresini açar veya kapatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod antilink [action]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod antilink [action: Aç|Kapat]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
 
 #### `f.automod antimention`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod antimention 🛡️**
+Bahsetme sınırı filtresini açar veya kapatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod antimention [action] [threshold] [timeout_minutes]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod antimention [action: Aç|Kapat] [threshold] [timeout_minutes]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
   - `threshold`: Bu filtre için izin verilen en yüksek değer
   - `timeout_minutes`: İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)
 
 #### `f.automod antiprofanity`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod antiprofanity 🛡️**
+Küfür filtresini açar veya kapatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod antiprofanity [action]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod antiprofanity [action: Aç|Kapat]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
 
 #### `f.automod antispam`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod antispam 🛡️**
+Anti-spam filtresini açar veya kapatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod antispam [action]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod antispam [action: Aç|Kapat]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
 
 #### `f.automod antizalgo`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod antizalgo 🛡️**
+Zalgo (bozuk karakter) filtresini açar veya kapatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod antizalgo [action]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod antizalgo [action: Aç|Kapat]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
 
 #### `f.automod exemptchannel`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod exemptchannel 🛡️**
+Exempts (or un-exempts) a channel from one filter.
+
+**Usage:** `{prefix}automod exemptchannel <filter> <add|remove> <#channel>` • `/automod exemptchannel rule:<filter> mode:<add|remove> channel:<#channel>`
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod exemptchannel [rule] [mode=add] [channel]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod exemptchannel [rule] [mode] [channel]` (boş → panel/kullanım açılır)
   - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `mode`: Mod: add (ekle) veya remove (kaldır)
   - `channel`: Bu filtreden muaf tutulacak kanal
 
 #### `f.automod exemptrole`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod exemptrole 🛡️**
+Exempts (or un-exempts) a role from one filter.
+
+**Usage:** `{prefix}automod exemptrole <filter> <add|remove> <@role>` • `/automod exemptrole rule:<filter> mode:<add|remove> role:<@role>`
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod exemptrole [rule] [mode=add] [role]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod exemptrole [rule] [mode] [role]` (boş → panel/kullanım açılır)
   - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `mode`: Mod: add (ekle) veya remove (kaldır)
   - `role`: Bu filtreden muaf tutulacak rol
 
 #### `f.automod ladder`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ AUTOMOD LADDER 🛡️**
+AutoMod ceza merdiveni tablosunu gösterir.
+- Grup Temel İmzası: ```json
+f.automod ladder ```
+- Kullanılabilir Alt Komutlar: `automod ladder add` - Bir AutoMod filtresine ceza merdiveni basamağı ekler.
+`automod ladder remove` - Bir ceza merdiveni basamağını kaldırır.
+`automod ladder reset` - Bir üyenin bir filtredeki AutoMod ihlal sayacını sıfırlar.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/automod ladder`
 
 #### `f.automod ladder add`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod ladder add 🛡️**
+Bir AutoMod filtresine ceza merdiveni basamağı ekler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod ladder add [rule] [count] [action] [timeout_minutes]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod ladder add [rule] [count] [action] [timeout_minutes]` (boş → panel/kullanım açılır)
   - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `count`: Bu basamağın uygulanacağı ihlal sayısı
@@ -1613,53 +1814,77 @@ f.anti-nuke thresholds [window] [ban] [kick] [role] [channel_delete]```
   - `timeout_minutes`: İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)
 
 #### `f.automod ladder remove`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod ladder remove 🛡️**
+Bir ceza merdiveni basamağını kaldırır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod ladder remove [rule] [count]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod ladder remove [rule] [count]` (boş → panel/kullanım açılır)
   - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `count`: Bu basamağın uygulanacağı ihlal sayısı
 
 #### `f.automod ladder reset`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod ladder reset 🛡️**
+Bir üyenin bir filtredeki AutoMod ihlal sayacını sıfırlar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod ladder reset [rule] [user]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod ladder reset [rule] [user]` (boş → panel/kullanım açılır)
   - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `user`: Sayacı sıfırlanacak üye
 
 #### `f.automod punishment`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod punishment 🛡️**
+Bir AutoMod filtresinin cezasını ayarlar veya gösterir.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod punishment [rule] [action] [timeout_minutes]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod punishment [rule] [action] [timeout_minutes]` (boş → panel/kullanım açılır)
   - `rule`: Filtre adı: antispam, antimention, anticaps, antiduplicate, antilink, antiprofanity, antizalgo
   - `action`: Ceza: delete, warn, timeout veya kick
   - `timeout_minutes`: İhlal sonrası isteğe bağlı zaman aşımı süresi (dakika, 0 = zaman aşımı yok)
 
 #### `f.automod whitelist`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ AUTOMOD WHITELIST 🛡️**
+Bağlantı beyaz listesini yönetir.
+- Grup Temel İmzası: ```json
+f.automod whitelist ```
+- Kullanılabilir Alt Komutlar: `automod whitelist add` - Beyaz listeye alan adı ekler.
+`automod whitelist remove` - Beyaz listeden alan adını çıkarır.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/automod whitelist`
 
 #### `f.automod whitelist add`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod whitelist add 🛡️**
+Beyaz listeye alan adı ekler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod whitelist add [domain]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod whitelist add [domain]` (boş → panel/kullanım açılır)
   - `domain`: İzin verilecek alan adı (örn. google.com)
 
 #### `f.automod whitelist remove`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+**🛡️ automod whitelist remove 🛡️**
+Beyaz listeden alan adını çıkarır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.automod whitelist remove [domain]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/automod whitelist remove [domain]` (boş → panel/kullanım açılır)
   - `domain`: Kaldırılacak alan adı (örn. google.com)
 
@@ -3209,79 +3434,144 @@ f.iq [member]```
   - - `iq` çalıştırıldı; sonuç gösterildi.
 
 #### `f.joingate`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ JOINGATE 🛡️**
+Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+- Grup Temel İmzası: ```json
+f.joingate ```
+- Kullanılabilir Alt Komutlar: `joingate action` - Engellenen katılımların bekletilip bekletilmeyeceğini ya da atılacağını seçer.
+`joingate age` - Katılımlar için en küçük hesap yaşını ayarlar.
+`joingate avatar` - Varsayılan avatar filtresini açar ya da kapatır.
+`joingate disable` - Bu sunucu için katılım kapısını kapatır.
+`joingate enable` - Bu sunucu için katılım kapısını açar.
+`joingate holdrole` - Bekletilen üyelere verilen karantina rolünü ayarlar.
+`joingate holds` - Katılım kapısı tarafından bekletilen üyeleri listeler.
+`joingate pattern` - Engellenen isim desenlerini ekler, kaldırır ya da listeler.
+`joingate release` - Bekletilen bir üyeyi katılım kapısından serbest bırakır.
+`joingate spike` - Ani artış korumasını açar ya da kapatır ve ayarlar.
+`joingate status` - Geçerli katılım kapısı ayarlarını gösterir.
+`joingate verify` - Yeni üyelerin kapı kanalında bir doğrulama butonuna basmasını sağlar.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/joingate`
 - **Örnek sonuç (statik fixture):**
   - **✅ Sonuç**
   - - `joingate` çalıştırıldı; sonuç gösterildi.
 
 #### `f.joingate action`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate action 🛡️**
+Engellenen katılımların bekletilip bekletilmeyeceğini ya da atılacağını seçer.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate action [value]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate action [value: yetkililerin incelemesi için bekletiliyor|sunucudan atılıyor]` (boş → panel/kullanım açılır)
   - `value`: Engellenen katılımda ne olacağı: beklet ya da at
 
 #### `f.joingate age`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate age 🛡️**
+Katılımlar için en küçük hesap yaşını ayarlar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate age <days>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate age <days>`
   - `days`: Gün cinsinden en küçük hesap yaşı (0 filtreyi kapatır)
 
 #### `f.joingate avatar`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate avatar 🛡️**
+Varsayılan avatar filtresini açar ya da kapatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate avatar [action]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate avatar [action: Aç|Kapat]` (boş → panel/kullanım açılır)
   - `action`: Filtreyi etkinleştirin ya da devre dışı bırakın
 
 #### `f.joingate disable`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate disable 🛡️**
+Bu sunucu için katılım kapısını kapatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate disable ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate disable`
 
 #### `f.joingate enable`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate enable 🛡️**
+Bu sunucu için katılım kapısını açar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate enable ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate enable`
 
 #### `f.joingate holdrole`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate holdrole 🛡️**
+Bekletilen üyelere verilen karantina rolünü ayarlar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate holdrole [role]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate holdrole [role]` (boş → panel/kullanım açılır)
   - `role`: Serbest bırakılacak bekletilmiş üye
 
 #### `f.joingate holds`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate holds 🛡️**
+Katılım kapısı tarafından bekletilen üyeleri listeler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate holds ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate holds`
 
 #### `f.joingate pattern`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate pattern 🛡️**
+Engellenen isim desenlerini ekler, kaldırır ya da listeler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate pattern [action] [pattern]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate pattern [action: Desen ekle|Deseni kaldır|Desenleri listele] [pattern]` (boş → panel/kullanım açılır)
   - `action`: İsim desenlerini ekleyin, kaldırın ya da listeleyin
   - `pattern`: Eklenecek ya da kaldırılacak isim deseni
 
 #### `f.joingate release`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate release 🛡️**
+Bekletilen bir üyeyi katılım kapısından serbest bırakır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate release [member]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate release [member]` (boş → panel/kullanım açılır)
   - `member`: Serbest bırakılacak bekletilmiş üye
 
 #### `f.joingate spike`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate spike 🛡️**
+Ani artış korumasını açar ya da kapatır ve ayarlar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate spike [action] [threshold] [window] [pause]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate spike [action: Aç|Kapat] [threshold] [window] [pause]` (boş → panel/kullanım açılır)
   - `action`: Filtreyi etkinleştirin ya da devre dışı bırakın
   - `threshold`: Duraklatmayı tetikleyen, pencere içindeki katılım sayısı
@@ -3289,15 +3579,25 @@ f.iq [member]```
   - `pause`: Duraklatma süresi (saniye)
 
 #### `f.joingate status`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate status 🛡️**
+Geçerli katılım kapısı ayarlarını gösterir.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate status ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate status`
 
 #### `f.joingate verify`
-**🛡️ Moderasyon 🛡️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.joingate `: Yeni üyeleri katılımda denetler: hesap yaşı, avatar, isim desenleri ve ani artışlar.
+**🛡️ joingate verify 🛡️**
+Yeni üyelerin kapı kanalında bir doğrulama butonuna basmasını sağlar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.joingate verify [action] [channel] [role] [hold_seconds] [remind_seconds]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/joingate verify [action: Aç|Kapat] [channel] [role] [hold_seconds] [remind_seconds]` (boş → panel/kullanım açılır)
   - `action`: Filtreyi etkinleştirin ya da devre dışı bırakın
   - `channel`: Doğrulama butonunun gönderileceği kapı kanalı
@@ -3479,9 +3779,13 @@ f.kiss [member]```
   - - `kiss` çalıştırıldı; sonuç gösterildi.
 
 #### `f.language`
-**⚙️ Yönetim ve Ayarlar ⚙️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.[language|dil] `: Dil panelini açar (yalnızca size görünür).
+**⚙️ language ⚙️**
+Dil panelini açar (yalnızca size görünür).
+- Sözdizimi Biçimi: ```
+f.[language|dil] ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `dil`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/language`
 - **Örnek sonuç (statik fixture):**
   - **🌐 Dil**
@@ -4218,36 +4522,55 @@ f.[modpanel|mod_panel] ```
   - - Butonlu panel açıldı; işlem üye seçimi ve onaydan geçer.
 
 #### `f.nsfw`
-**🔞 Eğlence ve Araçlar 🔞**
-*Kategori açıklaması belirtilmemiş.*
-- `f.nsfw `: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
+**🔞 NSFW 🔞**
+18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
+- Grup Temel İmzası: ```json
+f.nsfw ```
+- Kullanılabilir Alt Komutlar: `nsfw bdsm` - BDSM kategorisini ister (şaka yanıtı döner)
+`nsfw feet` - Ayak kategorisini ister (şaka yanıtı döner)
+`nsfw hentai` - Hentai kategorisini ister (şaka yanıtı döner)
+`nsfw rule34` - Rule34 araması yapar (şaka yanıtı döner)
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/nsfw`
 - **Örnek sonuç (statik fixture):**
   - **✅ Sonuç**
   - - `nsfw` çalıştırıldı; sonuç gösterildi.
 
 #### `f.nsfw bdsm`
-**🔞 Eğlence ve Araçlar 🔞**
-*Kategori açıklaması belirtilmemiş.*
-- `f.nsfw `: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
+**🔞 nsfw bdsm 🔞**
+BDSM kategorisini ister (şaka yanıtı döner)
+- Sözdizimi Biçimi: ```
+f.nsfw bdsm ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/nsfw bdsm`
 
 #### `f.nsfw feet`
-**🔞 Eğlence ve Araçlar 🔞**
-*Kategori açıklaması belirtilmemiş.*
-- `f.nsfw `: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
+**🔞 nsfw feet 🔞**
+Ayak kategorisini ister (şaka yanıtı döner)
+- Sözdizimi Biçimi: ```
+f.nsfw feet ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/nsfw feet`
 
 #### `f.nsfw hentai`
-**🔞 Eğlence ve Araçlar 🔞**
-*Kategori açıklaması belirtilmemiş.*
-- `f.nsfw `: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
+**🔞 nsfw hentai 🔞**
+Hentai kategorisini ister (şaka yanıtı döner)
+- Sözdizimi Biçimi: ```
+f.nsfw hentai ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/nsfw hentai`
 
 #### `f.nsfw rule34`
-**🔞 Eğlence ve Araçlar 🔞**
-*Kategori açıklaması belirtilmemiş.*
-- `f.nsfw `: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
+**🔞 nsfw rule34 🔞**
+Rule34 araması yapar (şaka yanıtı döner)
+- Sözdizimi Biçimi: ```
+f.nsfw rule34 ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/nsfw rule34`
 
 #### `f.nuke`
@@ -4278,78 +4601,64 @@ f.[oneripanel|suggestpanel] ```
   - - `oneripanel` çalıştırıldı; sonuç gösterildi.
 
 #### `f.owner`
-**⚙️ Yönetim ve Ayarlar ⚙️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.[botban|banbot] [target]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
-- `f.[botunban|unbanbot] [target]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
-- `f.[ecoban|economyban] [target]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
-- `f.[ecounban|economyunban] [target]`: Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).
-- `f.owner `: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
-- `f.sync `: Slash komutlarını bu sunucuya senkronize eder.
-- `f.[takemoney|ecotake] [target] [amount]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
+**⚙️ OWNER ⚙️**
+Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
+- Grup Temel İmzası: ```json
+f.owner ```
+- Kullanılabilir Alt Komutlar: `owner ban` - Ekonomi veya bot sisteminde kullanıcıyı yasaklar/yasağı kaldırır.
+`owner eco-give` - Bir kullanıcıya ekonomi bakiyesi ekler.
+`owner eco-take` - Bir kullanıcıdan ekonomi bakiyesi düşer.
+`owner intent-summary` - Faz 0'ın saydığı en çok kaçırılan amaçları gösterir (yalnızca sahipler).
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/owner`
 - **Örnek sonuç (statik fixture):**
   - **✅ Sonuç**
   - - `owner` çalıştırıldı; sonuç gösterildi.
 
 #### `f.owner ban`
-**⚙️ Yönetim ve Ayarlar ⚙️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.[botban|banbot] [target]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
-- `f.[botunban|unbanbot] [target]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
-- `f.[ecoban|economyban] [target]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
-- `f.[ecounban|economyunban] [target]`: Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).
-- `f.owner `: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
-- `f.sync `: Slash komutlarını bu sunucuya senkronize eder.
-- `f.[takemoney|ecotake] [target] [amount]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
+**⚙️ owner ban ⚙️**
+Ekonomi veya bot sisteminde kullanıcıyı yasaklar/yasağı kaldırır.
+- Sözdizimi Biçimi: ```
+f.owner ban [target] [system=eco] [action=ban]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/owner ban [target] [system: eco|bot] [action: ban|unban]` (boş → panel/kullanım açılır)
   - `target`: Hedef kullanıcı (sunucudan seçin)
   - `system`: Yasak sistemi: eco veya bot
   - `action`: ban veya unban
 
 #### `f.owner eco-give`
-**⚙️ Yönetim ve Ayarlar ⚙️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.[botban|banbot] [target]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
-- `f.[botunban|unbanbot] [target]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
-- `f.[ecoban|economyban] [target]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
-- `f.[ecounban|economyunban] [target]`: Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).
-- `f.owner `: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
-- `f.sync `: Slash komutlarını bu sunucuya senkronize eder.
-- `f.[takemoney|ecotake] [target] [amount]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
+**⚙️ owner eco-give ⚙️**
+Bir kullanıcıya ekonomi bakiyesi ekler.
+- Sözdizimi Biçimi: ```
+f.owner [eco-give|ecogive|mint] [target] [amount]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `ecogive` `mint`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/owner eco-give [target] [amount]` (boş → panel/kullanım açılır)
   - `target`: Hedef kullanıcı (sunucudan seçin)
   - `amount`: Eklenecek miktar (0'dan büyük tam sayı)
 
 #### `f.owner eco-take`
-**⚙️ Yönetim ve Ayarlar ⚙️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.[botban|banbot] [target]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
-- `f.[botunban|unbanbot] [target]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
-- `f.[ecoban|economyban] [target]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
-- `f.[ecounban|economyunban] [target]`: Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).
-- `f.owner `: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
-- `f.sync `: Slash komutlarını bu sunucuya senkronize eder.
-- `f.[takemoney|ecotake] [target] [amount]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
+**⚙️ owner eco-take ⚙️**
+Bir kullanıcıdan ekonomi bakiyesi düşer.
+- Sözdizimi Biçimi: ```
+f.owner [eco-take|ecotake] [target] [amount]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+- Kısayol Takma Adları: `ecotake`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/owner eco-take [target] [amount]` (boş → panel/kullanım açılır)
   - `target`: Hedef kullanıcı (sunucudan seçin)
   - `amount`: Düşülecek miktar (0'dan büyük tam sayı)
 
 #### `f.owner intent-summary`
-**⚙️ Yönetim ve Ayarlar ⚙️**
-*Kategori açıklaması belirtilmemiş.*
-- `f.[botban|banbot] [target]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
-- `f.[botunban|unbanbot] [target]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
-- `f.[ecoban|economyban] [target]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
-- `f.[ecounban|economyunban] [target]`: Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).
-- `f.[givemoney|ecogive|mint] [target] [amount]`: Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).
-- `f.owner `: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
-- `f.sync `: Slash komutlarını bu sunucuya senkronize eder.
-- `f.[takemoney|ecotake] [target] [amount]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
+**⚙️ owner intent-summary ⚙️**
+Faz 0'ın saydığı en çok kaçırılan amaçları gösterir (yalnızca sahipler).
+- Sözdizimi Biçimi: ```
+f.owner intent-summary ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/owner intent-summary`
 
 #### `f.owners`
@@ -5059,31 +5368,46 @@ f.softban [user] [days=7] [reason]```
   - - alex yasaklandı ve son mesajları silindi.
 
 #### `f.starboard`
-**⭐ Genel Araçlar ⭐**
-*Kategori açıklaması belirtilmemiş.*
-- `f.starboard `: Starboard settings (Manage Server).
+**⭐ STARBOARD ⭐**
+Show the starboard settings. Usage: `{prefix}starboard`
+- Grup Temel İmzası: ```json
+f.starboard ```
+- Kullanılabilir Alt Komutlar: `starboard channel` - Set the starboard channel.
+`starboard disable` - Disable the starboard.
+`starboard threshold` - Set the ⭐ threshold.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/starboard`
 - **Örnek sonuç (statik fixture):**
   - **✅ Sonuç**
   - - `starboard` çalıştırıldı; sonuç gösterildi.
 
 #### `f.starboard channel`
-**⭐ Genel Araçlar ⭐**
-*Kategori açıklaması belirtilmemiş.*
-- `f.starboard `: Starboard settings (Manage Server).
+**⭐ starboard channel ⭐**
+Set the starboard channel. Usage: `{prefix}starboard channel <#channel>`
+- Sözdizimi Biçimi: ```
+f.starboard channel <channel>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/starboard channel <channel>`
   - `channel`: …
 
 #### `f.starboard disable`
-**⭐ Genel Araçlar ⭐**
-*Kategori açıklaması belirtilmemiş.*
-- `f.starboard `: Starboard settings (Manage Server).
+**⭐ starboard disable ⭐**
+Disable the starboard. Usage: `{prefix}starboard disable`
+- Sözdizimi Biçimi: ```
+f.starboard disable ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/starboard disable`
 
 #### `f.starboard threshold`
-**⭐ Genel Araçlar ⭐**
-*Kategori açıklaması belirtilmemiş.*
-- `f.starboard `: Starboard settings (Manage Server).
+**⭐ starboard threshold ⭐**
+Set the ⭐ threshold. Usage: `{prefix}starboard threshold <count>`
+- Sözdizimi Biçimi: ```
+f.starboard threshold <threshold>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/starboard threshold <threshold>`
   - `threshold`: …
 
@@ -5544,38 +5868,57 @@ f.vmute <user> [reason]```
   - - `vmute` çalıştırıldı; sonuç gösterildi.
 
 #### `f.voiceroles`
-**🎧 Genel Araçlar 🎧**
-*Kategori açıklaması belirtilmemiş.*
-- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+**🎧 VOICEROLES 🎧**
+Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+- Grup Temel İmzası: ```json
+f.voiceroles ```
+- Kullanılabilir Alt Komutlar: `voiceroles add` - Bir ses kanalını, girişte verilen bir role eşler.
+`voiceroles disable` - Bu sunucuda ses rollerini kapatır.
+`voiceroles enable` - Bu sunucuda ses rollerini açar.
+`voiceroles remove` - Bir kanal-rol eşlemesini kaldırır.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/voiceroles`
 - **Örnek sonuç (statik fixture):**
   - **🎙️ Ses**
   - - `voiceroles` çalıştırıldı; sonuç gösterildi.
 
 #### `f.voiceroles add`
-**🎧 Genel Araçlar 🎧**
-*Kategori açıklaması belirtilmemiş.*
-- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+**🎧 voiceroles add 🎧**
+Bir ses kanalını, girişte verilen bir role eşler.
+- Sözdizimi Biçimi: ```
+f.voiceroles add <channel> <role>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/voiceroles add <channel> <role>`
   - `channel`: …
   - `role`: …
 
 #### `f.voiceroles disable`
-**🎧 Genel Araçlar 🎧**
-*Kategori açıklaması belirtilmemiş.*
-- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+**🎧 voiceroles disable 🎧**
+Bu sunucuda ses rollerini kapatır.
+- Sözdizimi Biçimi: ```
+f.voiceroles disable ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/voiceroles disable`
 
 #### `f.voiceroles enable`
-**🎧 Genel Araçlar 🎧**
-*Kategori açıklaması belirtilmemiş.*
-- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+**🎧 voiceroles enable 🎧**
+Bu sunucuda ses rollerini açar.
+- Sözdizimi Biçimi: ```
+f.voiceroles enable ```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/voiceroles enable`
 
 #### `f.voiceroles remove`
-**🎧 Genel Araçlar 🎧**
-*Kategori açıklaması belirtilmemiş.*
-- `f.voiceroles `: Sese bağlı roller: sabit bir ses kanalını bir role eşler; üyeler içerideyken rolü alır.
+**🎧 voiceroles remove 🎧**
+Bir kanal-rol eşlemesini kaldırır.
+- Sözdizimi Biçimi: ```
+f.voiceroles remove <channel> <role>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/voiceroles remove <channel> <role>`
   - `channel`: …
   - `role`: …
