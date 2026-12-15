@@ -562,30 +562,64 @@ class Database:
             )
 
     async def get_role_menu(self, menu_id, guild_id):
-        """Return the menu dict (with ``role_ids``) or None when unknown."""
-        row = await self.fetchone(
-            "SELECT menu_id, guild_id, channel_id, message_id, mode "
-            "FROM role_menus WHERE menu_id=? AND guild_id=?",
-            str(menu_id), str(guild_id),
-        )
+        """Return the menu dict (with ``role_ids``) or None when unknown.
+
+        Canonical column is ``menu_mode`` (DDL + ``create_role_menu``
+        INSERT agree; bare ``mode`` is reserved on Oracle). Legacy
+        rows/tables keyed by the old ``mode`` name are dual-read: the
+        SELECT falls back to the old column, and row parsing falls
+        back to the old dict key -- no data migration needed. The
+        returned dict carries both ``menu_mode`` (canonical) and
+        ``mode`` (historical alias existing readers use), same value.
+        """
+        try:
+            row = await self.fetchone(
+                "SELECT menu_id, guild_id, channel_id, message_id, menu_mode "
+                "FROM role_menus WHERE menu_id=? AND guild_id=?",
+                str(menu_id), str(guild_id),
+            )
+        except Exception:
+            # Legacy table predating the mode->menu_mode rename (only
+            # possible on sqlite dev DBs; the Oracle CREATE failed
+            # outright back then). Re-raise if that fails too.
+            row = await self.fetchone(
+                "SELECT menu_id, guild_id, channel_id, message_id, mode "
+                "FROM role_menus WHERE menu_id=? AND guild_id=?",
+                str(menu_id), str(guild_id),
+            )
         if row is None:
             return None
-        try:
-            menu = {
-                "menu_id": str(row["menu_id"]),
-                "guild_id": str(row["guild_id"]),
-                "channel_id": str(row["channel_id"]) if row["channel_id"] is not None else None,
-                "message_id": str(row["message_id"]) if row["message_id"] is not None else None,
-                "mode": str(row["menu_mode"] or "select"),
-            }
-        except (KeyError, IndexError, TypeError):
-            menu = {
-                "menu_id": str(row[0]),
-                "guild_id": str(row[1]),
-                "channel_id": str(row[2]) if row[2] is not None else None,
-                "message_id": str(row[3]) if row[3] is not None else None,
-                "mode": str(row[4] or "select"),
-            }
+
+        def _field(key, idx):
+            try:
+                return row[key]
+            except (KeyError, IndexError, TypeError):
+                return row[idx]
+
+        # Dual-read: canonical menu_mode first, legacy mode key, then
+        # positional (tuple rows / DBRow int access).
+        mode_value = None
+        for _key in ("menu_mode", "mode"):
+            try:
+                mode_value = row[_key]
+            except (KeyError, IndexError, TypeError):
+                continue
+            if mode_value is not None:
+                break
+        if mode_value is None:
+            try:
+                mode_value = row[4]
+            except (KeyError, IndexError, TypeError):
+                mode_value = None
+        mode = str(mode_value or "select")
+        menu = {
+            "menu_id": str(_field("menu_id", 0)),
+            "guild_id": str(_field("guild_id", 1)),
+            "channel_id": str(_field("channel_id", 2)) if _field("channel_id", 2) is not None else None,
+            "message_id": str(_field("message_id", 3)) if _field("message_id", 3) is not None else None,
+            "mode": mode,
+            "menu_mode": mode,
+        }
         role_rows = await self.fetchall(
             "SELECT role_id FROM role_menu_roles WHERE menu_id=? AND guild_id=?",
             str(menu_id), str(guild_id),
