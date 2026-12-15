@@ -1,13 +1,21 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, lazy, Suspense } from 'react'
 import Navbar from './components/Navbar'
 import ScrollProgress from './components/ScrollProgress'
 import CommandTicker from './components/CommandTicker'
 import Hero from './components/Hero'
-import Features from './components/Features'
-import CommandsPreview from './components/CommandsPreview'
-import FAQ from './components/FAQ'
-import Footer from './components/Footer'
 import './App.css'
+
+// Below-fold panels: route/code-split with React.lazy (same pattern as
+// web/dashboard/src/App.jsx) so they stay out of the initial chunk.
+// Hero + nav + ticker stay eager — they are the first paint.
+const Features = lazy(() => import('./components/Features'))
+const CommandsPreview = lazy(() => import('./components/CommandsPreview'))
+const FAQ = lazy(() => import('./components/FAQ'))
+const Footer = lazy(() => import('./components/Footer'))
+
+const suspended = (element) => (
+  <Suspense fallback={null}>{element}</Suspense>
+)
 
 function App() {
   const [activeSection, setActiveSection] = useState('hero');
@@ -27,7 +35,26 @@ function App() {
     const sections = document.querySelectorAll('section');
     sections.forEach((section) => observer.observe(section));
 
-    return () => observer.disconnect();
+    // Lazy panels mount after this effect runs; observe sections as
+    // they are added so nav highlighting still tracks them.
+    const mutationObserver = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node.nodeType !== 1) return;
+          if (node.tagName === 'SECTION') {
+            observer.observe(node);
+          } else if (node.querySelectorAll) {
+            node.querySelectorAll('section').forEach((s) => observer.observe(s));
+          }
+        });
+      });
+    });
+    mutationObserver.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      observer.disconnect();
+      mutationObserver.disconnect();
+    };
   }, []);
 
   return (
@@ -42,16 +69,16 @@ function App() {
       <CommandTicker />
 
       {/* PANEL 2: Features */}
-      <Features />
+      {suspended(<Features />)}
 
       {/* PANEL 3: Commands */}
-      <CommandsPreview />
+      {suspended(<CommandsPreview />)}
 
       {/* PANEL 4: FAQ */}
-      <FAQ />
+      {suspended(<FAQ />)}
 
       {/* PANEL 5: Footer & CTA */}
-      <Footer />
+      {suspended(<Footer />)}
       
     </div>
   )
