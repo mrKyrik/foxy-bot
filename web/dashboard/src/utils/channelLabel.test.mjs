@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveChannelName, channelDisplayLabel } from './channelLabel.js';
-import { setLocale } from '../i18n/i18n.js';
+import { setLocale, loadLocale } from '../i18n/i18n.js';
 
 setLocale('tr');
 
@@ -34,8 +34,9 @@ test('resolveChannelName: JOIN adi > details snapshot > null', () => {
   assert.equal(resolveChannelName(null), null);
 });
 
-test('en locale: unknown/deleted channel labels follow panel locale', () => {
+test('en locale: unknown/deleted channel labels follow panel locale', async () => {
   setLocale('en');
+  await loadLocale('en');
   assert.equal(channelDisplayLabel({}), 'Unknown channel');
   assert.equal(channelDisplayLabel({ id: '42', name: 'chat', deleted: true }), 'Deleted channel (chat)');
   setLocale('tr');
