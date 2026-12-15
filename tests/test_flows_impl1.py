@@ -797,7 +797,7 @@ class TestStoreHooksLocales(unittest.TestCase):
             run(db._ensure_flow_tables())
         finally:
             logging.disable(logging.NOTSET)
-        self.assertEqual(len(ddls), 9)  # 6 tables + 1 ALTER + 2 FLOW-LOAD indexes
+        self.assertEqual(len(ddls), 10)  # 7 tables + 1 ALTER + 2 FLOW-LOAD indexes
         self.assertTrue(any("CREATE TABLE flow_rules" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_executions" in d for d in ddls))
         self.assertTrue(any("CREATE TABLE flow_reward_ledger" in d for d in ddls))
@@ -805,6 +805,8 @@ class TestStoreHooksLocales(unittest.TestCase):
         self.assertTrue(any("CREATE TABLE flow_guard_state" in d for d in ddls))
         # FLOW-P3 3C: per-guild invoke grants table + audit column ALTER.
         self.assertTrue(any("CREATE TABLE flow_command_allowlist" in d for d in ddls))
+        # Voice-time persistence table (additive; PK in TABLE_PRIMARY_KEYS).
+        self.assertTrue(any("CREATE TABLE flow_voice_day_totals" in d for d in ddls))
         self.assertTrue(any("ALTER TABLE flow_executions ADD (flow_command_key" in d for d in ddls))
         self.assertTrue(any("CREATE INDEX ix_flow_exec_g_c" in d for d in ddls))
         self.assertTrue(any("CREATE INDEX ix_flow_rules_g_s" in d for d in ddls))
