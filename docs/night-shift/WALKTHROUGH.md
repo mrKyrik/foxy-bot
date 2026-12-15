@@ -6067,3 +6067,19 @@ this log.
 - `tests/test_flows_impl1.py`: 49 passed (48 inherited + 1 new help/guide/parser alignment pin).
 - Full `pytest -q`: **2680 passed, 7 skipped, 668 subtests passed, 0 failed** (2679 baseline + 1 new pin; no new failures).
 - No behavior change shipped: only the MDX guide, `flows.help`/`enable_denied`/`missing_name` locale strings (x5), one parser docstring note, and one pin test. Sandbox rule honored throughout — no live Discord/production testing, no emulator needed for text/doc work. No push.
+
+## FLOW-SEC-REVIEW (t_e8b1a29e) — step 1: merge + scope
+
+- `git merge main` (local) — clean, no conflicts. Baseline after merge: full `pytest -q` = 2894 passed, 8 skipped (verified at the end; unchanged tree).
+- READ-ONLY review mandate: no product code changes. Scope: `core/flows.py` (1470 l.), `Commands/flows.py` (1734 l.), `core/database.py` flow accessors, `web/api/main.py` flow endpoints (~2550-3082), `tests/test_flow_redteam.py` (715 l.) + related flow suites. Benchmark: `FLOW-SECURITY-RESEARCH.md` §4 guardrails (4.1-4.8) + §5 scenarios R1-R20.
+- Note: the shipped engine exceeds the §6.1 Phase-1 slice — `timeout_member`/`untimeout_member` (spec L2, deferred), `add_reaction`, `set_nickname`, `grant_xp`, `grant_coins` all exist and were audited too.
+- Method: four parallel read-only sub-audits (core / cog / DB+web / test-coverage), then independent first-hand verification of every load-bearing claim with read-only Python probes against `core.flows` (no file writes, no live Discord; emulator not needed for code review — sandbox rule honored: unit-level probes only).
+- Verified first-hand (probes): 3x `send_message` validates; markdown link in a display name renders verbatim; `actor_id=None` bypasses the per-actor interval incl. the 3600s timeout floor; `rule_version` unchanged by cooldown/owner/guild/name edits; `grant_xp` ceiling passes with zero owner permissions and empty snapshot; `find_cycle` returns None for a grant_xp self-loop (prod emitted-events map is all-empty); `target_denial` passes departed members for nickname/xp/untimeout; `grant_role` passes with empty role-permission flags; DB state-key helpers `_flow_actor_state_key`/`_flow_breaker_state_key` are called but defined nowhere.
+- Baseline: `tests/test_flow_redteam.py` 26 passed; `compileall` OK on all four audited files.
+
+## FLOW-SEC-REVIEW (t_e8b1a29e) — step 2: review delivered
+
+- Deliverable `docs/night-shift/flows/FLOW-SECURITY-REVIEW.md`: executive verdict, §4.1-4.8 guardrail verdicts (each present-and-correct / present-but-bypassable / missing), findings table (2 HIGH, 13 MED incl. web dry-run, 21 LOW) with file:line + attack sketch + evidence, R1-R20 verdicts with coverage strength and mutation survivors, and 16 prioritized fix cards (FIX-1..16) phrased ready-to-delegate.
+- Top findings (all ★ first-hand verified): H-1 guard-state DB upserts call undefined helpers (`core/database.py:3595,3652`) — cooldown/breaker persistence dead, restart resets budgets; H-2 web enable skips the live ceiling pre-check and fail-opens on empty owner snapshot (`web/api/main.py:3017-3070,2690-2691`) — panel-write non-managers can enable L1/L2/send rules. Then: vacuous static cycle check (all-empty `ACTION_EMITTED_EVENTS`, grant_xp self-loop passes), recheck never binds state/version/actions, limiter spent before denials, `actor_id=None` bypasses the 1h timeout floor, 3x send_message per fire, markdown-link name injection, no 429 backoff, L2 timeout shipped without second-admin approval (owner decision flagged).
+- No product code changed (report-only mandate). No new pin tests added — probe evidence is recorded in the review; FIX-16 card covers promoting survivors into the suite.
+- Verification: full `pytest -q` after the doc work = 2894 passed, 8 skipped (same as pre-review baseline; docs-only change). `compileall` clean. Sandbox honored: unit probes only, no live Discord/production contact.
