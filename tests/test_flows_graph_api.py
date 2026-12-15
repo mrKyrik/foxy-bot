@@ -81,7 +81,7 @@ class TestFlowsGraphAPI(unittest.IsolatedAsyncioTestCase):
         self.client = httpx.AsyncClient(transport=self.transport,
                                         base_url="http://test")
         self.shared = _GraphFakeSharedDb()
-        self.panel = base._PanelFake(user_roles=["555000111222333444"])
+        self.panel = base._PanelFake(user_roles=[base.SNAPSHOT_ROLE_ID])
 
         async def _fake_conn(*a, **kw):
             return base._FakeDbCtx(self.panel)
@@ -89,10 +89,15 @@ class TestFlowsGraphAPI(unittest.IsolatedAsyncioTestCase):
         async def _noop_pool():
             return None
 
+        def _fake_ceiling_facts(guild_id, owner_id, actor_id=None):
+            # Same fake ceiling facts as test_flows_api (FIX-SEC-WEB).
+            return base._make_ceiling_facts(owner_id, None, actor_id=actor_id)
+
         self._patchers = [
             patch.object(api_main, "shared_db", self.shared),
             patch.object(api_main, "get_db_connection", _fake_conn),
             patch.object(api_main, "_ensure_shared_db_pool", _noop_pool),
+            patch.object(api_main, "_flow_ceiling_facts", _fake_ceiling_facts),
         ]
         for patcher in self._patchers:
             patcher.start()
@@ -252,7 +257,7 @@ class TestFlowsGraphAPI(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(payload["graph_applied"])
         self.assertTrue(all(d["outcome"] == "dry_run"
                             for d in payload["decisions"]))
-        self.assertFalse(payload["ceiling_verified"])
+        self.assertTrue(payload["ceiling_verified"])  # real REST facts ran (W-3)
         stored = await self.shared.get_flow_rule(GUILD_ID, rid)
         self.assertEqual(stored["version"], record["version"])
         self.assertEqual(stored["state"], "draft")

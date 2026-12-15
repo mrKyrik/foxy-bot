@@ -2552,7 +2552,12 @@ async def delete_custom_command(guild_id: str, trigger_name: str, _: dict = Depe
 # rules created here store created_by = the JWT user id, so the fire-time
 # permission ceiling (bot ∩ rule-owner ∩ snapshot, RES-1 §4.1) binds the
 # dashboard author exactly as a bot-command author — the dashboard only
-# relocates the form, it never widens authority.
+# relocates the form, it never widens authority. Enable mirrors the bot
+# enable command gate for gate (FIX-SEC-WEB H-2/M-7/W-3): real ceiling
+# facts are loaded fresh from Discord REST, any load failure or empty
+# owner snapshot fails closed with 503, the enabler must independently
+# be a guild manager (guild owner for L2), and dry-runs only count when
+# the real ceiling/target evaluation ran and passed.
 # ---------------------------------------------------------------------------
 
 class FlowActionIn(BaseModel):
@@ -2706,14 +2711,18 @@ async def _flow_owner_snapshot(guild_id, user_id) -> list:
 
     The bot overwrites this with live member roles on its own enable
     path; the dashboard has no gateway, so ``user_current_roles`` (kept
-    in sync by the bot) is the observable source here.
+    in sync by the bot) is the observable source here. Load failures
+    raise ``_FlowCeilingUnavailable`` (callers fail closed with 503):
+    returning ``[]`` on error let the snapshot-subset ceiling check
+    pass vacuously for rules whose authority was never verified
+    (H-2/M-7).
     """
     if not user_id:
-        return []
+        raise _FlowCeilingUnavailable("owner snapshot: missing owner id")
     try:
         async with await get_db_connection() as conn:
             if not conn or not conn.conn:
-                return []
+                raise _FlowCeilingUnavailable("owner snapshot: no db connection")
             c = conn.cursor()
             await c.execute(
                 "SELECT role_id FROM user_current_roles WHERE guild_id = ? AND user_id = ?",
@@ -2721,8 +2730,10 @@ async def _flow_owner_snapshot(guild_id, user_id) -> list:
             )
             rows = await c.fetchall()
             return [str(r["role_id"]) for r in rows or ()]
-    except Exception:
-        return []
+    except _FlowCeilingUnavailable:
+        raise
+    except Exception as exc:
+        raise _FlowCeilingUnavailable(f"owner snapshot load failed: {exc}") from exc
 
 
 def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
@@ -2782,33 +2793,277 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
     }
 
 
-def _flow_preview_ctx(record):
-    """Ceiling context for API dry-run previews ONLY.
+class _FlowCeilingUnavailable(Exception):
+    """Ceiling facts could not be loaded; enable/dry-run fail closed (503)."""
 
-    The API process has no Discord gateway, so bot hierarchy / channel
-    overwrite facts are not observable here. This context lets the
-    dispatcher evaluate conditions, templates, state and kill switches
-    for preview; the response flags ``ceiling_verified: false`` and the
-    bot re-checks the full §4.1 ceiling live at fire time — a preview
-    can over-promise, never over-execute.
+
+# Discord permission bits -> flag names (same names the bot's
+# ``_perm_flags`` collects; stable REST bitfield values).
+_FLOW_PERMISSION_BITS = {
+    0x2: "kick_members",
+    0x4: "ban_members",
+    0x8: "administrator",
+    0x10: "manage_channels",
+    0x20: "manage_guild",
+    0x40: "add_reactions",
+    0x400: "view_channel",
+    0x800: "send_messages",
+    0x2000: "manage_messages",
+    0x20000: "mention_everyone",
+    0x8000000: "manage_nicknames",
+    0x10000000: "manage_roles",
+    0x20000000: "manage_webhooks",
+    0x10000000000: "moderate_members",
+}
+_FLOW_ALL_PERMISSION_NAMES = frozenset(_FLOW_PERMISSION_BITS.values())
+
+
+def _flow_perm_names(bits) -> set:
+    try:
+        bits = int(bits or 0)
+    except (TypeError, ValueError):
+        raise _FlowCeilingUnavailable("malformed permission bitfield")
+    names = {name for bit, name in _FLOW_PERMISSION_BITS.items() if bits & bit}
+    if "administrator" in names:
+        # discord.py guild_permissions expands administrator (and guild
+        # ownership) to every flag; mirror that so bot-side direct
+        # membership checks in ceiling_denial behave identically.
+        names |= _FLOW_ALL_PERMISSION_NAMES
+    return names
+
+
+def _flow_discord_get(path: str):
+    """GET a Discord REST path with the bot token (same pattern as the
+    role search endpoint). Any transport/HTTP failure raises
+    ``_FlowCeilingUnavailable`` except a 404, returned as ``None`` so
+    callers can record a loaded not-found fact (e.g. owner left)."""
+    token = os.getenv("DISCORD_TOKEN") or DISCORD_TOKEN
+    if not token:
+        raise _FlowCeilingUnavailable("discord token unavailable")
+    try:
+        res = requests.get(
+            f"https://discord.com/api/v10{path}",
+            headers={"Authorization": f"Bot {token}"},
+            timeout=5,
+        )
+    except Exception as exc:
+        raise _FlowCeilingUnavailable(f"discord rest failed: {exc}") from exc
+    if res.status_code == 404:
+        return None
+    if res.status_code != 200:
+        raise _FlowCeilingUnavailable(
+            f"discord rest {path} -> HTTP {res.status_code}")
+    try:
+        return res.json()
+    except Exception as exc:
+        raise _FlowCeilingUnavailable("discord rest returned invalid json") from exc
+
+
+def _flow_member_facts(guild_id, user_id, roles_by_id, guild_owner_id) -> dict:
+    """One member's REST facts: membership, roles, top position, perms.
+
+    Permissions are the union of the @everyone role and the member's
+    roles (guild-level, exactly what discord.py guild_permissions
+    computes before channel overwrites); the guild owner expands to
+    all flags, mirroring discord.py.
     """
-    snapshot = {str(r) for r in (record.get("owner_role_ids_snapshot") or ())}
+    empty = {
+        "is_member": False,
+        "role_ids": set(),
+        "top_position": None,
+        "permissions": set(),
+        "is_guild_owner": False,
+    }
+    if not user_id:
+        return empty
+    member = _flow_discord_get(f"/guilds/{guild_id}/members/{user_id}")
+    if member is None:
+        return empty
+    role_ids = {str(r) for r in (member.get("roles") or ())}
+    everyone = roles_by_id.get(str(guild_id)) or {"position": 0, "permissions": 0}
+    bits = int(everyone.get("permissions") or 0)
+    top = int(everyone.get("position") or 0)
+    for role_id in role_ids:
+        role = roles_by_id.get(role_id)
+        if role is None:
+            raise _FlowCeilingUnavailable(
+                f"member role {role_id} missing from guild roles")
+        bits |= int(role.get("permissions") or 0)
+        top = max(top, int(role.get("position") or 0))
+    is_owner = str(user_id) == str(guild_owner_id or "")
+    perms = _flow_perm_names(bits)
+    if is_owner:
+        perms |= _FLOW_ALL_PERMISSION_NAMES
     return {
-        "owner_is_member": True,
-        "owner_is_guild_owner": True,
-        "owner_top_position": 10 ** 9,
-        "owner_role_ids": set(snapshot),
-        "snapshot_owner_role_ids": set(snapshot),
-        "owner_permissions": {"administrator", "manage_guild",
-                              "moderate_members", "manage_roles"},
-        "bot_top_position": 10 ** 9,
-        "bot_permissions": {"manage_roles", "moderate_members",
-                            "send_messages", "view_channel"},
-        "target_role_position": 0,
-        "target_role_permissions": set(),
-        "target_is_guild_owner": False,
+        "is_member": True,
+        "role_ids": role_ids,
+        "top_position": top,
+        "permissions": perms,
+        "is_guild_owner": is_owner,
+    }
+
+
+def _flow_ceiling_facts(guild_id, owner_id, actor_id=None) -> dict:
+    """Load the freshest server-side ceiling facts for a flows rule.
+
+    The synced DB carries no permission bitfields or role positions,
+    so these facts come live from Discord REST with the bot token
+    (guild owner, role positions/permissions, bot member, rule-owner
+    member, and optionally the dry-run actor member). Raises
+    ``_FlowCeilingUnavailable`` on any load failure — callers turn
+    that into a fail-closed 503, never an empty/vacuous pass.
+    """
+    guild = _flow_discord_get(f"/guilds/{guild_id}")
+    if guild is None:
+        raise _FlowCeilingUnavailable("guild not found via discord rest")
+    guild_owner_id = str(guild.get("owner_id") or "")
+    raw_roles = _flow_discord_get(f"/guilds/{guild_id}/roles")
+    if raw_roles is None or not isinstance(raw_roles, list):
+        raise _FlowCeilingUnavailable("guild roles unavailable via discord rest")
+    roles_by_id = {}
+    for role in raw_roles:
+        if not isinstance(role, dict) or not role.get("id"):
+            raise _FlowCeilingUnavailable("malformed guild role in rest payload")
+        roles_by_id[str(role["id"])] = {
+            "position": int(role.get("position") or 0),
+            "permissions": int(role.get("permissions") or 0),
+        }
+    # Channel existence is auxiliary (the bot re-checks send-channel
+    # permissions at fire time); an unloadable channel list degrades
+    # to "unknown" instead of failing the whole ceiling load.
+    channel_ids = None
+    try:
+        raw_channels = _flow_discord_get(f"/guilds/{guild_id}/channels")
+    except _FlowCeilingUnavailable:
+        raw_channels = None
+    if isinstance(raw_channels, list):
+        channel_ids = {str(c["id"]) for c in raw_channels
+                       if isinstance(c, dict) and c.get("id")}
+    owner = _flow_member_facts(guild_id, owner_id, roles_by_id, guild_owner_id)
+    bot = _flow_member_facts(guild_id, "@me", roles_by_id, guild_owner_id)
+    actor = None
+    if actor_id:
+        actor = _flow_member_facts(guild_id, actor_id, roles_by_id, guild_owner_id)
+    bot_owner_ids = {part.strip() for part in
+                     str(os.getenv("OWNER_ID") or "").split(",") if part.strip()}
+    return {
+        "guild_owner_id": guild_owner_id,
+        "roles_by_id": roles_by_id,
+        "channel_ids": channel_ids,
+        "bot_owner_ids": bot_owner_ids,
+        "owner_is_member": owner["is_member"],
+        "owner_is_guild_owner": owner["is_guild_owner"],
+        "owner_top_position": owner["top_position"],
+        "owner_role_ids": owner["role_ids"],
+        "owner_permissions": owner["permissions"],
+        "bot_top_position": bot["top_position"],
+        "bot_permissions": bot["permissions"],
+        "actor": actor,
+        "actor_id": str(actor_id) if actor_id else None,
+    }
+
+
+def _flow_facts_or_503(guild_id, owner_id, actor_id=None) -> dict:
+    try:
+        return _flow_ceiling_facts(guild_id, owner_id, actor_id=actor_id)
+    except _FlowCeilingUnavailable:
+        logger.warning("flows api: ceiling facts unavailable (guild=%s owner=%s)",
+                       guild_id, owner_id)
+        raise HTTPException(
+            status_code=503,
+            detail="Ceiling facts unavailable; flow enable/dry-run refused.")
+
+
+def _flow_ceiling_ctx(facts, record, action, event=None) -> dict:
+    """Plain-dict ceiling context mirroring the bot's ``_ceiling_ctx``.
+
+    Built from the real REST facts above — no fictional positions or
+    permissions. At enable time (no actor facts) the target-member
+    keys carry the bot's member=None shape, so the hierarchy layer
+    is judged at fire time, exactly like ``Commands/flows`` enable.
+    Panic-lock stays neutral (``False``) at enable/dry-run time just
+    as the bot enable path sets it: panic is a fire-time gate the
+    bot re-checks live. Channel-overwrite facts are not observable
+    here, so ``send_message`` channel permissions remain a fire-time
+    bot check (``_send_ctx``); channel existence is real.
+    """
+    roles_by_id = facts.get("roles_by_id") or {}
+    role_id = str(action.get("role_id")) if action.get("role_id") else None
+    target_role = roles_by_id.get(role_id) if role_id else None
+    actor = facts.get("actor")
+    actor_id = facts.get("actor_id")
+    channel_id = action.get("channel_id")
+    if not channel_id and event:
+        channel_id = event.get("channel_id")
+    channel_missing = bool(
+        action.get("kind") == "send_message" and channel_id
+        and facts.get("channel_ids") is not None
+        and str(channel_id) not in facts["channel_ids"])
+    return {
+        "guild_unavailable": False,
+        "member_not_in_guild": bool(actor and not actor["is_member"]),
+        "target_role_missing": bool(role_id) and target_role is None,
+        "target_channel_missing": channel_missing,
+        "owner_is_member": bool(facts.get("owner_is_member")),
+        "owner_is_guild_owner": bool(facts.get("owner_is_guild_owner")),
+        "target_member_present": actor is not None and bool(actor["is_member"]),
+        "target_member_id": actor_id if actor and actor["is_member"] else None,
+        "target_is_bot": False,
+        "target_top_position": actor["top_position"] if actor else None,
+        "target_member_top_position": actor["top_position"] if actor else None,
+        "target_is_guild_owner": bool(actor and actor["is_guild_owner"]),
+        "target_is_bot_owner": bool(
+            actor_id and actor_id in (facts.get("bot_owner_ids") or set())),
+        "owner_top_position": facts.get("owner_top_position"),
+        "owner_role_ids": set(facts.get("owner_role_ids") or ()),
+        "snapshot_owner_role_ids": {
+            str(r) for r in (record.get("owner_role_ids_snapshot") or ())},
+        "owner_permissions": set(facts.get("owner_permissions") or ()),
+        "bot_top_position": facts.get("bot_top_position"),
+        "bot_permissions": set(facts.get("bot_permissions") or ()),
+        "target_role_position": (
+            target_role["position"] if target_role else None),
+        "target_role_permissions": (
+            _flow_perm_names(target_role["permissions"]) if target_role else set()),
         "panic_locked": False,
     }
+
+
+def _flow_lazy_ctx_for(guild_id, record, actor_id, cache):
+    """``ctx_for`` callback loading real ceiling facts on first use.
+
+    Lazy so kill-switch/state/condition short-circuits in the
+    dispatcher never pay for REST facts they do not judge; a load
+    failure raises ``_FlowCeilingUnavailable`` before any audit row
+    is written, so no fictional dry-run can enter the enable gate.
+    """
+
+    def ctx_for(rule, action, ev):
+        if "facts" not in cache:
+            cache["facts"] = _flow_ceiling_facts(
+                guild_id, record.get("created_by"), actor_id=actor_id)
+        return _flow_ceiling_ctx(cache["facts"], rule, action, ev)
+
+    return ctx_for
+
+
+def _flow_dispatch_or_503(flow_core, event, eval_record, ctx_for, switches):
+    try:
+        decisions, _visited = flow_core.dispatch_decisions(
+            event, [eval_record], ctx_for=ctx_for,
+            limiter=flow_core.FlowLimiter(), dry_run=True,
+            global_off=switches["kill_switch_global"],
+            guild_suspended=switches["guild_suspended"],
+            panic_locked=False, daily_count=0,
+        )
+    except _FlowCeilingUnavailable:
+        logger.warning("flows api: dry-run ceiling facts unavailable (guild=%s)",
+                       event.get("guild_id"))
+        raise HTTPException(
+            status_code=503,
+            detail="Ceiling facts unavailable; flow dry-run refused.")
+    return decisions
+
 
 
 async def _flow_audit_decisions(guild_id, record, event, decisions):
@@ -3061,11 +3316,18 @@ async def dry_run_flow_rule(guild_id: str, rule_id: str,
     """Preview a rule against a synthetic event; executes nothing.
 
     Runs the bot dispatcher's dry-run path (conditions, templates,
-    state/kill-switch checks, rate peek) and appends audit rows with
-    the decision outcomes — that audit trail is what the enable gate
-    counts. ``ceiling_verified`` is false: the API has no gateway, so
-    hierarchy/channel facts are unobservable here and the bot remains
-    the fire-time authority (§4.1).
+    state/kill-switch checks, rate peek) with the REAL ceiling
+    context loaded fresh from Discord REST (W-3): a ``dry_run``
+    decision — and its audit row, which the enable gate counts —
+    exists only when the live bot/owner/snapshot/target ceiling
+    evaluation actually passed. If those facts cannot be loaded the
+    request fails closed with 503 and nothing is audited, instead of
+    the old fictional omnipotent preview context whose rows used to
+    satisfy the enable gate unchecked. ``ceiling_verified`` reports
+    whether real facts were loaded for this preview (false only when
+    the dispatcher short-circuited before any ceiling judgment, e.g.
+    kill-switch off or no rule matched). Panic-lock and channel
+    overwrites stay fire-time bot checks (see ``_flow_ceiling_ctx``).
     """
     flow_core = _flow_core()
     await _ensure_shared_db_pool()
@@ -3075,18 +3337,17 @@ async def dry_run_flow_rule(guild_id: str, rule_id: str,
     eval_record = dict(record)
     if eval_record.get("state") == "draft":
         eval_record["state"] = "testing"
-    preview_ctx = _flow_preview_ctx(record)
-
-    def ctx_for(rule, action, ev):
-        return preview_ctx
-
-    decisions, _visited = flow_core.dispatch_decisions(
-        event, [eval_record], ctx_for=ctx_for,
-        limiter=flow_core.FlowLimiter(), dry_run=True,
-        global_off=switches["kill_switch_global"],
-        guild_suspended=switches["guild_suspended"],
-        panic_locked=False, daily_count=0,
-    )
+    facts_cache = {}
+    # Target-member facts only for an explicitly fixtured actor: the
+    # caller-defaulted synthetic actor is a preview construct (the
+    # bot substitutes a non-owner member the same way), so judging
+    # target hierarchy/guild-owner guards against it would deny
+    # every owner-authored preview. Owner/bot/role ceiling facts are
+    # real either way; target-member guards re-judge at fire time.
+    ctx_for = _flow_lazy_ctx_for(
+        guild_id, record, getattr(req, "actor_id", None), facts_cache)
+    decisions = _flow_dispatch_or_503(
+        flow_core, event, eval_record, ctx_for, switches)
     await _flow_audit_decisions(guild_id, record, event, decisions)
     # Mirror the bot: a successful dry-run moves a draft into testing.
     if record.get("state") == "draft" and any(
@@ -3107,7 +3368,7 @@ async def dry_run_flow_rule(guild_id: str, rule_id: str,
     return {
         "status": "success",
         "dry_run": True,
-        "ceiling_verified": False,
+        "ceiling_verified": "facts" in facts_cache,
         "kill_switch_global": switches["kill_switch_global"],
         "guild_suspended": switches["guild_suspended"],
         "decisions": view_decisions,
@@ -3119,13 +3380,21 @@ async def dry_run_flow_rule(guild_id: str, rule_id: str,
 async def enable_flow_rule(guild_id: str, rule_id: str,
                            req: Optional[FlowEnableReq] = None,
                            payload: dict = Depends(verify_write_access)):
-    """Enable a tested rule.
+    """Enable a tested rule, mirroring the bot enable command gate for gate.
 
     Kill-switch first (§4.8): with the global ``FLOW_ENABLED`` switch
-    off the API refuses outright. Then the same gates as the bot
-    enable command: static cycle re-check, dry-run count for the
-    current content version (``can_enable``; L0 audited bypass only),
-    and the enable-time owner-role snapshot.
+    off the API refuses outright. Then the bot's remaining enable
+    gates, with facts loaded fresh from Discord REST (H-2): static
+    cycle re-check, dry-run count for the current content version
+    (``can_enable``; L0 audited bypass only), owner-role snapshot
+    (load failure or empty snapshot fails closed with 503 — never a
+    vacuous empty-list pass), enabler authority (the enabler must be
+    a guild manager per live Discord facts — manage_guild or
+    administrator — and the guild owner for L2; a panel-write level
+    alone is not manager authority), and a per-action
+    ``ceiling_denial`` pre-check over the candidate actions with the
+    same context shape the bot builds at enable time. Only then is
+    the rule stored enabled with the fresh snapshot.
     """
     flow_core = _flow_core()
     switches = _flow_switches(guild_id)
@@ -3151,8 +3420,53 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
         raise HTTPException(status_code=400,
                             detail=f"Enable denied ({reason}).")
     candidate.pop("_l0_bypass", None)
-    candidate["owner_role_ids_snapshot"] = await _flow_owner_snapshot(
-        guild_id, record.get("created_by"))
+    # Owner snapshot (synced roles): a load failure or an empty
+    # snapshot means the owner's authority was never observed —
+    # fail closed with 503 instead of storing an empty snapshot
+    # whose subset check would pass vacuously at fire time.
+    try:
+        snapshot = await _flow_owner_snapshot(
+            guild_id, record.get("created_by"))
+    except _FlowCeilingUnavailable:
+        logger.warning("flows api: owner snapshot unavailable on enable "
+                       "(guild=%s rule=%s)", guild_id, rule_id)
+        raise HTTPException(
+            status_code=503,
+            detail="Owner snapshot unavailable; flow enable refused.")
+    if not snapshot:
+        raise HTTPException(
+            status_code=503,
+            detail="Owner snapshot unavailable; flow enable refused.")
+    # Real ceiling facts for the rule owner (fresh REST membership is
+    # what the stored snapshot is subset-checked against).
+    facts = _flow_facts_or_503(guild_id, record.get("created_by"))
+    # Enabler authority, mirroring the bot's _require_manager: panel
+    # write access (verify_write_access) is necessary but not
+    # sufficient — the enabler must independently be a guild manager
+    # on live Discord facts, and the guild owner for L2 rules.
+    enabler_id = str(payload.get("user_id") or "")
+    enabler_facts = _flow_facts_or_503(guild_id, enabler_id)
+    tier = flow_core.rule_tier(record)
+    enabler_is_owner = bool(
+        enabler_id and enabler_facts.get("guild_owner_id") == enabler_id)
+    enabler_perms = enabler_facts.get("owner_permissions") or set()
+    enabler_is_manager = bool(
+        enabler_facts.get("owner_is_member")
+        and (enabler_is_owner or "manage_guild" in enabler_perms
+             or "administrator" in enabler_perms))
+    if tier == "L2" and not enabler_is_owner:
+        raise HTTPException(status_code=403, detail="flow_enable_owner_only")
+    if not enabler_is_manager:
+        raise HTTPException(status_code=403, detail="flow_enable_manager_required")
+    # Enable-time ceiling pre-check (RES-1 R4), same per-action loop
+    # as the bot: panic is neutral here (fire-time gate).
+    for action in record.get("actions") or ():
+        denial = flow_core.ceiling_denial(
+            record, action, _flow_ceiling_ctx(facts, record, action))
+        if denial:
+            raise HTTPException(status_code=403,
+                                detail=f"Enable denied ({denial}).")
+    candidate["owner_role_ids_snapshot"] = snapshot
     candidate["state"] = "enabled"
     await shared_db.update_flow_rule(str(guild_id), str(rule_id), candidate)
     if bypass:
@@ -3311,8 +3625,10 @@ async def dry_run_flow_graph(guild_id: str, rule_id: str,
     graph dry-run credits the enable gate exactly when the same graph
     is later PUT (identical version hash), and never credits a
     different stored rule. Kill switches flow into the dispatcher;
-    ceiling_verified stays false (no gateway here; §4.1 recheck at
-    fire time by the bot).
+    the ceiling runs on real REST facts like the plain dry-run
+    (W-3): facts that cannot be loaded fail closed with 503 before
+    any audit row is written, and ``ceiling_verified`` reports
+    whether real facts were loaded for this preview.
     """
     flow_core = _flow_core()
     req = req or FlowGraphDryRunReq()
@@ -3344,18 +3660,12 @@ async def dry_run_flow_graph(guild_id: str, rule_id: str,
     eval_record = dict(candidate)
     if eval_record.get("state") == "draft":
         eval_record["state"] = "testing"
-    preview_ctx = _flow_preview_ctx(candidate)
-
-    def ctx_for(rule, action, ev):
-        return preview_ctx
-
-    decisions, _visited = flow_core.dispatch_decisions(
-        event, [eval_record], ctx_for=ctx_for,
-        limiter=flow_core.FlowLimiter(), dry_run=True,
-        global_off=switches["kill_switch_global"],
-        guild_suspended=switches["guild_suspended"],
-        panic_locked=False, daily_count=0,
-    )
+    facts_cache = {}
+    # Explicitly fixtured actor only (see the plain dry-run handler).
+    ctx_for = _flow_lazy_ctx_for(
+        guild_id, candidate, fixture.actor_id, facts_cache)
+    decisions = _flow_dispatch_or_503(
+        flow_core, event, eval_record, ctx_for, switches)
     await _flow_audit_decisions(guild_id, candidate, event, decisions)
     # Promote only when the candidate IS the stored content (same
     # version): a preview of unsaved graph edits must not change the
@@ -3379,7 +3689,7 @@ async def dry_run_flow_graph(guild_id: str, rule_id: str,
     return {
         "status": "success",
         "dry_run": True,
-        "ceiling_verified": False,
+        "ceiling_verified": "facts" in facts_cache,
         "graph_applied": graph_applied,
         "candidate_version": candidate.get("version") or "",
         "kill_switch_global": switches["kill_switch_global"],
