@@ -667,94 +667,28 @@ pages + `UserLookPanel:326`.
 `cn(...inputs: ClassValue[]): string` (`:4-6`) — `clsx` + `tailwind-merge` combination, single export.
 Used by: `charts/tooltip/tooltip-content.tsx:4`. The app's `.jsx` files do not use it.
 
-## 7. `src/components/charts/**` — embedded Bklit library (75 files)
+## 7. `src/components/charts/**` — embedded Bklit library (2 files kept)
 
 **Critical finding:** The only direct import from the app's `.jsx` files into this tree is
 `TooltipHeader` ← `charts/tooltip/tooltip-content.tsx`: `LogGanttChart.jsx:2` and each of the 10 log
 pages (e.g. `VoiceLogPage.jsx:5`). Indirect chain:
 `tooltip-content.tsx:4` → `@/lib/utils.cn`, `:5` → `../chart-formatters.intFmt`.
-The remaining 72 files are **not used** from app code; they are the embedded @bklit
-library importing among themselves. `gantt/index.ts:1-129` re-exports all of them. The `@source`
-scan in `bklit.css:7` is for Tailwind class generation, not a JS dependency.
+Reachability was re-verified by tracing imports from `main.jsx`/`App.jsx` through the route
+tree (incl. `lazy()` routes and the `@/` alias): the remaining 72 vendored files — including
+every importer of `d3-scale`/`d3-shape` (`chart-context.tsx`, `fast-path.ts`, `line-path.tsx`,
+`use-chart-interaction.ts`, `y-axis-scales.ts`, `y-domain-utils.ts`) and 25 `motion/react`
+importers — had zero importers in the routed tree, no test imports them, and no config/code
+references them (only dated reports and this guide mentioned them). Those 72 files plus
+`patterns/LICENSE-visx-pattern` were deleted; recover them from git history if ever needed.
+`d3-array`/`d3-scale`/`d3-shape` were removed from `package.json` (zero `src/` references
+after the deletion). The `@source` scan in `bklit.css:7` is for Tailwind class generation,
+not a JS dependency, and still covers the kept files.
 
-File-by-file responsibility (one line each):
+Surviving files:
 
-- `chart-context.tsx` — general chart context/store/hooks (`ChartProvider`, `useChart`, `useYScale`…)
-- `chart-config-context.tsx` — spring/config context, defaults, `resolveTooltipBoxMotion`
-- `chart-formatters.ts` — date/number formatters (`intFmt` — indirect LogGantt dependency)
-- `chart-phase.ts` — loading/ready phase constants and resolvers
-- `background.tsx` — patterned background layer components
-- `date-ranges.ts` — weekend range/computation helpers (`computeWeekendRanges`…)
-- `date-pill-store.ts` — date-pill registration/listening store
-- `deadline.tsx` — deadline line component (gantt-deadline uses this)
-- `decimate-time-series.ts` — series decimation, point limit based on width
-- `fast-path.ts` — fast SVG path generator (`fastShapePath`)
-- `filter-data-by-x-domain.ts` — data clipping/extent resolution by x-domain
-- `generate-chart-skeleton-data.ts` — fake data generation for the loading skeleton
-- `indicator-fade.ts` — vertical fade gradient stop/edge resolution
-- `line-loading-timing.ts` — line loading animation constants
-- `line-path.tsx` — `LinePath` / `areaClosedD` SVG line/area paths
-- `local-point.ts` — pointer event → coordinate conversion
-- `pattern-preset.tsx` — preset catalog + `renderPatternPreset` selector
-- `pattern-tile.tsx` — single pattern tile component
-- `reference-area-config.ts` — reference area config extraction/hook
-- `responsive-chart-label-count.ts` — label count responsive to width
-- `use-animated-y-domains.ts` — animated Y domain hook
-- `use-category-slots.ts` — category slot computation hook
-- `use-chart-interaction.ts` — hover/tooltip interaction hook
-- `use-chart-phase-orchestrator.ts` — phase transition orchestration hook
-- `use-scheduled-tooltip.ts` — scheduled tooltip hook
-- `visx-pattern.tsx` — VisX pattern wrapper
-- `weekends.tsx` — weekend shading component
-- `x-axis.tsx` — X axis (largest root file)
-- `x-axis-hover.ts` — axis hover helpers
-- `y-axis-scales.ts` — Y axis scales
-- `y-axis-ticks.ts` — Y tick computations
-- `y-domain-utils.ts` — Y domain helpers
-- `legend/legend-context.tsx` — legend context/provider/hooks
-- `gantt/index.ts` — barrel re-export of all gantt subcomponents
-- `gantt/gantt-chart.tsx` — main `GanttChart` component, slot types, `layoutRow`
-- `gantt/gantt-context.tsx` — gantt context + `useGantt`/`useGanttHover`
-- `gantt/gantt-fill.tsx` — kind color/gradient/pattern fill helpers, `GanttLegend*`
-- `gantt/gantt-rows.ts` — row normalization/type definitions
-- `gantt/gantt-scales.ts` — time scales (`GANTT_SCALES`, tick computation)
-- `gantt/gantt-css.ts` — CSS-var-based position helpers (`ganttX`/`ganttWidth`)
-- `gantt/gantt-pan.ts` — pan/zoom viewport logic
-- `gantt/gantt-viewport.ts` — viewport state helpers
-- `gantt/gantt-axis.tsx` — gantt top/bottom axes
-- `gantt/gantt-bars.tsx` — segment bars + `ganttSegmentProgress`
-- `gantt/gantt-grid.tsx` — grid lines
-- `gantt/gantt-header.tsx` — header row
-- `gantt/gantt-labels.tsx` — row labels
-- `gantt/gantt-today.tsx` — "today" marker
-- `gantt/gantt-weekends.tsx` — weekend layer
-- `gantt/gantt-deadline.tsx` — gantt adaptation of deadline
-- `gantt/gantt-dependencies.tsx` — dependency arrows
-- `gantt/gantt-links.ts` — link/relationship type helpers
-- `gantt/gantt-connect.tsx` — connection handles + `ganttNearStart`
-- `gantt/gantt-tooltip.tsx` — gantt tooltip box
-- `gantt/gantt-scale-toggle.tsx` — scale change button
-- `tooltip/index.ts` — tooltip barrel export
 - `tooltip/tooltip-content.tsx` — `TooltipHeader` + `TooltipContent` (**LogGanttChart's only
-  direct charts dependency**)
-- `tooltip/chart-tooltip.tsx` — main `ChartTooltip` component
-- `tooltip/tooltip-box.tsx` — tooltip box wrapper
-- `tooltip/cursor-tooltip-box.tsx` — cursor-following tooltip box
-- `tooltip/tooltip-dot.tsx` — tooltip dot marker
-- `tooltip/tooltip-indicator.tsx` — series indicator chip
-- `tooltip/date-ticker.tsx` — sliding date pill (`DateTicker`)
-- `tooltip/liquid-glass.tsx` — liquid-glass tooltip surface
-- `tooltip/use-delayed-tooltip-data.ts` — delayed tooltip data hook (120ms)
-- `tooltip/use-velocity-stretch.ts` — stretch-from-velocity animation hook
-- `patterns/index.ts` — pattern barrel export
-- `patterns/pattern.tsx` — base `<Pattern>` SVG def component
-- `patterns/constants.ts` — `PatternOrientation` constants
-- `patterns/lines.tsx` — line pattern + `pathForOrientation`
-- `patterns/circles.tsx` — circle pattern
-- `patterns/hexagons.tsx` — hexagon pattern
-- `patterns/waves.tsx` — wave pattern
-- `patterns/path.tsx` — custom path pattern
-- `patterns/LICENSE-visx-pattern` — VisX pattern license (not code)
+  direct charts dependency**, plus the 10 log pages)
+- `chart-formatters.ts` — date/number formatters (`intFmt` — indirect LogGantt dependency)
 
 ## 8. Styles, assets and root files
 
@@ -929,7 +863,7 @@ fragile; App (`:27`), Mod (`:44`), Warn (`:22`) substring = tolerant.
    first 15, type order user>role>category>channel) → `useLogFilter` tag layer (`:49-58`).
    If a new tag type will be added, update all three places.
 3. Gantt tick/format change is inside `C/LogGanttChart.jsx:40-46,191-197` (tick selection) and
-   `:131-169` (prepared memo); do not touch `charts/gantt/**` (unused).
+   `:131-169` (prepared memo); the vendored `charts/gantt/**` tree was removed as unreachable (see §7).
 
 ### 11.6 Adding a new page/route
 1. Token tree (`App.jsx:34-53`): import the component, add the route under the correct layout
@@ -973,7 +907,7 @@ fragile; App (`:27`), Mod (`:44`), Warn (`:22`) substring = tolerant.
    (`P/OverviewPage.jsx:226-232`) and in the owner+no-guild case (`P/PanelAuthPage.jsx:237-241`)
    the error/empty state is not shown.
 10. **Dead code:** `C/SettingsModal.jsx` (no caller), `U/time.js:getPercent` (no caller),
-    the 72 files of the `charts/**` tree (only `tooltip-content.tsx` + its indirect uses are used) and
+    the 72 files of the `charts/**` tree (removed; only `tooltip-content.tsx` + `chart-formatters.ts` kept, see §7) and
     `src/assets/{hero.png,react.svg,vite.svg}`. Must be re-verified with grep before deletion.
 11. **`PanelAuthPage` POST upsert assumption** (`P/PanelAuthPage.jsx:215-219`): add and update
     are the same endpoint; backend behavior cannot be proven from the frontend.
