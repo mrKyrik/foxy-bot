@@ -115,7 +115,7 @@ risk in CallbackPage (`P/CallbackPage.jsx:13-56`, no guard).
 - Those importing this file for its side effect: `GuildContext.jsx:3`,
   `L/LogSystemLayout.jsx:23`, `P/{LoginPage:3, CallbackPage:4, OverviewPage:7,
   PanelAuthPage:6, BannerUpload:7, CommandManagementPage:5, FormManagementPage:6,
-  SettingsPage:6}`, `C/{RoomAdminPanel:4, RoomSettingsModal:6, SettingsModal:4,
+  SettingsPage:6}`, `C/{RoomAdminPanel:4, RoomSettingsModal:6,
   UserLookPanel:7}`.
 - **Risk:** axios calls with a relative path do not use this base; all calls in this panel are in
   `${API_BASE_URL}/...` form (API table below). Since the refresh request also goes through the same
@@ -518,14 +518,10 @@ Mutations are open to everyone at the UI level; protection is entirely left to t
 - **Caller:** `L/LogSystemLayout.jsx:8` (import); triggered by `LogGanttChart` row-label
   clicks (`C/LogGanttChart.jsx:373`).
 
-### `C/SettingsModal.jsx:64-213` — ⚠️ DEAD COMPONENT
-- **Role:** Server log toggle modal. **Props:** `{isOpen, onClose, guildId}`; `!isOpen → null` (`:100`).
-- **Constant:** `SETTINGS_MAP:6-62` — 6 categories, 19 toggle ids (`msg_delete_on`…`role_remove_on`).
-- **HTTP:** `GET /settings/{guildId}` → `res.data.settings` (`:72-74`);
-  `POST /settings/{guildId} {setting_name, state:"on"|"off"}` (`:89-92`), optimistic update +
-  revert on error (`:81-98`).
-- **Caller: none** — in a scan of all of `src`, only its own definition. SettingsPage does the same job
-  by itself. A live reference must be re-checked before deletion.
+### `C/SettingsModal.jsx` — REMOVED (dead component)
+- Former server log toggle modal (`{isOpen, onClose, guildId}`); SettingsPage does the same job.
+  Deleted after BFS reachability from `main.jsx`/`App.jsx` (static+lazy imports) showed it as the
+  sole unreachable src code file; no test/config importer. Recoverable from git history.
 
 ### `C/RoomSettingsModal.jsx:9-216` — user private voice-room settings modal
 - **Role:** Portal + AnimatePresence (`:80-215`). **Props:** `{isOpen, onClose, userId, userName}`;
@@ -744,7 +740,7 @@ timeout + Bearer interceptor. `fetch` lines are marked separately.
 | POST | `/forms/{guildId}` | `P/FormManagementPage.jsx:74` |
 | DELETE | `/forms/{guildId}/{form_id}` | `P/FormManagementPage.jsx:102` |
 | POST | `/forms/{guildId}/{form_id}/summon` `{target_channel_id}` | `P/FormManagementPage.jsx:122` |
-| GET | `/settings/{guildId}` | `P/SettingsPage.jsx:193` (+ dead `C/SettingsModal.jsx:72`) |
+| GET | `/settings/{guildId}` | `P/SettingsPage.jsx:193` |
 | GET | `/channels/{guildId}` | `P/SettingsPage.jsx:205` |
 | GET | `/discord-channels/{guildId}` | `P/SettingsPage.jsx:208` |
 | GET | `/discord-roles/{guildId}` | `P/SettingsPage.jsx:215` |
@@ -798,7 +794,6 @@ not live build/request evidence. "Half-done/missing" evidence is line-referenced
 | TicketLogPage | `/logs/ticket` | Works (static) | `ticket_msg` label is a dead branch `:21-27,34` |
 | VoiceLogPage | `/logs/ses` | Works (static) | open-ended segments `nowTS` (`:94,127,136`) |
 | WarnLogPage | `/logs/uyari` | Works (static) | — |
-| SettingsModal (component) | — | **Dead code** | no caller (all of `C/SettingsModal.jsx`) |
 | `U/time.js getPercent` | — | **Dead code** | definition only (`:21-28`) |
 
 Common: all 10 log pages depend on the `LogPageLayout.hasAnyData` empty-state message;
@@ -906,7 +901,7 @@ fragile; App (`:27`), Mod (`:44`), Warn (`:22`) substring = tolerant.
 9. **Overview/PanelAuth infinite-loading edges:** on stats error
    (`P/OverviewPage.jsx:226-232`) and in the owner+no-guild case (`P/PanelAuthPage.jsx:237-241`)
    the error/empty state is not shown.
-10. **Dead code:** `C/SettingsModal.jsx` (no caller), `U/time.js:getPercent` (no caller),
+10. **Dead code:** `U/time.js:getPercent` (no caller),
     the 72 files of the `charts/**` tree (removed; only `tooltip-content.tsx` + `chart-formatters.ts` kept, see §7) and
     `src/assets/{hero.png,react.svg,vite.svg}`. Must be re-verified with grep before deletion.
 11. **`PanelAuthPage` POST upsert assumption** (`P/PanelAuthPage.jsx:215-219`): add and update
