@@ -3442,6 +3442,49 @@ async def _flow_prepare_ctx_for(guild_id, record, actor_id, cache,
         guild_id, record, actor_id, cache, invoke_facts=invoke_facts)
 
 
+def _flow_feature_off_message(switch):
+    """English API wording naming the bot-owner switch to flip."""
+    return (
+        f"This feature is turned off by a bot-owner switch ({switch}): "
+        f"ask the bot owner to set {switch}=1 (and restart) - "
+        "testing/enabling again before that will keep failing the same way."
+    )
+
+
+def _flow_decision_views(flow_core, record, decisions):
+    """Preview decision views; feature_off rows name their switch.
+
+    Reason codes stay exactly as dispatched (audit parity); the
+    switch lives only in the display fields added here.
+    """
+    views = []
+    for decision in decisions or ():
+        action = decision.get("action") or {}
+        view = {
+            "rule_id": decision.get("rule_id"),
+            "action_kind": action.get("kind"),
+            "action_tier": flow_core.ACTION_TIERS.get(action.get("kind") or ""),
+            "outcome": decision.get("outcome"),
+            "reason": decision.get("reason"),
+            "dry_run": bool(decision.get("dry_run")),
+            "rendered": decision.get("rendered"),
+        }
+        switch = flow_core.feature_off_switch_for_decision(
+            decision, rule=record)
+        if switch:
+            view["feature_off_switch"] = switch
+            view["message"] = _flow_feature_off_message(switch)
+        views.append(view)
+    return views
+
+
+def _flow_preview_message(flow_core, record, decisions):
+    """Top-level preview message naming the first off switch, or None."""
+    switches = flow_core.feature_off_switches_for_decisions(
+        decisions, rule=record)
+    return _flow_feature_off_message(switches[0]) if switches else None
+
+
 def _flow_dispatch_or_503(flow_core, event, eval_record, ctx_for, switches):
     try:
         decisions, _visited = flow_core.dispatch_decisions(
@@ -3801,18 +3844,12 @@ async def dry_run_flow_rule(guild_id: str, rule_id: str,
         promoted["state"] = "testing"
         await shared_db.update_flow_rule(str(guild_id), str(rule_id), promoted)
         record = promoted
-    view_decisions = [{
-        "rule_id": d.get("rule_id"),
-        "action_kind": (d.get("action") or {}).get("kind"),
-        "action_tier": flow_core.ACTION_TIERS.get((d.get("action") or {}).get("kind") or ""),
-        "outcome": d.get("outcome"),
-        "reason": d.get("reason"),
-        "dry_run": bool(d.get("dry_run")),
-        "rendered": d.get("rendered"),
-    } for d in decisions]
+    view_decisions = _flow_decision_views(flow_core, eval_record, decisions)
+    preview_message = _flow_preview_message(flow_core, eval_record, decisions)
     return {
         "status": "success",
         "dry_run": True,
+        **({"message": preview_message} if preview_message else {}),
         "ceiling_verified": "facts" in facts_cache,
         "kill_switch_global": switches["kill_switch_global"],
         "guild_suspended": switches["guild_suspended"],
@@ -3885,8 +3922,11 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
         enabler_id=enabler_id, approval=l2_approval,
         allow_l0_bypass=bypass)
     if not allowed:
-        raise HTTPException(status_code=400,
-                            detail=f"Enable denied ({reason}).")
+        detail = f"Enable denied ({reason})."
+        switch = flow_core.disabled_feature_switch_for_rule(record)
+        if switch:
+            detail += " " + _flow_feature_off_message(switch)
+        raise HTTPException(status_code=400, detail=detail)
     candidate.pop("_l0_bypass", None)
     # Owner snapshot (synced roles): a load failure or an empty
     # snapshot means the owner's authority was never observed —
@@ -3946,8 +3986,12 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
             _flow_ceiling_ctx(facts, ctx_record, action,
                               invoke_facts=invoke_facts))
         if denial:
-            raise HTTPException(status_code=403,
-                                detail=f"Enable denied ({denial}).")
+            detail = f"Enable denied ({denial})."
+            switch = flow_core.feature_off_switch_name(
+                action=action, reason=denial)
+            if switch and flow_core.feature_switch_enabled(switch) is False:
+                detail += " " + _flow_feature_off_message(switch)
+            raise HTTPException(status_code=403, detail=detail)
     candidate["state"] = "enabled"
     # RT3-16 + M-12 + sec-delta F-1: write audits BEFORE the enabled
     # commit, fail-closed. The L0-bypass audit failure must refuse
@@ -4199,18 +4243,12 @@ async def dry_run_flow_graph(guild_id: str, rule_id: str,
         promoted["state"] = "testing"
         await shared_db.update_flow_rule(str(guild_id), str(rule_id), promoted)
         record = promoted
-    view_decisions = [{
-        "rule_id": d.get("rule_id"),
-        "action_kind": (d.get("action") or {}).get("kind"),
-        "action_tier": flow_core.ACTION_TIERS.get((d.get("action") or {}).get("kind") or ""),
-        "outcome": d.get("outcome"),
-        "reason": d.get("reason"),
-        "dry_run": bool(d.get("dry_run")),
-        "rendered": d.get("rendered"),
-    } for d in decisions]
+    view_decisions = _flow_decision_views(flow_core, eval_record, decisions)
+    preview_message = _flow_preview_message(flow_core, eval_record, decisions)
     return {
         "status": "success",
         "dry_run": True,
+        **({"message": preview_message} if preview_message else {}),
         "ceiling_verified": "facts" in facts_cache,
         "graph_applied": graph_applied,
         "candidate_version": candidate.get("version") or "",
