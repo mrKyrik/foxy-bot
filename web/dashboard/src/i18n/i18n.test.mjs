@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SUPPORTED_LOCALES, LANGUAGE_NAMES, normalizeLocale, detectLocale,
-  getLocale, setLocale, resetLocale, t,
+  SUPPORTED_LOCALES, LANGUAGE_NAMES, DEFAULT_LOCALE, normalizeLocale, detectLocale,
+  getLocale, setLocale, resetLocale, loadLocale, isLocaleLoaded, getLocaleSnapshot, t,
 } from './i18n.js';
 import commonTr from './locales/tr/common.js';
 import commonEn from './locales/en/common.js';
@@ -35,6 +35,12 @@ import pagesDe from './locales/de/pages.js';
 import pagesFr from './locales/fr/pages.js';
 import pagesEs from './locales/es/pages.js';
 
+// Async locale: secim senkron uygulanir, dict yuklenene kadar t() tr'ye duser.
+async function useLocale(code) {
+  setLocale(code);
+  await loadLocale(code);
+}
+
 test('normalizeLocale: bolge kodu ve buyuk harf indirgenir', () => {
   assert.equal(normalizeLocale('tr-TR'), 'tr');
   assert.equal(normalizeLocale('EN_us'), 'en');
@@ -50,33 +56,40 @@ test('normalizeLocale: desteklenmeyen/bos -> null (zincirde sonraki halka)', () 
   assert.equal(normalizeLocale(undefined), null);
 });
 
-test('detectLocale zinciri: stored > navigator > en', () => {
+test('detectLocale zinciri: stored > navigator > tr (varsayilan)', () => {
+  assert.equal(DEFAULT_LOCALE, 'tr');
   assert.equal(detectLocale({ stored: 'de', navigatorLanguage: 'tr-TR' }), 'de');
   assert.equal(detectLocale({ stored: 'xx', navigatorLanguage: 'tr-TR' }), 'tr');
   assert.equal(detectLocale({ stored: null, navigatorLanguage: 'fr-FR' }), 'fr');
   assert.equal(detectLocale({ stored: null, navigatorLanguage: 'es-ES' }), 'es');
-  assert.equal(detectLocale({ stored: null, navigatorLanguage: 'xx-YY' }), 'en');
-  assert.equal(detectLocale({}), 'en');
+  assert.equal(detectLocale({ stored: null, navigatorLanguage: 'xx-YY' }), 'tr');
+  assert.equal(detectLocale({}), 'tr');
 });
 
-test('setLocale gecerli kodu kabul, gecersizi reddeder; t() aktif dil + en fallback', () => {
+test('setLocale gecerli kodu kabul, gecersizi reddeder; t() yuklenme oncesi tr, sonrasi aktif dil', async () => {
   assert.equal(setLocale('tr'), true);
   assert.equal(getLocale(), 'tr');
   assert.equal(t('settings.language.title'), 'Sunucu Dili');
   assert.equal(setLocale('xx'), false);
   assert.equal(getLocale(), 'tr');
+  // en henuz bu instance'ta yuklenmedi: secim aninda tr fallback, ham key yok.
   assert.equal(setLocale('en'), true);
+  assert.equal(getLocale(), 'en');
+  assert.equal(isLocaleLoaded('en'), false);
+  assert.equal(t('settings.language.title'), 'Sunucu Dili');
+  await loadLocale('en');
+  assert.equal(isLocaleLoaded('en'), true);
   assert.equal(t('settings.language.title'), 'Server Language');
 });
 
-test('t(): eksik anahtarda anahtarin kendisi; {param} interpolasyonu', () => {
-  setLocale('de');
+test('t(): eksik anahtarda anahtarin kendisi; {param} interpolasyonu', async () => {
+  await useLocale('de');
   assert.equal(t('settings.language.unsupported_current', { code: 'es' }).includes('es'), true);
   assert.equal(t('yok.boyle.anahtar'), 'yok.boyle.anahtar');
-  setLocale('en');
+  await useLocale('en');
 });
 
-test('tum desteklenen dillerde settings anahtarlari eksiksiz + endonym adlar', () => {
+test('tum desteklenen dillerde settings anahtarlari eksiksiz + endonym adlar', async () => {
   const keys = [
     'settings.language.title', 'settings.language.desc', 'settings.language.panel_note',
     'settings.language.current_default_hint', 'settings.language.unsupported_current',
@@ -112,7 +125,7 @@ test('tum desteklenen dillerde settings anahtarlari eksiksiz + endonym adlar', (
     'settings.application.desc', 'settings.application.go_form_management',
   ];
   for (const loc of SUPPORTED_LOCALES) {
-    setLocale(loc);
+    await useLocale(loc);
     for (const k of keys) assert.notEqual(t(k), k, `${loc}: ${k}`);
     assert.ok(LANGUAGE_NAMES[loc], `${loc} endonym`);
   }
@@ -185,7 +198,7 @@ test('flows.graph_editor Phase-3 keys exist in all five locales', () => {
   }
 });
 
-test('overview + common additions parity: identical key sets across tr/en/de/fr/es', () => {
+test('overview + common additions parity: identical key sets across tr/en/de/fr/es', async () => {
   const pickParams = (v) => [...String(v).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
   const dicts = [overviewTr, overviewEn, overviewDe, overviewFr, overviewEs];
   const baseKeys = Object.keys(overviewTr).sort();
@@ -218,7 +231,7 @@ test('overview + common additions parity: identical key sets across tr/en/de/fr/
     assert.deepEqual(pickParams(commonEs[k]), pickParams(commonTr[k]), `${k} placeholders es`);
   }
   for (const loc of SUPPORTED_LOCALES) {
-    setLocale(loc);
+    await useLocale(loc);
     for (const k of [...baseKeys, ...additions]) assert.notEqual(t(k), k, `${loc}: ${k}`);
   }
   resetLocale();
@@ -247,9 +260,9 @@ test('logs placeholders: identical {param} sets across all five locales', () => 
   }
 });
 
-test('logs t(): chrome + empty-state keys resolve in every locale; interpolation works', () => {
+test('logs t(): chrome + empty-state keys resolve in every locale; interpolation works', async () => {
   for (const loc of SUPPORTED_LOCALES) {
-    setLocale(loc);
+    await useLocale(loc);
     assert.notEqual(t('logs.chrome.title'), 'logs.chrome.title', `${loc} chrome title`);
     assert.notEqual(t('logs.common.empty_dual_cause'), 'logs.common.empty_dual_cause', `${loc} empty dual-cause`);
     assert.notEqual(t('logs.common.empty_settings_link'), 'logs.common.empty_settings_link', `${loc} empty settings link`);
@@ -260,7 +273,7 @@ test('logs t(): chrome + empty-state keys resolve in every locale; interpolation
   resetLocale();
 });
 
-test('logs parity (half B: role/server/ticket/voice/warn): identical key sets + placeholders across tr/en/de/fr/es', () => {
+test('logs parity (half B: role/server/ticket/voice/warn): identical key sets + placeholders across tr/en/de/fr/es', async () => {
   const dicts = { tr: logsTr, en: logsEn, de: logsDe, fr: logsFr, es: logsEs };
   const sorted = (o) => Object.keys(o).sort();
   const base = sorted(logsEn);
@@ -279,12 +292,12 @@ test('logs parity (half B: role/server/ticket/voice/warn): identical key sets + 
     }
   }
   for (const loc of SUPPORTED_LOCALES) {
-    setLocale(loc);
+    await useLocale(loc);
     for (const k of ['logs.roleLog.title', 'logs.serverLog.title', 'logs.ticketLog.title', 'logs.voiceLog.title', 'logs.warnLog.title', 'logs.roleLog.empty', 'logs.warnLog.empty']) {
       assert.notEqual(t(k), k, `${loc}: ${k}`);
     }
   }
-  setLocale('en');
+  await useLocale('en');
   assert.equal(t('logs.ticketLog.tooltip_title', { action: 'Closed' }), 'Ticket Closed');
   assert.equal(t('logs.warnLog.tooltip_sentence', { admin: 'A', user: 'U' }), 'Admin A warned user U.');
   resetLocale();
@@ -323,7 +336,7 @@ test('flows presets keys exist in all five locales', () => {
   }
 });
 
-test('settings+flows FULL 5-locale parity: identical key sets, placeholders, t() (not subsets)', () => {
+test('settings+flows FULL 5-locale parity: identical key sets, placeholders, t() (not subsets)', async () => {
   const sorted = (o) => Object.keys(o).sort();
   const ph = (s) => [...String(s).matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
   const namespaces = [
@@ -342,14 +355,52 @@ test('settings+flows FULL 5-locale parity: identical key sets, placeholders, t()
       }
     }
     for (const loc of SUPPORTED_LOCALES) {
-      setLocale(loc);
+      await useLocale(loc);
       for (const k of base) assert.notEqual(t(k), k, `${loc} t(${k}) must resolve (no en fallback masking missing keys checked via dicts above)`);
     }
   }
   // es must resolve from its own dicts, not the en fallback: spot-check es-only wording.
-  setLocale('es');
+  await useLocale('es');
   assert.equal(t('settings.page.title'), 'Ajustes del sistema');
   assert.equal(t('flows.title'), 'Flujos');
   assert.equal(t('flows.subtitle').includes('Automatizaciones'), true);
   resetLocale();
+});
+
+test('async locale: yuklenme oncesi t() tr stringi doner (ham key yok), bitince listener + snapshot degisir', async () => {
+  // Taze modul instance'i: onceki testlerin yukledigi dict'ler bu ornege tasinmaz.
+  const fresh = await import('./i18n.js?async-fallback=1');
+  let notifications = 0;
+  fresh.subscribe(() => { notifications += 1; });
+  assert.equal(fresh.isLocaleLoaded('tr'), true, 'tr senkron yuklu');
+  assert.equal(fresh.setLocale('fr'), true);
+  assert.equal(fresh.getLocale(), 'fr');
+  assert.equal(fresh.isLocaleLoaded('fr'), false);
+  // Yuklenme oncesi: tr fallback (settingsTr'deki deger), fr degil, ham key degil.
+  assert.equal(fresh.t('settings.language.title'), 'Sunucu Dili');
+  assert.equal(fresh.t('settings.language.title'), settingsTr['settings.language.title']);
+  const snapshotBefore = fresh.getLocaleSnapshot();
+  const p1 = fresh.loadLocale('fr');
+  const p2 = fresh.loadLocale('fr');
+  assert.equal(p1, p2, 'ayni yukleme icin ayni Promise');
+  const before = notifications;
+  await p1;
+  assert.equal(fresh.isLocaleLoaded('fr'), true);
+  assert.equal(fresh.t('settings.language.title'), settingsFr['settings.language.title']);
+  assert.ok(notifications > before, 'yukleme bitisi mevcut listener mekanizmasiyla bildirilir');
+  assert.notEqual(fresh.getLocaleSnapshot(), snapshotBefore, 'snapshot surumu degisir (useSyncExternalStore rerender)');
+});
+
+test('async locale parity: loadLocale ile yuklenen birlesik dict anahtar kumeleri tum dillerde ayni', async () => {
+  const dicts = {};
+  for (const loc of SUPPORTED_LOCALES) dicts[loc] = await loadLocale(loc);
+  const sorted = (o) => Object.keys(o).sort();
+  assert.ok(sorted(dicts.tr).length > 0, 'tr dict keys exist');
+  for (const loc of SUPPORTED_LOCALES) {
+    assert.deepEqual(sorted(dicts[loc]), sorted(dicts.tr), `${loc} merged dict keys must match tr`);
+    for (const [k, v] of Object.entries(dicts[loc])) {
+      assert.equal(typeof v, 'string', `${loc}:${k} must be a string`);
+      assert.ok(v.trim().length > 0, `${loc}:${k} must not be empty`);
+    }
+  }
 });
