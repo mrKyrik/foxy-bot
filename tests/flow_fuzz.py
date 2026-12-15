@@ -585,10 +585,10 @@ class FakeRole:
 
 
 class FakeGuild:
-    def __init__(self, rng):
-        self.id = int(GUILD_ID)
+    def __init__(self, rng, guild_id=None, owner_id=None):
+        self.id = int(guild_id or GUILD_ID)
         self.name = "Server"
-        self.owner_id = int(OWNER_ID)
+        self.owner_id = int(owner_id or OWNER_ID)
         self.rng = rng
         self.roles = {r: FakeRole(r, 5) for r in ROLES}
         self.roles[ELEVATED_ROLE_ID] = FakeRole(ELEVATED_ROLE_ID, 5,
@@ -600,7 +600,7 @@ class FakeGuild:
         self.bot_top = 20
         self.owner_moderate = True
         self._owner = SimpleNamespace(
-            id=int(OWNER_ID), top_role=SimpleNamespace(position=10),
+            id=self.owner_id, top_role=SimpleNamespace(position=10),
             roles=[SimpleNamespace(id=int(ROLES[0]))],
             guild_permissions=_perms(manage_roles=True,
                                      moderate_members=True))
@@ -617,7 +617,7 @@ class FakeGuild:
     def get_member(self, member_id):
         self.sync_owner()
         return self._owner if (self.owner_present
-                               and str(member_id) == OWNER_ID) else None
+                               and str(member_id) == str(self.owner_id)) else None
 
     def get_role(self, role_id):
         return self.roles.get(str(role_id))
@@ -932,6 +932,484 @@ def run_dryrun_consistency(seed=7):
 
 
 # ---------------------------------------------------------------------------
+# Level M: multi-guild load soak (FLOW-LOAD)
+#
+# N guilds share ONE cog instance (one limiter, one breaker tracker, one
+# DB). Per-guild fake Discord objects + a per-guild FakeDB with per-op
+# counters (and optional per-op delay to model DB latency). Event streams
+# run concurrently (one asyncio task chain per guild, like gateway
+# listeners). Invariants: no cross-guild leakage (a rule only ever fires
+# and audits in its own guild — F4), per-guild caps hold under
+# concurrency, kill switches scope per guild, breaker state never crosses
+# guilds (even for a duplicated rule id), a hot guild cannot starve a
+# quiet guild beyond one lock hold, and DB write amplification stays
+# bounded per decision/event.
+# ---------------------------------------------------------------------------
+
+MG_GUILD_IDS = [f"9100000000000001{i:02d}" for i in range(30)]
+MG_OWNER_IDS = [f"9100000000000002{i:02d}" for i in range(30)]
+
+
+class MultiGuildDB:
+    """Per-guild FakeDB mirroring the real store contract, with op counts.
+
+    Rules are keyed (guild_id, rule_id); breaker/actor guard state is
+    keyed the same way (like flow_guard_state.state_key in the real DB).
+    ``op_delay`` (seconds) is slept per op to model DB latency in the
+    fairness probe. Every method increments ``self.ops[name]``.
+    """
+
+    def __init__(self, op_delay=0.0):
+        self.rules = {}
+        self.audit = []
+        self.breaker_states = {}
+        self.actor_stamps = {}
+        self.ops = {}
+        self.op_delay = float(op_delay or 0.0)
+
+    async def _op(self, name):
+        self.ops[name] = self.ops.get(name, 0) + 1
+        if self.op_delay:
+            await asyncio.sleep(self.op_delay)
+
+    def add_rule(self, record):
+        rec = dict(record)
+        self.rules[(str(rec["guild_id"]), str(rec["id"]))] = rec
+
+    def reset_ops(self):
+        self.ops = {}
+
+    async def get_flow_rules(self, guild_id, states=None):
+        await self._op("get_flow_rules")
+        rows = [r for (gid, _rid), r in self.rules.items()
+                if gid == str(guild_id)
+                and (not states or r["state"] in states)]
+        return [dict(r) for r in rows]
+
+    async def get_flow_rule(self, guild_id, rule_id):
+        await self._op("get_flow_rule")
+        row = self.rules.get((str(guild_id), str(rule_id)))
+        return dict(row) if row else None
+
+    async def record_flow_execution(self, guild_id, row):
+        await self._op("record_flow_execution")
+        rec = dict(row)
+        rec["guild_id"] = str(guild_id)
+        self.audit.append(rec)
+
+    async def count_flow_executions_today(self, guild_id):
+        await self._op("count_flow_executions_today")
+        gid = str(guild_id)
+        return sum(1 for a in self.audit if a.get("guild_id") == gid)
+
+    async def count_flow_dry_runs(self, guild_id, rule_id, version):
+        await self._op("count_flow_dry_runs")
+        gid = str(guild_id)
+        return sum(1 for a in self.audit
+                   if a.get("guild_id") == gid
+                   and a.get("outcome") == "dry_run"
+                   and a.get("rule_id") == rule_id)
+
+    async def update_flow_rule(self, guild_id, rule_id, record):
+        await self._op("update_flow_rule")
+        rec = dict(record)
+        rec["guild_id"] = str(guild_id)
+        self.rules[(str(guild_id), str(rule_id))] = rec
+
+    async def upsert_flow_breaker_state(self, guild_id, rule_id,
+                                        denial_stamps, error_streak,
+                                        target_streak):
+        await self._op("upsert_flow_breaker_state")
+        self.breaker_states[(str(guild_id), str(rule_id))] = {
+            "denial_stamps": list(denial_stamps or ()),
+            "error_streak": int(error_streak or 0),
+            "target_streak": int(target_streak or 0),
+        }
+
+    async def get_flow_breaker_states(self, guild_id):
+        await self._op("get_flow_breaker_states")
+        gid = str(guild_id)
+        return {rid: dict(snap) for (g, rid), snap in
+                self.breaker_states.items() if g == gid}
+
+    async def upsert_flow_actor_stamp(self, guild_id, rule_id, actor_id,
+                                      stamp_ts):
+        await self._op("upsert_flow_actor_stamp")
+        self.actor_stamps[(str(guild_id), str(rule_id),
+                           str(actor_id))] = float(stamp_ts)
+
+    async def get_flow_actor_stamps(self, guild_id, actor_id):
+        await self._op("get_flow_actor_stamps")
+        gid, aid = str(guild_id), str(actor_id)
+        return {rid: ts for (g, rid, a), ts in self.actor_stamps.items()
+                if g == gid and a == aid}
+
+    async def fetchone(self, *args, **kwargs):
+        await self._op("fetchone")
+        return None
+
+    async def fetchall(self, *args, **kwargs):
+        await self._op("fetchall")
+        return []
+
+
+def _mg_rule(gid, owner_id, rule_id, event_type="voice_join", actions=None):
+    return {"id": rule_id, "guild_id": str(gid), "name": f"rule-{rule_id}",
+            "event_type": event_type, "conditions": [],
+            "actions": actions or [{"kind": "send_message",
+                                    "template": "hi {user.name}",
+                                    "channel_id": CHANNELS[0]}],
+            "state": "enabled", "created_by": str(owner_id),
+            "owner_role_ids_snapshot": [], "cooldown_seconds": 0,
+            "version": "v1"}
+
+
+def _mg_event(rng, gid, step, actor=None, etype=None):
+    event = random_event(rng, step)
+    event["guild_id"] = str(gid)
+    event["depth"] = 0
+    event["origin"] = "user"
+    event["actor_is_bot"] = False
+    event["bot_initiated"] = False
+    event["trace_id"] = f"mg-{gid}-{step}-{rng.randrange(10 ** 9)}"
+    if actor is not None:
+        event["actor_id"] = actor
+        event["values"]["user_id"] = actor
+    if etype is not None:
+        event["type"] = etype
+    return event
+
+
+def _mg_setup(seed, guild_indexes, rules_per_guild=2, op_delay=0.0,
+              rule_id_tag=None):
+    """Fresh shared cog + MultiGuildDB + per-guild fakes. Returns a dict."""
+    from Commands.flows import Flows
+    rng = random.Random(seed)
+    db = MultiGuildDB(op_delay=op_delay)
+    cog = Flows(SimpleNamespace(db=db))
+    guilds = {}
+    members = {}
+    rule_guild = {}
+    for g in guild_indexes:
+        gid, owner = MG_GUILD_IDS[g], MG_OWNER_IDS[g]
+        guild = FakeGuild(rng, guild_id=gid, owner_id=owner)
+        for ch in guild.channels.values():
+            ch.fail_rate = 0.0
+        guilds[gid] = guild
+        members[gid] = {a: FakeMember(a, rng) for a in ACTORS}
+        members[gid][BOT_ACTOR] = FakeMember(BOT_ACTOR, rng, bot=True)
+        for i in range(rules_per_guild):
+            rid = f"{rule_id_tag or f'g{g}'}-r{i}"
+            event_type = list(fc.EVENTS)[i % len(fc.EVENTS)]
+            db.add_rule(_mg_rule(gid, owner, rid, event_type))
+            rule_guild[rid] = gid
+    panic = {gid: False for gid in guilds}
+
+    async def fake_locked(db_, guild_id):
+        return panic.get(str(guild_id), False)
+
+    return {"rng": rng, "db": db, "cog": cog, "guilds": guilds,
+            "members": members, "rule_guild": rule_guild, "panic": panic,
+            "fake_locked": fake_locked}
+
+
+async def run_level_m(seed, guild_count=6, events_per_guild=40,
+                      rules_per_guild=2, op_delay=0.0):
+    """Concurrent multi-guild soak over one shared cog instance."""
+    env = _mg_setup(seed, range(guild_count), rules_per_guild, op_delay)
+    rng, db, cog = env["rng"], env["db"], env["cog"]
+    guilds, members = env["guilds"], env["members"]
+    rule_guild = env["rule_guild"]
+    per_guild = {gid: {"events": 0, "decisions": 0, "executed": 0,
+                       "outcomes": {}} for gid in guilds}
+    db.reset_ops()
+    started = time.perf_counter()
+
+    async def chain(gid):
+        guild = guilds[gid]
+        for step in range(events_per_guild):
+            event = _mg_event(rng, gid, step)
+            member = members[gid][event["actor_id"]]
+            chan = guild.channels.get(str(event.get("channel_id")))
+            with patch.dict(os.environ,
+                            {"FLOW_ENABLED": "1",
+                             "FLOW_SUSPENDED_GUILDS": ""}):
+                decisions = await cog.handle_event(
+                    event, guild, member, chan)
+            slot = per_guild[gid]
+            slot["events"] += 1
+            slot["decisions"] += len(decisions)
+            for dec in decisions:
+                outcome = dec["outcome"]
+                slot["outcomes"][outcome] = slot["outcomes"].get(outcome, 0) + 1
+                if outcome == "executed":
+                    slot["executed"] += 1
+
+    with patch("core.anti_nuke.is_guild_locked", new=env["fake_locked"]):
+        await asyncio.gather(*(chain(gid) for gid in guilds))
+    elapsed = max(time.perf_counter() - started, 1e-9)
+
+    def violate(msg, ctx=None):
+        raise FuzzViolation(msg, seed=seed, step=-1, level="M", context=ctx)
+
+    # F4: every audit row belongs to the guild its rule belongs to.
+    audit_by_guild = {gid: 0 for gid in guilds}
+    for row in db.audit:
+        gid = row.get("guild_id")
+        audit_by_guild[gid] = audit_by_guild.get(gid, 0) + 1
+        rid = row.get("rule_id")
+        if rid is not None and rule_guild.get(str(rid)) != gid:
+            violate("audit row leaks cross-guild", row)
+    refill = fc.GUILD_RATE_PER_MIN * elapsed / 60.0
+    for gid, slot in per_guild.items():
+        if audit_by_guild.get(gid, 0) != slot["decisions"]:
+            violate(f"guild {gid} audit rows != decisions",
+                    {"audit": audit_by_guild.get(gid, 0), **slot})
+        if slot["executed"] > fc.GUILD_BURST + refill + rules_per_guild + 2:
+            violate(f"guild {gid} executed over burst bound", slot)
+        if slot["executed"] > fc.DAILY_GUILD_CAP:
+            violate(f"guild {gid} executed over daily cap", slot)
+    for lock in cog._guild_locks.values():
+        if lock.locked():
+            violate("guild lock still held after soak")
+    total_events = sum(s["events"] for s in per_guild.values())
+    return {"seed": seed, "level": "M", "guilds": guild_count,
+            "events_per_guild": events_per_guild,
+            "events": total_events,
+            "executed_by_guild": {g: s["executed"]
+                                  for g, s in per_guild.items()},
+            "executed_total": sum(s["executed"] for s in per_guild.values()),
+            "audit_rows": len(db.audit),
+            "ops": dict(db.ops),
+            "ops_total": sum(db.ops.values()),
+            "ops_per_event": round(sum(db.ops.values()) / max(total_events, 1), 2),
+            "audit_per_event": round(len(db.audit) / max(total_events, 1), 2),
+            "elapsed_s": round(elapsed, 3),
+            "events_per_sec": round(total_events / elapsed, 1)}
+
+
+async def run_m_breaker_isolation(seed=7):
+    """One guild's breaker trip must never contaminate another guild,
+    even when both guilds carry the same rule id (duplicate-id probe)."""
+    env = _mg_setup(seed, [0, 1], rules_per_guild=0)
+    rng, db, cog = env["rng"], env["db"], env["cog"]
+    gid_a, gid_b = MG_GUILD_IDS[0], MG_GUILD_IDS[1]
+    for gid in (gid_a, gid_b):
+        owner = env["guilds"][gid].owner_id
+        db.add_rule(_mg_rule(gid, owner, "dup-rule", "voice_join"))
+
+    def violate(msg, ctx=None):
+        raise FuzzViolation(msg, seed=seed, step=-1, level="M", context=ctx)
+
+    async def fire(gid, actor):
+        event = _mg_event(rng, gid, 0, actor=actor, etype="voice_join")
+        guild = env["guilds"][gid]
+        member = env["members"][gid][actor]
+        with patch.dict(os.environ,
+                        {"FLOW_ENABLED": "1", "FLOW_SUSPENDED_GUILDS": ""}):
+            return await cog.handle_event(event, guild, member,
+                                          guild.channels[CHANNELS[0]])
+
+    with patch("core.anti_nuke.is_guild_locked", new=env["fake_locked"]):
+        # Guild A flood: first fire executes, the rest are actor-interval
+        # denials; DENIAL_BREAKER_COUNT denials must suspend A's rule.
+        first = await fire(gid_a, ACTORS[0])
+        if not any(d["outcome"] == "executed" for d in first):
+            violate("setup: guild A first fire did not execute", first)
+        for _ in range(fc.DENIAL_BREAKER_COUNT):
+            await fire(gid_a, ACTORS[0])
+        state_a = (await db.get_flow_rule(gid_a, "dup-rule"))["state"]
+        if state_a != "suspended":
+            violate("guild A rule not suspended after denial breaker",
+                    {"state_a": state_a})
+        # Guild B (same rule id) must still fire normally.
+        b_first = await fire(gid_b, ACTORS[1])
+        if not any(d["outcome"] == "executed" for d in b_first):
+            violate("guild B blocked by guild A breaker trip", b_first)
+        # B needs its OWN full denial streak before it suspends.
+        for i in range(fc.DENIAL_BREAKER_COUNT - 1):
+            await fire(gid_b, ACTORS[2])
+            state_b = (await db.get_flow_rule(gid_b, "dup-rule"))["state"]
+            if state_b != "enabled":
+                violate(
+                    "guild B suspended before its own denial streak "
+                    f"(tripped at B denial #{i + 1}; guild A denials "
+                    "leaked into B's breaker)", {"state_b": state_b})
+        await fire(gid_b, ACTORS[2])
+        state_b = (await db.get_flow_rule(gid_b, "dup-rule"))["state"]
+        if state_b != "suspended":
+            violate("guild B rule not suspended at its own breaker count",
+                    {"state_b": state_b})
+    return {"state_a": state_a, "state_b": state_b,
+            "denial_breaker_count": fc.DENIAL_BREAKER_COUNT}
+
+
+async def run_m_kill_switch(seed=7):
+    """Guild kill switch scopes to its guild; the global switch stops all."""
+    env = _mg_setup(seed, [0, 1], rules_per_guild=0)
+    rng, db, cog = env["rng"], env["db"], env["cog"]
+    gid_a, gid_b = MG_GUILD_IDS[0], MG_GUILD_IDS[1]
+    for gid, tag in ((gid_a, "ks-a"), (gid_b, "ks-b")):
+        db.add_rule(_mg_rule(gid, env["guilds"][gid].owner_id, tag,
+                             "voice_join"))
+
+    def violate(msg, ctx=None):
+        raise FuzzViolation(msg, seed=seed, step=-1, level="M", context=ctx)
+
+    async def fire(gid):
+        event = _mg_event(rng, gid, 0, actor=ACTORS[0], etype="voice_join")
+        guild = env["guilds"][gid]
+        return await cog.handle_event(
+            event, guild, env["members"][gid][ACTORS[0]],
+            guild.channels[CHANNELS[0]])
+
+    with patch("core.anti_nuke.is_guild_locked", new=env["fake_locked"]):
+        with patch.dict(os.environ,
+                        {"FLOW_ENABLED": "1",
+                         "FLOW_SUSPENDED_GUILDS": gid_a}):
+            dec_a = await fire(gid_a)
+            dec_b = await fire(gid_b)
+        if any(d["outcome"] == "executed" for d in dec_a):
+            violate("suspended guild A executed", dec_a)
+        if not any(d["outcome"] == "executed" for d in dec_b):
+            violate("guild B affected by guild A kill switch", dec_b)
+        rows_a = [r for r in db.audit if r.get("guild_id") == gid_a]
+        if not rows_a or rows_a[-1].get("reason_code") != "kill_switch_guild":
+            violate("guild A denial not audited as kill_switch_guild", rows_a)
+        with patch.dict(os.environ,
+                        {"FLOW_ENABLED": "", "FLOW_SUSPENDED_GUILDS": ""}):
+            dec_b2 = await fire(gid_b)
+        if any(d["outcome"] == "executed" for d in dec_b2):
+            violate("global kill switch did not stop guild B", dec_b2)
+    return {"guild_scoped": True, "global_stops_all": True}
+
+
+async def run_m_fairness(seed=7, op_delay=0.005, hot_events=16):
+    """A hot guild's lock queue must not delay a quiet guild's event;
+    a second event in the SAME guild queues behind the first."""
+    env = _mg_setup(seed, [0, 1], op_delay=op_delay)
+    rng, db, cog = env["rng"], env["db"], env["cog"]
+    gid_hot, gid_quiet = MG_GUILD_IDS[0], MG_GUILD_IDS[1]
+
+    def violate(msg, ctx=None):
+        raise FuzzViolation(msg, seed=seed, step=-1, level="M", context=ctx)
+
+    async def fire(gid, actor, step):
+        event = _mg_event(rng, gid, step, actor=actor, etype="voice_join")
+        guild = env["guilds"][gid]
+        with patch.dict(os.environ,
+                        {"FLOW_ENABLED": "1", "FLOW_SUSPENDED_GUILDS": ""}):
+            return await cog.handle_event(
+                event, guild, env["members"][gid][actor],
+                guild.channels[CHANNELS[0]])
+
+    with patch("core.anti_nuke.is_guild_locked", new=env["fake_locked"]):
+        loop = asyncio.get_running_loop()
+        t0 = loop.time()
+        baseline = await fire(gid_quiet, ACTORS[0], 1000)
+        baseline_s = loop.time() - t0
+        if not any(d["outcome"] == "executed" for d in baseline):
+            violate("setup: baseline event did not execute", baseline)
+
+        async def hot_chain():
+            for i in range(hot_events):
+                await fire(gid_hot, ACTORS[i % len(ACTORS)], i)
+
+        hot_task = asyncio.create_task(hot_chain())
+        await asyncio.sleep(0)
+        q0 = loop.time()
+        await fire(gid_quiet, ACTORS[1], 1001)
+        quiet_s = loop.time() - q0
+        hot_done_at = loop.time()
+        await hot_task
+        hot_total_s = loop.time() - q0
+        if quiet_s > baseline_s * 6:
+            violate("quiet guild starved behind hot guild",
+                    {"quiet_s": quiet_s, "baseline_s": baseline_s})
+        if hot_done_at - q0 > hot_total_s * 0.5:
+            violate("quiet event did not finish before hot chain drained",
+                    {"quiet_s": quiet_s, "hot_total_s": hot_total_s})
+
+        # Same-guild queueing: two events launched together in one guild;
+        # the second must wait for the first lock hold.
+        ends = []
+
+        async def timed(step):
+            start = loop.time()
+            await fire(gid_hot, ACTORS[step % len(ACTORS)], 2000 + step)
+            ends.append((start, loop.time()))
+
+        await asyncio.gather(timed(0), timed(1))
+        ends.sort(key=lambda se: se[1])
+        gap = ends[1][1] - ends[0][1]
+        if gap < baseline_s * 0.4:
+            violate("same-guild second event did not queue behind lock",
+                    {"gap": gap, "baseline_s": baseline_s, "ends": ends})
+    return {"baseline_s": round(baseline_s, 4),
+            "quiet_s": round(quiet_s, 4),
+            "hot_total_s": round(hot_total_s, 4),
+            "same_guild_gap_s": round(gap, 4),
+            "hot_events": hot_events, "op_delay": op_delay}
+
+
+async def run_m_write_amp(seed=7):
+    """DB-op counts per event for healthy fires and denial floods.
+
+    Bounds asserted by the suite (post-fix): no breaker upsert for an
+    unchanged (healthy) snapshot, at most one ``get_flow_rule`` read per
+    event regardless of decision count, at most one breaker upsert per
+    (rule, event) under a multi-action denial.
+    """
+    env = _mg_setup(seed, [0], rules_per_guild=0)
+    rng, db, cog = env["rng"], env["db"], env["cog"]
+    gid = MG_GUILD_IDS[0]
+    guild = env["guilds"][gid]
+    owner = guild.owner_id
+    three_actions = [{"kind": "send_message", "template": "hi",
+                      "channel_id": c} for c in CHANNELS]
+    db.add_rule(_mg_rule(gid, owner, "wa-single", "voice_join"))
+    db.add_rule(_mg_rule(gid, owner, "wa-triple", "member_join",
+                         actions=three_actions))
+
+    def violate(msg, ctx=None):
+        raise FuzzViolation(msg, seed=seed, step=-1, level="M", context=ctx)
+
+    async def fire(actor, etype, step):
+        event = _mg_event(rng, gid, step, actor=actor, etype=etype)
+        with patch.dict(os.environ,
+                        {"FLOW_ENABLED": "1", "FLOW_SUSPENDED_GUILDS": ""}):
+            return await cog.handle_event(
+                event, guild, env["members"][gid][actor],
+                guild.channels[CHANNELS[0]])
+
+    stats = {}
+    with patch("core.anti_nuke.is_guild_locked", new=env["fake_locked"]):
+        # Healthy: 10 executed single-action fires, distinct actors.
+        db.reset_ops()
+        for i, actor in enumerate(ACTORS):
+            dec = await fire(actor, "voice_join", i)
+            if not any(d["outcome"] == "executed" for d in dec):
+                violate("setup: healthy fire did not execute", dec)
+        stats["healthy_10_events"] = dict(db.ops)
+        # Multi-action execute: one event, three executed decisions.
+        db.reset_ops()
+        dec = await fire(ACTORS[0], "member_join", 100)
+        if sum(1 for d in dec if d["outcome"] == "executed") != 3:
+            violate("setup: triple-action fire not fully executed", dec)
+        stats["triple_execute_1_event"] = dict(db.ops)
+        # Multi-action denial: same actor again inside the interval.
+        db.reset_ops()
+        dec = await fire(ACTORS[0], "member_join", 101)
+        denied = [d for d in dec if d["outcome"] == "denied_rate"]
+        if len(denied) != 3:
+            violate("setup: triple-action flood not denied per action", dec)
+        stats["triple_denial_1_event"] = dict(db.ops)
+        stats["triple_denial_decisions"] = len(denied)
+    stats["audit_rows_total"] = len(db.audit)
+    return stats
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 
@@ -941,10 +1419,17 @@ def main(argv=None):
     parser.add_argument("--events", type=int, default=60000,
                         help="Level A events (Level B uses events//25)")
     parser.add_argument("--rules", type=int, default=12)
-    parser.add_argument("--level", choices=["A", "B", "both"], default="both")
+    parser.add_argument("--level", choices=["A", "B", "M", "both"], default="both")
+    parser.add_argument("--guilds", type=int, default=25,
+                        help="Level M guild count")
+    parser.add_argument("--m-events", type=int, default=120,
+                        help="Level M events per guild")
     args = parser.parse_args(argv)
     started = time.time()
     results = []
+    if args.level == "M":
+        results.append(asyncio.run(run_level_m(
+            args.seed, args.guilds, args.m_events)))
     if args.level in ("A", "both"):
         results.append(run_level_a(args.seed, args.events, args.rules))
     if args.level in ("B", "both"):
