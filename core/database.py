@@ -2564,6 +2564,22 @@ class Database:
                 "PRIMARY KEY (ledger_id))",
             ),
             (
+                # Node-graph editing representation (FLOW-WEB-N8N-API):
+                # one row per rule, graph JSON alongside the rule. The
+                # rule row stays the execution source of truth; this
+                # table only preserves builder layout/params. CLOB
+                # because a graph with template params can exceed the
+                # VARCHAR2(4000) JSON columns on flow_rules.
+                "flow_rule_graphs",
+                "CREATE TABLE flow_rule_graphs "
+                "(rule_id VARCHAR2(40) NOT NULL, "
+                "guild_id VARCHAR2(20) NOT NULL, "
+                "graph_json CLOB, "
+                "created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, "
+                "PRIMARY KEY (rule_id))",
+            ),
+            (
                 # Persisted guard state (FLOW-NIGHT-6 item 4): actor
                 # cooldown stamps (key "a:...") and breaker snapshots
                 # (key "b:...") must survive restarts; token buckets
@@ -2690,7 +2706,73 @@ class Database:
             "DELETE FROM flow_rules WHERE guild_id = ? AND rule_id = ?",
             str(guild_id), str(rule_id),
         )
-        return getattr(result, "rowcount", 0) == 1
+        deleted = getattr(result, "rowcount", 0) == 1
+        if deleted:
+            # Graph rows are subordinate editing state; never orphan one.
+            try:
+                await self.execute(
+                    "DELETE FROM flow_rule_graphs "
+                    "WHERE guild_id = ? AND rule_id = ?",
+                    str(guild_id), str(rule_id),
+                )
+            except Exception as e:
+                log.error("flow_rule_graphs cleanup failed (rule=%s): %s",
+                          rule_id, e)
+        return deleted
+
+    async def get_flow_graph(self, guild_id, rule_id) -> dict | None:
+        """Return the stored node graph for one rule, or None.
+
+        Corrupt stored JSON reads as None (the API then serves a
+        generated graph from the rule): a broken editing view must
+        never break rule reads or execution.
+        """
+        import json as _json
+
+        row = await self.fetchone(
+            "SELECT graph_json FROM flow_rule_graphs "
+            "WHERE guild_id = ? AND rule_id = ?",
+            str(guild_id), str(rule_id),
+        )
+        if not row:
+            return None
+        try:
+            value = row["graph_json"]
+        except (KeyError, IndexError, TypeError):
+            try:
+                value = row[0]
+            except (KeyError, IndexError, TypeError):
+                return None
+        if value is None:
+            return None
+        if hasattr(value, "read"):  # Oracle CLOB LOB object
+            try:
+                value = value.read()
+            except Exception:
+                return None
+        try:
+            graph = _json.loads(value)
+        except Exception:
+            return None
+        return graph if isinstance(graph, dict) else None
+
+    async def put_flow_graph(self, guild_id, rule_id, graph) -> None:
+        """Store (upsert) the node graph for one rule."""
+        import json as _json
+
+        payload = _json.dumps(graph, ensure_ascii=False)
+        result = await self.execute(
+            "UPDATE flow_rule_graphs SET graph_json = ?, "
+            "updated_at = SYSTIMESTAMP WHERE guild_id = ? AND rule_id = ?",
+            payload, str(guild_id), str(rule_id),
+        )
+        if getattr(result, "rowcount", 0) != 1:
+            await self.execute(
+                "INSERT INTO flow_rule_graphs (rule_id, guild_id, "
+                "graph_json, created_at, updated_at) "
+                "VALUES (?, ?, ?, SYSTIMESTAMP, SYSTIMESTAMP)",
+                str(rule_id), str(guild_id), payload,
+            )
 
     async def count_flow_rules(self, guild_id, states=None) -> int:
         """Count flow rules for one guild (optionally by state)."""
