@@ -242,6 +242,12 @@ MEMBER_TARGET_ACTIONS = frozenset({
 # Custom-emoji reference: <:name:id> / <a:name:id> with a snowflake id.
 _CUSTOM_EMOJI_RE = re.compile(r"^<a?:[A-Za-z0-9_]{2,32}:\d{5,32}>$")
 
+# A comma-separated second action inside a text= template
+# (``text=hi, action=grant_xp ...``) is a multi-action guess folded
+# into the message text (FLOW3 S10); reject it so the admin rewrites
+# it with the ``|`` pipe form instead of silently losing the action.
+_COMMA_ACTION_RE = re.compile(r",\s*action\s*=", re.IGNORECASE)
+
 # Reference action -> events-it-can-emit table for the static cycle
 # check (RES-1 §4.2 Layer 2), populated honestly for today's surface
 # (FIX-SEC-CORE M-1). Only `grant_xp` can emit a current trigger:
@@ -355,6 +361,8 @@ def _validate_action(kind, raw) -> tuple:
         template = raw.get("template")
         if not isinstance(template, str) or not template.strip():
             return None, "bad_action_params"
+        if _COMMA_ACTION_RE.search(template):
+            return None, "comma_action"
         if len(template) > MAX_TEMPLATE_CHARS:
             return None, "template_too_long"
         ok, reason = validate_template(template)
@@ -386,6 +394,8 @@ def _validate_action(kind, raw) -> tuple:
         template = raw.get("template")
         if not isinstance(template, str) or not template.strip():
             return None, "bad_action_params"
+        if _COMMA_ACTION_RE.search(template):
+            return None, "comma_action"
         if len(template) > NICKNAME_MAX_TEMPLATE_CHARS:
             return None, "template_too_long"
         ok, reason = validate_template(template)
