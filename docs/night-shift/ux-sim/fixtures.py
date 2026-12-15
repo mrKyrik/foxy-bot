@@ -13,7 +13,7 @@ import json
 import re
 import sqlite3
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -345,6 +345,10 @@ class FakeDB:
         # Database flow surface so rule lifecycle is auditable in emu.
         self.flow_rules = {}
         self.flow_executions = []
+        # (FLOW-UX-PERSONA2) Phase-2 reward ledger mirror: without
+        # sum/claim the cog fails closed with reward_cap_unknown and
+        # grant_xp/grant_coins are unobservable in the emulator.
+        self.flow_reward_ledger = []
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(":memory:", check_same_thread=False)
 
@@ -425,7 +429,72 @@ class FakeDB:
     async def record_flow_execution(self, guild_id, row):
         stored = dict(row)
         stored["guild_id"] = str(guild_id)
+        # Mirror the production table default: audit rows carry a
+        # created_at, which `f.akıs istatistik` renders as the last
+        # fire time (without the stamp the emu showed "never" forever).
+        stored.setdefault(
+            "created_at", datetime.now(timezone.utc).isoformat())
         self.flow_executions.append(stored)
+
+    # -- Phase-2 reward ledger (mirrors Database flow reward surface) --
+    async def claim_flow_reward(self, guild_id, row):
+        """Check-then-insert claim; False when already claimed."""
+        if await self.flow_reward_exists(
+                guild_id, row.get("rule_id"), row.get("trace_id"),
+                row.get("reward_kind"), row.get("target_member_id")):
+            return False
+        stored = dict(row)
+        stored["guild_id"] = str(guild_id)
+        stored.setdefault(
+            "created_at", datetime.now(timezone.utc).isoformat())
+        self.flow_reward_ledger.append(stored)
+        return True
+
+    async def flow_reward_exists(
+            self, guild_id, rule_id, trace_id, reward_kind,
+            target_member_id):
+        if not trace_id:
+            return False
+        return any(
+            str(r.get("guild_id")) == str(guild_id)
+            and str(r.get("rule_id") or "") == str(rule_id or "")
+            and str(r.get("trace_id") or "") == str(trace_id)
+            and str(r.get("reward_kind")) == str(reward_kind)
+            and str(r.get("target_member_id") or "")
+            == str(target_member_id or "")
+            for r in self.flow_reward_ledger)
+
+    async def sum_flow_rewards(
+            self, guild_id, reward_kind, target_member_id=None, days=1):
+        """Total granted in the trailing ``days`` window (all rows
+        here are stamped now, so the window only bites on aged rows)."""
+        try:
+            window = timedelta(days=max(0, int(days)))
+        except (TypeError, ValueError):
+            window = timedelta(days=1)
+        cutoff = datetime.now(timezone.utc) - window
+        total = 0
+        for r in self.flow_reward_ledger:
+            if str(r.get("guild_id")) != str(guild_id):
+                continue
+            if str(r.get("reward_kind")) != str(reward_kind):
+                continue
+            if target_member_id and \
+                    str(r.get("target_member_id") or "") \
+                    != str(target_member_id):
+                continue
+            stamp = r.get("created_at")
+            if isinstance(stamp, str):
+                try:
+                    if datetime.fromisoformat(stamp) < cutoff:
+                        continue
+                except ValueError:
+                    pass
+            try:
+                total += int(r.get("amount_value") or 0)
+            except (TypeError, ValueError):
+                continue
+        return total
 
     async def get_recent_flow_executions(self, guild_id, limit=10, rule_id=None):
         # Mirror of core.database.Database.get_recent_flow_executions:
@@ -484,6 +553,7 @@ class FakeDB:
         self.errors.clear()
         self.flow_rules.clear()
         self.flow_executions.clear()
+        self.flow_reward_ledger.clear()
 
     # -- sqlite plumbing ---------------------------------------------------
     def _create_table(self, table, cols):
