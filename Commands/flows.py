@@ -305,6 +305,42 @@ def _parse_action_segment(segment, *, guild_id=None, guild=None):
         if channel_id:
             action["channel_id"] = channel_id
         return action, ""
+    if kind == "send_embed":
+        # FLOW6: title=/text=/footer= are multi-word fields; scan for
+        # the closed key markers in any order (each value runs to the
+        # next marker). color=/channel= are single tokens among them.
+        markers = list(re.finditer(
+            r"(?i)(?:^|\s)(title|text|footer|color|channel)=", segment))
+        fields = {}
+        for idx, match in enumerate(markers):
+            start = match.end()
+            end = markers[idx + 1].start() if idx + 1 < len(markers) else len(segment)
+            fields[match.group(1).lower()] = segment[start:end].strip()
+        title = fields.get("title", "")
+        template = fields.get("text", "")
+        footer = fields.get("footer", "")
+        if not title and not template:
+            return None, "bad_template"
+        for _field in (title, template, footer):
+            if _field and _COMMA_ACTION_RE.search(_field):
+                return None, "comma_action"
+        action = {"kind": kind}
+        if title:
+            action["title"] = title
+        if template:
+            action["template"] = template
+        if fields.get("footer"):
+            action["footer"] = fields["footer"]
+        if fields.get("color"):
+            colour = flow_core.parse_embed_color(fields["color"].strip())
+            if colour is None:
+                return None, "bad_color"
+            action["color"] = colour
+        if fields.get("channel"):
+            channel_id = _extract_id(fields["channel"].strip(), guild)
+            if channel_id:
+                action["channel_id"] = channel_id
+        return action, ""
     if kind in ("grant_role", "revoke_role"):
         role_id = _extract_id(options.get("role"), guild)
         if not role_id or str(role_id) == str(guild_id or ""):
@@ -396,6 +432,7 @@ def _perm_flags(permissions) -> set:
         "administrator", "manage_guild", "manage_roles", "kick_members",
         "ban_members", "mention_everyone", "moderate_members",
         "send_messages", "view_channel", "manage_nicknames", "add_reactions",
+        "embed_links",
     ):
         if getattr(permissions, name, False):
             flags.add(name)
@@ -703,7 +740,7 @@ class Flows(commands.Cog):
         # _flow_ceiling_ctx: only send_message carries a channel_id
         # target, so other kinds stay unaffected (False).
         target_channel_missing = False
-        if action.get("kind") == "send_message" and action.get("channel_id"):
+        if action.get("kind") in ("send_message", "send_embed") and action.get("channel_id"):
             try:
                 target_channel_missing = (
                     guild.get_channel(int(action["channel_id"])) is None)
@@ -1005,7 +1042,7 @@ class Flows(commands.Cog):
                                 extra=invoke_ctx.get(
                                     (str(rule.get("id")), action.get("flow_command_key"))))
                             ctx["panic_locked"] = panic_locked
-                        elif action.get("kind") in ("send_message", "add_reaction"):
+                        elif action.get("kind") in ("send_message", "send_embed", "add_reaction"):
                             ctx, _ch = self._send_ctx(guild, rule, action, _channel)
                             ctx["panic_locked"] = panic_locked
                         else:
@@ -1140,7 +1177,7 @@ class Flows(commands.Cog):
                                         event.get("depth"), 0) + 1),
                                 cap_member, cap_channel, cap_message))
                             consumed += 1
-            elif emitted_type == "message_created" and action.get("kind") == "send_message":
+            elif emitted_type == "message_created" and action.get("kind") in ("send_message", "send_embed"):
                 # Ids only (§5.2/§5.5): the sent channel's id rides
                 # the hop; no message ref and no content view.
                 target_channel = channel
@@ -1640,6 +1677,41 @@ class Flows(commands.Cog):
                     ),
                 )
                 return True
+            if kind == "send_embed":
+                payload = decision.get("embed")
+                if not isinstance(payload, dict):
+                    return False
+                title = payload.get("title")
+                description = payload.get("description")
+                footer = payload.get("footer")
+                if not (title or description or footer):
+                    return False
+                colour = payload.get("color")
+                if colour is not None:
+                    colour = flow_core.parse_embed_color(colour)
+                    if colour is None:
+                        return False
+                embed = discord.Embed(
+                    title=title, description=description,
+                    color=discord.Color(colour) if colour is not None else None,
+                )
+                if footer:
+                    embed.set_footer(text=footer)
+                target = None
+                if action.get("channel_id"):
+                    target = guild.get_channel(int(action["channel_id"]))
+                target = target or channel
+                if target is None:
+                    return False
+                # Mentions stay off exactly like send_message: the
+                # sanitised {user}/{channel} markup stays inert text.
+                await target.send(
+                    embed=embed,
+                    allowed_mentions=discord.AllowedMentions(
+                        everyone=False, users=False, roles=False
+                    ),
+                )
+                return True
             if kind == "add_reaction":
                 return await self._execute_reaction(
                     action, guild, channel, event or {}, message)
@@ -1821,6 +1893,7 @@ class Flows(commands.Cog):
         """Logic flows: event -> condition -> action automations.
 
         Template variables for send_message text: {user} {user.id}
+        send_embed takes the same variables in title=/text=/footer=.
         {user.name} {server.name} (every event); {channel} (level_up,
         voice_join, voice_leave); {role} (only this rule's configured
         grant/revoke role); {level} (level_up only); {duration}
@@ -2138,7 +2211,7 @@ class Flows(commands.Cog):
         # is a fire-time gate, so it is neutral here.
         for action in record.get("actions") or ():
             ctx_ceiling = self._ceiling_ctx(ctx.guild, record, action, None)
-            if action.get("kind") in ("send_message", "add_reaction") and ctx.guild.me is not None:
+            if action.get("kind") in ("send_message", "send_embed", "add_reaction") and ctx.guild.me is not None:
                 ctx_ceiling["bot_permissions"] = ctx_ceiling.get("bot_permissions", set()) | _perm_flags(
                     ctx.guild.me.guild_permissions
                 )
@@ -2296,7 +2369,7 @@ class Flows(commands.Cog):
             # M-9: suspension held in memory (persist pending/failed)
             # blocks execution exactly like a persisted suspension.
             return "denied_ceiling", "suspend_unpersisted", False
-        if action.get("kind") == "send_message":
+        if action.get("kind") in ("send_message", "send_embed"):
             ctx, _ch = self._send_ctx(guild, rule, action, channel)
         elif action.get("kind") == "invoke_command":
             # FLOW-P3 3C: re-evaluate gates 1-3 against fresh objects

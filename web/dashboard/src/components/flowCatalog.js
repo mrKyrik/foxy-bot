@@ -31,6 +31,7 @@ export const PARAM_KEYS = {
   content_contains: ['literal'],
   content_word: ['literal'],
   send_message: ['template', 'channel_id'],
+  send_embed: ['title', 'template', 'color', 'footer', 'channel_id'],
   grant_role: ['role_id'],
   revoke_role: ['role_id'],
   timeout_member: ['minutes'],
@@ -89,6 +90,7 @@ export const defaultParams = (kind) => {
     case 'timeout_member': return { minutes: 10 };
     case 'grant_xp': case 'grant_coins': return { amount: 10 };
     case 'send_message': case 'set_nickname': return { template: '' };
+    case 'send_embed': return { template: '' };
     case 'add_reaction': return { emoji: '' };
     case 'actor_has_role': case 'actor_lacks_role':
     case 'grant_role': case 'revoke_role': return { role_id: '' };
