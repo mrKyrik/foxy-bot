@@ -492,10 +492,13 @@ def _make_server(persona_id: str, *, include_hidden: bool = False,
 
         if key == "yonetici":
             rol = fx.FakeRole(4005, "Yönetici", position=90)
-            perms = discord.Permissions(
-                send_messages=True, view_channel=True, connect=True,
-                read_message_history=True, administrator=True,
-            )
+            # S24 (flow3 persona report): live Discord expands the
+            # administrator flag into every guild permission, but
+            # discord.Permissions(administrator=True) does not set the
+            # individual bits -- manage_guild gates (e.g. flow commands)
+            # then denied this persona. Permissions.all() is the
+            # faithful live-Discord stand-in (same as kurucu/bot below).
+            perms = discord.Permissions.all()
             member = fx.FakeMember(1005, "admin", [rol], perms)
             member.top_role = rol
         else:
