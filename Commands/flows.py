@@ -1514,7 +1514,16 @@ class Flows(commands.Cog):
         record = dict(record)
         if bypass and record.get("tier") == "L0":
             record["_l0_bypass"] = True
-        allowed, reason = flow_core.can_enable(record, dry_runs_for_version=dry_runs)
+        # M-12: L2 (timeout/untimeout) enable needs a second-admin
+        # approval — the enabler (this command's author, already
+        # manager-gated above) must differ from the rule author and
+        # the approval is bound to the current content hash. Minted
+        # here for this single enable attempt; audited on success.
+        enabler_id = str(getattr(ctx.author, "id", "") or "")
+        approval = flow_core.make_l2_approval(record, enabler_id)
+        allowed, reason = flow_core.can_enable(
+            record, dry_runs_for_version=dry_runs,
+            enabler_id=enabler_id, approval=approval)
         if not allowed:
             await ctx.send(t("flows.enable_denied", loc, reason=reason))
             return
@@ -1548,6 +1557,8 @@ class Flows(commands.Cog):
             (str(ctx.guild.id), str(record["id"])))
         if bypass:
             await self._audit_enable_bypass(ctx.guild, record)
+        if flow_core.rule_tier(record) == "L2":
+            await self._audit_l2_approval(ctx.guild, record, approval)
         await ctx.send(t("flows.enabled_ok", loc, name=record.get("name") or name))
 
     @akis.command(name="disable", aliases=("kapat", "pasif"))
@@ -1622,6 +1633,25 @@ class Flows(commands.Cog):
             })
         except Exception:
             log.exception("flows: enable-bypass audit failed")
+
+    async def _audit_l2_approval(self, guild, record, approval):
+        """Audit the single-use M-12 approval consumed by an L2 enable."""
+        recorder = getattr(self.bot.db, "record_flow_execution", None)
+        if recorder is None:
+            return
+        try:
+            await recorder(str(guild.id), {
+                "execution_id": uuid.uuid4().hex,
+                "rule_id": record.get("id"),
+                "rule_version": (approval or {}).get("rule_version"),
+                "trigger_actor_id": (approval or {}).get("approver_id"),
+                "rule_owner_id": record.get("created_by"),
+                "action_tier": "L2",
+                "outcome": "executed",
+                "reason_code": "l2_second_admin_approval",
+            })
+        except Exception:
+            log.exception("flows: L2 approval audit failed")
 
     async def _execution_recheck(self, guild, rule, action, member, channel, rule_id):
         """Re-validate one action immediately before executing it.

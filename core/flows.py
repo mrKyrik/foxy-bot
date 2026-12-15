@@ -39,6 +39,7 @@ builds the ceiling context, and executes the allowed actions.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -1290,6 +1291,63 @@ def preview_hash(text) -> str:
 
 
 # ---------------------------------------------------------------------------
+# L2 second-admin approval (M-12 / FIX-3, RES-1 section 4.8).
+#
+# Enable-time only: fire-time gates (ceiling, hierarchy, panic, rate)
+# are untouched and re-checked on every execution regardless of any
+# approval. An approval is a plain dict minted for one exact rule
+# content hash by a second admin (the enabler, who must differ from
+# the rule author). It is single-use: callers mint it for one enable
+# attempt and audit it on success; re-editing the rule changes
+# ``rule_version`` so a stale approval stops matching and a fresh
+# second-admin approval is required.
+# ---------------------------------------------------------------------------
+
+def make_l2_approval(rule, approver_id) -> dict:
+    """Mint a hash-bound L2 approval for ``rule`` by ``approver_id``."""
+    rule = rule or {}
+    return {
+        "approver_id": str(approver_id or ""),
+        "rule_id": str(rule.get("id") or ""),
+        "rule_version": rule_version(rule),
+    }
+
+
+def l2_approval_denial(rule, *, enabler_id=None, approval=None):
+    """Return a denial reason when an L2 rule lacks a valid approval.
+
+    ``None`` means no denial (including every non-L2 rule, so L0/L1
+    enablement is unaffected). For L2 rules the approval must exist,
+    its approver must differ from the rule author, the enabler must
+    be that approver (single-use by the approving second admin), and
+    the approval must be bound to the rule's current content hash.
+    """
+    rule = rule or {}
+    if rule_tier(rule) != "L2":
+        return None
+    author_id = str(rule.get("created_by") or "")
+    if not isinstance(approval, dict) or not approval:
+        return "l2_approval_required"
+    approver_id = str(approval.get("approver_id") or "")
+    if not approver_id or not author_id:
+        return "l2_approval_required"
+    if approver_id == author_id:
+        return "l2_self_approval_denied"
+    enabler = str(enabler_id or "")
+    if not enabler or approver_id != enabler:
+        return "l2_approval_enabler_mismatch"
+    approved_version = str(approval.get("rule_version") or "")
+    if not approved_version or not hmac.compare_digest(
+            approved_version, rule_version(rule)):
+        return "l2_approval_hash_mismatch"
+    approved_rule_id = str(approval.get("rule_id") or "")
+    if approved_rule_id and rule.get("id") \
+            and approved_rule_id != str(rule.get("id")):
+        return "l2_approval_hash_mismatch"
+    return None
+
+
+# ---------------------------------------------------------------------------
 # Dispatcher (decision only; the cog executes allowed actions).
 #
 # Event dict: {type, guild_id, actor_id, actor_is_bot, actor_role_ids,
@@ -1829,20 +1887,29 @@ def rule_tier(rule) -> str:
     return "L0"
 
 
-def can_enable(rule, *, dry_runs_for_version) -> tuple:
+def can_enable(rule, *, dry_runs_for_version, enabler_id=None,
+               approval=None) -> tuple:
     """Return ``(allowed, reason)`` for enabling ``rule``.
 
     L1/L2 rules require at least one dry-run against the current
     content hash — no bypass in Phase 1 (§4.5). L0 needs a dry-run or
     an explicit audited bypass by the enabler (``allow_l0_bypass``).
+
+    M-12: L2 rules additionally require a valid second-admin
+    approval (``enabler_id`` + hash-bound ``approval``; see
+    ``l2_approval_denial``). Callers must always pass both on the bot
+    and web enable paths, so a single admin (the author) cannot
+    enable an L2 timeout rule alone. L0/L1 are unaffected.
     """
     if rule.get("state") not in ("testing", "suspended", "enabled"):
         return False, "not_tested"
-    if _coerce_int(dry_runs_for_version, 0) >= 1:
-        return True, "ok"
-    if rule_tier(rule) == "L0" and rule.get("_l0_bypass"):
-        return True, "ok"
-    return False, "dry_run_required"
+    if _coerce_int(dry_runs_for_version, 0) < 1 \
+            and not (rule_tier(rule) == "L0" and rule.get("_l0_bypass")):
+        return False, "dry_run_required"
+    denial = l2_approval_denial(rule, enabler_id=enabler_id, approval=approval)
+    if denial:
+        return False, denial
+    return True, "ok"
 
 
 def edited_rule_state(old_rule, new_version) -> str:

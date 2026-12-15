@@ -164,7 +164,14 @@ class TestP2Validation(unittest.TestCase):
         rule = make_rule(state="testing", actions=[{"kind": "untimeout_member"}])
         self.assertEqual(fc.rule_tier(rule), "L2")
         self.assertEqual(fc.can_enable(rule, dry_runs_for_version=0)[1], "dry_run_required")
-        self.assertTrue(fc.can_enable(rule, dry_runs_for_version=1)[0])
+        # M-12: dry-run alone no longer enables L2 — a hash-bound
+        # second-admin approval (enabler != author) is also required.
+        self.assertEqual(fc.can_enable(rule, dry_runs_for_version=1)[1],
+                         "l2_approval_required")
+        approval = fc.make_l2_approval(rule, "2002")
+        self.assertTrue(fc.can_enable(
+            rule, dry_runs_for_version=1, enabler_id="2002",
+            approval=approval)[0])
         xp_rule = make_rule(state="testing", actions=[{"kind": "grant_xp", "amount": 5}])
         self.assertEqual(fc.rule_tier(xp_rule), "L1")
 

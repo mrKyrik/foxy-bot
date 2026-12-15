@@ -2594,6 +2594,12 @@ class FlowDryRunReq(BaseModel):
 
 class FlowEnableReq(BaseModel):
     l0_bypass: bool = False
+    # M-12: optional explicit L2 second-admin approval presented by
+    # the enabler. When omitted, the endpoint mints the approval
+    # from the authenticated enabler bound to the live content hash
+    # (the enable act itself, by a second admin != author).
+    l2_approver_id: Optional[str] = None
+    l2_approved_version: Optional[str] = None
 
 
 class FlowGraphNodeIn(BaseModel):
@@ -3409,7 +3415,10 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
     alone is not manager authority), and a per-action
     ``ceiling_denial`` pre-check over the candidate actions with the
     same context shape the bot builds at enable time. Only then is
-    the rule stored enabled with the fresh snapshot.
+    the rule stored enabled with the fresh snapshot. L2 rules also
+    require a second-admin approval (M-12): approver != author,
+    approver == authenticated enabler, hash-bound to the current
+    rule content; consumed approvals are audited.
     """
     flow_core = _flow_core()
     switches = _flow_switches(guild_id)
@@ -3429,8 +3438,26 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
     bypass = bool(req and req.l0_bypass) and record.get("tier") == "L0"
     if bypass:
         candidate["_l0_bypass"] = True
+    # M-12: L2 (timeout/untimeout) enable needs a second-admin
+    # approval — approver must differ from the rule author, must be
+    # the authenticated enabler, and must be bound to the current
+    # content hash. Explicit approval fields win when presented;
+    # otherwise the approval is minted from the authenticated
+    # enabler for the live rule content (single-use, audited below).
+    enabler_id = str(payload.get("user_id") or "")
+    l2_approval = None
+    if flow_core.rule_tier(record) == "L2":
+        l2_approval = {
+            "approver_id": str(
+                (req.l2_approver_id if req else None) or enabler_id),
+            "rule_version": str(
+                (req.l2_approved_version if req else None)
+                or flow_core.rule_version(record)),
+            "rule_id": str(record.get("id") or ""),
+        }
     allowed, reason = flow_core.can_enable(
-        candidate, dry_runs_for_version=dry_runs)
+        candidate, dry_runs_for_version=dry_runs,
+        enabler_id=enabler_id, approval=l2_approval)
     if not allowed:
         raise HTTPException(status_code=400,
                             detail=f"Enable denied ({reason}).")
@@ -3484,6 +3511,20 @@ async def enable_flow_rule(guild_id: str, rule_id: str,
     candidate["owner_role_ids_snapshot"] = snapshot
     candidate["state"] = "enabled"
     await shared_db.update_flow_rule(str(guild_id), str(rule_id), candidate)
+    if l2_approval is not None:
+        try:
+            await shared_db.record_flow_execution(str(guild_id), {
+                "execution_id": uuid.uuid4().hex,
+                "rule_id": record.get("id"),
+                "rule_version": l2_approval.get("rule_version"),
+                "trigger_actor_id": l2_approval.get("approver_id"),
+                "rule_owner_id": record.get("created_by"),
+                "action_tier": "L2",
+                "outcome": "executed",
+                "reason_code": "l2_second_admin_approval",
+            })
+        except Exception:
+            logger.exception("flows api: L2 approval audit failed")
     if bypass:
         try:
             await shared_db.record_flow_execution(str(guild_id), {
