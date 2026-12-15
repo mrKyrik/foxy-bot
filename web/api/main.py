@@ -5894,6 +5894,57 @@ async def get_active_polls(guild_id: str,
                            _: dict = Depends(verify_guild_access)):
     return _polls_payload(guild_id, _load_polls_data())
 
+class PollEndRequest(BaseModel):
+    message_id: Union[str, int]
+
+
+def _poll_web_end_enabled() -> bool:
+    from core.utils import poll_web_end_enabled
+
+    return poll_web_end_enabled()
+
+
+def _poll_requests_dir() -> Path:
+    return Path(__file__).resolve().parents[2] / "Data" / "poll_requests"
+
+
+def _queue_poll_end_request(record: dict) -> Path:
+    req_dir = _poll_requests_dir()
+    req_dir.mkdir(parents=True, exist_ok=True)
+    token = uuid.uuid4().hex
+    tmp_path = req_dir / f".tmp-{token}"
+    final_path = req_dir / f"req-{token}.json"
+    with open(tmp_path, "w", encoding="utf-8") as fh:
+        json.dump(record, fh, ensure_ascii=False)
+        fh.flush()
+    os.replace(tmp_path, final_path)
+    return final_path
+
+
+@app.post("/api/settings/polls/{guild_id}/end")
+async def end_poll(guild_id: str, req: PollEndRequest,
+                   payload: dict = Depends(verify_write_access)):
+    if not _poll_web_end_enabled():
+        raise HTTPException(status_code=503, detail="feature_disabled")
+    message_id = str(req.message_id).strip()
+    if not message_id.isdigit() or int(message_id) <= 0:
+        raise HTTPException(status_code=400, detail="invalid_message_id")
+    record = {
+        "guild_id": str(guild_id),
+        "message_id": message_id,
+        "action": "end",
+        "requested_by": str(payload.get("user_id") or ""),
+        "requested_at": time.time(),
+    }
+    _queue_poll_end_request(record)
+    return {
+        "guild_id": str(guild_id),
+        "message_id": message_id,
+        "action": "end",
+        "status": "end_requested",
+    }
+
+
 
 # Bot-mediated web cancel (FLOW_GIVEAWAY_WEB_CANCEL_ENABLED, default
 # OFF, read via the shared core.utils helper so both processes use

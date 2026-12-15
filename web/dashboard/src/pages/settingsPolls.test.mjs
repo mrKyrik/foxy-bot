@@ -23,6 +23,11 @@ const POLL_KEYS = [
   'settings.polls.ends_at',
   'settings.polls.options',
   'settings.polls.votes',
+  'settings.polls.end_button',
+  'settings.polls.end_confirm',
+  'settings.polls.end_queued',
+  'settings.polls.end_feature_disabled',
+  'settings.polls.end_failed',
 ];
 
 test('poll keys exist in all five locales', () => {
@@ -48,8 +53,16 @@ test('SettingsPage wires the read-only polls section to the API', () => {
   assert.match(settingsPageSource, /poll\.total_votes \?\? 0/);
 });
 
-test('SettingsPage polls section has no write action', () => {
-  // Read-only mirror: no POST against the polls endpoint anywhere.
-  assert.doesNotMatch(settingsPageSource, /axios\.post\(`\$\{API_BASE_URL\}\/settings\/polls\//);
-  assert.doesNotMatch(settingsPageSource, /settings\/polls\/\$\{activeGuildId\}\/(create|cancel|end|vote)/);
+test('SettingsPage wires the write-gated poll end action', () => {
+  assert.match(settingsPageSource, /const isReadOnlyPolls = guildPermission !== 'write' && guildPermission !== 'owner';/);
+  assert.match(settingsPageSource, /\{!isReadOnlyPolls && \(/);
+  assert.match(settingsPageSource, /pollEndConfirmId === String\(poll\.message_id\)/);
+  assert.match(settingsPageSource, /settings\.polls\.end_confirm/);
+  assert.match(settingsPageSource, /settings\.polls\.end_button/);
+  assert.match(settingsPageSource, /axios\.post\(`\$\{API_BASE_URL\}\/settings\/polls\/\$\{activeGuildId\}\/end`, \{ message_id: messageId \}\)/);
+  assert.match(settingsPageSource, /handlePollEnd/);
+  assert.match(settingsPageSource, /settings\.polls\.end_queued/);
+  assert.match(settingsPageSource, /setPolls\(prev => prev\.filter\(p => String\(p\.message_id\) !== messageId\)\)/);
+  assert.match(settingsPageSource, /settings\.polls\.end_feature_disabled/);
+  assert.match(settingsPageSource, /getRequestError\(err, t\('settings\.polls\.end_failed'\)\)/);
 });
