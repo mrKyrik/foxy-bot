@@ -1325,6 +1325,34 @@
     },
     "yetki-liste": {
       "help": "Liste les autorisations de commandes personnalisées de ce serveur."
+    },
+    "akıs-test": {
+      "help": "Lance un essai avec un événement synthétique (aucune modification Discord)."
+    },
+    "akıs-istatistik": {
+      "help": "Affiche les compteurs par règle : f.akıs istatistik [règle]."
+    },
+    "akıs-disable": {
+      "help": "Désactive une règle de flux (conservée, ne se déclenche jamais)."
+    },
+    "akıs-liste": {
+      "help": "Liste les règles de flux de ce serveur."
+    },
+    "akıs-ekle": {
+      "help": "Créer un brouillon : f.akıs ekle <name> | on=... | action=..."
+    },
+    "akıs-sil": {
+      "help": "Supprime une règle de flux par son nom."
+    },
+    "akıs": {
+      "desc": "Flux logiques : automatisations événement -> condition -> action.",
+      "help": "Flux logiques : automatisations événement -> condition -> action. Variables de modèle pour le texte send_message : {user} {user.id} {user.name} {server.name} (chaque événement) ; {channel} (level_up, voice_join, voice_leave) ; {role} (uniquement le rôle grant/revoke configuré de cette règle) ; {level} (level_up uniquement) ; {duration} (voice_leave uniquement, minutes). Les variables non fournies s'affichent vides ; les envois ne pingent jamais @everyone/@here ni un rôle/un utilisateur."
+    },
+    "akıs-enable": {
+      "help": "Active une règle testée (plafond instantané + vérification du graphe)."
+    },
+    "akıs-son": {
+      "help": "Affiche les exécutions récentes : f.akıs son [N] [règle]."
     }
   },
   "common": {
@@ -2067,7 +2095,7 @@
     "enable_denied": "Activation impossible pour l'instant ({reason}). Vérifiez la règle avec `f.akıs test <name>`, corrigez la cause, puis réactivez-la.",
     "enabled_ok": "Flux **{name}** activé.",
     "guild_only": "Les flux logiques ne se gèrent qu'au sein d'un serveur.",
-    "help": "Flux logiques : `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` crée un brouillon (50 max par serveur, 3 actions, 3 conditions) ; `f.akıs test <name>` lance un essai ; `f.akıs enable <name>` active ; `f.akıs disable <name>` désactive ; `f.akıs liste` liste ; `f.akıs sil <name>` supprime. Événements : level_up, voice_join, voice_leave, member_join, message_created. Conditions : min_level=, has_role=, lacks_role=, channel_is=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown=. Actions : send_message channel= text= (variables : {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (le propriétaire doit avoir Modérer les membres ; une fois par heure et par utilisateur max), add_reaction emoji= (réagit au message déclencheur ; nécessite un événement avec message), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout. Exécutions récentes/compteurs : `f.akıs son [N] [règle]`, `f.akıs istatistik [règle]`. Un flux ne peut jamais faire plus que ce que toi + le bot pouvez faire maintenant ; les rôles doivent être sous les tiens et sous ceux du bot. Autorisations invoke : `f.akıs invoke grant <key>` (propriétaire uniquement), `f.akıs invoke list`, `f.akıs invoke revoke <key>`.",
+    "help": "Flux logiques — automatisations événement -> condition -> action.\nCréer : `f.akıs ekle <name> | on=level_up | min_level=15 | action=grant_role role=@Role` (brouillon ; 50 max par serveur, 3 actions, 3 conditions)\nCycle de vie : `f.akıs test <name>` lance un essai -> `f.akıs enable <name>` active -> `f.akıs disable <name>` désactive (conservée, ne se déclenche jamais)\nGérer : `f.akıs liste` · `f.akıs sil <name>`\nExécutions récentes/compteurs : `f.akıs son [N] [règle]` · `f.akıs istatistik [règle]`\nÉvénements : level_up, voice_join, voice_leave, member_join, message_created\nConditions : min_level=, has_role=, lacks_role=, channel_is=, content_exact=, content_prefix=, content_contains=, content_word=, cooldown=\nActions : send_message channel= text= (variables : {user} {user.id} {user.name} {server.name} {channel} {role} {level} {duration}), grant_role role=, revoke_role role=, timeout minutes=1-60 (le propriétaire doit avoir Modérer les membres ; une fois par heure et par utilisateur max), add_reaction emoji= (réagit au message déclencheur ; nécessite un événement avec message), set_nickname text=, grant_xp amount=1-1000, grant_coins amount=1-10000, untimeout\nNiveaux : L0 = send_message uniquement (essai avant activation, ou contournement audité `f.akıs enable <name> bypass`) ; L1 = grant_role, revoke_role, add_reaction, set_nickname, grant_xp, grant_coins (essai requis avant la première activation) ; L2 = timeout, untimeout (essai requis)\nAutorisations invoke : `f.akıs invoke grant <key>` (propriétaire uniquement), `f.akıs invoke list`, `f.akıs invoke revoke <key>`\nUn flux ne peut jamais faire plus que ce que toi + le bot pouvez faire maintenant ; les rôles doivent être sous les tiens et sous ceux du bot.",
     "invalid_rule": "Règle rejetée ({reason}).",
     "invoke_already_granted": "**{cmd}** est déjà autorisé pour ce serveur.",
     "invoke_granted_ok": "**{cmd}** autorisé pour ce serveur. Les règles l'utilisant doivent toujours passer l'essai/l'activation (invoke reste L2).",
@@ -2104,7 +2132,9 @@
     "test_line": "• {kind} : {outcome} ({reason})",
     "test_no_match": "L'essai n'a rien déclenché (conditions non remplies pour l'événement synthétique).",
     "unknown_option": "Segment d'option inconnu. Utilisez on=, min_level=, has_role=, lacks_role=, channel_is=, cooldown= ou action=.",
-    "unknown_subcommand": "Sous-commande de flux inconnue **{name}**. Utilisez ekle, liste, sil, test, enable, disable, son ou istatistik or invoke."
+    "unknown_subcommand": "Sous-commande de flux inconnue **{name}**. Utilisez ekle (add/create/kur), liste (list), sil (delete/remove), test (dryrun/deneme), enable (ac/etkinlestir), disable (kapat/pasif), son (recent/executions/gecmis) ou istatistik (stats/counters/sayac) or invoke.",
+    "did_you_mean": "Voulais-tu dire **{suggestion}** ?",
+    "bare_no_permission": "La permission Gérer le serveur est requise pour gérer les flux logiques. Demande au propriétaire du serveur ou à un admin avec cette permission si tu veux faire créer un flux."
   },
   "forms": {
     "admin_settings": {
@@ -4790,7 +4820,8 @@
     "try_button": "Essayer un exemple",
     "welcome_body": "Je suis **Kumiho** 🤖 Je suis là pour vous aider à gérer la communauté, vous amuser et progresser.\n\n👇 **Choisissez une catégorie** — je vais vous montrer les commandes qui vous concernent. Vous pourrez ensuite regarder un exemple sûr avec le bouton **Essayer un exemple**.\n\n🔒 Ne vous inquiétez pas : seul **vous** voyez les réponses lorsque vous appuyez sur les boutons ; rien n'est écrit dans le salon.\n\nAstuce : chaque commande fonctionne de trois façons — `f.tur`, `/tur` ou `@Kumiho tur` ; choisissez celle qui vous convient.",
     "welcome_guidance": "**Premiers pas :** Rouvre cette visite à tout moment avec `/tur`, consulte toutes les commandes avec `f.help` et change la langue du bot avec `/language`. Le bouton d'invitation permet aussi d'ajouter Kumiho à un autre serveur.",
-    "welcome_title": "🎉 Bienvenue à {guild}, {member} !"
+    "welcome_title": "🎉 Bienvenue à {guild}, {member} !",
+    "entry_flow": "Flux logiques : les admins automatisent événement -> condition -> action (permission Gérer le serveur requise)."
   },
   "utils": {
     "about": {
