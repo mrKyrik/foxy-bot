@@ -211,16 +211,23 @@ class TestApprovalHashForgery(unittest.TestCase):
         # M-12: timeout/untimeout are L2, but can_enable has no
         # approver input at all — the author self-enables with one
         # dry-run. RES-1 §4.8 requires enabler != author, hash-bound.
+        # M-12 landed in base 4855a30 as ``approval`` + ``enabler_id``
+        # (hash-bound dict, see l2_approval_denial) rather than a bare
+        # approver_id kwarg — the pin's intent is unchanged: the
+        # author self-approving must still be denied.
         params = inspect.signature(fc.can_enable).parameters
         self.assertTrue(
-            {"approved_by", "approver_id", "second_admin"} & set(params),
+            {"approval", "approved_by", "approver_id", "second_admin"}
+            & set(params),
             "can_enable exposes no second-admin approval input (M-12)")
         rule = make_rule(state="testing",
                          actions=[{"kind": "timeout_member", "minutes": 10}])
+        author_id = str(rule.get("created_by"))
         allowed, _ = fc.can_enable(
-            rule, dry_runs_for_version=1,
-            **{"approved_by" if "approved_by" in params else "approver_id":
-               str(rule.get("created_by"))})
+            rule, dry_runs_for_version=1, enabler_id=author_id,
+            approval={"approver_id": author_id,
+                      "rule_version": fc.rule_version(rule),
+                      "rule_id": str(rule.get("id"))})
         self.assertFalse(allowed, "author may self-approve an L2 timeout rule")
 
 
