@@ -6108,3 +6108,9 @@ this log.
 - `web/dashboard/src/pages/FlowsPage.jsx`: "Liste ve Form" / "Görsel Düzenleyici" tab bar (`role=tablist`, `aria-selected`). The editor tab button renders only when `canWrite` (owner/write guild permission) — read-only guilds see no editor at all; the existing list view, form, read-only graph preview chips, and execution history stay the fallback tab unchanged. Each rule card (write members only) gains a "Graf Editörü" button that opens the editor on that rule. Editor receives the live catalog/roles/channels/switches from the page and calls back `fetchAll` after save/dry-run/enable so state, tier, and version-bound dry-run counts refresh.
 - Permission model unchanged: dashboard never bypasses the §4.1 ceiling — every editor write goes through the same `verify_write_access` graph endpoints, enable goes through the existing endpoint (kill switch, cycle re-check, version-bound dry-run count, owner snapshot), and locked kill-switch/suspended states render with explanations instead of disabled-without-reason controls.
 - Dashboard `npm run build` green (2335 modules; only the pre-existing chunk-size warning).
+
+## FLOW-WEB-N8N-UI (t_d8ed7f72) — step 3: verification
+
+- Dashboard: `npm install` (node_modules absent initially) + `npm run build` green (2335 modules transformed; only the pre-existing chunk-size warning). `npm test` (node:test utils/i18n suite): 15 passed, 0 failed.
+- Preview smoke: `vite preview` on 127.0.0.1 served the built app (HTTP 200, index + assets) against no backend — sandbox rule honored, production API/Discord never touched; preview process stopped after the check.
+- API regression: graph suites `tests/test_flows_graph_api.py` + `tests/test_flow_graph.py` — 47 passed. Full suite `/c/Python314/python -m pytest -q`: **2941 passed, 8 skipped, 709 subtests passed, 0 failed** (identical counts to parent baseline; this card changes no backend code). No push.
