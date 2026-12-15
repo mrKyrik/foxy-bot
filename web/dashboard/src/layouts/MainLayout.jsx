@@ -1,19 +1,47 @@
-import { useContext } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Menu, X } from 'lucide-react';
 import MainSidebar from '../components/MainSidebar';
 import NoGuildState from '../components/NoGuildState';
 import { GuildContext } from '../GuildContext';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 const MainLayout = ({ setAuthToken }) => {
   const location = useLocation();
   const { guilds, guildsLoading } = useContext(GuildContext);
+  const { t } = useLocale();
   const hasGuild = Array.isArray(guilds) && guilds.length > 0;
+  // Off-canvas drawer state; only rendered visible <=860px (index.css),
+  // harmless on desktop where the sidebar is always in flow.
+  const [navOpen, setNavOpen] = useState(false);
+  const closeNav = () => setNavOpen(false);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setNavOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [navOpen]);
 
   return (
     <div className="dashboard-layout">
-      <MainSidebar setAuthToken={setAuthToken} />
+      <MainSidebar setAuthToken={setAuthToken} isOpen={navOpen} onClose={closeNav} />
+      {navOpen && <div className="sidebar-backdrop" onClick={closeNav} aria-hidden="true" />}
       <main className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>
+        <div className="mobile-topbar">
+          <button
+            type="button"
+            className="mobile-nav-toggle"
+            aria-label={t('nav.main_menu')}
+            aria-expanded={navOpen}
+            aria-controls="main-sidebar"
+            onClick={() => setNavOpen((v) => !v)}
+          >
+            {navOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+          <span className="mobile-topbar-title">Kumiho</span>
+        </div>
         <AnimatePresence mode="wait">
           <motion.div 
             key={location.pathname}
@@ -21,7 +49,7 @@ const MainLayout = ({ setAuthToken }) => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
-            style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+            style={{ flex: 1, minWidth: 0, overflow: 'visible', display: 'flex', flexDirection: 'column' }}
           >
             {/* While the guild list loads (or when the user manages no
                 guild) show an explicit state instead of a blank panel. */}

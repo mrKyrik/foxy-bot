@@ -350,7 +350,7 @@ const BannerUpload = () => {
           <label style={{ display: 'block', cursor: 'pointer' }}
             onDragOver={e => e.preventDefault()}
             onDrop={onFileChange}>
-            <div style={{ ...glass, padding: '72px 40px', textAlign: 'center', transition: 'all 0.3s', cursor: 'pointer', position: 'relative', overflow: 'hidden' }}
+            <div className="banner-dropzone" style={{ ...glass, padding: '72px 40px', textAlign: 'center', transition: 'all 0.3s', cursor: 'pointer', position: 'relative', overflow: 'hidden' }}
               onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(139,92,246,0.45)'; e.currentTarget.style.boxShadow = '0 0 40px rgba(99,102,241,0.15)'; }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(139,92,246,0.18)'; e.currentTarget.style.boxShadow = 'none'; }}>
               {/* Decorative glow blobs */}
@@ -365,7 +365,7 @@ const BannerUpload = () => {
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 28px', borderRadius: '12px', background: accentGrad, fontWeight: 700, fontSize: '14px', color: '#fff', boxShadow: '0 0 28px rgba(99,102,241,0.45)', cursor: 'pointer' }}>
                 <Upload size={16} /> {t('pages.banner.choose_file')}
               </div>
-              <input type="file" style={{ display: 'none' }} accept="image/*" onChange={onFileChange} />
+              <input type="file" className="banner-file-input" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', margin: 0 }} accept="image/*" onChange={onFileChange} aria-label={t('pages.banner.choose_file')} />
             </div>
           </label>
         ) : (

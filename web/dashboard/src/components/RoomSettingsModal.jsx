@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Settings, X, Save, Lock, Unlock, Eye, EyeOff, Users, Headphones } from 'lucide-react';
@@ -7,6 +7,7 @@ import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getApiError, getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { useModalDialog } from '../hooks/useModalDialog';
 
 // Backend GET /voice_settings/{userId} ilk kullanımda (kayıt yoksa) HTTP 200 ile
 // {error: "Ayarlar bulunamadı."} döner; bu gerçek boş durumdur, hata değildir.
@@ -15,6 +16,10 @@ const NO_SETTINGS_ERROR = 'Ayarlar bulunamadı.';
 const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
   const { activeGuildId } = React.useContext(GuildContext);
   const { t } = useLocale();
+  const uid = useId().replace(/:/g, '');
+  const roomNameId = `${uid}-room-name`;
+  const userLimitId = `${uid}-user-limit`;
+  const bitrateId = `${uid}-bitrate`;
   const [settings, setSettings] = useState({
     room_name: '',
     user_limit: 0,
@@ -70,13 +75,8 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
     }
   }, [isOpen, userId]);
 
-  // ESC ile kapat (settings-panel-fix; fetch effect'i dashboard-audit deseninde korundu)
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') onClose && onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  // Escape close + initial/return focus + Tab trap (shared dialog hook)
+  const dialogRef = useModalDialog(isOpen, onClose);
 
   const handleSave = async () => {
     if (loadError) return;
@@ -112,6 +112,11 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
         onClick={onClose}
       >
         <motion.div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('pages.roomsettingsmodal.title', { userName })}
+          tabIndex={-1}
           initial={{ scale: 0.9, y: 20 }}
           animate={{ scale: 1, y: 0 }}
           exit={{ scale: 0.9, y: 20 }}
@@ -128,7 +133,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
               <Settings size={20} color="var(--accent-blue)" />
               {t('pages.roomsettingsmodal.title', { userName })}
             </h2>
-            <button onClick={onClose} style={{ background: 'transparent', border: 'none', padding: '4px', cursor: 'pointer', color: 'var(--text-secondary)' }}>
+            <button onClick={onClose} aria-label={t('common.close_aria')} style={{ background: 'transparent', border: 'none', padding: '4px', cursor: 'pointer', color: 'var(--text-secondary)' }}>
               <X size={20} />
             </button>
           </div>
@@ -155,8 +160,9 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
               
               {/* Oda Adı */}
               <div>
-                <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{t('pages.roomsettingsmodal.room_name_label')}</label>
+                <label htmlFor={roomNameId} style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{t('pages.roomsettingsmodal.room_name_label')}</label>
                 <input
+                  id={roomNameId}
                   type="text"
                   value={settings.room_name}
                   onChange={e => setSettings({...settings, room_name: e.target.value})}
@@ -167,11 +173,12 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
 
               {/* Kullanıcı Limiti */}
               <div>
-                <label style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                <label htmlFor={userLimitId} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Users size={16} /> {t('pages.roomsettingsmodal.user_limit_label')}</span>
                   <span style={{ color: 'var(--accent-blue)' }}>{settings.user_limit === 0 ? t('pages.roomsettingsmodal.unlimited') : settings.user_limit}</span>
                 </label>
                 <input
+                  id={userLimitId}
                   type="range"
                   min="0" max="99"
                   value={settings.user_limit}
@@ -182,11 +189,12 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
 
               {/* Bitrate */}
               <div>
-                <label style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                <label htmlFor={bitrateId} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Headphones size={16} /> {t('pages.roomsettingsmodal.bitrate_label')}</span>
                   <span style={{ color: 'var(--accent-purple)' }}>{Math.round(settings.bitrate / 1000)} kbps</span>
                 </label>
                 <input
+                  id={bitrateId}
                   type="range"
                   min="8000" max="96000" step="1000"
                   value={settings.bitrate}
@@ -198,6 +206,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
               {/* Toggles */}
               <div style={{ display: 'flex', gap: '12px' }}>
                 <button
+                  aria-pressed={settings.is_locked}
                   onClick={() => setSettings({...settings, is_locked: !settings.is_locked})}
                   style={{
                     flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
@@ -212,6 +221,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
                 </button>
 
                 <button
+                  aria-pressed={settings.is_hidden}
                   onClick={() => setSettings({...settings, is_hidden: !settings.is_hidden})}
                   style={{
                     flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useContext } from 'react';
 import axios from 'axios';
 import { Routes, Route, useLocation, Navigate, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Server } from 'lucide-react';
+import { ArrowLeft, Server, Menu, X } from 'lucide-react';
 import LogSidebar from '../components/LogSidebar';
 import NoGuildState from '../components/NoGuildState';
 import TimelineMinimap from '../components/TimelineMinimap';
@@ -41,6 +41,16 @@ const LogSystemLayout = () => {
   
   // User Look Panel State
   const [selectedUserForLook, setSelectedUserForLook] = useState(null);
+
+  // Off-canvas drawer state (<=860px, index.css); harmless on desktop.
+  const [navOpen, setNavOpen] = useState(false);
+  const closeNav = () => setNavOpen(false);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setNavOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [navOpen]);
   
   // Zaman State'leri
   const [fetchRange, setFetchRange] = useState(() => {
@@ -179,20 +189,31 @@ const LogSystemLayout = () => {
 
   return (
     <div className="dashboard-layout">
-      <LogSidebar availableTags={availableTags} selectedTags={selectedTags} setSelectedTags={setSelectedTags} />
+      <LogSidebar availableTags={availableTags} selectedTags={selectedTags} setSelectedTags={setSelectedTags} isOpen={navOpen} onClose={closeNav} />
+      {navOpen && <div className="sidebar-backdrop" onClick={closeNav} aria-hidden="true" />}
       
       <main className="main-content" style={{ display: 'flex', flexDirection: 'column' }}>
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          style={{ flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+          style={{ flex: 1, minHeight: 0, minWidth: 0, overflow: 'visible', display: 'flex', flexDirection: 'column' }}
         >
           
           {/* Persistent toolbar: back to the main panel + guild selector
               (GuildContext) stay available on every log sub-page,
               including settings. */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '20px', flexShrink: 0 }}>
+            <button
+              type="button"
+              className="mobile-nav-toggle"
+              aria-label={t('nav.main_menu')}
+              aria-expanded={navOpen}
+              aria-controls="log-sidebar"
+              onClick={() => setNavOpen((v) => !v)}
+            >
+              {navOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
             <NavLink to="/" className="nav-item" style={{ textDecoration: 'none' }}>
               <ArrowLeft size={18} /> {t('common.back_to_main_panel')}
             </NavLink>

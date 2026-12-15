@@ -206,6 +206,7 @@ export default {
   "logs.userlook.notes_loading": "Notlar yükleniyor...",
   "logs.userlook.no_notes": "Bu kullanıcı için henüz not eklenmemiş.",
   "logs.userlook.delete_note_title": "Notu Sil",
+  "logs.userlook.send_note_aria": "Notu Gönder",
   "logs.userlook.new_note_placeholder": "Yeni not ekle...",
   "logs.userlook.recent_activity": "Son Hareketler",
   "logs.userlook.no_logs": "Bu kullanıcıya ait log bulunamadı.",

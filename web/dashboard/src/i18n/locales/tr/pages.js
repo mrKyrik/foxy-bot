@@ -130,6 +130,7 @@ export default {
   'pages.formmgmt.create_form': 'Yeni Form Oluştur',
   'pages.formmgmt.delete_confirm': '{formId} formunu silmek istediğinize emin misiniz?',
   'pages.formmgmt.delete_form_title': 'Formu Sil',
+  'pages.formmgmt.remove_question_aria': '{number}. soruyu kaldır',
   'pages.formmgmt.edit_form_heading': 'Formu Düzenle',
   'pages.formmgmt.edit_settings_title': 'Ayarları Düzenle',
   'pages.formmgmt.empty_desc': 'Yukarıdaki butonu kullanarak yeni bir form oluşturabilirsiniz.',
