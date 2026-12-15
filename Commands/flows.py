@@ -109,6 +109,106 @@ _RATE_LIMIT_BACKOFF_BASE = 1.0
 _RATE_LIMIT_BACKOFF_CAP = 300.0
 
 
+class VoiceTimeTracker:
+    """In-memory cumulative voice/stream presence totals (FLOW6 v1).
+
+    Fed by the Flows cog itself: ``voice_join``/``voice_leave`` flow
+    events open/close a voice segment, and Events/voice.py reports
+    ``self_stream`` transitions via ``note_voice_stream_transition``
+    (stream segments also close on voice_leave). Totals accumulate
+    per (guild, user) as float seconds internally and are exposed as
+    whole minutes (floor of the total, so two 30s segments make 1m).
+
+    RESTART LOSS (documented v1 limit): every dict lives only in this
+    process; a bot restart resets all counters to zero. There is
+    deliberately no DB write here. A durable successor needs a new
+    counter (e.g. ``levels.stream_time`` plus a periodic flush of
+    open segments, or a dedicated totals table) — schema proposal
+    only, not implemented in v1. The pre-existing durable
+    ``levels.voice_time`` is lifetime voice XP minutes owned by the
+    leveling cog (eligibility-filtered, flushed on session end /
+    hourly sync); it is intentionally NOT read here because there is
+    no stream counterpart and its flush timing races voice_leave
+    emission.
+
+    The clock is injectable (default ``time.monotonic``) so tests
+    drive sessions with a fake clock. Duplicate opens keep the
+    earliest start; closes without an open segment are no-ops;
+    backwards clock reads clamp to zero — never negative totals.
+    """
+
+    def __init__(self, clock=None):
+        self._clock = clock or time.monotonic
+        self._voice_start = {}
+        self._stream_start = {}
+        self._voice_seconds = {}
+        self._stream_seconds = {}
+
+    @staticmethod
+    def _key(guild_id, user_id):
+        return (str(guild_id), str(user_id))
+
+    def _now(self, now):
+        return float(self._clock() if now is None else now)
+
+    def _open(self, starts, guild_id, user_id, now=None):
+        starts.setdefault(self._key(guild_id, user_id), self._now(now))
+
+    def _close(self, starts, totals, guild_id, user_id, now=None):
+        key = self._key(guild_id, user_id)
+        start = starts.pop(key, None)
+        if start is None:
+            return
+        delta = self._now(now) - float(start)
+        if delta > 0:
+            totals[key] = totals.get(key, 0.0) + delta
+
+    def voice_join(self, guild_id, user_id, now=None):
+        self._open(self._voice_start, guild_id, user_id, now)
+
+    def voice_leave(self, guild_id, user_id, now=None):
+        """Close voice + stream segments; return completed totals."""
+        self._close(self._voice_start, self._voice_seconds,
+                    guild_id, user_id, now)
+        self._close(self._stream_start, self._stream_seconds,
+                    guild_id, user_id, now)
+        return self.snapshot(guild_id, user_id, include_live=False)
+
+    def stream_start(self, guild_id, user_id, now=None):
+        self._open(self._stream_start, guild_id, user_id, now)
+
+    def stream_stop(self, guild_id, user_id, now=None):
+        self._close(self._stream_start, self._stream_seconds,
+                    guild_id, user_id, now)
+        return self.snapshot(guild_id, user_id, include_live=False)
+
+    def snapshot(self, guild_id, user_id, *, include_live=True, now=None):
+        """``{"voice_minutes": int, "stream_minutes": int}`` for one pair.
+
+        Completed seconds plus, when ``include_live``, the elapsed
+        part of any still-open segment — so a voice_leave event reads
+        the just-ended session correctly whether or not its segment
+        has been closed yet. Unknown pairs read as zeros.
+        """
+        key = self._key(guild_id, user_id)
+        moment = self._now(now) if include_live else None
+
+        def total_seconds(starts, totals):
+            seconds = float(totals.get(key, 0.0))
+            if include_live:
+                start = starts.get(key)
+                if start is not None:
+                    seconds += max(0.0, moment - float(start))
+            return max(0.0, seconds)
+
+        return {
+            "voice_minutes": int(total_seconds(
+                self._voice_start, self._voice_seconds) // 60),
+            "stream_minutes": int(total_seconds(
+                self._stream_start, self._stream_seconds) // 60),
+        }
+
+
 async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> str:
     """Resolve the effective locale; legacy fallback matches ozelkomut.py."""
     db = getattr(bot, "db", None) if bot is not None else None
@@ -218,6 +318,15 @@ def parse_add_rest(rest, *, guild_id=None, guild=None):
             if level is None:
                 return None, "bad_level"
             conditions.append({"kind": "level_at_least", "level": level})
+        elif lowered.startswith("voice_minutes_at_least=") or lowered.startswith("stream_minutes_at_least="):
+            ckind = segment.split("=", 1)[0].strip().lower()
+            minutes = _safe_int(segment.split("=", 1)[1])
+            cap = (flow_core.VOICE_MINUTES_MAX if ckind == "voice_minutes_at_least"
+                   else flow_core.STREAM_MINUTES_MAX)
+            if minutes is None or minutes < 1 or minutes > cap:
+                return None, ("bad_voice_minutes" if ckind == "voice_minutes_at_least"
+                              else "bad_stream_minutes")
+            conditions.append({"kind": ckind, "minutes": minutes})
         elif lowered.startswith("has_role="):
             role_id = _extract_id(segment.split("=", 1)[1], guild)
             if not role_id or str(role_id) == str(guild_id or ""):
@@ -634,6 +743,68 @@ class Flows(commands.Cog):
         self._rate_limit_backoff_until = {}
         self._rate_limit_streak = {}
         self._rate_limit_backoff_delay = {}
+        # FLOW6 v1: in-memory voice/stream minute totals (restart-lossy,
+        # see VoiceTimeTracker). Lazily recreated by
+        # _get_voice_tracker for cogs built without __init__ in tests.
+        self._voice_tracker = VoiceTimeTracker()
+
+    def _get_voice_tracker(self):
+        tracker = getattr(self, "_voice_tracker", None)
+        if tracker is None:
+            tracker = self._voice_tracker = VoiceTimeTracker()
+        return tracker
+
+    def _track_voice_time(self, event, guild, member, *, dry_run=False):
+        """Open/close tracker segments for this event and enrich its ctx.
+
+        Live events mutate the tracker (voice_join opens, voice_leave
+        closes voice + stream); dry-runs only snapshot (live-inclusive,
+        non-mutating) so a preview never steals a real session. The
+        enriched ``voice_minutes``/``stream_minutes`` keys are what
+        core ``condition_matches`` consumes — core stays pure. Every
+        gateway event gets the keys (completed totals + live elapsed);
+        in v1 only ``voice_leave`` rules may carry the duration
+        conditions (core ``validate_rule``), so other events simply
+        read the same snapshot harmlessly.
+        Never raises into the host listener.
+        """
+        try:
+            if not isinstance(event, dict) or guild is None or member is None:
+                return
+            actor_id = event.get("actor_id") or getattr(member, "id", None)
+            if not actor_id:
+                return
+            tracker = self._get_voice_tracker()
+            event_type = event.get("type")
+            if not dry_run:
+                if event_type == "voice_join":
+                    tracker.voice_join(guild.id, actor_id)
+                elif event_type == "voice_leave":
+                    tracker.voice_leave(guild.id, actor_id)
+            totals = tracker.snapshot(guild.id, actor_id, include_live=True)
+            event["voice_minutes"] = totals["voice_minutes"]
+            event["stream_minutes"] = totals["stream_minutes"]
+            values = event.get("values")
+            if isinstance(values, dict):
+                values.setdefault("voice_minutes", totals["voice_minutes"])
+                values.setdefault("stream_minutes", totals["stream_minutes"])
+        except Exception:
+            log.exception("flows: voice-time tracking failed; event continues")
+
+    def note_voice_stream_transition(self, guild_id, user_id, streaming):
+        """Open/close a stream segment from Events/voice.py transitions.
+
+        ``streaming`` truthy opens (duplicate opens keep the earliest
+        start), falsy closes. Never raises into the host listener.
+        """
+        try:
+            tracker = self._get_voice_tracker()
+            if streaming:
+                tracker.stream_start(guild_id, user_id)
+            else:
+                tracker.stream_stop(guild_id, user_id)
+        except Exception:
+            log.exception("flows: voice-stream transition tracking failed")
 
     # -- locale / gate ------------------------------------------------------
 
@@ -899,6 +1070,10 @@ class Flows(commands.Cog):
         if isinstance(event, dict) and event.get("internal_hop"):
             event = dict(event)
             event.pop("internal_hop", None)
+        # FLOW6 v1: open/close voice/stream segments and enrich the
+        # event ctx with cumulative minutes before dispatch (never
+        # for internal hops — those are cog-built after this point).
+        self._track_voice_time(event, guild, member, dry_run=dry_run)
         token = _FLOW_IN_FLIGHT.set(True)
         try:
             async with self._guild_lock(guild.id):
@@ -1024,6 +1199,7 @@ class Flows(commands.Cog):
                     dry_run=dry_run,
                     global_off=flow_core.global_kill_switch_active(),
                     content_feature_off=not flow_core.content_triggers_enabled(),
+                    voice_time_feature_off=not flow_core.voice_time_conditions_enabled(),
                     guild_suspended=_guild_suspended(guild.id),
                     panic_locked=panic_locked,
                     daily_count=daily_count,
@@ -3158,6 +3334,21 @@ async def emit_flow_event(bot, event_type, guild, member, channel=None, **kwargs
                                message=kwargs.get("message"))
     except Exception:
         log.exception("flows: emission failed for %s (host unaffected)", event_type)
+
+
+def note_voice_stream_transition(bot, guild, member, streaming) -> None:
+    """Stream on/off hook for Events/voice.py (FLOW6 v1). Never raises."""
+    try:
+        cog = bot.get_cog("Flows") if bot is not None else None
+        guild_id = getattr(guild, "id", None)
+        user_id = getattr(member, "id", None)
+        if cog is None or guild_id is None or user_id is None:
+            return
+        note = getattr(cog, "note_voice_stream_transition", None)
+        if note is not None:
+            note(guild_id, user_id, bool(streaming))
+    except Exception:
+        log.exception("flows: voice-stream transition note failed (host unaffected)")
 
 
 async def setup(bot):
