@@ -19,6 +19,8 @@ You manage flows with the `f.akıs` command group. You need the **Manage Server*
 
 ## 🚀 Your first rule, step by step
 
+> **Prerequisite — the global switch:** Flows are **off by default**. Before any rule (including a dry-run) can work, the **bot owner** (not a server admin in chat) must set `FLOW_ENABLED=1` (accepted values: `1`, `true`, `yes`, `on`) in the bot's environment and restart it. While it is off, every flow is denied as `kill_switch_global` and silently does nothing. If the examples below have no effect, ask the bot owner to check this switch first.
+
 Every rule goes through the same lifecycle: **draft → test (dry-run) → enable**. A new rule never fires until you have tested and enabled it.
 
 ```
@@ -42,7 +44,7 @@ f.akıs enable Seviye15
 
 - `on=level_up` is the event, `min_level=15` is the condition.
 - The condition uses **crossing** semantics: the rule fires once when a member crosses up to level 15, not again at level 16, 17, ...
-- Role rules always need a successful dry-run before they can be enabled.
+- Role rules always need a successful dry-run before they can be enabled — as does every L1/L2 action (see **Dry-run first** under Guardrails); only an L0 `send_message`-only rule may bypass.
 
 ### Example 2 — "Joining voice sends a message"
 
@@ -94,7 +96,7 @@ This is the most sensitive built-in action, so it carries an extra gate on top o
 | `min_level=<n>` | The member crosses up to at least this level — a **crossing test** (`level_at_least`): it fires only when the member reaches/crosses the threshold, **not a state predicate** for already being at or above it | `min_level=15` |
 | `has_role=@Role` | The member currently has this role | `has_role=@VIP` |
 | `lacks_role=@Role` | The member does **not** have this role (accepted alias of the canonical `not_has_role=`; prefer `not_has_role=` — it also composes inside a `group=any` group) | `lacks_role=@Muted` |
-| `channel_is=#channel` | The event happened in this channel (`kanal=` is accepted as a legacy alias) | `channel_is=#genel` |
+| `channel_is=#channel` | The event happened in this channel (`kanal=` is accepted as a legacy alias). **Cannot be used on `member_join`:** that event has no channel, so `channel_is=` can never match there (the `{channel}` template variable is likewise unavailable on `member_join`) | `channel_is=#genel` |
 | `content_exact=<literal>` / `content_prefix=<literal>` / `content_contains=<literal>` / `content_word=<literal>` | Case-sensitive closed literal match against a `message_created` message (exact = whole trimmed message, prefix = starts with, contains = substring, word = whole-word). Maximum 128 chars; matched content is never stored. | `content_contains=!sos` |
 | `actor_is=<user>` | The event actor is exactly this user. The value may be a user mention (`<@id>`), a bare user ID, or a member name (an optional leading `@` is fine); role/channel names and role mentions do **not** resolve as a user. At most 3 per rule (and still within the 3-condition total below) | `actor_is=<@123456789012345678>` |
 | `msg_burst=<count>[/<window>]` | Message velocity (`message_created` rules only): the member sends at least `<count>` messages within `<window>` — bare seconds, or an `s`/`m` suffix such as `90s` / `3m`. Fires only on the crossing into the burst, not on every later message. Alias: `message_velocity_at_least=`. Count 1–100, window 1–600 seconds; a bare count uses the default 20 messages / 180 seconds. This needs the server owner's `FLOW_BURST_CONDITIONS_ENABLED` switch on (default off — while it is off, rules using this condition are denied as `feature_off`) | `msg_burst=20/3m` |
@@ -105,7 +107,9 @@ This is the most sensitive built-in action, so it carries an extra gate on top o
 
 Boolean grammar: condition entries are AND-ed (at most 3 condition leaves in total counting group members — groups reorganise conditions, they do not multiply them; group nesting depth at most 2). Canonical spellings are `group=any` … `group=end` for OR and `not_<condition>` for negation; `any_of=`/`or=`, `!` and `lacks_role=` are accepted aliases only. Warning: `not_min_level=` on a `level_up` rule is true on every level-up that does not cross the threshold, so it can fire repeatedly unless a cooldown is set. Boolean combinations are live with **no dedicated switch** — only the global flows on/off switch (`FLOW_ENABLED`) applies (content conditions inside a combination still need their own switch, as above). Relatedly, `actor_is=` also has no dedicated switch.
 
-### Actions (repeat the `action=` segment to add more, up to 3)
+### Actions (repeat the `action=` segment to add more, up to 3 — but at most **one** send action per firing)
+
+> **One send per firing:** a rule may contain at most one `send_message`/`send_embed` action combined (`MAX_SENDS_PER_FIRE = 1`); a second send action is rejected when the rule is saved (`too_many_send_actions`). The 3-action cap applies to the rule as a whole — e.g. one message action plus a role action is fine, two message actions are not.
 
 | Action | Parameters | Notes |
 |---|---|---|
@@ -159,7 +163,7 @@ Flows are powerful because they run without anyone typing a command. These bound
 - **No loops.** Flows never react to the bot's own actions, a rule that would feed back into itself is rejected when you save it, and chains are capped at a depth of 3 with a per-event memory so the same rule cannot fire twice inside one chain. There is no way to build an infinite role/message ping-pong.
 - **Rate limits.** No matter how the rule is written: at most once per 5 seconds per member per rule (longer if you set `cooldown=`), at most 10 actions per minute per rule (burst 20), at most 120 per minute for the whole server (burst 240), at most 5 rules firing on a single event, and at most 10,000 flow executions per server per day. Denied firings are silent in chat — members never see error spam because a limit was hit.
 - **Circuit breakers.** If a rule racks up 50 denied firings within a minute, or 10 Discord errors in a row, it suspends itself and stays off until a manager re-enables it. A misbehaving rule goes quiet instead of getting louder.
-- **Dry-run first.** Role and timeout rules cannot be enabled until a dry-run against the current rule text has succeeded. Message-only rules may be enabled without a test using `f.akıs enable <name> bypass`, which is recorded in the audit log.
+- **Dry-run first.** Every **L1/L2** rule — grant/revoke role, `send_embed`, `add_reaction`, `set_nickname`, `grant_xp`, `grant_coins`, and the L2 timeout/untimeout actions — cannot be enabled until a dry-run against the current rule text has succeeded; there is no bypass for these tiers. Only an L0 `send_message`-only rule may be enabled without a test using `f.akıs enable <name> bypass`, which is recorded in the audit log.
 - **You cannot make a rule do anything else.** There is no "run a command", script, regex, webhook-impersonation, DM-sending, kick/ban, or cross-server action. Unknown actions are rejected when the rule is saved.
 
 ---
