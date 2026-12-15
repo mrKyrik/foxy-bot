@@ -6,6 +6,7 @@ import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getApiError, getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 // Backend GET /voice_settings/{userId} ilk kullanımda (kayıt yoksa) HTTP 200 ile
 // {error: "Ayarlar bulunamadı."} döner; bu gerçek boş durumdur, hata değildir.
@@ -13,6 +14,7 @@ const NO_SETTINGS_ERROR = 'Ayarlar bulunamadı.';
 
 const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
   const { activeGuildId } = React.useContext(GuildContext);
+  const { t } = useLocale();
   const [settings, setSettings] = useState({
     room_name: '',
     user_limit: 0,
@@ -42,7 +44,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
       } else if (res.data?.error === NO_SETTINGS_ERROR) {
         // Gerçek ilk kullanım: kayıt yok, varsayılanlarla oda oluşturulabilir.
         setSettings({
-          room_name: `${userName}'in Odası`,
+          room_name: t('pages.roomsettingsmodal.default_room_name', { userName }),
           user_limit: 0,
           bitrate: 64000,
           is_locked: false,
@@ -51,12 +53,12 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
       } else {
         // Gerçek hata (yetkisiz, DB vb.): uydurma varsayılan gösterme ve yazma
         // akışını kilitle; bilinmeyen gerçek ayarlar varsayılanlarla ezilmesin.
-        const message = getApiError(res.data, 'Oda ayarları çekilemedi. Lütfen tekrar deneyin.');
-        setLoadError(message === 'DB_CONNECTION_FAILED' ? 'Oda ayarları çekilemedi. Lütfen tekrar deneyin.' : message);
+        const message = getApiError(res.data, t('pages.roomsettingsmodal.fetch_error'));
+        setLoadError(message === 'DB_CONNECTION_FAILED' ? t('pages.roomsettingsmodal.fetch_error') : message);
       }
     } catch (err) {
       console.error("Error fetching room settings", err);
-      setLoadError(getRequestError(err, 'Oda ayarları çekilemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(err, t('pages.roomsettingsmodal.fetch_error')));
     }
     setLoading(false);
   };
@@ -88,7 +90,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
       onClose();
     } catch (err) {
       console.error("Error saving room settings", err);
-      setError(getRequestError(err, 'Oda ayarları kaydedilemedi. Lütfen tekrar deneyin.'));
+      setError(getRequestError(err, t('pages.roomsettingsmodal.save_error')));
     }
     setSaving(false);
   };
@@ -124,7 +126,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
             <h2 style={{ fontSize: '1.25rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Settings size={20} color="var(--accent-blue)" />
-              Oda Ayarları ({userName})
+              {t('pages.roomsettingsmodal.title', { userName })}
             </h2>
             <button onClick={onClose} style={{ background: 'transparent', border: 'none', padding: '4px', cursor: 'pointer', color: 'var(--text-secondary)' }}>
               <X size={20} />
@@ -134,7 +136,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
           {error && (<div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '16px' }}>{error}</div>)}
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>Yükleniyor...</div>
+            <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>{t('common.loading')}</div>
           ) : loadError ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem' }}>{loadError}</div>
@@ -145,7 +147,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
                   background: 'transparent', color: 'var(--accent-red)', fontWeight: 600
                 }}
               >
-                Tekrar Dene
+                {t('pages.roomsettingsmodal.retry')}
               </button>
             </div>
           ) : (
@@ -153,12 +155,12 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
               
               {/* Oda Adı */}
               <div>
-                <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Oda Adı</label>
+                <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{t('pages.roomsettingsmodal.room_name_label')}</label>
                 <input
                   type="text"
                   value={settings.room_name}
                   onChange={e => setSettings({...settings, room_name: e.target.value})}
-                  placeholder="Kullanıcının Oda Adı"
+                  placeholder={t('pages.roomsettingsmodal.room_name_placeholder')}
                   style={{ width: '100%', padding: '10px 14px', background: '#ffffff', border: '1px solid rgba(17,21,8,0.1)', borderRadius: '8px', color: 'var(--text-primary)', outline: 'none' }}
                 />
               </div>
@@ -166,8 +168,8 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
               {/* Kullanıcı Limiti */}
               <div>
                 <label style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Users size={16} /> Kullanıcı Limiti</span>
-                  <span style={{ color: 'var(--accent-blue)' }}>{settings.user_limit === 0 ? 'Sınırsız' : settings.user_limit}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Users size={16} /> {t('pages.roomsettingsmodal.user_limit_label')}</span>
+                  <span style={{ color: 'var(--accent-blue)' }}>{settings.user_limit === 0 ? t('pages.roomsettingsmodal.unlimited') : settings.user_limit}</span>
                 </label>
                 <input
                   type="range"
@@ -181,7 +183,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
               {/* Bitrate */}
               <div>
                 <label style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Headphones size={16} /> Bitrate</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Headphones size={16} /> {t('pages.roomsettingsmodal.bitrate_label')}</span>
                   <span style={{ color: 'var(--accent-purple)' }}>{Math.round(settings.bitrate / 1000)} kbps</span>
                 </label>
                 <input
@@ -206,7 +208,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
                   }}
                 >
                   {settings.is_locked ? <Lock size={18} /> : <Unlock size={18} />}
-                  {settings.is_locked ? 'Kilitli' : 'Açık'}
+                  {settings.is_locked ? t('pages.roomsettingsmodal.locked') : t('pages.roomsettingsmodal.open')}
                 </button>
 
                 <button
@@ -220,7 +222,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
                   }}
                 >
                   {settings.is_hidden ? <EyeOff size={18} /> : <Eye size={18} />}
-                  {settings.is_hidden ? 'Gizli' : 'Görünür'}
+                  {settings.is_hidden ? t('pages.roomsettingsmodal.hidden') : t('pages.roomsettingsmodal.visible')}
                 </button>
               </div>
 
@@ -236,7 +238,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
                 }}
               >
                 <Save size={18} />
-                {saving ? 'Kaydediliyor...' : 'Ayarları Kaydet'}
+                {saving ? t('common.saving') : t('pages.roomsettingsmodal.save_settings')}
               </button>
 
             </div>

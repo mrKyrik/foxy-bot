@@ -6,9 +6,11 @@ import UserAvatar from "../components/UserAvatar";
 import { API_BASE_URL } from "../config";
 import { GuildContext } from "../GuildContext";
 import { getRequestError } from "../utils/apiError";
+import { useLocale } from '../i18n/LocaleContext.jsx';
 
 // --- Custom Select Component ---
 const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
+  const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const wrapperRef = useRef(null);
@@ -79,7 +81,7 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
               <input
                 type="text"
                 autoFocus
-                placeholder="Ara..."
+                placeholder={t('pages.panelauth.search_placeholder')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 style={{ width: '100%', background: 'transparent', border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: '0.9rem' }}
@@ -87,7 +89,7 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
             </div>
             <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
               {filteredItems.length === 0 ? (
-                <div style={{ padding: '12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>Sonuç bulunamadı.</div>
+                <div style={{ padding: '12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>{t('pages.panelauth.no_results')}</div>
               ) : (
                 filteredItems.map((item) => (
                   <div
@@ -138,6 +140,7 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
 };
 
 const PanelAuthPage = () => {
+  const { t } = useLocale();
   const { activeGuildId, guildPermission } = useContext(GuildContext);
   const [permissions, setPermissions] = useState([]);
   const [discordRoles, setDiscordRoles] = useState([]);
@@ -165,7 +168,7 @@ const PanelAuthPage = () => {
       setLoadError(null);
     } catch (err) {
       console.error(err);
-      setLoadError(getRequestError(err, "Veriler yüklenirken bir hata oluştu."));
+      setLoadError(getRequestError(err, t('pages.panelauth.load_error')));
     } finally {
       setLoading(false);
     }
@@ -178,9 +181,9 @@ const PanelAuthPage = () => {
     } else if (guildPermission !== "owner") {
       setLoading(false);
       setLoadError(null);
-      setError("Bu sayfayı görüntülemek için Sunucu Sahibi (Owner) yetkisine sahip olmalısınız.");
+      setError(t('pages.panelauth.owner_only_error'));
     }
-  }, [activeGuildId, guildPermission]);
+  }, [activeGuildId, guildPermission, t]);
 
 
   const handleAddPermission = async (e) => {
@@ -197,12 +200,12 @@ const PanelAuthPage = () => {
       fetchData();
     } catch (err) {
       console.error(err);
-      alert(getRequestError(err, "Yetki eklenirken hata oluştu."));
+      alert(getRequestError(err, t('pages.panelauth.add_error')));
     }
   };
 
   const handleDelete = async (targetId) => {
-    if (!window.confirm("Bu yetkiyi silmek istediğinize emin misiniz?")) return;
+    if (!window.confirm(t('pages.panelauth.delete_confirm'))) return;
     try {
       await axios.delete(
         `${API_BASE_URL}/panel_auth/${activeGuildId}/${targetId}`,
@@ -210,7 +213,7 @@ const PanelAuthPage = () => {
       fetchData();
     } catch (err) {
       console.error(err);
-      alert(getRequestError(err, "Yetki silinirken hata oluştu."));
+      alert(getRequestError(err, t('pages.panelauth.delete_error')));
     }
   };
 
@@ -224,7 +227,7 @@ const PanelAuthPage = () => {
       fetchData();
     } catch (err) {
       console.error(err);
-      alert(getRequestError(err, "Yetki güncellenirken hata oluştu."));
+      alert(getRequestError(err, t('pages.panelauth.update_error')));
     }
   };
 
@@ -240,7 +243,7 @@ const PanelAuthPage = () => {
 
   if (loading) {
     return (
-      <div style={{ padding: '32px', color: 'var(--text-secondary)' }}>Yükleniyor...</div>
+      <div style={{ padding: '32px', color: 'var(--text-secondary)' }}>{t('common.loading')}</div>
     );
   }
 
@@ -254,7 +257,7 @@ const PanelAuthPage = () => {
           style={{ padding: '48px', textAlign: 'center', borderRadius: '16px', maxWidth: '400px' }}
         >
           <AlertTriangle size={64} style={{ color: 'var(--accent-red)', marginBottom: '24px', opacity: 0.8 }} />
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>Veriler Yüklenemedi</h2>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>{t('pages.panelauth.data_load_failed_title')}</h2>
           <p style={{ color: 'var(--text-secondary)' }}>{loadError}</p>
         </motion.div>
       </div>
@@ -271,7 +274,7 @@ const PanelAuthPage = () => {
           style={{ padding: '48px', textAlign: 'center', borderRadius: '16px', maxWidth: '400px' }}
         >
           <AlertTriangle size={64} style={{ color: 'var(--accent-red)', marginBottom: '24px', opacity: 0.8 }} />
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>Erişim Engellendi</h2>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>{t('pages.panelauth.access_denied_title')}</h2>
           <p style={{ color: 'var(--text-secondary)' }}>{error}</p>
         </motion.div>
       </div>
@@ -283,10 +286,10 @@ const PanelAuthPage = () => {
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
         <div>
           <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Shield size={32} color="var(--accent-orange)" /> Panel Yetkilendirme
+            <Shield size={32} color="var(--accent-orange)" /> {t('pages.panelauth.title')}
           </h1>
           <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>
-            Kumiho Web Paneli'ne kimlerin erişebileceğini ve hangi düzeyde müdahale edebileceğini buradan güvenle yönetin.
+            {t('pages.panelauth.description')}
           </p>
         </div>
       </header>
@@ -300,12 +303,12 @@ const PanelAuthPage = () => {
         style={{ padding: '24px', borderRadius: '16px', marginBottom: '32px', borderTop: '2px solid var(--accent-orange)' }}
       >
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px' }}>
-          <Plus size={20} color="var(--accent-orange)" /> Yeni Yetki Kuralı Oluştur
+          <Plus size={20} color="var(--accent-orange)" /> {t('pages.panelauth.new_rule_title')}
         </h2>
 
         <form onSubmit={handleAddPermission} style={{ display: 'flex', gap: '20px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 200px' }}>
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Hedef Türü</label>
+            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.panelauth.target_type_label')}</label>
             <select
               value={newTargetType}
               onChange={(e) => {
@@ -314,33 +317,33 @@ const PanelAuthPage = () => {
               }}
               style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}
             >
-              <option value="role">Discord Rolü</option>
-              <option value="user">Discord Kullanıcısı</option>
+              <option value="role">{t('pages.panelauth.discord_role')}</option>
+              <option value="user">{t('pages.panelauth.discord_user')}</option>
             </select>
           </div>
 
           <div style={{ flex: '2 1 300px' }}>
             <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>
-              {newTargetType === "role" ? "Rol Seçin" : "Kullanıcı Seçin"}
+              {newTargetType === "role" ? t('pages.panelauth.select_role_label') : t('pages.panelauth.select_user_label')}
             </label>
             <SearchableSelect
               type={newTargetType}
               items={newTargetType === "role" ? discordRoles : discordMembers}
               value={newTargetId}
               onChange={setNewTargetId}
-              placeholder="Seçim yapın..."
+              placeholder={t('pages.panelauth.select_placeholder')}
             />
           </div>
 
           <div style={{ flex: '1 1 200px' }}>
-            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Yetki Seviyesi</label>
+            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.panelauth.permission_level_label')}</label>
             <select
               value={newPermission}
               onChange={(e) => setNewPermission(e.target.value)}
               style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}
             >
-              <option value="read">👁️ Sadece Oku</option>
-              <option value="write">✍️ Düzenleme Yetkisi</option>
+              <option value="read">{t('pages.panelauth.read_only')}</option>
+              <option value="write">{t('pages.panelauth.write_permission')}</option>
             </select>
           </div>
 
@@ -363,7 +366,7 @@ const PanelAuthPage = () => {
                 height: '42px'
               }}
             >
-              <Plus size={18} /> Ekle
+              <Plus size={18} /> {t('pages.panelauth.add_button')}
             </button>
           </div>
         </form>
@@ -378,9 +381,9 @@ const PanelAuthPage = () => {
         style={{ borderRadius: '16px', overflow: 'hidden' }}
       >
         <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--panel-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.1)' }}>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>Mevcut İzinler</h3>
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>{t('pages.panelauth.existing_permissions_title')}</h3>
           <span style={{ background: 'rgba(17,21,8,0.05)', color: 'var(--text-secondary)', fontSize: '0.8rem', padding: '4px 10px', borderRadius: '99px', border: '1px solid rgba(17,21,8,0.1)' }}>
-            {permissions.length} Kural
+            {t('pages.panelauth.rules_count', { count: permissions.length })}
           </span>
         </div>
 
@@ -388,10 +391,10 @@ const PanelAuthPage = () => {
           <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ color: 'var(--text-muted)', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--panel-border)' }}>
-                <th style={{ padding: '16px 24px', fontWeight: 500 }}>Hedef</th>
-                <th style={{ padding: '16px 24px', fontWeight: 500 }}>Tür</th>
-                <th style={{ padding: '16px 24px', fontWeight: 500 }}>Yetki Seviyesi</th>
-                <th style={{ padding: '16px 24px', fontWeight: 500, textAlign: 'right' }}>İşlem</th>
+                <th style={{ padding: '16px 24px', fontWeight: 500 }}>{t('pages.panelauth.target_column')}</th>
+                <th style={{ padding: '16px 24px', fontWeight: 500 }}>{t('pages.panelauth.type_column')}</th>
+                <th style={{ padding: '16px 24px', fontWeight: 500 }}>{t('pages.panelauth.permission_level_label')}</th>
+                <th style={{ padding: '16px 24px', fontWeight: 500, textAlign: 'right' }}>{t('pages.panelauth.action_column')}</th>
               </tr>
             </thead>
             <tbody>
@@ -400,8 +403,8 @@ const PanelAuthPage = () => {
                   <motion.tr initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                     <td colSpan="4" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
                       <Shield size={48} style={{ opacity: 0.2, marginBottom: '16px' }} />
-                      <p>Henüz özel bir yetki kuralı eklenmemiş.</p>
-                      <p style={{ fontSize: '0.85rem', marginTop: '8px' }}>Sunucu sahibi haricindeki diğer yöneticiler varsayılan olarak "Sadece Oku" yetkisiyle paneli görür.</p>
+                      <p>{t('pages.panelauth.empty_rules')}</p>
+                      <p style={{ fontSize: '0.85rem', marginTop: '8px' }}>{t('pages.panelauth.empty_rules_hint')}</p>
                     </td>
                   </motion.tr>
                 ) : (
@@ -434,7 +437,7 @@ const PanelAuthPage = () => {
                           color: p.target_type === "role" ? 'var(--accent-blue)' : 'var(--accent-green)',
                           border: `1px solid ${p.target_type === "role" ? 'rgba(59, 130, 246, 0.2)' : 'rgba(16, 185, 129, 0.2)'}`
                         }}>
-                          {p.target_type === "role" ? "Discord Rolü" : "Kullanıcı"}
+                          {p.target_type === "role" ? t('pages.panelauth.discord_role') : t('pages.panelauth.user_badge')}
                         </span>
                       </td>
                       <td style={{ padding: '16px 24px' }}>
@@ -450,8 +453,8 @@ const PanelAuthPage = () => {
                             cursor: 'pointer'
                           }}
                         >
-                          <option value="read" style={{ background: 'var(--bg-color)', color: 'var(--text-primary)' }}>👁️ Sadece Oku</option>
-                          <option value="write" style={{ background: 'var(--bg-color)', color: 'var(--text-primary)' }}>✍️ Düzenleme Yetkisi</option>
+                          <option value="read" style={{ background: 'var(--bg-color)', color: 'var(--text-primary)' }}>{t('pages.panelauth.read_only')}</option>
+                          <option value="write" style={{ background: 'var(--bg-color)', color: 'var(--text-primary)' }}>{t('pages.panelauth.write_permission')}</option>
                         </select>
                       </td>
                       <td style={{ padding: '16px 24px', textAlign: 'right' }}>
@@ -460,7 +463,7 @@ const PanelAuthPage = () => {
                           style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '8px' }}
                           onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--accent-red)'; e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.borderRadius = '8px'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}
-                          title="Yetkiyi Kaldır"
+                          title={t('pages.panelauth.remove_permission_title')}
                         >
                           <Trash2 size={18} />
                         </button>
@@ -474,7 +477,7 @@ const PanelAuthPage = () => {
         </div>
         <div style={{ padding: '16px 24px', background: 'rgba(0,0,0,0.1)', borderTop: '1px solid var(--panel-border)', fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Shield size={16} color="var(--accent-orange)" />
-          <span><strong>Not:</strong> Sunucu Sahibi (Owner) her zaman <strong>Tam Yetki'ye</strong> sahiptir ve tablodan bağımsızdır.</span>
+          <span><strong>{t('pages.panelauth.note_label')}</strong>{t('pages.panelauth.note_before_full')}<strong>{t('pages.panelauth.note_full_permission')}</strong>{t('pages.panelauth.note_after_full')}</span>
         </div>
       </motion.div>
     </div>
