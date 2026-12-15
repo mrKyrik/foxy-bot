@@ -110,6 +110,9 @@ const SETTINGS_MAP = {
     { id: 'mod_role_on', labelKey: 'settings.toggle.mod_role_on.label', descKey: 'settings.toggle.mod_role_on.desc' },
     { id: 'mod_channel_on', labelKey: 'settings.toggle.mod_channel_on.label', descKey: 'settings.toggle.mod_channel_on.desc' },
     { id: 'mod_msg_on', labelKey: 'settings.toggle.mod_msg_on.label', descKey: 'settings.toggle.mod_msg_on.desc' },
+    { id: 'member_nick_on', labelKey: 'settings.toggle.member_nick_on.label', descKey: 'settings.toggle.member_nick_on.desc' },
+    { id: 'member_avatar_on', labelKey: 'settings.toggle.member_avatar_on.label', descKey: 'settings.toggle.member_avatar_on.desc' },
+    { id: 'thread_state_on', labelKey: 'settings.toggle.thread_state_on.label', descKey: 'settings.toggle.thread_state_on.desc' },
   ],
   'sunucu': [
     { id: 'srv_update_on', labelKey: 'settings.toggle.srv_update_on.label', descKey: 'settings.toggle.srv_update_on.desc' },
