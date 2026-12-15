@@ -13,6 +13,7 @@ import settingsTr from './locales/tr/settings.js';
 import settingsEn from './locales/en/settings.js';
 import settingsDe from './locales/de/settings.js';
 import settingsFr from './locales/fr/settings.js';
+import settingsEs from './locales/es/settings.js';
 import flowsTr from './locales/tr/flows.js';
 import flowsEn from './locales/en/flows.js';
 import flowsDe from './locales/de/flows.js';
@@ -113,10 +114,10 @@ test('tum desteklenen dillerde settings anahtarlari eksiksiz + endonym adlar', (
   resetLocale();
 });
 
-test('locale parity: identical key sets across tr/en/de/fr (common + settings)', () => {
-  const commons = { tr: commonTr, en: commonEn, de: commonDe, fr: commonFr };
-  const settings = { tr: settingsTr, en: settingsEn, de: settingsDe, fr: settingsFr };
-  const flows = { tr: flowsTr, en: flowsEn, de: flowsDe, fr: flowsFr };
+test('locale parity: identical key sets across tr/en/de/fr/es (common + settings + flows)', () => {
+  const commons = { tr: commonTr, en: commonEn, de: commonDe, fr: commonFr, es: commonEs };
+  const settings = { tr: settingsTr, en: settingsEn, de: settingsDe, fr: settingsFr, es: settingsEs };
+  const flows = { tr: flowsTr, en: flowsEn, de: flowsDe, fr: flowsFr, es: flowsEs };
   const overviews = { tr: overviewTr, en: overviewEn, de: overviewDe, fr: overviewFr };
   const sorted = (o) => Object.keys(o).sort();
   assert.deepEqual(sorted(commons.en), sorted(commons.tr));
@@ -126,9 +127,11 @@ test('locale parity: identical key sets across tr/en/de/fr (common + settings)',
   assert.deepEqual(sorted(settings.en), sorted(settings.tr));
   assert.deepEqual(sorted(settings.de), sorted(settings.tr));
   assert.deepEqual(sorted(settings.fr), sorted(settings.tr));
+  assert.deepEqual(sorted(settingsEs), sorted(settings.tr), 'es settings keys match tr (full, not subset)');
   assert.deepEqual(sorted(flows.en), sorted(flows.tr));
   assert.deepEqual(sorted(flows.de), sorted(flows.tr));
   assert.deepEqual(sorted(flows.fr), sorted(flows.tr));
+  assert.deepEqual(sorted(flowsEs), sorted(flows.tr), 'es flows keys match tr (full, not subset)');
   assert.deepEqual(sorted(overviews.en), sorted(overviews.tr));
   assert.deepEqual(sorted(overviews.de), sorted(overviews.tr));
   assert.deepEqual(sorted(overviews.fr), sorted(overviews.tr));
@@ -313,4 +316,35 @@ test('flows presets keys exist in all five locales', () => {
       assert.ok(dict[k].trim().length > 0, `${k} must not be empty`);
     }
   }
+});
+
+test('settings+flows FULL 5-locale parity: identical key sets, placeholders, t() (not subsets)', () => {
+  const sorted = (o) => Object.keys(o).sort();
+  const ph = (s) => [...String(s).matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
+  const namespaces = [
+    ['settings', { tr: settingsTr, en: settingsEn, de: settingsDe, fr: settingsFr, es: settingsEs }],
+    ['flows', { tr: flowsTr, en: flowsEn, de: flowsDe, fr: flowsFr, es: flowsEs }],
+  ];
+  for (const [name, dicts] of namespaces) {
+    const base = sorted(dicts.en);
+    assert.ok(base.length > 0, `${name} keys exist`);
+    for (const [loc, dict] of Object.entries(dicts)) {
+      assert.deepEqual(sorted(dict), base, `${loc} ${name} full key set must match en`);
+      for (const k of base) {
+        assert.equal(typeof dict[k], 'string', `${loc}:${k} must be a string`);
+        assert.ok(dict[k].trim().length > 0, `${loc}:${k} must not be empty`);
+        assert.deepEqual(ph(dict[k]), ph(dicts.en[k]), `${loc}:${k} placeholders differ from en`);
+      }
+    }
+    for (const loc of SUPPORTED_LOCALES) {
+      setLocale(loc);
+      for (const k of base) assert.notEqual(t(k), k, `${loc} t(${k}) must resolve (no en fallback masking missing keys checked via dicts above)`);
+    }
+  }
+  // es must resolve from its own dicts, not the en fallback: spot-check es-only wording.
+  setLocale('es');
+  assert.equal(t('settings.page.title'), 'Ajustes del sistema');
+  assert.equal(t('flows.title'), 'Flujos');
+  assert.equal(t('flows.subtitle').includes('Automatizaciones'), true);
+  resetLocale();
 });
