@@ -186,12 +186,15 @@ class TestInvokeGrantSurface(unittest.TestCase):
         self.assertEqual(db.audit, [])
 
     def test_owner_grant_unknown_key_refused(self):
+        # Stale pin updated in FLOW11: slowmode is now a registered
+        # (grantable) key, so an unregistered key takes this path.
         db = FakeGrantDB()
         cog = make_cog(db)
         ctx = self._ctx(db, author_id=OWNER_ID)
-        run(cog.akis_invoke_grant.callback(cog, ctx, rest="slowmode"))
+        run(cog.akis_invoke_grant.callback(cog, ctx, rest="say"))
         self.assertEqual(db.grants, {})
         self.assertIn("rep_count", ctx.sent_text())  # registered keys listed
+        self.assertIn("slowmode", ctx.sent_text())
         self.assertEqual(db.audit[-1]["reason_code"], "invoke_unknown_key")
         self.assertEqual(db.audit[-1]["outcome"], "denied_ceiling")
 
