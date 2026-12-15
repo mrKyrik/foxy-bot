@@ -348,6 +348,36 @@ class TestDatabaseAccessors(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(menu["menu_mode"], "buttons")
         self.assertEqual(menu["role_ids"], ["41"])
 
+    async def test_list_role_menus_roundtrip_both_modes_real_sqlite(self):
+        # list_role_menus through the REAL Database SQL path: create
+        # select+buttons menus for one guild plus another guild's
+        # menu, then assert guild isolation, ordering, canonical
+        # mode/menu_mode dual keys and role_ids per menu.
+        tests_dir = os.path.dirname(os.path.abspath(__file__))
+        if tests_dir not in sys.path:
+            sys.path.insert(0, tests_dir)
+        from test_db_execute_rowcount_contract import make_sqlite_database
+
+        db, _raw = make_sqlite_database()
+        await db._ensure_role_menu_tables()
+        self.assertEqual(await db.list_role_menus(999), [])
+        await db.create_role_menu("m-buttons", 999, 556, 778, "buttons", 111, [43])
+        await db.create_role_menu("m-select", 999, 555, 777, "select", 111, [41, 42])
+        await db.create_role_menu("m-other", 888, 555, 777, "select", 111, [99])
+        menus = await db.list_role_menus(999)
+        self.assertEqual([m["menu_id"] for m in menus], ["m-buttons", "m-select"])
+        by_id = {m["menu_id"]: m for m in menus}
+        self.assertEqual(by_id["m-select"]["mode"], "select")
+        self.assertEqual(by_id["m-select"]["menu_mode"], "select")
+        self.assertEqual(by_id["m-select"]["role_ids"], ["41", "42"])
+        self.assertEqual(by_id["m-select"]["channel_id"], "555")
+        self.assertEqual(by_id["m-select"]["message_id"], "777")
+        self.assertEqual(by_id["m-buttons"]["mode"], "buttons")
+        self.assertEqual(by_id["m-buttons"]["menu_mode"], "buttons")
+        self.assertEqual(by_id["m-buttons"]["role_ids"], ["43"])
+        other = await db.list_role_menus(888)
+        self.assertEqual([m["menu_id"] for m in other], ["m-other"])
+
     async def test_auto_role_get_set(self):
         db = self.make_db()
         self.assertEqual(await db.get_guild_auto_role(999), "61")

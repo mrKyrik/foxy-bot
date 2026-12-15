@@ -255,6 +255,12 @@ const SettingsPage = () => {
   const [giveawayHistory, setGiveawayHistory] = useState([]);
   const [giveawaysLoaded, setGiveawaysLoaded] = useState(false);
   const [giveawayError, setGiveawayError] = useState("");
+  // Role menus block: read-only mirror of the panels the bot posts in
+  // Discord (f.setup -> Role Menu). Creating/publishing a panel posts
+  // a Discord message, so there is deliberately no write action here.
+  const [roleMenus, setRoleMenus] = useState([]);
+  const [roleMenusLoaded, setRoleMenusLoaded] = useState(false);
+  const [roleMenuError, setRoleMenuError] = useState("");
 
   // Leveling role rewards: draft rows edited locally, saved as one
   // PUT replace-all (same level_rewards table the bot grants from).
@@ -360,6 +366,9 @@ const SettingsPage = () => {
     setGiveawayHistory([]);
     setGiveawaysLoaded(false);
     setGiveawayError("");
+    setRoleMenus([]);
+    setRoleMenusLoaded(false);
+    setRoleMenuError("");
     setLevelRewardsLoaded(false);
     setLevelRewardError("");
     setAutoModLoaded(false);
@@ -480,6 +489,13 @@ const SettingsPage = () => {
         setLevelSettingsLoaded(true);
       })
       .catch(err => setLevelSettingsError(getRequestError(err, t('settings.levelsettings.load_failed'))));
+
+    const fetchRoleMenus = axios.get(`${API_BASE_URL}/settings/role-menus/${activeGuildId}`)
+      .then(res => {
+        setRoleMenus(Array.isArray(res.data.menus) ? res.data.menus : []);
+        setRoleMenusLoaded(true);
+      })
+      .catch(err => setRoleMenuError(getRequestError(err, t('settings.role_menus.load_failed'))));
 
     Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchLevelRewards, fetchLevelSettings])
       .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))))
@@ -1587,6 +1603,46 @@ const SettingsPage = () => {
         )}
         <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
           {t('settings.giveaways.hint')}
+        </p>
+      </div>
+
+      {/* ── Role menus (read-only; independent of category) ── */}
+      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+          {t('settings.role_menus.title')}
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+          {t('settings.role_menus.desc')}
+        </p>
+
+        {!roleMenusLoaded ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {loading ? t('common.loading') : (roleMenuError || t('settings.role_menus.not_loaded'))}
+          </div>
+        ) : roleMenus.length === 0 ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {t('settings.role_menus.empty')}
+          </div>
+        ) : (
+          roleMenus.map((menu) => {
+            const chan = availableChannels.find(c => String(c.id) === String(menu.channel_id));
+            const roleNames = (Array.isArray(menu.role_ids) ? menu.role_ids : []).map((rid) => {
+              const role = discordRoles.find(r => String(r.id) === String(rid));
+              return role ? `@${role.name}` : String(rid);
+            });
+            return (
+              <div key={menu.menu_id} style={{ padding: '10px 14px', border: '1px solid var(--panel-border)', borderRadius: '10px', marginBottom: '10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                <strong style={{ color: 'var(--text-primary)' }}>🎛️ {menu.name || menu.menu_id}</strong>
+                {' • '}{t('settings.role_menus.mode')}: {menu.menu_mode || menu.mode}
+                {' • '}{t('settings.role_menus.channel')}: {menu.channel_id ? (chan ? chan.name : `#${menu.channel_id}`) : '—'}
+                {' • '}{t('settings.role_menus.message')}: {menu.message_id || '—'}
+                {' • '}{t('settings.role_menus.roles')}: {roleNames.length > 0 ? roleNames.join(', ') : '—'}
+              </div>
+            );
+          })
+        )}
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
+          {t('settings.role_menus.hint')}
         </p>
       </div>
 
