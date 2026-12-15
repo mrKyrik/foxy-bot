@@ -138,6 +138,24 @@ FIXTURE = {
         {
             "guild_id": GUILD_ID, "channel_id": 555, "message_id": 999,
             "end_time": 100.0, "prize": "Already ended",
+            "prize_type": "coins", "prize_amount": 250, "winners_count": 2,
+            "created_at": 50.0,
+            "winners": [7001, 7002], "paid_winners": [7002, 7003],
+        },
+        {
+            "guild_id": GUILD_ID, "channel_id": 556, "message_id": 888,
+            "end_time": 3000.0, "prize": "Latest prize",
+            "winners_count": 3, "created_at": 2500.0,
+            "winners": list(range(8000, 8025)),
+        },
+        {  # legacy history record: no prize fields, no winners recorded
+            "guild_id": GUILD_ID, "channel_id": 555, "message_id": 777,
+            "end_time": 2000.0, "prize": "Legacy ended",
+        },
+        {  # other guild, newest of all: must never leak into this guild
+            "guild_id": OTHER_GUILD_ID, "channel_id": 666, "message_id": 666,
+            "end_time": 9999.0, "prize": "Other guild history",
+            "winners": [1],
         },
     ],
 }
@@ -174,9 +192,9 @@ class TestSettingsGiveawaysAPI(unittest.IsolatedAsyncioTestCase):
             patch.object(api_main, "_load_giveaways_data", lambda: data),
         )
 
-    async def _get(self, headers, guild_id=GUILD_ID):
+    async def _get(self, headers, guild_id=GUILD_ID, params=None):
         return await self.client.get(
-            f"/api/settings/giveaways/{guild_id}", headers=headers)
+            f"/api/settings/giveaways/{guild_id}", headers=headers, params=params)
 
     # ------------------------------------------------------------------ 401
 
@@ -209,6 +227,78 @@ class TestSettingsGiveawaysAPI(unittest.IsolatedAsyncioTestCase):
             res = await self._get(_member_headers())
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["active"], EXPECTED_ACTIVE)
+
+    # --------------------------------------------------- include_history
+
+    async def test_default_response_has_no_history_key(self):
+        # Backward compatible: no param (and explicit false) omits history.
+        p1, p2 = self._patch_all(FIXTURE)
+        with p1, p2:
+            for params in (None, {"include_history": "false"}):
+                res = await self._get(_owner_headers(), params=params)
+                self.assertEqual(res.status_code, 200)
+                self.assertEqual(
+                    res.json(), {"guild_id": GUILD_ID, "active": EXPECTED_ACTIVE})
+
+    async def test_include_history_normalized_sorted_guild_filtered(self):
+        p1, p2 = self._patch_all(FIXTURE)
+        with p1, p2:
+            res = await self._get(_owner_headers(),
+                                  params={"include_history": "true"})
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["active"], EXPECTED_ACTIVE)
+        history = body["history"]
+        # Latest-ended first; the other guild's newest entry is excluded.
+        self.assertEqual([h["message_id"] for h in history], ["888", "777", "999"])
+        latest = history[0]
+        self.assertEqual(latest["channel_id"], "556")
+        self.assertEqual(latest["prize"], "Latest prize")
+        self.assertEqual(latest["ended_at"], 3000.0)
+        self.assertEqual(latest["end_time"], 3000.0)
+        # 25 stored winners capped at 20 ids, stringified.
+        self.assertEqual(latest["winner_ids"], [str(i) for i in range(8000, 8020)])
+        self.assertEqual(latest["winners"], latest["winner_ids"])
+        legacy = history[1]
+        self.assertEqual(legacy["prize_type"], "text")
+        self.assertEqual(legacy["prize_amount"], 0)
+        self.assertEqual(legacy["winners_count"], 1)
+        self.assertEqual(legacy["winner_ids"], [])
+        self.assertEqual(legacy["winners"], [])
+        oldest = history[2]
+        self.assertEqual(oldest["prize_type"], "coins")
+        self.assertEqual(oldest["prize_amount"], 250)
+        self.assertEqual(oldest["ended_at"], 100.0)
+        # winners + paid_winners union, deduped, draw order first.
+        self.assertEqual(oldest["winner_ids"], ["7001", "7002", "7003"])
+
+    async def test_include_history_empty_when_no_data(self):
+        p1, p2 = self._patch_all({})
+        with p1, p2:
+            res = await self._get(_owner_headers(),
+                                  params={"include_history": "true"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(),
+                         {"guild_id": GUILD_ID, "active": [], "history": []})
+
+    async def test_history_capped_at_latest_20(self):
+        data = {"active": [], "history": [
+            {
+                "guild_id": GUILD_ID, "channel_id": 555,
+                "message_id": 10000 + i, "end_time": float(i),
+                "prize": f"Prize {i}", "winners": [1],
+            }
+            for i in range(25)
+        ]}
+        p1, p2 = self._patch_all(data)
+        with p1, p2:
+            res = await self._get(_owner_headers(),
+                                  params={"include_history": "true"})
+        self.assertEqual(res.status_code, 200)
+        history = res.json()["history"]
+        self.assertEqual(len(history), 20)
+        self.assertEqual(history[0]["ended_at"], 24.0)
+        self.assertEqual(history[-1]["ended_at"], 5.0)
 
     # ------------------------------------------------------------------ 403
 
