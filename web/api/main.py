@@ -3281,8 +3281,16 @@ def _flow_invoke_target_flags(facts, action, event=None):
     facts = facts or {}
     actor = facts.get("actor")
     actor_id = facts.get("actor_id")
-    target_ref = args.get("target_member_ref") or "actor"
-    if target_ref == "actor":
+    # FLOW11 slowmode: the closed schema has no member ref, so there
+    # is no member target to be missing (channel-only mutation).
+    if "target_member_ref" not in args:
+        target_missing = False
+        target_ref = None
+    else:
+        target_ref = args.get("target_member_ref") or "actor"
+    if target_ref is None:
+        pass
+    elif target_ref == "actor":
         target_missing = bool(actor is not None and not actor["is_member"])
     elif actor_id and str(target_ref) == str(actor_id):
         target_missing = bool(actor is None or not actor["is_member"])
@@ -3515,7 +3523,7 @@ def _flow_decision_views(flow_core, record, decisions):
         view = {
             "rule_id": decision.get("rule_id"),
             "action_kind": action.get("kind"),
-            "action_tier": flow_core.ACTION_TIERS.get(action.get("kind") or ""),
+            "action_tier": flow_core.action_tier(action),
             "outcome": decision.get("outcome"),
             "reason": decision.get("reason"),
             "dry_run": bool(decision.get("dry_run")),
@@ -3579,7 +3587,7 @@ async def _flow_audit_decisions(guild_id, record, event, decisions):
                 "rule_owner_id": record.get("created_by"),
                 "action_kind": action.get("kind"),
                 "flow_command_key": action.get("flow_command_key"),
-                "action_tier": flow_core.ACTION_TIERS.get(action.get("kind") or ""),
+                "action_tier": flow_core.action_tier(action),
                 "target_member_id": str(event["actor_id"]) if event.get("actor_id") else None,
                 "target_channel_id": (str(action["channel_id"]) if action.get("channel_id")
                                       else (str(event["channel_id"]) if event.get("channel_id") else None)),
@@ -3796,14 +3804,32 @@ async def get_flow_catalog(guild_id: str, _: dict = Depends(verify_guild_access)
     flow_core = _flow_core()
     invoke_registry = {}
     for key, entry in (flow_core.INVOKE_REGISTRY or {}).items():
+        # FLOW11: expose the bounded-int argv shape (slowmode
+        # seconds) alongside the enum/default ref shape — int specs
+        # carry type/min/max/required instead of enum/default.
+        arg_schema = {}
+        for arg, spec in (entry.get("arg_schema") or {}).items():
+            if spec.get("type") == "int":
+                arg_schema[arg] = {
+                    "type": "int",
+                    "min": spec.get("min"),
+                    "max": spec.get("max"),
+                    "required": bool(spec.get("required")),
+                    "default": spec.get("default"),
+                }
+            else:
+                arg_schema[arg] = {"enum": list(spec.get("enum", ())),
+                                   "default": spec.get("default")}
         invoke_registry[key] = {
             "flow_command_key": entry.get("flow_command_key", key),
             "manual_command": entry.get("manual_command"),
-            "arg_schema": {
-                arg: {"enum": list(spec.get("enum", ())),
-                      "default": spec.get("default")}
-                for arg, spec in (entry.get("arg_schema") or {}).items()
-            },
+            "tier": entry.get("tier")
+                or flow_core.ACTION_TIERS.get("invoke_command"),
+            "mutating": bool(entry.get("mutating")),
+            "panic_blocked": bool(entry.get("panic_blocked")),
+            "bot_permissions": sorted(entry.get("bot_permissions") or ()),
+            "owner_permissions": sorted(entry.get("owner_permissions") or ()),
+            "arg_schema": arg_schema,
         }
     return {
         "events": list(flow_core.EVENTS),
@@ -3821,6 +3847,7 @@ async def get_flow_catalog(guild_id: str, _: dict = Depends(verify_guild_access)
             "max_template_chars": flow_core.MAX_TEMPLATE_CHARS,
             "content_literal_max_chars": flow_core.CONTENT_LITERAL_MAX_CHARS,
             "timeout_max_minutes": flow_core.TIMEOUT_MAX_MINUTES,
+            "slowmode_max_seconds": flow_core.SLOWMODE_MAX_SECONDS,
             "max_graph_nodes": flow_core.MAX_GRAPH_NODES,
             "max_graph_conditions": flow_core.GRAPH_MAX_CONDITIONS,
         },
