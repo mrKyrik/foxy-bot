@@ -2227,3 +2227,99 @@ def test_cog_tick_loops_survive_and_drain_web_giveaway_start(
     # A second tick still runs and the loop task never died.
     _HANDLE.run(_tick())
     assert loop.is_running()
+
+
+def test_web_started_giveaway_end_and_reroll_read_fixture_reaction_users(
+        emu, tmp_path, monkeypatch, request):
+    # FLOW12-EMUFakeReact (emu-scenarios §10): a tick-created giveaway
+    # announcement is a fixtures FakeSentMessage (FakeChannel.send),
+    # not a capture send, so _end_giveaway's
+    # ``[u async for u in reaction.users() if not u.bot]`` raised
+    # AttributeError and killed check_active_giveaways, leaving the
+    # web cancel request stuck. Fixtures now record reactors in the
+    # same store add_reaction writes (product's own 🎉 add seeds the
+    # bot author; seeding a member passes user=member, the engine
+    # reaction-act shape), and users() yields them.
+    s = emu.create_session("p2", "tr")
+    # Same locale-cache teardown isolation as the tick test above:
+    # _resolve_loc caches guild 3001 == "tr" module-globally.
+    def _drop_locale_caches():
+        from core import i18n_store
+
+        i18n_store.invalidate_guild_locale(s.server.guild.id)
+        i18n_store.invalidate_user_locale(s.member.id)
+        i18n_store.invalidate_guild_overrides(s.server.guild.id)
+
+    request.addfinalizer(_drop_locale_caches)
+    bot = _HANDLE.bot
+    cog = bot.get_cog("Giveaways")
+    assert cog is not None
+    gw = sys.modules[type(cog).__module__]
+
+    db_file = tmp_path / "giveaways.json"
+    requests_dir = tmp_path / "giveaway_requests"
+    requests_dir.mkdir()
+    db_file.write_text(json.dumps({"active": [], "history": []}),
+                       encoding="utf-8")
+    monkeypatch.setattr(gw, "DB_FILE", db_file)
+    monkeypatch.setattr(gw, "REQUESTS_DIR", requests_dir)
+    monkeypatch.setattr(gw, "REQUESTS_FILE",
+                        tmp_path / "giveaway_requests.json")
+    guild_id = s.server.guild.id
+    channel_id = s.server.kanal_genel.id
+    req_path = requests_dir / "req-0000000000002-emufake.json"
+    req_path.write_text(json.dumps({
+        "guild_id": str(guild_id), "channel_id": str(channel_id),
+        "prize": "EmuFakePrize", "winners_count": 1,
+        "duration_minutes": 60, "action": "start",
+        "requested_by": str(s.member.id), "requested_at": 123.0,
+    }), encoding="utf-8")
+    monkeypatch.setenv("FLOW_GIVEAWAY_WEB_START_ENABLED", "1")
+
+    async def scenario():
+        import discord
+
+        await cog.check_active_giveaways.coro(cog)
+        data = json.loads(db_file.read_text(encoding="utf-8"))
+        assert len(data["active"]) == 1
+        assert not req_path.exists()  # web-start drain created it
+        rec = data["active"][0]
+
+        # The tick-sent announcement is the fixtures message, fetched
+        # back exactly like _end_giveaway/_reroll_history_giveaway do.
+        announcement = await s.server.kanal_genel.fetch_message(
+            rec["message_id"])
+        reaction = discord.utils.get(announcement.reactions, emoji="🎉")
+        assert reaction is not None
+        # _create_giveaway's product add_reaction("🎉") seeded the bot
+        # author in the same store users() reads.
+        assert [u.id async for u in reaction.users()] == [
+            s.server.guild.me.id]
+
+        reactor_other = next(
+            m for m in s.server.guild.members
+            if m.id != s.member.id and not m.bot)
+        # Fixture seeding API (engine reaction act passes user= too);
+        # a repeat add by the same member stays one entrant.
+        await announcement.add_reaction("🎉", user=s.member)
+        await announcement.add_reaction("🎉", user=s.member)
+        await announcement.add_reaction("🎉", user=reactor_other)
+        assert [u.id async for u in reaction.users()] == [
+            s.server.guild.me.id, s.member.id, reactor_other.id]
+
+        data = gw._load()
+        outcome = await cog._end_giveaway(data["active"][0], data)
+        assert outcome is None  # announcement reached, winner drawn
+        assert len(data["history"]) == 1
+        first_winners = data["history"][0]["winners"]
+        assert len(first_winners) == 1
+        assert first_winners[0] in (s.member.id, reactor_other.id)
+
+        # Reroll on the same message draws the other entrant
+        # (past winners excluded from the pool).
+        assert await cog._reroll_history_giveaway(
+            data["history"][0], data) is True
+        assert set(data["history"][0]["winners"]) == {
+            s.member.id, reactor_other.id}
+
+    _HANDLE.run(scenario())

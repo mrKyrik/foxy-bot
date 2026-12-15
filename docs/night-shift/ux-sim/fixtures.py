@@ -1183,12 +1183,48 @@ _FAKE_CHANNEL_CLASSES = {}
 
 
 class FakeReaction:
-    """Stand-in for ``discord.Reaction`` on a sent fake message."""
+    """Stand-in for ``discord.Reaction`` on a sent fake message.
 
-    def __init__(self, emoji, count=1, me=True):
+    FLOW12-EMUFakeReact: reactors are recorded (not just a count)
+    so ``reaction.users()`` -- the async iterator giveaway
+    end/reroll read entrants through (``[u async for u in
+    reaction.users() if not u.bot]``) -- yields them on messages
+    created by ``FakeChannel.send`` (tick-sent announcements).
+    ``_users`` is the single store: ``FakeSentMessage.add_reaction``
+    writes it (product adds with no user -> the bot author; the
+    engine reaction act / test seeding passes ``user=member``),
+    ``users()`` reads it, and ``count`` derives from it. Mirrors
+    ``emu/fakes.FakeCaptureReaction``.
+    """
+
+    def __init__(self, emoji, users=(), me=True):
         self.emoji = emoji
-        self.count = count
+        self._users = list(users)
         self.me = me
+
+    @property
+    def count(self):
+        return len(self._users)
+
+    def _add_user(self, user):
+        """Record one reactor, de-duplicated per user like Discord."""
+        uid = getattr(user, "id", None)
+        if uid is not None:
+            if any(getattr(u, "id", None) == uid for u in self._users):
+                return
+        elif any(u is user for u in self._users):
+            return
+        self._users.append(user)
+
+    async def users(self, *, limit=None, **kwargs):
+        reactors = list(self._users)
+        if limit is not None:
+            try:
+                reactors = reactors[:int(limit)]
+            except (TypeError, ValueError):
+                pass
+        for user in reactors:
+            yield user
 
     def __repr__(self):  # pragma: no cover - debug yardimi
         return f"<FakeReaction {self.emoji!r} x{self.count}>"
@@ -1234,17 +1270,39 @@ class FakeSentMessage:
         return (f"https://discord.com/channels/{guild_id}/"
                 f"{self.channel.id}/{self.id}")
 
-    async def add_reaction(self, emoji, **kwargs):
+    async def add_reaction(self, emoji, user=None, **kwargs):
+        # FLOW12-EMUFakeReact: record the reacting user in the
+        # reaction's _users store (product adds its own reaction
+        # with no user -> the bot author; the engine reaction act
+        # and fixture seeding pass user=member), so users() yields
+        # entrants/voters de-duplicated per user like real Discord.
+        reactor = user
+        if reactor is None:
+            reactor = self.author or SimpleNamespace(
+                id=0, name=BOT_USER_NAME, display_name=BOT_USER_NAME,
+                bot=True, mention=f"@{BOT_USER_NAME}")
         for reaction in self.reactions:
             if reaction.emoji == emoji:
-                reaction.count += 1
+                reaction._add_user(reactor)
                 return reaction
-        reaction = FakeReaction(emoji)
+        reaction = FakeReaction(emoji, users=[reactor], me=user is None)
         self.reactions.append(reaction)
         return reaction
 
     async def remove_reaction(self, emoji, member=None, **kwargs):
-        self.reactions = [r for r in self.reactions if r.emoji != emoji]
+        # With a member, drop only that user's reaction; without
+        # one, keep the old whole-reaction removal.
+        kept = []
+        for reaction in self.reactions:
+            if reaction.emoji != emoji:
+                kept.append(reaction)
+            elif member is not None:
+                reaction._users = [
+                    u for u in reaction._users
+                    if getattr(u, "id", None) != getattr(member, "id", None)]
+                if reaction._users:
+                    kept.append(reaction)
+        self.reactions = kept
         return None
 
     async def clear_reactions(self, **kwargs):
