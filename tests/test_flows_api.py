@@ -60,6 +60,16 @@ VALID_L0_BODY = {
                  "template": "GG {user.name} reached {level} in {server.name}"}],
 }
 
+# FLOW-P3 3C: the one registered read-only invoke adapter (L2 tier).
+VALID_INVOKE_BODY = {
+    "name": "Rep count on level",
+    "event_type": "level_up",
+    "conditions": [{"kind": "level_at_least", "level": 15}],
+    "actions": [{"kind": "invoke_command", "flow_command_key": "rep_count",
+                 "flow_args": {"target_member_ref": "actor",
+                               "target_channel_ref": "event"}}],
+}
+
 
 def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
     payload = {
@@ -153,6 +163,7 @@ def _make_ceiling_facts(member_id, override=None, actor_id=None) -> dict:
         "bot_permissions": set(_FULL_PERMS),
         "actor": actor,
         "actor_id": str(actor_id) if actor_id else None,
+        "owner_id": str(member_id) if member_id else None,
     }
     facts.update(override)
     return facts
@@ -165,6 +176,17 @@ class _FakeSharedDb:
         self.rules = {}       # guild_id -> {rule_id: record}
         self.executions = []  # appended audit rows (insertion order)
         self._seq = 0
+        # FLOW-P3 3C invoke gate doubles: flow_command_allowlist grants
+        # and the command_permissions row the owner-as-invoker gate
+        # reads through fetchone (None = no row -> default access).
+        self.flow_command_grants = set()
+        self.command_permission_row = None
+
+    async def flow_command_granted(self, guild_id, flow_command_key):
+        return (str(guild_id), str(flow_command_key)) in self.flow_command_grants
+
+    async def fetchone(self, sql, *params):
+        return self.command_permission_row
 
     # pool plumbing (_ensure_shared_db_pool compatibility)
     def is_pool_open(self):
@@ -330,7 +352,8 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
 
     def _env(self, **overrides):
         """patch.dict context: FLOW_ENABLED off unless overridden to '1'."""
-        env = {"FLOW_ENABLED": "", "FLOW_SUSPENDED_GUILDS": ""}
+        env = {"FLOW_ENABLED": "", "FLOW_SUSPENDED_GUILDS": "",
+               "FLOW_INVOKE_ENABLED": ""}
         env.update(overrides)
         return patch.dict(os.environ, env, clear=False)
 
@@ -812,6 +835,136 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
                 headers=_owner_headers())
         self.assertEqual(res.status_code, 403, res.text)
         self.assertIn("ceiling_owner_lost", res.json().get("detail", ""))
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
+
+    # -- FLOW-P3 3C invoke_command ceiling (web) --------------------------------
+
+    def _grant_invoke(self):
+        self.shared.flow_command_grants.add((GUILD_ID, "rep_count"))
+
+    async def test_invoke_granted_dry_run_and_enable_pass(self):
+        # Granted + owner-as-invoker gate proven: preview mints the
+        # credit (with flow_command_key audited) and enable succeeds
+        # with the fresh snapshot stored.
+        record = await self._seed(_seeded_rule(body=VALID_INVOKE_BODY))
+        self.assertEqual(record["tier"], "L2")
+        self._grant_invoke()
+        with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 200, res.text)
+            body = res.json()
+            self.assertTrue(body["ceiling_verified"])
+            decision = body["decisions"][0]
+            self.assertEqual(decision["outcome"], "dry_run")
+            self.assertEqual(decision["action_kind"], "invoke_command")
+            self.assertEqual(decision["action_tier"], "L2")
+            self.assertEqual(
+                self.shared.executions[0].get("flow_command_key"), "rep_count")
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(res.json()["rule"]["state"], "enabled")
+        self.assertEqual(res.json()["rule"]["owner_role_ids_snapshot"],
+                         [SNAPSHOT_ROLE_ID])
+
+    async def test_invoke_without_guild_grant_preview_denied_no_credit(self):
+        # No flow_command_allowlist grant: four-gate ceiling denies
+        # invoke_guild_denied, no dry-run credit, no promotion.
+        record = await self._seed(_seeded_rule(body=VALID_INVOKE_BODY))
+        with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertTrue(body["ceiling_verified"])  # real facts ran
+        self.assertEqual(body["decisions"][0]["outcome"], "denied_ceiling")
+        self.assertEqual(body["decisions"][0]["reason"], "invoke_guild_denied")
+        self.assertEqual(body["rule"]["dry_run_count"], 0)
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "draft")
+
+    async def test_invoke_enable_without_grant_403(self):
+        # A bot-minted credit cannot enable past a missing grant.
+        record = await self._seed(_seeded_rule(
+            state="testing", body=VALID_INVOKE_BODY))
+        await self._credited_dry_run(record)
+        with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 403, res.text)
+        self.assertIn("invoke_guild_denied", res.json().get("detail", ""))
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
+
+    async def test_invoke_owner_gate_denied_preview_and_enable(self):
+        # Owner-as-invoker gate fails (command disabled for the guild
+        # in command_permissions): preview denies invoke_owner_lost
+        # and enable refuses even with a credit and a grant. The rule
+        # owner is a non-guild-owner member; the enabler (token user)
+        # is the guild owner, so the L2 enabler gate passes and the
+        # denial is the owner gate itself.
+        other = "999000888777666555"
+        record = await self._seed(_seeded_rule(
+            state="testing", body=VALID_INVOKE_BODY, created_by=other))
+        self._grant_invoke()
+        self.shared.command_permission_row = (0, "[]")  # disabled
+        self.ceiling_overrides[other] = {
+            "owner_permissions": {"manage_guild"},  # manager, not admin
+        }
+        with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+            self.assertEqual(res.status_code, 200, res.text)
+            decision = res.json()["decisions"][0]
+            self.assertEqual(decision["outcome"], "denied_ceiling")
+            self.assertEqual(decision["reason"], "invoke_owner_lost")
+            await self._credited_dry_run(record)
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 403, res.text)
+        self.assertIn("invoke_owner_lost", res.json().get("detail", ""))
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
+
+    async def test_invoke_feature_off_preview_denied_no_credit(self):
+        # FLOW_INVOKE_ENABLED off: preview denies invoke_feature_off
+        # (cog dispatcher parity) even granted, and mints no credit.
+        record = await self._seed(_seeded_rule(body=VALID_INVOKE_BODY))
+        self._grant_invoke()
+        with self._env(FLOW_ENABLED="1"):  # FLOW_INVOKE_ENABLED off
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertEqual(body["decisions"][0]["outcome"], "denied_ceiling")
+        self.assertEqual(body["decisions"][0]["reason"], "invoke_feature_off")
+        self.assertEqual(body["rule"]["dry_run_count"], 0)
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "draft")
+
+    async def test_invoke_enable_snapshot_lost_403(self):
+        # Fresh enable snapshot holds a role the owner no longer
+        # holds live: snapshot ceiling denies invoke_owner_lost.
+        record = await self._seed(_seeded_rule(
+            state="testing", body=VALID_INVOKE_BODY))
+        await self._credited_dry_run(record)
+        self._grant_invoke()
+        self.ceiling_overrides[USER_ID] = {"owner_role_ids": set()}
+        with self._env(FLOW_ENABLED="1", FLOW_INVOKE_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/enable", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 403, res.text)
+        self.assertIn("invoke_owner_lost", res.json().get("detail", ""))
         stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
         self.assertEqual(stored["state"], "testing")
 
