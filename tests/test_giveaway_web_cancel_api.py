@@ -2,11 +2,12 @@
 
 POST /api/settings/giveaways/{guild_id}/cancel behind
 verify_write_access. Gate FLOW_GIVEAWAY_WEB_CANCEL_ENABLED default
-OFF -> 503 feature_disabled and nothing queued. Gate on -> appends
+OFF -> 503 feature_disabled and nothing queued. Gate on -> writes
 {guild_id, message_id, action:"cancel", requested_by, requested_at}
-to Data/giveaway_requests.json (patched to a temp file here); the
-bot cog drains it. Pattern: tests/test_settings_giveaways_api.py
-(real JWT + fake auth connection).
+as one file under Data/giveaway_requests/ (patched to a temp dir
+here); the bot cog drains it. Pattern:
+tests/test_settings_giveaways_api.py (real JWT + fake auth
+connection).
 """
 
 import json
@@ -117,7 +118,7 @@ class TestGiveawayWebCancelAPI(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         api_main.ip_request_counts.clear()
         self._tmpdir = tempfile.TemporaryDirectory()
-        self.requests_file = Path(self._tmpdir.name) / "giveaway_requests.json"
+        self.requests_dir = Path(self._tmpdir.name) / "giveaway_requests"
         self.transport = httpx.ASGITransport(app=app)
         self.client = httpx.AsyncClient(transport=self.transport, base_url="http://test")
 
@@ -132,8 +133,8 @@ class TestGiveawayWebCancelAPI(unittest.IsolatedAsyncioTestCase):
         env = {"FLOW_GIVEAWAY_WEB_CANCEL_ENABLED": "1"} if enabled else {}
         return (
             patch.object(api_main, "get_db_connection", _get_db_connection),
-            patch.object(api_main, "_giveaway_requests_data_file",
-                         lambda: self.requests_file),
+            patch.object(api_main, "_giveaway_requests_dir",
+                         lambda: self.requests_dir),
             patch.dict(os.environ, env, clear=False) if enabled
             else patch.dict(os.environ, {}, clear=False),
         )
@@ -152,7 +153,15 @@ class TestGiveawayWebCancelAPI(unittest.IsolatedAsyncioTestCase):
             headers=headers, json=body)
 
     def _read_requests(self):
-        return json.loads(self.requests_file.read_text(encoding="utf-8"))["requests"]
+        if not self.requests_dir.is_dir():
+            return []
+        return [
+            json.loads(p.read_text(encoding="utf-8"))
+            for p in sorted(self.requests_dir.glob("req-*.json"))
+        ]
+
+    def _assert_nothing_queued(self):
+        self.assertEqual(self._read_requests(), [])
 
     async def test_gate_off_default_503_feature_disabled_and_no_queue(self):
         p1, p2, p3 = self._ctx(enabled=False)
@@ -162,7 +171,7 @@ class TestGiveawayWebCancelAPI(unittest.IsolatedAsyncioTestCase):
             res = await self._post(_owner_headers(), {"message_id": "222"})
         self.assertEqual(res.status_code, 503)
         self.assertEqual(res.json()["detail"], "feature_disabled")
-        self.assertFalse(self.requests_file.exists())
+        self._assert_nothing_queued()
 
     async def test_gate_on_owner_queues_request_record(self):
         p1, p2, p3 = self._ctx(enabled=True)
@@ -183,10 +192,13 @@ class TestGiveawayWebCancelAPI(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(rec["requested_at"], float)
 
     async def test_gate_on_appends_without_clobbering_existing(self):
-        self.requests_file.write_text(json.dumps({"requests": [{
+        # A pre-existing per-request file (queued earlier, not yet
+        # drained) must survive a later append untouched.
+        self.requests_dir.mkdir(parents=True)
+        (self.requests_dir / "req-0000000000001-seed.json").write_text(json.dumps({
             "guild_id": GUILD_ID, "message_id": "111", "action": "cancel",
             "requested_by": "seed", "requested_at": 1.0,
-        }]}), encoding="utf-8")
+        }), encoding="utf-8")
         p1, p2, p3 = self._ctx(enabled=True)
         with p1, p2, p3:
             res = await self._post(_owner_headers(), {"message_id": "222"})
@@ -200,14 +212,14 @@ class TestGiveawayWebCancelAPI(unittest.IsolatedAsyncioTestCase):
         with p1, p2, p3:
             res = await self._post(_member_headers(), {"message_id": "222"})
         self.assertEqual(res.status_code, 403)
-        self.assertFalse(self.requests_file.exists())
+        self._assert_nothing_queued()
 
     async def test_gate_on_missing_token_401_no_queue(self):
         p1, p2, p3 = self._ctx(enabled=True)
         with p1, p2, p3:
             res = await self._post({}, {"message_id": "222"})
         self.assertEqual(res.status_code, 401)
-        self.assertFalse(self.requests_file.exists())
+        self._assert_nothing_queued()
 
     async def test_gate_on_writer_member_can_queue(self):
         auth = _FakeAuthConn(user_permission="write")
@@ -224,7 +236,7 @@ class TestGiveawayWebCancelAPI(unittest.IsolatedAsyncioTestCase):
                 res = await self._post(_owner_headers(), {"message_id": bad})
                 self.assertEqual(res.status_code, 400, bad)
                 self.assertEqual(res.json()["detail"], "invalid_message_id", bad)
-        self.assertFalse(self.requests_file.exists())
+        self._assert_nothing_queued()
 
 
 if __name__ == "__main__":
