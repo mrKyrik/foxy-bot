@@ -30,6 +30,7 @@ from core.join_gate import (
 )
 from Events.members import Members, build_verify_view, handle_verify_click
 from Events.members import JoinVerifyButtonItem
+from core.i18n_store import invalidate_guild_locale, invalidate_user_locale
 
 GUILD_ID = 555002
 BOT_USER_ID = 999
@@ -192,6 +193,14 @@ class PureVerifyTest(unittest.TestCase):
         self.assertTrue(build_verify_view(4242, loc="en", disabled=True).children[0].disabled)
 
 class DynamicItemTest(unittest.IsolatedAsyncioTestCase):
+    def tearDown(self):
+        # from_custom_id resolves the locale with db=None below; that
+        # failure is negative-cached in i18n_store (user 4242 + guild
+        # GUILD_ID, ERROR_TTL) and would shadow later tests that reuse
+        # those ids with a real/fake DB. Drop both entries.
+        invalidate_user_locale("4242")
+        invalidate_guild_locale(GUILD_ID)
+
     async def test_dynamic_item_from_custom_id(self):
         match = re.match(r"join_verify_(?P<user>[0-9]+)", "join_verify_4242")
         interaction = SimpleNamespace(client=SimpleNamespace(db=None), guild=SimpleNamespace(id=GUILD_ID))
