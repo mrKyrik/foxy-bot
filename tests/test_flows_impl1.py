@@ -324,6 +324,75 @@ class TestDispatcher(unittest.TestCase):
         self.assertEqual((decisions[0]["outcome"], decisions[0]["reason"]),
                          ("denied_target", "target_guild_owner"))
 
+    # persona-p4 S09: add_reaction reacts to the owner's *message*; it
+    # never mutates the owner member, so the guild-owner guard must not
+    # deny it (selam-reaction on an owner-authored message). The same
+    # logic exempts the channel sends (their target is a channel, not
+    # the actor). Member-mutating kinds stay denied — pinned below and
+    # by test_guild_owner_target_denied / test_timeout_guild_owner_denied.
+    def _owner_ctx(self, **overrides):
+        base = {
+            "target_is_guild_owner": True,
+            "owner_permissions": {"manage_roles", "moderate_members",
+                                  "manage_nicknames", "add_reactions"},
+            "bot_permissions": {"manage_roles", "moderate_members",
+                                "manage_nicknames", "add_reactions",
+                                "send_messages", "view_channel",
+                                "embed_links"},
+        }
+        base.update(overrides)
+        return ceiling_ctx(**base)
+
+    def test_add_reaction_on_guild_owner_message_passes(self):
+        rule = make_rule(
+            event_type="message_created", conditions=[],
+            actions=[{"kind": "add_reaction", "emoji": "👋"}])
+        event = make_event(type="message_created",
+                           message_id="900000000000000099")
+        for dry_run, expected in ((False, "executed"), (True, "dry_run")):
+            # dry-run parity: same verdict live and in dry-run.
+            decisions = decide(event, [rule], dry_run=dry_run,
+                               ctx_for=lambda r, a, e: self._owner_ctx())
+            self.assertEqual((decisions[0]["outcome"], decisions[0]["reason"]),
+                             (expected, "ok"))
+
+    def test_send_kinds_on_guild_owner_actor_pass(self):
+        # send_message/send_embed target a channel, not the actor
+        # member: verified exempt alongside add_reaction (web ctx sets
+        # target_is_guild_owner from the actor for every kind).
+        for action in ({"kind": "send_message", "template": "hi {user}"},
+                       {"kind": "send_embed", "title": "hi",
+                        "description": "body"}):
+            rule = make_rule(event_type="message_created", conditions=[],
+                             actions=[action])
+            decisions = decide(make_event(type="message_created"), [rule],
+                               ctx_for=lambda r, a, e: self._owner_ctx())
+            self.assertEqual((decisions[0]["outcome"], decisions[0]["reason"]),
+                             ("executed", "ok"), action)
+
+    def test_guild_owner_mutating_kinds_still_denied(self):
+        mutating = [
+            {"kind": "grant_role", "role_id": ROLE_ID},
+            {"kind": "revoke_role", "role_id": ROLE_ID},
+            {"kind": "timeout_member", "minutes": 30},
+            {"kind": "untimeout_member"},
+            {"kind": "set_nickname", "template": "Nick {user}"},
+            # Ledger-crediting rewards mutate the target's records and
+            # were never exempted; pin them with the mutating kinds.
+            {"kind": "grant_xp", "amount": 10},
+            {"kind": "grant_coins", "amount": 10},
+        ]
+        for action in mutating:
+            with self.subTest(kind=action["kind"]):
+                rule = make_rule(actions=[action])
+                for dry_run in (False, True):
+                    decisions = decide(
+                        make_event(), [rule], dry_run=dry_run,
+                        ctx_for=lambda r, a, e: self._owner_ctx())
+                    self.assertEqual(
+                        (decisions[0]["outcome"], decisions[0]["reason"]),
+                        ("denied_target", "target_guild_owner"))
+
     def test_per_event_rule_cap(self):
         rules = [make_rule(id=f"r{i}") for i in range(7)]
         decisions = decide(make_event(), rules)
