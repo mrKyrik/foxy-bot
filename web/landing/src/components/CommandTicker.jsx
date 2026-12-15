@@ -3,7 +3,7 @@ import React from 'react'
 /* Command strip — the Kumiho take on the Watermelon marquee pattern:
    navy background, mono commands, lime square separators. Pauses on hover,
    animation turns off under reduced-motion (CSS). */
-const COMMANDS = ['f.setup', 'f.rank', 'f.bal', 'f.daily', 'f.work', 'f.shop', 'f.softban', 'f.slowmode', 'f.leaderboard', 'f.moderation']
+const COMMANDS = ['f.setup', 'f.rank', 'f.bal', 'f.daily', 'f.work', 'f.shop', 'f.softban', 'f.slowmode', 'f.leaderboard', 'f.flow']
 
 const CommandTicker = () => {
   const strip = [...COMMANDS, ...COMMANDS]
