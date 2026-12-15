@@ -50,9 +50,9 @@ const LogSidebar = ({ availableTags, selectedTags, setSelectedTags }) => {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
-            <a href="/" className="nav-item" style={{ background: 'rgba(17,21,8,0.05)', color: 'var(--text-secondary)', textDecoration: 'none' }}>
+            <NavLink to="/" className="nav-item" style={{ background: 'rgba(17,21,8,0.05)', color: 'var(--text-secondary)', textDecoration: 'none' }}>
               <ArrowLeft size={18} /> Ana Panele Dön
-            </a>
+            </NavLink>
           </motion.div>
         </div>
       </div>

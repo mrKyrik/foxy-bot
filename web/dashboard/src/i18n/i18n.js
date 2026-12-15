@@ -8,6 +8,7 @@ import commonTr from './locales/tr/common.js';
 import commonEn from './locales/en/common.js';
 import commonDe from './locales/de/common.js';
 import commonFr from './locales/fr/common.js';
+import commonEs from './locales/es/common.js';
 import settingsTr from './locales/tr/settings.js';
 import settingsEn from './locales/en/settings.js';
 import settingsDe from './locales/de/settings.js';
@@ -28,7 +29,7 @@ const DICTS = {
   en: { ...commonEn, ...settingsEn, ...flowsEn },
   de: { ...commonDe, ...settingsDe, ...flowsDe },
   fr: { ...commonFr, ...settingsFr, ...flowsFr },
-  es: { ...flowsEs },
+  es: { ...commonEs, ...flowsEs },
 };
 
 /** 'tr-TR' -> 'tr', 'EN_us' -> 'en'; desteklenmeyen/bos -> null (zincirde sonraki halka). */

@@ -5,6 +5,7 @@ import axios from "axios";
 import UserAvatar from "../components/UserAvatar";
 import { API_BASE_URL } from "../config";
 import { GuildContext } from "../GuildContext";
+import { useLocale } from "../i18n/LocaleContext.jsx";
 import { getRequestError } from "../utils/apiError";
 
 // --- Custom Select Component ---
@@ -138,7 +139,8 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
 };
 
 const PanelAuthPage = () => {
-  const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { activeGuildId, guildPermission, guildPermissionLoading, guildsLoading } = useContext(GuildContext);
+  const { t } = useLocale();
   const [permissions, setPermissions] = useState([]);
   const [discordRoles, setDiscordRoles] = useState([]);
   const [discordMembers, setDiscordMembers] = useState([]);
@@ -172,15 +174,23 @@ const PanelAuthPage = () => {
   };
 
   useEffect(() => {
+    // Wait until the guild list and the caller's own level (exposed by
+    // GET /stats/{guild} as guild_permission via GuildContext) settle,
+    // so a non-owner view never flashes for the owner (or vice versa).
+    if (guildsLoading || guildPermissionLoading) {
+      return;
+    }
     if (activeGuildId && guildPermission === "owner") {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
       fetchData();
-    } else if (guildPermission !== "owner") {
+    } else {
+      // Non-owner managers get a read-only own-level view below. No
+      // panel_auth endpoint is called here: those stay owner-only.
       setLoading(false);
       setLoadError(null);
-      setError("Bu sayfayı görüntülemek için Sunucu Sahibi (Owner) yetkisine sahip olmalısınız.");
+      setError(null);
     }
-  }, [activeGuildId, guildPermission]);
+  }, [activeGuildId, guildPermission, guildPermissionLoading, guildsLoading]);
 
 
   const handleAddPermission = async (e) => {
@@ -273,6 +283,30 @@ const PanelAuthPage = () => {
           <AlertTriangle size={64} style={{ color: 'var(--accent-red)', marginBottom: '24px', opacity: 0.8 }} />
           <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>Erişim Engellendi</h2>
           <p style={{ color: 'var(--text-secondary)' }}>{error}</p>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (guildPermission !== "owner") {
+    // Non-owner manager: read-only own-level view. The level comes from
+    // GuildContext (GET /stats/{guild} -> guild_permission); changing
+    // rules stays owner-only, so this view grants nothing.
+    return (
+      <div style={{ padding: '32px', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="glass-panel"
+          style={{ padding: '48px', textAlign: 'center', borderRadius: '16px', maxWidth: '480px' }}
+        >
+          <Shield size={64} style={{ color: 'var(--accent-orange)', marginBottom: '24px', opacity: 0.8 }} />
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>{t('panel_auth.title')}</h2>
+          <p style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '12px' }}>
+            {t('panel_auth.your_level', { level: guildPermission })}
+          </p>
+          <p style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>{t('panel_auth.read_only_notice')}</p>
+          <p style={{ color: 'var(--text-secondary)', lineHeight: 1.6, marginTop: '8px' }}>{t('panel_auth.ask_owner')}</p>
         </motion.div>
       </div>
     );

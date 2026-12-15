@@ -8,6 +8,7 @@ import commonTr from './locales/tr/common.js';
 import commonEn from './locales/en/common.js';
 import commonDe from './locales/de/common.js';
 import commonFr from './locales/fr/common.js';
+import commonEs from './locales/es/common.js';
 import settingsTr from './locales/tr/settings.js';
 import settingsEn from './locales/en/settings.js';
 import settingsDe from './locales/de/settings.js';
@@ -69,7 +70,17 @@ test('tum desteklenen dillerde settings anahtarlari eksiksiz + endonym adlar', (
     'common.loading', 'common.save', 'common.saved',
     'common.cancel', 'common.saving', 'common.clear', 'common.selected_channel_id',
     'common.toggle_switch', 'common.no_channel_selected', 'common.channel_list_empty',
-    'common.not_found_or_loading',
+    'common.not_found_or_loading', 'common.back_to_main_panel',
+    'nav.overview', 'nav.commands', 'nav.forms', 'nav.custom_commands',
+    'nav.strings', 'nav.flows', 'nav.analytics', 'nav.rep',
+    'nav.ticket_depth', 'nav.anti_nuke', 'nav.logs', 'nav.settings', 'nav.auth',
+    'nav.group_main', 'nav.group_manage', 'nav.group_community', 'nav.group_system',
+    'nav.logout', 'nav.main_menu', 'nav.selected_server',
+    'nav.panel_subtitle', 'nav.language',
+    'guild.loading', 'guild.none_title', 'guild.none_desc', 'guild.none_hint',
+    'logs.title', 'logs.subtitle',
+    'panel_auth.title', 'panel_auth.your_level', 'panel_auth.read_only_notice',
+    'panel_auth.ask_owner',
     'settings.page.title', 'settings.page.subtitle', 'settings.page.settings_loading',
     'settings.page.log_switches', 'settings.page.switches_desc',
     'settings.category.mesaj', 'settings.category.oda',
@@ -95,6 +106,7 @@ test('locale parity: identical key sets across tr/en/de/fr (common + settings)',
   assert.deepEqual(sorted(commons.en), sorted(commons.tr));
   assert.deepEqual(sorted(commons.de), sorted(commons.tr));
   assert.deepEqual(sorted(commons.fr), sorted(commons.tr));
+  assert.deepEqual(sorted(commonEs), sorted(commons.tr), 'es common keys match tr');
   assert.deepEqual(sorted(settings.en), sorted(settings.tr));
   assert.deepEqual(sorted(settings.de), sorted(settings.tr));
   assert.deepEqual(sorted(settings.fr), sorted(settings.tr));
