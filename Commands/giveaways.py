@@ -34,7 +34,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
-from core.utils import giveaway_web_cancel_enabled, json_load, json_save, parse_duration
+from core.utils import giveaway_web_cancel_enabled, giveaway_web_start_enabled, json_load, json_save, parse_duration
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +56,15 @@ REQUESTS_DIR = Path("Data/giveaway_requests")
 # pre-upgrade API queued there, processes it ahead of the
 # per-request files, and removes the file once drained.
 REQUESTS_FILE = Path("Data/giveaway_requests.json")
+
+# Web start bounds, mirroring the Discord paths: the panel modal caps
+# prize at 100 chars and slash winners_count is Range[1, 20]; the web
+# duration is minutes (1..10080 = up to one week).
+WEB_PRIZE_MAX_LEN = 100
+WEB_WINNERS_MIN = 1
+WEB_WINNERS_MAX = 20
+WEB_DURATION_MINUTES_MIN = 1
+WEB_DURATION_MINUTES_MAX = 10080
 
 FOOTER = "Kumiho • Giveaway System"  # legacy default; localized via giveaway.footer
 
@@ -138,7 +147,7 @@ def _load_web_cancel_requests() -> list:
     return [req for _path, req in _load_web_cancel_request_items()]
 
 
-def _clear_drained_web_cancel_requests(paths, *, clear_legacy: bool) -> None:
+def _clear_drained_web_cancel_requests(paths, *, clear_legacy: bool, legacy_remaining=None) -> None:
     """Unlink exactly the per-request files this tick read.
 
     A request the API queues while this tick is ending giveaways
@@ -155,7 +164,11 @@ def _clear_drained_web_cancel_requests(paths, *, clear_legacy: bool) -> None:
             path.unlink(missing_ok=True)
         except OSError as e:
             log.warning("could not unlink drained giveaway request %s: %s", path, e)
-    if clear_legacy:
+    if clear_legacy and legacy_remaining:
+        # Entries for the other drainer (start vs cancel) survive:
+        # rewrite the legacy file without the ones this tick handled.
+        json_save(REQUESTS_FILE, {"requests": legacy_remaining})
+    elif clear_legacy:
         try:
             REQUESTS_FILE.unlink(missing_ok=True)
         except OSError as e:
@@ -537,6 +550,23 @@ async def _create_giveaway(bot, channel, guild_id, author, secs, prize, winners_
     return msg, end_time
 
 
+class _WebRequestAuthor:
+    """Stand-in host for a web-queued start (no Discord interaction here).
+
+    ``_create_giveaway`` only reads ``author.mention`` (host field) and
+    formats ``author`` into the footer text, so rendering that same
+    mention for both keeps the announcement identical in shape to a
+    Discord-started giveaway.
+    """
+
+    def __init__(self, user_id):
+        self.id = user_id
+        self.mention = f"<@{user_id}>" if user_id else "—"
+
+    def __str__(self) -> str:
+        return self.mention
+
+
 class Giveaways(commands.Cog):
     category = "Genel Araçlar"
     category_emoji = "🎉"
@@ -557,6 +587,12 @@ class Giveaways(commands.Cog):
     @tasks.loop(seconds=10.0)
     async def check_active_giveaways(self) -> None:
         await self.bot.wait_until_ready()
+        # Drain web START requests before _load(): _create_giveaway does
+        # its own _load()/json_save of giveaways.json, so it must run
+        # ahead of this tick's snapshot -- otherwise a later save of the
+        # stale `data` below (expiry/cancel in the same tick) would
+        # clobber the just-created record. Gate OFF = no-op.
+        await self._drain_giveaway_web_start_requests()
         data = _load()
         # Drain web cancel requests first (gate OFF = no-op, queue
         # untouched). _end_giveaway is safe to call from this tick:
@@ -623,10 +659,158 @@ class Giveaways(commands.Cog):
             await self._end_giveaway(target, data)
             ended.append(target)
         _clear_drained_web_cancel_requests(
-            [path for path, _req in items if path is not None],
+            [
+                path for path, req in items
+                if path is not None
+                and (not isinstance(req, dict)
+                     or str(req.get("action") or "cancel") == "cancel")
+            ],
             clear_legacy=any(path is None for path, _req in items),
+            legacy_remaining=[
+                req for path, req in items
+                if path is None and isinstance(req, dict)
+                and str(req.get("action") or "") == "start"
+            ],
         )
         return ended
+
+    async def _drain_giveaway_web_start_requests(self) -> list:
+        """Create giveaways queued for start via the web panel.
+
+        Runs at the very top of the tick, before the tick's ``_load()``:
+        ``_create_giveaway`` sends the announcement, seeds the 🎉
+        reaction and persists its own record (own ``_load``/``json_save``),
+        so draining first means the tick snapshot below already includes
+        the new entry and a same-tick expiry/cancel save cannot clobber
+        it. Only ``author.mention`` is needed from a host, resolved here
+        from the requester id (guild member/user when cached, else a
+        mention stand-in). Malformed requests and unresolvable
+        guild/channel targets are logged and dropped so one stale
+        request cannot poison every later tick; cancel requests in the
+        same queue are left for the cancel drain.
+        """
+        if not giveaway_web_start_enabled():
+            return []
+        items = _load_web_cancel_request_items()
+        starts = [
+            (path, req) for path, req in items
+            if isinstance(req, dict) and str(req.get("action") or "") == "start"
+        ]
+        if not starts:
+            return []
+        created = []
+        for _path, req in starts:
+            try:
+                created_req = await self._start_one_web_giveaway(req)
+            except Exception:
+                log.exception(
+                    "web giveaway start failed (guild_id=%s, channel_id=%s)",
+                    req.get("guild_id"), req.get("channel_id"),
+                )
+                created_req = None
+            if created_req is not None:
+                created.append(created_req)
+        _clear_drained_web_cancel_requests(
+            [path for path, _req in starts if path is not None],
+            clear_legacy=any(path is None for path, _req in starts),
+            legacy_remaining=[
+                req for path, req in items
+                if path is None and isinstance(req, dict)
+                and str(req.get("action") or "") != "start"
+            ],
+        )
+        return created
+
+    async def _start_one_web_giveaway(self, req: dict):
+        """Validate one web start request and call ``_create_giveaway``.
+
+        Returns the sent message on success, ``None`` when the request
+        is malformed or its guild/channel cannot be resolved (the
+        caller still drops it from the queue).
+        """
+
+        def _int_or_none(value):
+            if isinstance(value, bool):
+                return None
+            if isinstance(value, int):
+                return value
+            if isinstance(value, str):
+                try:
+                    return int(value.strip())
+                except ValueError:
+                    return None
+            return None
+
+        guild_id = _int_or_none(req.get("guild_id"))
+        channel_id = _int_or_none(req.get("channel_id"))
+        prize = str(req.get("prize") or "").strip()
+        winners_count = _int_or_none(
+            req.get("winners_count", req.get("winners", 1)))
+        duration_minutes = _int_or_none(req.get("duration_minutes"))
+        if (
+            not guild_id or guild_id <= 0
+            or not channel_id or channel_id <= 0
+            or not (1 <= len(prize) <= WEB_PRIZE_MAX_LEN)
+            or winners_count is None
+            or not (WEB_WINNERS_MIN <= winners_count <= WEB_WINNERS_MAX)
+            or duration_minutes is None
+            or not (WEB_DURATION_MINUTES_MIN <= duration_minutes <= WEB_DURATION_MINUTES_MAX)
+        ):
+            log.warning("dropping malformed web giveaway start request: %r", req)
+            return None
+
+        get_guild = getattr(self.bot, "get_guild", None)
+        guild = get_guild(guild_id) if get_guild else None
+        if guild is None:
+            log.warning(
+                "dropping web giveaway start for unknown guild_id=%s", guild_id)
+            return None
+
+        channel = None
+        get_channel = getattr(guild, "get_channel", None)
+        if get_channel is not None:
+            channel = get_channel(channel_id)
+        if channel is None:
+            fetch_channel = getattr(self.bot, "fetch_channel", None)
+            if fetch_channel is not None:
+                try:
+                    channel = await fetch_channel(channel_id)
+                except Exception:
+                    channel = None
+            # A fetched channel from another guild must never be posted to.
+            chan_guild = getattr(channel, "guild", None) if channel else None
+            if chan_guild is not None and getattr(chan_guild, "id", None) != guild_id:
+                channel = None
+        if channel is None or not hasattr(channel, "send"):
+            log.warning(
+                "dropping web giveaway start for unknown channel_id=%s in guild_id=%s",
+                channel_id, guild_id,
+            )
+            return None
+
+        author = _WebRequestAuthor(_int_or_none(req.get("requested_by")))
+        get_member = getattr(guild, "get_member", None)
+        if get_member is not None and author.id:
+            member = get_member(author.id)
+            if member is not None and hasattr(member, "mention"):
+                author = member
+        if author.id and isinstance(author, _WebRequestAuthor):
+            get_user = getattr(self.bot, "get_user", None)
+            user = get_user(author.id) if get_user else None
+            if user is not None and hasattr(user, "mention"):
+                author = user
+
+        msg, _end_time = await _create_giveaway(
+            self.bot,
+            channel,
+            guild_id,
+            author,
+            duration_minutes * 60,
+            prize,
+            winners_count,
+        )
+        return msg
+
 
     async def _end_giveaway(self, gw: dict, data: dict):
         """End one giveaway and move its record to history.

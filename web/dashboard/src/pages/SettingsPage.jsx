@@ -252,6 +252,9 @@ const SettingsPage = () => {
   // (Data/giveaways.json active entries). Start/reroll still need
   // Discord; cancel goes through the bot-mediated web queue
   // (POST /settings/giveaways/{guild}/cancel, gate default OFF).
+  // (Data/giveaways.json active entries). Starting from the web is
+  // bot-mediated (queued request, gate default OFF); ending/rerolling
+  // still need the bot, so there is no cancel action here.
   const [giveaways, setGiveaways] = useState([]);
   const [giveawayHistory, setGiveawayHistory] = useState([]);
   const [giveawaysLoaded, setGiveawaysLoaded] = useState(false);
@@ -260,6 +263,15 @@ const SettingsPage = () => {
   const [giveawayCancelBusyId, setGiveawayCancelBusyId] = useState("");
   const [giveawayCancelSuccess, setGiveawayCancelSuccess] = useState("");
   const [giveawayCancelError, setGiveawayCancelError] = useState("");
+  // Web start form (bot-mediated): queues a start request the bot cog
+  // drains through _create_giveaway; only rendered for write/owner.
+  const [giveawayStartChannelId, setGiveawayStartChannelId] = useState("");
+  const [giveawayStartPrize, setGiveawayStartPrize] = useState("");
+  const [giveawayStartWinners, setGiveawayStartWinners] = useState("1");
+  const [giveawayStartDurationMinutes, setGiveawayStartDurationMinutes] = useState("");
+  const [giveawayStartSaving, setGiveawayStartSaving] = useState(false);
+  const [giveawayStartSuccess, setGiveawayStartSuccess] = useState("");
+  const [giveawayStartError, setGiveawayStartError] = useState("");
   // Role menus block: read-only mirror of the panels the bot posts in
   // Discord (f.setup -> Role Menu). Creating/publishing a panel posts
   // a Discord message, so there is deliberately no write action here.
@@ -384,6 +396,12 @@ const SettingsPage = () => {
     setGiveawayCancelBusyId("");
     setGiveawayCancelSuccess("");
     setGiveawayCancelError("");
+    setGiveawayStartChannelId("");
+    setGiveawayStartPrize("");
+    setGiveawayStartWinners("1");
+    setGiveawayStartDurationMinutes("");
+    setGiveawayStartSuccess("");
+    setGiveawayStartError("");
     setRoleMenus([]);
     setRoleMenusLoaded(false);
     setRoleMenuError("");
@@ -733,6 +751,47 @@ const SettingsPage = () => {
     }
   };
 
+  // Bot-mediated web giveaway start: the API only queues the request
+  // (503 feature_disabled while FLOW_GIVEAWAY_WEB_START_ENABLED is off);
+  // the bot cog drains it and posts the announcement. Error details are
+  // stable codes from the API, mapped to localized messages here.
+  const handleGiveawayStart = async (e) => {
+    if (e) e.preventDefault();
+    setGiveawayStartSaving(true);
+    setGiveawayStartSuccess("");
+    setGiveawayStartError("");
+    try {
+      await axios.post(`${API_BASE_URL}/settings/giveaways/${activeGuildId}/start`, {
+        channel_id: giveawayStartChannelId,
+        prize: giveawayStartPrize.trim(),
+        winners_count: Number(giveawayStartWinners),
+        duration_minutes: Number(giveawayStartDurationMinutes),
+      });
+      setGiveawayStartSuccess(t('settings.giveaways.start_success'));
+      setGiveawayStartPrize("");
+      try {
+        const res = await axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}?include_history=true`);
+        setGiveaways(Array.isArray(res.data.active) ? res.data.active : []);
+        setGiveawayHistory((Array.isArray(res.data.history) ? res.data.history : []).slice(0, 20));
+        setGiveawaysLoaded(true);
+      } catch { /* refresh is optional */ }
+    } catch (err) {
+      const detail = err?.response?.data?.detail;
+      const localized = {
+        feature_disabled: 'settings.giveaways.start_disabled',
+        invalid_channel_id: 'settings.giveaways.start_invalid_channel',
+        invalid_prize: 'settings.giveaways.start_invalid_prize',
+        invalid_winners: 'settings.giveaways.start_invalid_winners',
+        invalid_duration: 'settings.giveaways.start_invalid_duration',
+      }[detail];
+      setGiveawayStartError(localized
+        ? t(localized)
+        : t(err?.response?.status === 503 ? 'settings.giveaways.start_disabled' : 'settings.giveaways.start_failed'));
+    } finally {
+      setGiveawayStartSaving(false);
+    }
+  };
+
   const handleAutoModRuleChange = (rule, field, value) => {
     setAutoModRules(prev => ({ ...prev, [rule]: { ...prev[rule], [field]: value } }));
     setAutoModSuccess("");
@@ -1008,6 +1067,7 @@ const SettingsPage = () => {
   const isReadOnlyLevelSettings = guildPermission !== 'write' && guildPermission !== 'owner';
   const canSaveLevelSettings = levelSettingsLoaded && !isReadOnlyLevelSettings && !levelSettingsSaving;
   const isReadOnlyGiveaways = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyGiveawayStart = guildPermission !== 'write' && guildPermission !== 'owner';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -1579,6 +1639,7 @@ const SettingsPage = () => {
         )}
       </div>
       {/* ── Active giveaways (list + web cancel; independent of category) ── */}
+      {/* ── Active giveaways (independent of category) ── */}
       <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.giveaways.title')}
@@ -1671,6 +1732,81 @@ const SettingsPage = () => {
               </div>
             );
           })
+        )}
+        {!isReadOnlyGiveawayStart && (
+          <form onSubmit={handleGiveawayStart} style={{ marginTop: '16px', marginBottom: '12px' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '12px' }}>
+              🎉 {t('settings.giveaways.start_title')}
+            </h3>
+            <label htmlFor="settings-giveaway-start-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.giveaways.channel')}
+            </label>
+            <select
+              id="settings-giveaway-start-channel"
+              value={giveawayStartChannelId}
+              onChange={(e) => { setGiveawayStartChannelId(e.target.value); setGiveawayStartSuccess(""); setGiveawayStartError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '12px' }}
+            >
+              <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.giveaways.start_pick_channel')}</option>
+              {availableChannels.map(ch => (
+                <option key={ch.channel_id || ch.id} value={ch.channel_id || ch.id} style={{ background: 'var(--bg-color)' }}>
+                  # {ch.channel_name || ch.name}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="settings-giveaway-start-prize" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.giveaways.start_prize')}
+            </label>
+            <input
+              id="settings-giveaway-start-prize"
+              type="text"
+              value={giveawayStartPrize}
+              maxLength={100}
+              onChange={(e) => { setGiveawayStartPrize(e.target.value); setGiveawayStartSuccess(""); setGiveawayStartError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '12px', boxSizing: 'border-box' }}
+            />
+            <label htmlFor="settings-giveaway-start-winners" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.giveaways.winners')}
+            </label>
+            <input
+              id="settings-giveaway-start-winners"
+              type="number"
+              min="1"
+              max="20"
+              value={giveawayStartWinners}
+              onChange={(e) => { setGiveawayStartWinners(e.target.value); setGiveawayStartSuccess(""); setGiveawayStartError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '12px', boxSizing: 'border-box' }}
+            />
+            <label htmlFor="settings-giveaway-start-duration" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.giveaways.start_duration_minutes')}
+            </label>
+            <input
+              id="settings-giveaway-start-duration"
+              type="number"
+              min="1"
+              max="10080"
+              value={giveawayStartDurationMinutes}
+              onChange={(e) => { setGiveawayStartDurationMinutes(e.target.value); setGiveawayStartSuccess(""); setGiveawayStartError(""); }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '12px', boxSizing: 'border-box' }}
+            />
+            {giveawayStartSuccess && (
+              <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {giveawayStartSuccess}
+              </div>
+            )}
+            {giveawayStartError && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }} role="alert">
+                {giveawayStartError}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={giveawayStartSaving}
+              style={{ padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600, border: 'none', borderRadius: '8px', cursor: giveawayStartSaving ? 'not-allowed' : 'pointer', opacity: giveawayStartSaving ? 0.6 : 1 }}
+            >
+              {giveawayStartSaving ? t('common.loading') : t('settings.giveaways.start_button')}
+            </button>
+          </form>
         )}
         {giveawaysLoaded && (
           <details style={{ marginTop: '4px', marginBottom: '12px' }}>

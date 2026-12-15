@@ -32,6 +32,18 @@ const GIVEAWAY_KEYS = [
   'settings.giveaways.cancel_queued',
   'settings.giveaways.cancel_feature_disabled',
   'settings.giveaways.cancel_failed',
+  'settings.giveaways.start_title',
+  'settings.giveaways.start_pick_channel',
+  'settings.giveaways.start_prize',
+  'settings.giveaways.start_duration_minutes',
+  'settings.giveaways.start_button',
+  'settings.giveaways.start_success',
+  'settings.giveaways.start_failed',
+  'settings.giveaways.start_disabled',
+  'settings.giveaways.start_invalid_channel',
+  'settings.giveaways.start_invalid_prize',
+  'settings.giveaways.start_invalid_winners',
+  'settings.giveaways.start_invalid_duration',
 ];
 
 test('giveaway keys exist in all five locales', () => {
@@ -80,4 +92,12 @@ test('SettingsPage wires the write-gated giveaway cancel action', () => {
   assert.match(settingsPageSource, /settings\.giveaways\.cancel_feature_disabled/);
   // Other errors fall back to the localized cancel-failed message.
   assert.match(settingsPageSource, /getRequestError\(err, t\('settings\.giveaways\.cancel_failed'\)\)/);
+  // The only writes against the giveaways endpoint are the bot-mediated
+  // cancel/start POSTs (gated write/owner in UI, verify_write_access + env
+  // gates on the API); end/reroll stay Discord-only here.
+  assert.match(settingsPageSource, /axios\.post\(`\$\{API_BASE_URL\}\/settings\/giveaways\/\$\{activeGuildId\}\/start`/);
+  assert.match(settingsPageSource, /duration_minutes: Number\(giveawayStartDurationMinutes\)/);
+  assert.match(settingsPageSource, /!isReadOnlyGiveawayStart/);
+  assert.match(settingsPageSource, /feature_disabled: 'settings\.giveaways\.start_disabled'/);
+  assert.match(settingsPageSource, /settings\.giveaways\.start_via_discord_hint|settings\.giveaways\.start_disabled/);
 });
