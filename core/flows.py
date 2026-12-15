@@ -45,6 +45,7 @@ import logging
 import os
 import re
 import time
+import uuid
 
 log = logging.getLogger(__name__)
 
@@ -251,16 +252,19 @@ MEMBER_TARGET_ACTIONS = frozenset({
 _CUSTOM_EMOJI_RE = re.compile(r"^<a?:[A-Za-z0-9_]{2,32}:\d{5,32}>$")
 
 # Reference action -> events-it-can-emit table for the static cycle
-# check (RES-1 §4.2 Layer 2), populated honestly for today's surface
-# (FIX-SEC-CORE M-1). Only `grant_xp` can emit a current trigger:
-# leveling.add_xp can level the target up, emitting `level_up`. No
-# economy event exists in EVENTS, so `grant_coins` emits nothing;
-# reactions, nicknames, timeouts and role ops likewise emit no
-# current trigger (a future message/role-update trigger must add
-# its edges here). The runtime in-flight/trace guards stay as the
-# second layer if an emission path slips past this table.
+# check (RES-1 §4.2 Layer 2; FLOW-P3 §5.2 internal-hop edges). Only
+# internal cog-generated hops are declared here — gateway-visible
+# side effects of bot actions (real role grants, real sends) are
+# origin-suppressed and never chain (R13), so they earn no edge.
+# `grant_xp` can level the target up, producing a `level_up` hop
+# (leveling.add_xp decides the crossing and emits it; the cog
+# captures that emission as a hop instead of dropping it);
+# `send_message` produces a `message_created` hop carrying ids
+# only — no content match view (FLOW-P3 §5.5). Every other kind
+# explicitly emits nothing in v1; invoke adapters (3C) must declare
+# any future edge here or `find_cycle` cannot see it.
 ACTION_EMITTED_EVENTS = {
-    "send_message": (),
+    "send_message": ("message_created",),
     "grant_role": (),
     "revoke_role": (),
     "timeout_member": (),
@@ -291,6 +295,65 @@ def content_triggers_enabled(env=None) -> bool:
     """
     env = os.environ if env is None else env
     return str(env.get("FLOW_CONTENT_TRIGGERS_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
+def chaining_enabled(env=None) -> bool:
+    """True only when flow->flow chaining is deliberately on.
+
+    FLOW-P3 §6 per-feature gate ``FLOW_CHAINING_ENABLED``, default
+    OFF: with it off, depth-0 firing is unaffected and declared
+    hops drain as no-ops (nothing is enqueued). Independent of the
+    global ``FLOW_ENABLED`` switch — both must be on for a hop.
+    """
+    env = os.environ if env is None else env
+    return str(env.get("FLOW_CHAINING_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
+# Ephemeral content-bearing keys a hop must never carry (FLOW-P3
+# §5.5): hops transport ids and numbers only, so a content
+# condition can never match bot-generated text through a chain.
+_HOP_STRIPPED_KEYS = ("_content_match_view", "content", "_content",
+                      "message_content", "content_view")
+
+
+def build_hop_event(event, emitted_type, *, level=None, old_level=None,
+                    channel_id=None, drop_message_ref=False, trace_id=None,
+                    depth=None):
+    """Build an internal hop event from ``event`` (FLOW-P3 §5.4).
+
+    The hop inherits the origin guild, actor and trace verbatim —
+    there is deliberately no guild parameter, so a hop can never
+    cross guilds — and advances ``depth`` by one under
+    ``origin="flow"`` + ``internal_hop=True``. Content-bearing keys
+    are stripped; ``level``/``old_level``/``channel_id`` override
+    only when explicitly given.
+    """
+    hop = dict(event or {})
+    for key in _HOP_STRIPPED_KEYS:
+        hop.pop(key, None)
+    values = hop.get("values")
+    hop["values"] = dict(values) if isinstance(values, dict) else values
+    hop["type"] = emitted_type
+    hop["origin"] = "flow"
+    hop["internal_hop"] = True
+    hop["depth"] = _coerce_int(hop.get("depth"), 0) + 1
+    if depth is not None:
+        hop["depth"] = _coerce_int(depth, 0)
+    if trace_id:
+        hop["trace_id"] = str(trace_id)
+    if not hop.get("trace_id"):
+        hop["trace_id"] = uuid.uuid4().hex
+    if level is not None:
+        hop["level"] = _coerce_int(level, 0)
+        if isinstance(hop.get("values"), dict):
+            hop["values"]["level"] = hop["level"]
+    if old_level is not None:
+        hop["old_level"] = _coerce_int(old_level, 0)
+    if channel_id is not None:
+        hop["channel_id"] = str(channel_id)
+    if drop_message_ref:
+        hop["message_id"] = None
+    return hop
 
 
 def _is_snowflake(value) -> bool:
@@ -930,6 +993,11 @@ def _rule_has_content_condition(rule) -> bool:
 
 def condition_matches(condition, event) -> bool:
     kind = condition.get("kind")
+    # FLOW-P3 §5.5: content conditions are closed on hops in v1 —
+    # a hop carries no content match view, so no content literal
+    # may ever match bot-generated output through a chain.
+    if event.get("internal_hop") and str(kind or "").startswith("content_"):
+        return False
     if kind == "level_at_least":
         threshold = _coerce_int(condition.get("level"), 0)
         new_level = _coerce_int(event.get("level"), 0)
@@ -1455,7 +1523,8 @@ def l2_approval_denial(rule, *, enabler_id=None, approval=None):
 
 def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
                        global_off=False, guild_suspended=False, panic_locked=None,
-                       visited=None, daily_count=0, content_feature_off=None):
+                       visited=None, daily_count=0, content_feature_off=None,
+                       fired_so_far=0):
     """Decide firing for every action of every matching rule.
 
     ``ctx_for(rule, action, event)`` builds the ceiling context dict.
@@ -1463,6 +1532,12 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
     per-trace visited set (callers thread it across chained hops).
     Denials are silent to members by construction — nothing here
     produces chat text; the caller audits every decision.
+
+    ``fired_so_far`` carries the per-trace rule budget across hops
+    (FLOW-P3 §5.4.3): ``MAX_RULES_PER_EVENT`` caps rules fired per
+    *trace*, not per hop event, so fan-out cannot multiply through
+    chaining. Callers thread it like ``visited`` by counting the
+    distinct rules fired per hop.
     """
     event = event or {}
     decisions = []
@@ -1474,14 +1549,20 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
         content_feature_off = not content_triggers_enabled()
 
     # Layer 1: bot-origin (and flow-origin) events never fire rules.
-    if event.get("actor_is_bot") or event.get("origin") in ("bot", "flow"):
+    # The one exception is a cog-generated internal hop
+    # (FLOW-P3 §5.1): origin "flow" + internal_hop — gateway events
+    # never carry that flag (the cog strips it at its entry point),
+    # so this reopens no gateway re-entry path.
+    is_internal_hop = bool(event.get("internal_hop")) and event.get("origin") == "flow"
+    if event.get("actor_is_bot") or (
+            event.get("origin") in ("bot", "flow") and not is_internal_hop):
         return [{
             "rule_id": None, "action": None,
             "outcome": "suppressed_bot_origin", "reason": "bot_origin",
             "dry_run": bool(dry_run), "rendered": None, "suspend_rule": False,
         }], visited
 
-    fired = 0
+    fired = _coerce_int(fired_so_far, 0)
     for rule in rules or ():
         if str(rule.get("event_type")) != str(event.get("type")):
             continue

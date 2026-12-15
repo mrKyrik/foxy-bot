@@ -14,6 +14,7 @@ raises into the host and never changes host behavior.
 from __future__ import annotations
 
 import asyncio
+import collections
 import inspect
 import logging
 import contextvars
@@ -47,10 +48,23 @@ _ID_RE = re.compile(r"\d{5,32}")
 # In-flight guard (Phase 2): while one event is being dispatched and
 # executed, a nested emission caused by an action (grant_xp levelling
 # the target up inside leveling.add_xp, which emits level_up) must
-# never re-enter the dispatcher — flow-caused hops stay at depth 0 by
-# construction (catalog §6.1c). A ContextVar scopes the guard to the
-# current task, so independent concurrent events still dispatch.
+# never re-enter the dispatcher recursively — the per-guild lock is
+# not reentrant. FLOW-P3 §5.1/§5.4 replaces the blanket drop with an
+# origin-aware one: with chaining enabled, a nested emission is
+# captured into the pending list below and the worklist (inside the
+# already-held lock, no recursion) turns a *declared* emission into
+# an internal hop after the producing action succeeds; every other
+# nested emission is dropped/counted exactly as before. With
+# chaining off (the default) the Phase-2 drop is unchanged. A
+# ContextVar scopes the guard to the current task, so independent
+# concurrent events still dispatch.
 _FLOW_IN_FLIGHT = contextvars.ContextVar("flow_in_flight", default=False)
+
+# FLOW-P3 §5.4 capture list for nested emissions during execution:
+# handle_event appends (event, guild, member, channel, message)
+# tuples while _handle_event_inner holds the lock; the worklist
+# consumes them per successful action. None outside a dispatch.
+_FLOW_PENDING_HOPS = contextvars.ContextVar("flow_pending_hops", default=None)
 
 # M-11: bot-origin suppressions are counted per guild (loop
 # diagnosability) and audited on a sample — first hit, then every
@@ -541,18 +555,34 @@ class Flows(commands.Cog):
         one lock across both means a concurrent event can neither
         race a stale daily count nor double-fire past the caps.
         Different guilds never block each other. Flow-caused nested
-        emissions (same task, while an event is in flight) are also
-        dropped: actions never chain into new firings (catalog §6.1c).
+        emissions (same task, while an event is in flight) never
+        re-enter recursively: with chaining disabled they are
+        dropped/counted as before; with it enabled they are
+        captured for the worklist (FLOW-P3 §5.4), which runs inside
+        the already-held guild lock after the producing action
+        succeeds. External events never carry ``internal_hop`` —
+        the flag is stripped here so only cog-generated hops (built
+        by the worklist after this entry point) can chain.
         """
         if guild is None:
             return []
         if _FLOW_IN_FLIGHT.get():
+            pending = _FLOW_PENDING_HOPS.get()
+            if pending is not None and flow_core.chaining_enabled():
+                # Declared or not is decided by the worklist after
+                # the producing action succeeds; capture verbatim.
+                pending.append(
+                    (dict(event or {}), guild, member, channel, message))
+                return []
             # M-11: an in-flight drop used to vanish silently. Count
             # it and leave a sampled audit row so nested-emission
             # loops are diagnosable; suppression itself is unchanged.
             await self._record_suppressed(guild, event, member,
                                           "flow_in_flight", sampled_audit=True)
             return []
+        if isinstance(event, dict) and event.get("internal_hop"):
+            event = dict(event)
+            event.pop("internal_hop", None)
         token = _FLOW_IN_FLIGHT.set(True)
         try:
             async with self._guild_lock(guild.id):
@@ -612,65 +642,210 @@ class Flows(commands.Cog):
         # the core layer fails closed (reward_cap_unknown).
         reward_ctx = await self._reward_context(db, guild, rules, event, member)
 
-        ctx_cache = {}
-
-        def ctx_for(rule, action, ev):
-            # Key must include the concrete target: two grant_role
-            # actions on different roles need different contexts.
-            key = (str(rule.get("id")), action.get("kind"),
-                   str(action.get("role_id") or ""), str(action.get("channel_id") or ""),
-                   str(action.get("amount") or ""), str(action.get("emoji") or ""))
-            if key not in ctx_cache:
-                if action.get("kind") in ("send_message", "add_reaction"):
-                    ctx, _ch = self._send_ctx(guild, rule, action, channel)
-                    ctx["panic_locked"] = panic_locked
-                else:
-                    ctx = self._ceiling_ctx(guild, rule, action, member)
-                    ctx["panic_locked"] = panic_locked
-                if action.get("kind") == "add_reaction" and message is not None:
-                    ctx["message_present"] = True
-                extra = reward_ctx.get((str(rule.get("id")), action.get("kind")))
-                if extra:
-                    ctx.update(extra)
-                ctx_cache[key] = ctx
-            return ctx_cache[key]
-
-        decisions, _visited = flow_core.dispatch_decisions(
-            event, rules, ctx_for=ctx_for, limiter=self.limiter,
-            dry_run=dry_run,
-            global_off=flow_core.global_kill_switch_active(),
-            content_feature_off=not flow_core.content_triggers_enabled(),
-            guild_suspended=_guild_suspended(guild.id),
-            panic_locked=panic_locked,
-            daily_count=daily_count,
-        )
-        if not dry_run:
-            # The limiter spent budget synchronously during dispatch;
-            # persist those stamps now (before execution) so a crash
-            # mid-action cannot refund a cooldown (item 4).
-            await self._persist_fired_stamps(guild, event, decisions)
-        # FLOW-LOAD: decisions reuse this event's already-loaded rules
-        # (no per-decision get_flow_rule re-read) and breaker snapshots
-        # flush once per dirtied rule at event end, still under the
-        # guild lock. A crash mid-event loses at most this event's
-        # breaker stamps — the same window in which its audit rows are
-        # not yet written; suspensions persist immediately via
-        # update_flow_rule and never depend on this flush.
+        # FLOW-P3 §5.4 worklist dispatch (no recursion: the guild
+        # lock is not reentrant). The origin event is dispatched and
+        # executed; every successful action with a declared edge
+        # enqueues its internal hop (depth+1, same trace) onto the
+        # worklist, drained here under the same lock. Visited set,
+        # per-trace fired count and the daily counter thread across
+        # hops, so MAX_RULES_PER_EVENT and DAILY_GUILD_CAP bind the
+        # whole trace, not each hop. With chaining off, hops are
+        # never enqueued and the loop runs exactly the origin event.
         rule_cache = {(str(guild.id), str(r.get("id"))): r
                       for r in rules if r.get("id") is not None}
-        # M-2: fresh rule copies loaded at execution time (once per
-        # rule per event — the FLOW-LOAD read bound still holds),
-        # against which each queued decision is bound before it runs.
-        fresh_cache = {}
+        pending_hops = []
+        pending_token = _FLOW_PENDING_HOPS.set(pending_hops)
+        worklist = collections.deque([(event, member, channel, message)])
+        visited = set()
+        trace_fired = 0
+        all_decisions = []
         breaker_dirty = set()
-        for decision in decisions:
-            await self._apply_decision(decision, guild, member, channel, event, message=message,
-                                       _rule_cache=rule_cache,
-                                       _breaker_dirty=breaker_dirty,
-                                       _fresh_cache=fresh_cache)
+        try:
+            while worklist:
+                hop_event, hop_member, hop_channel, hop_message = \
+                    worklist.popleft()
+                ctx_cache = {}
+
+                def ctx_for(rule, action, ev, _member=hop_member,
+                            _channel=hop_channel, _message=hop_message,
+                            _cache=ctx_cache):
+                    # Key must include the concrete target: two grant_role
+                    # actions on different roles need different contexts.
+                    key = (str(rule.get("id")), action.get("kind"),
+                           str(action.get("role_id") or ""), str(action.get("channel_id") or ""),
+                           str(action.get("amount") or ""), str(action.get("emoji") or ""))
+                    if key not in _cache:
+                        if action.get("kind") in ("send_message", "add_reaction"):
+                            ctx, _ch = self._send_ctx(guild, rule, action, _channel)
+                            ctx["panic_locked"] = panic_locked
+                        else:
+                            ctx = self._ceiling_ctx(guild, rule, action, _member)
+                            ctx["panic_locked"] = panic_locked
+                        if action.get("kind") == "add_reaction" and _message is not None:
+                            ctx["message_present"] = True
+                        extra = reward_ctx.get((str(rule.get("id")), action.get("kind")))
+                        if extra:
+                            ctx.update(extra)
+                        _cache[key] = ctx
+                    return _cache[key]
+
+                decisions, visited = flow_core.dispatch_decisions(
+                    hop_event, rules, ctx_for=ctx_for, limiter=self.limiter,
+                    dry_run=dry_run,
+                    global_off=flow_core.global_kill_switch_active(),
+                    content_feature_off=not flow_core.content_triggers_enabled(),
+                    guild_suspended=_guild_suspended(guild.id),
+                    panic_locked=panic_locked,
+                    daily_count=daily_count,
+                    visited=visited,
+                    fired_so_far=trace_fired,
+                )
+                trace_fired += len({
+                    str(d.get("rule_id")) for d in decisions
+                    if d.get("rule_id")
+                    and d.get("outcome") in ("executed", "dry_run")})
+                if not dry_run:
+                    # The limiter spent budget synchronously during dispatch;
+                    # persist those stamps now (before execution) so a crash
+                    # mid-action cannot refund a cooldown (item 4).
+                    await self._persist_fired_stamps(guild, hop_event, decisions)
+                    daily_count += sum(
+                        1 for d in decisions if d.get("outcome") == "executed")
+                # M-2: fresh rule copies loaded at execution time (once per
+                # rule per hop — the FLOW-LOAD read bound still holds),
+                # against which each queued decision is bound before it runs.
+                fresh_cache = {}
+                for decision in decisions:
+                    capture_before = len(pending_hops)
+                    result = await self._apply_decision(
+                        decision, guild, hop_member, hop_channel, hop_event,
+                        message=hop_message,
+                        _rule_cache=rule_cache,
+                        _breaker_dirty=breaker_dirty,
+                        _fresh_cache=fresh_cache)
+                    final_outcome, _final_reason = result or (
+                        decision.get("outcome"), decision.get("reason"))
+                    captured = pending_hops[capture_before:]
+                    del pending_hops[capture_before:]
+                    hops, consumed = await self._success_hops(
+                        guild, decision, final_outcome, hop_event,
+                        hop_member, hop_channel, captured, dry_run,
+                        rule_cache=rule_cache, all_decisions=all_decisions)
+                    # Captures no declared edge consumed are gateway
+                    # re-entry (§5.1): dropped/counted as before.
+                    for _cap_event, _cap_guild, _cap_member, _cap_ch, _cap_msg \
+                            in captured[consumed:]:
+                        await self._record_suppressed(
+                            _cap_guild, _cap_event, _cap_member,
+                            "flow_in_flight", sampled_audit=True)
+                    worklist.extend(hops)
+                    all_decisions.append(decision)
+        finally:
+            _FLOW_PENDING_HOPS.reset(pending_token)
+        # FLOW-LOAD: breaker snapshots flush once per dirtied rule at
+        # trace end, still under the guild lock. A crash mid-trace
+        # loses at most this trace's breaker stamps — the same window
+        # in which its audit rows are not yet written; suspensions
+        # persist immediately via update_flow_rule and never depend
+        # on this flush.
         for dirty_guild, dirty_rule in breaker_dirty:
             await self._flush_breaker_persist(dirty_guild, dirty_rule)
-        return decisions
+        return all_decisions
+
+    async def _success_hops(self, guild, decision, final_outcome, event,
+                            member, channel, captured, dry_run, *,
+                            rule_cache=None, all_decisions=None):
+        """Enqueue-able hops for one applied decision (FLOW-P3 §5.4).
+
+        Returns ``(hops, consumed)``: worklist tuples
+        ``(hop_event, member, channel, message)`` and how many of
+        ``captured`` nested emissions a declared edge consumed. A
+        hop is produced only after the action *succeeded* (live
+        ``executed``, or ``dry_run`` in a preview), only when
+        chaining is enabled at this hop, and only for edges declared
+        in ``ACTION_EMITTED_EVENTS``. Beyond ``DEPTH_CAP`` the
+        would-be hop is audited ``denied_depth`` instead of enqueued.
+        """
+        action = decision.get("action") or {}
+        emitted = flow_core.ACTION_EMITTED_EVENTS.get(action.get("kind") or "", ())
+        if not emitted:
+            return [], 0
+        succeeded = final_outcome == "executed" or (
+            dry_run and decision.get("outcome") == "dry_run")
+        if not succeeded or not flow_core.chaining_enabled():
+            return [], 0
+        hops = []
+        consumed = 0
+        for emitted_type in emitted:
+            candidates = []
+            if emitted_type == "level_up" and action.get("kind") == "grant_xp":
+                if dry_run:
+                    # No leveling emission happens in a preview; show
+                    # the hop the live crossing would produce from
+                    # this event's own level pair.
+                    candidates.append((
+                        flow_core.build_hop_event(
+                            event, "level_up",
+                            level=event.get("level"),
+                            old_level=event.get("old_level")),
+                        member, channel, None))
+                else:
+                    # The crossing is leveling's to decide: only a
+                    # level_up emission captured during add_xp (with
+                    # its real level/old_level pair) becomes a hop.
+                    for cap_event, _cap_guild, cap_member, cap_channel, \
+                            cap_message in captured:
+                        if cap_event.get("type") == "level_up":
+                            # The captured emission carries leveling's
+                            # own fresh trace/depth; the hop belongs to
+                            # the producing trace at producing depth+1.
+                            candidates.append((
+                                flow_core.build_hop_event(
+                                    cap_event, "level_up",
+                                    trace_id=event.get("trace_id"),
+                                    depth=flow_core._coerce_int(
+                                        event.get("depth"), 0) + 1),
+                                cap_member, cap_channel, cap_message))
+                            consumed += 1
+            elif emitted_type == "message_created" and action.get("kind") == "send_message":
+                # Ids only (§5.2/§5.5): the sent channel's id rides
+                # the hop; no message ref and no content view.
+                target_channel = channel
+                if action.get("channel_id"):
+                    try:
+                        target_channel = guild.get_channel(
+                            int(action["channel_id"])) or channel
+                    except Exception:
+                        target_channel = channel
+                candidates.append((
+                    flow_core.build_hop_event(
+                        event, "message_created",
+                        channel_id=(str(target_channel.id)
+                                    if target_channel is not None else None),
+                        drop_message_ref=True),
+                    member, target_channel, None))
+            for hop in candidates:
+                hop_event = hop[0]
+                if hop_event.get("depth", 0) > flow_core.DEPTH_CAP:
+                    rule = (rule_cache or {}).get(
+                        (str(guild.id), str(decision.get("rule_id"))))
+                    denial = {
+                        "rule_id": decision.get("rule_id"),
+                        "action": action,
+                        "outcome": "denied_depth",
+                        "reason": "depth_exceeded",
+                        "dry_run": bool(dry_run),
+                        "rendered": None,
+                        "suspend_rule": False,
+                    }
+                    await self._audit(guild, rule, action, "denied_depth",
+                                      "depth_exceeded", denial, hop_event,
+                                      hop[1])
+                    if all_decisions is not None:
+                        all_decisions.append(denial)
+                else:
+                    hops.append(hop)
+        return hops, consumed
 
     async def _reward_context(self, db, guild, rules, event, member):
         """Prefetch reward-cap facts keyed by (rule_id, kind).
@@ -899,6 +1074,10 @@ class Flows(commands.Cog):
             await self._notify_safeguard(
                 guild, rule, "kill_switch", f"kill_switch:{reason}")
         await self._audit(guild, rule, action, outcome, reason, decision, event, member)
+        # FLOW-P3 §5.4: the worklist enqueues a hop only after the
+        # action actually succeeded — report the final outcome
+        # (binding/recheck/execution may have rewritten it).
+        return outcome, reason
 
     async def _load_rule(self, guild_id, rule_id):
         getter = getattr(self.bot.db, "get_flow_rule", None)
