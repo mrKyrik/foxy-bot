@@ -14,6 +14,7 @@ raises into the host and never changes host behavior.
 from __future__ import annotations
 
 import asyncio
+import difflib
 import inspect
 import logging
 import contextvars
@@ -40,6 +41,31 @@ def _bot_owner_ids() -> set:
 
 _LEGACY_DEFAULT_LOCALE = "tr"
 _CATEGORY = "Genel Araçlar"
+
+# Every working spelling of the akis group subcommands (canonical names
+# plus their registered aliases). The unknown-subcommand reply lists
+# these and feeds near-miss tokens (eneble -> enable) to the
+# did-you-mean suggestion, so keep this in sync with the decorators.
+_FLOW_SUBCOMMAND_WORDS = (
+    "ekle", "add", "create", "kur",
+    "liste", "list",
+    "sil", "delete", "remove",
+    "test", "dryrun", "deneme",
+    "enable", "ac", "etkinlestir",
+    "disable", "kapat", "pasif",
+    "istatistik", "stats", "counters", "sayac",
+    "son", "recent", "executions", "gecmis",
+)
+
+
+def _suggest_flow_subcommand(word) -> str:
+    """Closest working subcommand spelling for a near-miss token, or ""."""
+    token = str(word or "").strip().lower()
+    if not token or token in _FLOW_SUBCOMMAND_WORDS:
+        return ""
+    matches = difflib.get_close_matches(
+        token, _FLOW_SUBCOMMAND_WORDS, n=1, cutoff=0.6)
+    return matches[0] if matches else ""
 
 _MENTION_RE = re.compile(r"<(?:@!?&|[@#])(\d+)>")
 _ID_RE = re.compile(r"\d{5,32}")
@@ -421,14 +447,21 @@ class Flows(commands.Cog):
             guild_id=getattr(getattr(ctx, "guild", None), "id", None),
         )
 
+    @staticmethod
+    def _is_flow_manager(ctx) -> bool:
+        """Silent Manage Server check shared by every flows surface."""
+        if getattr(ctx, "guild", None) is None:
+            return False
+        perms = getattr(getattr(ctx, "author", None), "guild_permissions", None)
+        return perms is not None and bool(getattr(perms, "manage_guild", False))
+
     async def _require_manager(self, ctx) -> bool:
         """Gate the management group: guild-only plus Manage Server."""
         loc = await self._loc(ctx)
         if getattr(ctx, "guild", None) is None:
             await ctx.send(t("flows.guild_only", loc))
             return False
-        perms = getattr(getattr(ctx, "author", None), "guild_permissions", None)
-        if perms is None or not getattr(perms, "manage_guild", False):
+        if not self._is_flow_manager(ctx):
             await ctx.send(t("flows.no_permission", loc))
             return False
         return True
@@ -1255,14 +1288,24 @@ class Flows(commands.Cog):
         message sends never ping @everyone/@here or any role/user.
         """
         loc = await self._loc(ctx)
+        # Bare usage is gated exactly like every subcommand: non-managers
+        # and DMs get a short notice instead of the full admin grammar.
+        if getattr(ctx, "guild", None) is None:
+            await ctx.send(t("flows.guild_only", loc))
+            return
+        if not self._is_flow_manager(ctx):
+            await ctx.send(t("flows.bare_no_permission", loc))
+            return
         words = str(rest or "").split()
         if words:
             # Unknown subcommand typed at the group: name it instead of
             # silently reprinting the bare usage (blind-audit friction F5).
-            await ctx.send(
-                t("flows.unknown_subcommand", loc, name=words[0])
-                + "\n" + t("flows.help", loc)
-            )
+            message = t("flows.unknown_subcommand", loc, name=words[0])
+            suggestion = _suggest_flow_subcommand(words[0])
+            if suggestion:
+                message += "\n" + t(
+                    "flows.did_you_mean", loc, suggestion=suggestion)
+            await ctx.send(message + "\n" + t("flows.help", loc))
             return
         await ctx.send(t("flows.help", loc))
 

@@ -588,11 +588,16 @@ class MyHelp(commands.DefaultHelpCommand):
             parts = command.split()
 
             cog_match = False
-            for cog_name in ctx.bot.cogs:
-                if cog_name.lower() == parts[0].lower():
-                    command = cog_name
-                    cog_match = True
-                    break
+            # A real command/alias wins over a cog of the same name:
+            # `f.help flows` must open the akis group page, not the
+            # Flows cog page that shadows the `flows` alias.
+            _get_command = getattr(ctx.bot, "get_command", None)
+            if _get_command is None or _get_command(parts[0]) is None:
+                for cog_name in ctx.bot.cogs:
+                    if cog_name.lower() == parts[0].lower():
+                        command = cog_name
+                        cog_match = True
+                        break
 
             if not cog_match:
                 current_obj = ctx.bot
