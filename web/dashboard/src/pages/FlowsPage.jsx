@@ -90,6 +90,7 @@ const FlowsPage = () => {
   const [auditRuleFilter, setAuditRuleFilter] = useState('');
   const [roles, setRoles] = useState([]);
   const [channels, setChannels] = useState([]);
+  const [members, setMembers] = useState([]);
   const [switches, setSwitches] = useState({ flow_enabled: true, kill_switch_global: false, guild_suspended: false });
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
@@ -152,10 +153,22 @@ const FlowsPage = () => {
       }
     }
     // Helper lists (role/channel picks) must never break the page.
-    const [rolesRes, channelsRes] = await Promise.allSettled([
+    const [rolesRes, channelsRes, membersRes] = await Promise.allSettled([
       axios.get(`${API_BASE_URL}/discord-roles/${activeGuildId}`, FLOW_OPTS),
       axios.get(`${API_BASE_URL}/discord-channels/${activeGuildId}`, FLOW_OPTS),
+      // Best-effort member list for the actor_is picker only; a failed
+      // fetch just leaves the snowflake text input in the editor.
+      axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`, FLOW_OPTS),
     ]);
+    if (membersRes.status === 'fulfilled') {
+      const raw = membersRes.value.data;
+      const list = Array.isArray(raw) ? raw : (raw?.members || []);
+      setMembers(list.map((m) => {
+        const id = String(m?.id || m?.user_id || m?.member_id || '');
+        const name = m?.username || m?.name || m?.global_name || m?.display_name || id;
+        return id ? { id, name: String(name) } : null;
+      }).filter(Boolean));
+    }
     if (rolesRes.status === 'fulfilled') setRoles(rolesRes.value.data.roles || []);
     if (channelsRes.status === 'fulfilled') {
       const d = channelsRes.value.data || {};
@@ -475,6 +488,7 @@ const FlowsPage = () => {
           rules={rules}
           roles={roles}
           channels={channels}
+          members={members}
           locked={locked}
           killSwitchGlobal={switches.kill_switch_global}
           guildSuspended={switches.guild_suspended}
