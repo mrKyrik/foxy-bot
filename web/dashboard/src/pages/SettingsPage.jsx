@@ -95,6 +95,19 @@ const CATEGORIES = [
   { id: 'seviye',  labelKey: 'settings.category.seviye',    icon: <Trophy size={18} />,        channelKey: null               },
 ];
 
+// AutoMod filters (core.automod_rules RULE_KEYS order). Depth rules
+// carry threshold/window/timeout; bounds mirror THRESHOLD_BOUNDS /
+// WINDOW_BOUNDS / MAX_TIMEOUT_MINUTES there. Punishment actions mirror
+// PUNISHMENT_ACTIONS. The same Data/automod.json the Discord cog and
+// f.setup panel use backs this section (GET/PUT /settings/automod).
+const AUTOMOD_RULES = ['antispam', 'antimention', 'anticaps', 'antiduplicate', 'antilink', 'antiprofanity', 'antizalgo'];
+const AUTOMOD_DEPTH_RULES = {
+  antimention: { threshold: [1, 20], window: [1, 300] },
+  anticaps: { threshold: [50, 100], window: [1, 300] },
+  antiduplicate: { threshold: [2, 10], window: [1, 300] },
+};
+const AUTOMOD_ACTIONS = ['delete', 'warn', 'timeout', 'kick'];
+
 // ─── ON/OFF switches ────────────────────────────────────────────────────────
 const SETTINGS_MAP = {
   'mesaj': [
@@ -243,6 +256,65 @@ const SettingsPage = () => {
   const [levelRewardSaving, setLevelRewardSaving] = useState(false);
   const [levelRewardSuccess, setLevelRewardSuccess] = useState("");
   const [levelRewardError, setLevelRewardError] = useState("");
+
+  // AutoMod block: draft mirrors the automod.json sections the Discord
+  // setters write (rules, punishments, whitelist, log channel, ignored
+  // role). Exemptions/ladders stay Discord-managed and are preserved
+  // by the API's partial PUT, so they are not part of the draft.
+  const [autoModRules, setAutoModRules] = useState({});
+  const [autoModPunishments, setAutoModPunishments] = useState({});
+  const [autoModWhitelistText, setAutoModWhitelistText] = useState("");
+  const [autoModLogChannelId, setAutoModLogChannelId] = useState("");
+  const [autoModIgnoredRoleId, setAutoModIgnoredRoleId] = useState("");
+  const [autoModLoaded, setAutoModLoaded] = useState(false);
+  const [autoModSaving, setAutoModSaving] = useState(false);
+  const [autoModSuccess, setAutoModSuccess] = useState("");
+  const [autoModError, setAutoModError] = useState("");
+  const [autoModSavedJson, setAutoModSavedJson] = useState("");
+
+  const autoModDraftFrom = (data) => {
+    const rules = {};
+    const punishments = {};
+    for (const key of AUTOMOD_RULES) {
+      const raw = (data?.rules || {})[key] || {};
+      rules[key] = {
+        enabled: !!raw.enabled,
+        threshold: String(raw.threshold ?? ""),
+        window: String(raw.window ?? ""),
+        timeout_minutes: String(raw.timeout_minutes ?? 0),
+      };
+      const pun = (data?.punishments || {})[key] || {};
+      punishments[key] = {
+        action: pun.action || "delete",
+        timeout_minutes: String(pun.timeout_minutes ?? 0),
+      };
+    }
+    return {
+      rules,
+      punishments,
+      whitelist: (data?.whitelist || []).join("\n"),
+      log_channel_id: data?.log_channel_id || "",
+      ignored_role_id: data?.ignored_role_id || "",
+    };
+  };
+
+  const applyAutoMod = (data) => {
+    const draft = autoModDraftFrom(data);
+    setAutoModRules(draft.rules);
+    setAutoModPunishments(draft.punishments);
+    setAutoModWhitelistText(draft.whitelist);
+    setAutoModLogChannelId(draft.log_channel_id);
+    setAutoModIgnoredRoleId(draft.ignored_role_id);
+    setAutoModSavedJson(JSON.stringify(draft));
+  };
+
+  const autoModDraft = {
+    rules: autoModRules,
+    punishments: autoModPunishments,
+    whitelist: autoModWhitelistText,
+    log_channel_id: autoModLogChannelId,
+    ignored_role_id: autoModIgnoredRoleId,
+  };
   
   // Discord Channels for Manual Private Voice Setup
   const [discordCats, setDiscordCats] = useState([]);
@@ -265,6 +337,9 @@ const SettingsPage = () => {
     setAutoRoleSaved(null);
     setLevelRewardsLoaded(false);
     setLevelRewardError("");
+    setAutoModLoaded(false);
+    setAutoModSavedJson("");
+    setAutoModError("");
 
     if (!activeGuildId) { setLoading(false); return; }
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
@@ -352,7 +427,14 @@ const SettingsPage = () => {
       })
       .catch(err => setLevelRewardError(getRequestError(err, t('settings.levelrewards.load_failed'))));
 
-    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchLevelRewards])
+    const fetchAutoMod = axios.get(`${API_BASE_URL}/settings/automod/${activeGuildId}`)
+      .then(res => {
+        applyAutoMod(res.data);
+        setAutoModLoaded(true);
+      })
+      .catch(err => setAutoModError(getRequestError(err, t('settings.automod.load_failed'))));
+
+    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchLevelRewards, fetchAutoMod])
       .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))))
       .finally(() => setLoading(false));
   }, [activeGuildId, t]);
@@ -555,6 +637,72 @@ const SettingsPage = () => {
     }
   };
 
+  const handleAutoModRuleChange = (rule, field, value) => {
+    setAutoModRules(prev => ({ ...prev, [rule]: { ...prev[rule], [field]: value } }));
+    setAutoModSuccess("");
+    setAutoModError("");
+  };
+
+  const handleAutoModPunishmentChange = (rule, field, value) => {
+    setAutoModPunishments(prev => ({ ...prev, [rule]: { ...prev[rule], [field]: value } }));
+    setAutoModSuccess("");
+    setAutoModError("");
+  };
+
+  const handleAutoModSave = async () => {
+    setAutoModSuccess("");
+    setAutoModError("");
+    const rules = {};
+    const punishments = {};
+    const parseLimit = (raw, min, max) => {
+      const text = String(raw ?? "").trim();
+      if (!/^-?\d+$/.test(text)) return null;
+      const value = parseInt(text, 10);
+      return value >= min && value <= max ? value : null;
+    };
+    for (const key of AUTOMOD_RULES) {
+      const draft = autoModRules[key] || { enabled: false };
+      if (AUTOMOD_DEPTH_RULES[key]) {
+        const bounds = AUTOMOD_DEPTH_RULES[key];
+        const threshold = parseLimit(draft.threshold, bounds.threshold[0], bounds.threshold[1]);
+        const window = parseLimit(draft.window, bounds.window[0], bounds.window[1]);
+        const timeout = parseLimit(draft.timeout_minutes, 0, 1440);
+        if (threshold === null || window === null || timeout === null) {
+          setAutoModError(t('settings.automod.limits_invalid'));
+          return;
+        }
+        rules[key] = { enabled: !!draft.enabled, threshold, window, timeout_minutes: timeout };
+      } else {
+        rules[key] = { enabled: !!draft.enabled };
+      }
+      const pun = autoModPunishments[key] || { action: "delete", timeout_minutes: "0" };
+      const punTimeout = parseLimit(pun.timeout_minutes, 0, 1440);
+      if (punTimeout === null || !AUTOMOD_ACTIONS.includes(pun.action)) {
+        setAutoModError(t('settings.automod.limits_invalid'));
+        return;
+      }
+      punishments[key] = { action: pun.action, timeout_minutes: punTimeout };
+    }
+    const whitelist = autoModWhitelistText.split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+    setAutoModSaving(true);
+    try {
+      const res = await axios.put(`${API_BASE_URL}/settings/automod/${activeGuildId}`, {
+        rules,
+        punishments,
+        whitelist,
+        log_channel_id: autoModLogChannelId || "",
+        ignored_role_id: autoModIgnoredRoleId || "",
+      });
+      applyAutoMod(res.data);
+      setAutoModSuccess(t('settings.automod.saved'));
+    } catch (err) {
+      console.error(err);
+      setAutoModError(getRequestError(err, t('settings.automod.save_failed')));
+    } finally {
+      setAutoModSaving(false);
+    }
+  };
+
   const handleLevelRewardRowChange = (index, field, value) => {
     setLevelRewards(prev => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
     setLevelRewardSuccess("");
@@ -667,6 +815,9 @@ const SettingsPage = () => {
   const canSaveAutoRole = autoRoleLoaded && !isReadOnlyAutoRole && autoRoleDirty && !autoRoleSaving;
   const isReadOnlyLevelRewards = guildPermission !== 'write' && guildPermission !== 'owner';
   const canSaveLevelRewards = levelRewardsLoaded && !isReadOnlyLevelRewards && !levelRewardSaving;
+  const isReadOnlyAutoMod = guildPermission !== 'write' && guildPermission !== 'owner';
+  const autoModDirty = autoModLoaded && !!autoModSavedJson && JSON.stringify(autoModDraft) !== autoModSavedJson;
+  const canSaveAutoMod = autoModLoaded && !isReadOnlyAutoMod && autoModDirty && !autoModSaving;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -1072,6 +1223,167 @@ const SettingsPage = () => {
               }}
             >
               {autoRoleSaving ? t('common.loading') : t('settings.auto_role.save')}
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* ── AutoMod (independent of category, always visible) ── */}
+      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <Shield size={20} color="var(--color-cyan)" /> {t('settings.automod.title')}
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '4px' }}>
+          {t('settings.automod.desc')}
+        </p>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+          {t('settings.automod.hint')} {t('settings.automod.discord_only_note')}
+        </p>
+
+        {!autoModLoaded ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {loading ? t('common.loading') : t('settings.automod.not_loaded')}
+          </div>
+        ) : (
+          <>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '20px' }}>
+              {AUTOMOD_RULES.map((key) => {
+                const ruleDraft = autoModRules[key] || { enabled: false, threshold: "", window: "", timeout_minutes: "0" };
+                const punDraft = autoModPunishments[key] || { action: "delete", timeout_minutes: "0" };
+                const bounds = AUTOMOD_DEPTH_RULES[key];
+                const inputStyle = { width: '100%', boxSizing: 'border-box', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', padding: '10px 14px', borderRadius: '10px' };
+                const labelStyle = { display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '6px' };
+                return (
+                  <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '14px 16px', border: '1px solid var(--panel-border)', borderRadius: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                      <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{t(`settings.automod.rule_${key}`)}</span>
+                      <MotionToggle
+                        isOn={!!ruleDraft.enabled}
+                        label={t(`settings.automod.rule_${key}`)}
+                        toggle={() => { if (!isReadOnlyAutoMod) handleAutoModRuleChange(key, 'enabled', !ruleDraft.enabled); }}
+                      />
+                    </div>
+                    {bounds && (
+                      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                        <div style={{ flex: '1 1 140px' }}>
+                          <label htmlFor={`settings-automod-${key}-threshold`} style={labelStyle}>{t('settings.automod.threshold')}</label>
+                          <input id={`settings-automod-${key}-threshold`} type="number" min={bounds.threshold[0]} max={bounds.threshold[1]} step="1"
+                            value={ruleDraft.threshold} disabled={isReadOnlyAutoMod}
+                            onChange={(e) => handleAutoModRuleChange(key, 'threshold', e.target.value)} style={inputStyle} />
+                        </div>
+                        <div style={{ flex: '1 1 140px' }}>
+                          <label htmlFor={`settings-automod-${key}-window`} style={labelStyle}>{t('settings.automod.window_seconds')}</label>
+                          <input id={`settings-automod-${key}-window`} type="number" min={bounds.window[0]} max={bounds.window[1]} step="1"
+                            value={ruleDraft.window} disabled={isReadOnlyAutoMod}
+                            onChange={(e) => handleAutoModRuleChange(key, 'window', e.target.value)} style={inputStyle} />
+                        </div>
+                        <div style={{ flex: '1 1 140px' }}>
+                          <label htmlFor={`settings-automod-${key}-timeout`} style={labelStyle}>{t('settings.automod.timeout_minutes')}</label>
+                          <input id={`settings-automod-${key}-timeout`} type="number" min="0" max="1440" step="1"
+                            value={ruleDraft.timeout_minutes} disabled={isReadOnlyAutoMod}
+                            onChange={(e) => handleAutoModRuleChange(key, 'timeout_minutes', e.target.value)} style={inputStyle} />
+                        </div>
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                      <div style={{ flex: '1 1 180px' }}>
+                        <label htmlFor={`settings-automod-${key}-punishment`} style={labelStyle}>{t('settings.automod.punishment')}</label>
+                        <select id={`settings-automod-${key}-punishment`} value={punDraft.action} disabled={isReadOnlyAutoMod}
+                          onChange={(e) => handleAutoModPunishmentChange(key, 'action', e.target.value)} style={inputStyle}>
+                          {AUTOMOD_ACTIONS.map(action => (
+                            <option key={action} value={action} style={{ background: 'var(--bg-color)' }}>{t(`settings.automod.action_${action}`)}</option>
+                          ))}
+                        </select>
+                      </div>
+                      {punDraft.action === 'timeout' && (
+                        <div style={{ flex: '1 1 140px' }}>
+                          <label htmlFor={`settings-automod-${key}-punishment-timeout`} style={labelStyle}>{t('settings.automod.timeout_minutes')}</label>
+                          <input id={`settings-automod-${key}-punishment-timeout`} type="number" min="0" max="1440" step="1"
+                            value={punDraft.timeout_minutes} disabled={isReadOnlyAutoMod}
+                            onChange={(e) => handleAutoModPunishmentChange(key, 'timeout_minutes', e.target.value)} style={inputStyle} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <label htmlFor="settings-automod-whitelist" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+              {t('settings.automod.whitelist')}
+            </label>
+            <textarea id="settings-automod-whitelist" rows={3} placeholder={t('settings.automod.whitelist_placeholder')}
+              value={autoModWhitelistText} disabled={isReadOnlyAutoMod}
+              onChange={(e) => { setAutoModWhitelistText(e.target.value); setAutoModSuccess(""); setAutoModError(""); }}
+              style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', padding: '10px 14px', borderRadius: '10px', marginBottom: '6px' }} />
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+              {t('settings.automod.whitelist_hint')}
+            </p>
+
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
+              <div style={{ flex: '1 1 240px' }}>
+                <label htmlFor="settings-automod-log-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                  {t('settings.automod.log_channel')}
+                </label>
+                <select id="settings-automod-log-channel" value={autoModLogChannelId} disabled={isReadOnlyAutoMod}
+                  onChange={(e) => { setAutoModLogChannelId(e.target.value); setAutoModSuccess(""); setAutoModError(""); }}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem' }}>
+                  <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.automod.log_channel_none')}</option>
+                  {autoModLogChannelId && !availableChannels.some(ch => String(ch.channel_id) === autoModLogChannelId) && (
+                    <option value={autoModLogChannelId} style={{ background: 'var(--bg-color)' }}>{autoModLogChannelId}</option>
+                  )}
+                  {availableChannels.map(ch => (
+                    <option key={ch.channel_id} value={ch.channel_id} style={{ background: 'var(--bg-color)' }}>#{ch.channel_name}</option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ flex: '1 1 240px' }}>
+                <label htmlFor="settings-automod-ignored-role" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                  {t('settings.automod.ignored_role')}
+                </label>
+                <select id="settings-automod-ignored-role" value={autoModIgnoredRoleId} disabled={isReadOnlyAutoMod}
+                  onChange={(e) => { setAutoModIgnoredRoleId(e.target.value); setAutoModSuccess(""); setAutoModError(""); }}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem' }}>
+                  <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.automod.ignored_role_none')}</option>
+                  {autoModIgnoredRoleId && !discordRoles.some(role => String(role.id) === autoModIgnoredRoleId) && (
+                    <option value={autoModIgnoredRoleId} style={{ background: 'var(--bg-color)' }}>{autoModIgnoredRoleId}</option>
+                  )}
+                  {discordRoles.map(role => (
+                    <option key={role.id} value={role.id} style={{ background: 'var(--bg-color)' }}>@{role.name}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {isReadOnlyAutoMod && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.automod.read_only')}
+              </div>
+            )}
+            {!isReadOnlyAutoMod && !autoModDirty && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.automod.save_hint')}
+              </div>
+            )}
+            {autoModSuccess && (
+              <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {autoModSuccess}
+              </div>
+            )}
+            {autoModError && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {autoModError}
+              </div>
+            )}
+            <button
+              onClick={handleAutoModSave}
+              disabled={!canSaveAutoMod}
+              style={{
+                padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
+                border: 'none', borderRadius: '8px', cursor: canSaveAutoMod ? 'pointer' : 'not-allowed', opacity: canSaveAutoMod ? 1 : 0.6,
+              }}
+            >
+              {autoModSaving ? t('common.loading') : t('settings.automod.save')}
             </button>
           </>
         )}
