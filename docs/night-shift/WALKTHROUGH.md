@@ -6255,3 +6255,61 @@ this log.
 - Full `pytest -q` (`C:/Python314/python.exe`): **2971 passed, 9 skipped, 709 subtests passed, 0 failed** — no new failures.
 - Sandbox honored: FakeDB/TestClient-style ASGI harness only; no live Discord/production contact (REST loader is patch-seamed in tests and never reached). No locale changes (no user-visible text changed — API denial details reuse the existing stable-code style). No push.
 - Manager note (out-of-scope, not done here): M-7's core half lives in `core/flows.py` `ceiling_denial` (live owner-permission recheck for send_message/add_reaction/grant_xp/grant_coins + empty-snapshot subset) — that is FIX-11's file per FLOW-SECURITY-REVIEW §5; this card closes the web-path half only.
+## FIX-SEC-CORE (t_d838cf16) — dispatcher hardening
+
+- Merged local `main` first (clean). Read FLOW-SECURITY-REVIEW §3/§5 rows
+  M-1, M-3, M-4, M-5, M-6, M-8, L-1, L-2, L-3 before coding.
+- Impact double-pass notes: (1) M-1 new `grant_xp -> level_up` edge makes
+  level_up+grant_xp rules cycle-rejected at save/enable on bot+web
+  (find_cycle callers); runtime dispatch unchanged (no find_cycle there).
+  (2) M-3 reorder changes precedence: a fire denied by ceiling/target/
+  render now reports that denial even if the actor is also rate-limited,
+  and spends no limiter budget; only fires with >=1 approved action spend.
+  (3) M-8 wider rule_version: create-time records lack guild_id in
+  Commands/web, so DB-reloaded versions would differ — companion stamps
+  needed (see M-8 step). (4) L-3 missing target_role_permissions now
+  denies grant_role; fixtures that always set the key are unaffected.
+
+- M-1: ACTION_EMITTED_EVENTS now maps grant_xp -> ("level_up",); every
+  other kind explicit (). Prod-map self-loop test added (no injection).
+  Impact: level_up+grant_xp rules are cycle-rejected at save/enable.
+- M-6: _MD_SPECIALS += [ ] ( ) # — display/server names with
+  ](https://...) or # render escaped/inert. Pinned.
+- L-3: new has_elevated_flag() + KNOWN_PERMISSION_FLAGS; missing/None/
+  non-collection/unknown target_role_permissions denies grant_role
+  (ceiling_role_elevated). Explicit empty set still passes. No
+  has_elevated_flag existed before; this adds it in core.
+- L-1: panic ctx direct assignment (dispatcher arg authoritative;
+  None = unknown = denied for punitive). Test helpers in impl1/p2/
+  redteam/edge_cases now pass panic_locked=False explicitly; p2 panic
+  test passes the dispatch arg. Production callers already passed it.
+- L-2: target_denial member check uses MEMBER_TARGET_ACTIONS (all 7
+  kinds); executor _execute member gate uses the same constant.
+- M-4: FlowLimiter synthetic NONE_ACTOR_ID="__none__" key: interval
+  check + stamp + seed/actor_stamp all apply for actor_id=None,
+  including the 1h timeout floor. Cog persist/seed wired for the
+  synthetic key (small Commands companion, needed for durability).
+- M-3: dispatch decides all actions first; limiter consulted only
+  when >=1 action would execute (dry-run peeks). Denied fires spend
+  no tokens/stamps; approved fires spend once per rule. Limiter now
+  peeks both buckets before taking either (no stranded rule token).
+  Precedence change: ceiling/target/render verdicts now win over a
+  simultaneous rate denial for those actions.
+- M-5: MAX_SENDS_PER_FIRE=1 over SEND_MESSAGE_ACTIONS
+  ({"send_message"} — no DM-send kind exists today; a future DM kind
+  joins the set and shares the cap). Enforced in validate_rule
+  (too_many_send_actions) and in dispatch for tampered rows
+  (send_cap_exceeded). FLOW-LOAD harness triple-send setup changed
+  to send+grant+revoke (its write-amp purpose unchanged).
+- M-8: rule_version now covers cooldown_seconds, created_by,
+  guild_id, name, owner_role_ids_snapshot (normalised types).
+  Dispatcher clamps cooldown to [default..86400], negative -> default.
+  COMPANION (outside core, flagged): Commands + web create records
+  stamp guild_id so stored hash matches DB reloads; web
+  _flow_graph_for_record merges stored auth fields before comparing
+  versions (else every stored graph reads stale). Sibling web card
+  owns web/api/main.py — hotspot: _flow_graph_for_record + create
+  record literals.
+- Tests: new tests/test_flows_fix_sec_core.py (20 tests, one named
+  pin per finding). Flow suites all green; full pytest -q: 2984
+  passed, 9 skipped. compileall clean. No push.

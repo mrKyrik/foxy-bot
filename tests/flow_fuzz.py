@@ -1368,8 +1368,12 @@ async def run_m_write_amp(seed=7):
     gid = MG_GUILD_IDS[0]
     guild = env["guilds"][gid]
     owner = guild.owner_id
+    # M-5 (FIX-SEC-CORE): at most one send per fire, so the triple
+    # setup uses one send + grant + revoke (all dispatch-executed).
     three_actions = [{"kind": "send_message", "template": "hi",
-                      "channel_id": c} for c in CHANNELS]
+                      "channel_id": CHANNELS[0]},
+                     {"kind": "grant_role", "role_id": ROLES[0]},
+                     {"kind": "revoke_role", "role_id": ROLES[0]}]
     db.add_rule(_mg_rule(gid, owner, "wa-single", "voice_join"))
     db.add_rule(_mg_rule(gid, owner, "wa-triple", "member_join",
                          actions=three_actions))

@@ -119,6 +119,16 @@ RULE_BURST = 20
 GUILD_RATE_PER_MIN = 120
 GUILD_BURST = 240
 MAX_RULES_PER_EVENT = 5
+# M-5 per-effect cap: effective sends per rule-fire, counting every
+# kind in SEND_MESSAGE_ACTIONS together (channel-send today; no
+# DM-send kind exists yet — a future one joins the set and shares
+# this one cap instead of getting its own budget).
+MAX_SENDS_PER_FIRE = 1
+SEND_MESSAGE_ACTIONS = frozenset({"send_message"})
+# Dispatcher-side hard bound for a rule's actor cooldown (M-8):
+# a tampered/negative value can never zero the interval, and an
+# oversized one cannot exceed a day.
+MAX_COOLDOWN_SECONDS = 86400
 DAILY_GUILD_CAP = 10000
 DENIAL_BREAKER_COUNT = 50
 DENIAL_BREAKER_WINDOW = 60
@@ -135,6 +145,43 @@ ELEVATED_ROLE_PERMISSIONS = frozenset({
     "kick_members", "ban_members", "mention_everyone",
 })
 
+# Discord permission flag vocabulary (discord.py PermissionFlag names).
+# A target-role flag outside this set is unknown to this build, so the
+# elevated check fails closed instead of silently passing (L-3).
+KNOWN_PERMISSION_FLAGS = frozenset({
+    "create_instant_invite", "kick_members", "ban_members",
+    "administrator", "manage_channels", "manage_guild", "add_reactions",
+    "view_audit_log", "priority_speaker", "stream", "view_channel",
+    "send_messages", "send_tts_messages", "manage_messages",
+    "embed_links", "attach_files", "read_message_history",
+    "mention_everyone", "use_external_emojis", "view_guild_insights",
+    "connect", "speak", "mute_members", "deafen_members",
+    "move_members", "use_vad", "change_nickname", "manage_nicknames",
+    "manage_roles", "manage_webhooks", "manage_emojis",
+    "use_application_commands", "request_to_speak", "manage_events",
+    "manage_threads", "create_public_threads", "create_private_threads",
+    "use_external_stickers", "send_messages_in_threads",
+    "use_shared_voice_activity", "bypass_slowmode", "moderate_members",
+    "send_polls", "use_soundboard", "pin_messages",
+})
+
+
+def has_elevated_flag(flags) -> bool:
+    """True when a role-flag collection is elevated OR unprovable (L-3).
+
+    Fail closed: ``None``, a non-collection (e.g. a bare string), a
+    non-string entry, or any flag name outside
+    ``KNOWN_PERMISSION_FLAGS`` counts as elevated — the grant path
+    denies rather than trusting a fact shape it cannot interpret. An
+    explicit empty collection is a proven non-elevated role.
+    """
+    if not isinstance(flags, (set, frozenset, list, tuple)):
+        return True
+    for flag in flags:
+        if not isinstance(flag, str) or flag not in KNOWN_PERMISSION_FLAGS:
+            return True
+    return bool({str(f) for f in flags} & ELEVATED_ROLE_PERMISSIONS)
+
 # Closed template variable allowlist (RES-1 §4.6.1).
 TEMPLATE_VARS = ("user", "user.id", "user.name", "server.name", "channel",
                  "role", "level", "duration")
@@ -143,7 +190,7 @@ _MASS_MENTION_RE = re.compile(r"@(everyone|here)", re.IGNORECASE)
 # "<" is escaped so payload text can never smuggle raw mention markup
 # such as <@&123> / <#123> / <@123>; ">" likewise. "\" stays first so
 # pre-existing backslashes are doubled before we add our own escapes.
-_MD_SPECIALS = ("\\", "`", "*", "_", "~", "|", ">", "<")
+_MD_SPECIALS = ("\\", "`", "*", "_", "~", "|", ">", "<", "[", "]", "(", ")", "#")
 # Control / bidi / zero-width characters stripped from user-derived
 # values before anything else (ZWJ/ZWNJ are kept: emoji sequences and
 # legitimate names use them; the bidi override/isolate range and the
@@ -196,9 +243,14 @@ MEMBER_TARGET_ACTIONS = frozenset({
 _CUSTOM_EMOJI_RE = re.compile(r"^<a?:[A-Za-z0-9_]{2,32}:\d{5,32}>$")
 
 # Reference action -> events-it-can-emit table for the static cycle
-# check (RES-1 §4.2 Layer 2). Phase-1 triggers are user-originated
-# only, so no Phase-1 action can emit a Phase-1 trigger; the table
-# still exists so a future event type reuses one checked path.
+# check (RES-1 §4.2 Layer 2), populated honestly for today's surface
+# (FIX-SEC-CORE M-1). Only `grant_xp` can emit a current trigger:
+# leveling.add_xp can level the target up, emitting `level_up`. No
+# economy event exists in EVENTS, so `grant_coins` emits nothing;
+# reactions, nicknames, timeouts and role ops likewise emit no
+# current trigger (a future message/role-update trigger must add
+# its edges here). The runtime in-flight/trace guards stay as the
+# second layer if an emission path slips past this table.
 ACTION_EMITTED_EVENTS = {
     "send_message": (),
     "grant_role": (),
@@ -206,10 +258,7 @@ ACTION_EMITTED_EVENTS = {
     "timeout_member": (),
     "add_reaction": (),
     "set_nickname": (),
-    # grant_xp can level the target up inside leveling.add_xp, but the
-    # cog suppresses flow-caused re-entry (in-flight guard), so no
-    # emitted-event edge exists for the static graph check.
-    "grant_xp": (),
+    "grant_xp": ("level_up",),
     "grant_coins": (),
     "untimeout_member": (),
 }
@@ -246,6 +295,7 @@ def validate_rule(data) -> tuple:
 
     Returns ``(ok, reason, normalised)``. Reasons are stable enum
     strings: ``ok``, ``bad_shape``, ``bad_event``, ``too_many_actions``,
+    ``too_many_send_actions`` (M-5),
     ``action_not_allowlisted``, ``bad_action_params``, ``too_many_conditions``,
     ``bad_condition``, ``bad_template``, ``unknown_template_var``,
     ``template_too_long``.
@@ -272,6 +322,11 @@ def validate_rule(data) -> tuple:
         if action is None:
             return False, reason, None
         actions.append(action)
+    # M-5: at most MAX_SENDS_PER_FIRE send actions per rule (the
+    # dispatch layer re-checks this for tampered rows).
+    if sum(1 for a in actions if a.get("kind") in SEND_MESSAGE_ACTIONS) \
+            > MAX_SENDS_PER_FIRE:
+        return False, "too_many_send_actions", None
 
     raw_conditions = data.get("conditions") or []
     if not isinstance(raw_conditions, (list, tuple)):
@@ -881,8 +936,10 @@ def ceiling_denial(rule, action, ctx):
     bot_top = ctx.get("bot_top_position")
 
     if kind in ("grant_role", "revoke_role"):
-        role_flags = {str(p) for p in (ctx.get("target_role_permissions") or ())}
-        if kind == "grant_role" and role_flags & ELEVATED:
+        # L-3: missing/misformatted/unknown role flags fail closed —
+        # an explicit empty set is the only proven non-elevated role.
+        if kind == "grant_role" and has_elevated_flag(
+                ctx.get("target_role_permissions")):
             return "ceiling_role_elevated"
         # Red-team F1 (R4/R5 stale authority): the owner must still hold
         # Manage Roles (or Administrator / guild ownership) live at fire
@@ -994,7 +1051,10 @@ def target_denial(action, ctx):
     if ctx.get("guild_unavailable"):
         return "guild_unavailable"
     kind = (action or {}).get("kind")
-    if kind in ("grant_role", "revoke_role", "timeout_member") \
+    # L-2: every member-targeting kind gets the departed-member check
+    # (MEMBER_TARGET_ACTIONS is the one shared constant; the executor
+    # recheck routes through this same helper).
+    if kind in MEMBER_TARGET_ACTIONS \
             and ctx.get("member_not_in_guild"):
         return "member_not_in_guild"
     if kind in ("grant_role", "revoke_role") and ctx.get("target_role_missing"):
@@ -1089,6 +1149,18 @@ class TokenBucket:
         return False
 
 
+# Synthetic actor key for system/no-actor events (M-4): the per-actor
+# interval (including the 1h timeout floor) applies under this key
+# instead of being skipped, so unattributed events cannot re-fire
+# unboundedly. It is a plain string so guard-state persistence and
+# seeding reuse the existing per-actor paths unchanged.
+NONE_ACTOR_ID = "__none__"
+
+
+def _actor_key_part(actor_id) -> str:
+    return NONE_ACTOR_ID if actor_id is None else str(actor_id)
+
+
 class FlowLimiter:
     """Per-(rule,actor) min-interval + per-rule + per-guild buckets."""
 
@@ -1118,8 +1190,11 @@ class FlowLimiter:
         now = float(self._clock())
         interval = RULE_ACTOR_MIN_INTERVAL if min_interval is None else int(min_interval)
         interval = max(interval, int(extra_actor_cooldown or 0))
-        if actor_id is not None and interval > 0:
-            key = (str(guild_id), str(rule_id), str(actor_id))
+        # M-4: actor_id=None uses the synthetic system key — the
+        # interval check and stamp below apply exactly as for a real
+        # actor, so the timeout floor binds unattributed refires too.
+        key = (str(guild_id), str(rule_id), _actor_key_part(actor_id))
+        if interval > 0:
             last = self._actor_stamps.get(key)
             if last is not None and now - float(last) < interval:
                 return False, "rate_rule_actor"
@@ -1130,24 +1205,26 @@ class FlowLimiter:
         guild_bucket = self._bucket(
             self._guild_buckets, str(guild_id), GUILD_RATE_PER_MIN, GUILD_BURST,
         )
-        if not consume:
-            if not rule_bucket.available(now):
-                return False, "rate_rule"
-            if not guild_bucket.available(now):
-                return False, "rate_guild"
-            return True, "ok"
-        if not rule_bucket.take(now):
+        # Peek both buckets before taking either (M-3): a guild denial
+        # must not strand the already-taken rule token.
+        if not rule_bucket.available(now):
             return False, "rate_rule"
-        if not guild_bucket.take(now):
+        if not guild_bucket.available(now):
             return False, "rate_guild"
-        if actor_id is not None:
-            self._actor_stamps[(str(guild_id), str(rule_id), str(actor_id))] = now
+        if not consume:
+            return True, "ok"
+        rule_bucket.take(now)
+        guild_bucket.take(now)
+        self._actor_stamps[key] = now
         return True, "ok"
 
     def actor_stamp(self, guild_id, rule_id, actor_id):
-        """Current in-memory stamp for one (rule,actor), or None."""
+        """Current in-memory stamp for one (rule,actor), or None.
+
+        ``actor_id=None`` reads the synthetic system key (M-4).
+        """
         stamp = self._actor_stamps.get(
-            (str(guild_id), str(rule_id), str(actor_id)))
+            (str(guild_id), str(rule_id), _actor_key_part(actor_id)))
         return float(stamp) if stamp is not None else None
 
     def seed_actor_stamp(self, guild_id, rule_id, actor_id, stamp_ts):
@@ -1156,7 +1233,7 @@ class FlowLimiter:
         Only fills an absent key: a stamp already recorded by this
         process is fresher and always wins. Returns True when seeded.
         """
-        key = (str(guild_id), str(rule_id), str(actor_id))
+        key = (str(guild_id), str(rule_id), _actor_key_part(actor_id))
         if key in self._actor_stamps:
             return False
         try:
@@ -1177,6 +1254,19 @@ class FlowLimiter:
 # ---------------------------------------------------------------------------
 
 def rule_version(rule) -> str:
+    """Content hash binding enablement/audit to the exact rule (M-8).
+
+    Covers the trigger, conditions and actions PLUS every
+    authorization-relevant field the security review listed:
+    ``cooldown_seconds`` (rate identity), ``created_by`` and the
+    ``owner_role_ids_snapshot`` (ceiling identity), ``guild_id``
+    (scope binding) and ``name``. Editing any of them changes the
+    version, so an enabled rule returns to testing and must
+    re-dry-run instead of silently keeping its live state. Values
+    are normalised (ints/strings/sorted snapshot) so equivalent
+    records hash identically regardless of source types.
+    """
+    rule = rule or {}
     canonical = {
         "event_type": rule.get("event_type"),
         "conditions": sorted(
@@ -1184,6 +1274,12 @@ def rule_version(rule) -> str:
             key=lambda c: json.dumps(c, sort_keys=True),
         ),
         "actions": rule.get("actions") or [],
+        "cooldown_seconds": _coerce_int(rule.get("cooldown_seconds"), 0),
+        "created_by": str(rule.get("created_by") or ""),
+        "guild_id": str(rule.get("guild_id") or ""),
+        "name": str(rule.get("name") or ""),
+        "owner_role_ids_snapshot": sorted(
+            str(r) for r in (rule.get("owner_role_ids_snapshot") or ())),
     }
     payload = json.dumps(canonical, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:32]
@@ -1268,8 +1364,13 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
         if trace_id:
             visited.add(trace_key)
 
-        # Rate limits are spent once per rule per event (RES-1 §4.3),
-        # before any action runs; dry-runs peek without consuming.
+        # M-3: decide every action BEFORE spending limiter budget.
+        # Ceiling/target/render denials are computed first (the
+        # _decide_action path needs no limiter state); the limiter is
+        # consulted only when at least one action would execute, so a
+        # denied fire leaves guild/rule tokens and actor stamps
+        # untouched, while an approved fire still spends exactly once
+        # per rule (anti-flood property preserved). Dry-runs peek.
         # A timeout action raises the per-(rule,actor) floor to >=1h
         # for the whole rule (stricter sibling actions are acceptable).
         extra_cooldown = (
@@ -1278,33 +1379,51 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
                    for a in (rule.get("actions") or ()))
             else 0
         )
-        # Kill switches / depth / daily cap are checked per action
-        # below; never spend rate budget on an event that cannot fire.
-        rate_blocked = (
-            global_off or guild_suspended or depth > DEPTH_CAP
-            or _coerce_int(daily_count, 0) >= DAILY_GUILD_CAP
-        )
-        allowed, rate_reason = (True, "ok") if rate_blocked else limiter.check(
-            guild_id=event.get("guild_id"), rule_id=rule.get("id"),
-            actor_id=event.get("actor_id"),
-            min_interval=rule.get("cooldown_seconds") or RULE_ACTOR_MIN_INTERVAL,
-            extra_actor_cooldown=extra_cooldown,
-            consume=not dry_run,
-        )
-        if not allowed:
-            for action in rule.get("actions") or ():
-                decisions.append(_decision(rule, action, "denied_rate",
-                                           rate_reason, dry_run, None))
-            continue
-
+        rule_decisions = []
+        sends_seen = 0
         for action in rule.get("actions") or ():
-            decisions.append(_decide_action(
+            # M-5: per-effect send cap — at most MAX_SENDS_PER_FIRE
+            # channel executions per rule-fire, counting every kind
+            # in SEND_MESSAGE_ACTIONS (channel-send today; a future
+            # DM-send kind joins the set and shares the same cap).
+            # Later sends in a tampered row deny before any ctx/render.
+            if (action or {}).get("kind") in SEND_MESSAGE_ACTIONS:
+                sends_seen += 1
+                if sends_seen > MAX_SENDS_PER_FIRE:
+                    rule_decisions.append(_decision(
+                        rule, action, "denied_target", "send_cap_exceeded",
+                        dry_run, None))
+                    continue
+            rule_decisions.append(_decide_action(
                 rule, action, event,
                 ctx_for=ctx_for, limiter=limiter, dry_run=dry_run,
                 global_off=global_off, guild_suspended=guild_suspended,
                 panic_locked=panic_locked, depth=depth,
                 daily_count=daily_count,
             ))
+        if any(d.get("outcome") in ("executed", "dry_run")
+               for d in rule_decisions):
+            cooldown = _coerce_int(rule.get("cooldown_seconds"), 0)
+            if cooldown <= 0:
+                cooldown = RULE_ACTOR_MIN_INTERVAL
+            cooldown = min(cooldown, MAX_COOLDOWN_SECONDS)
+            allowed, rate_reason = limiter.check(
+                guild_id=event.get("guild_id"), rule_id=rule.get("id"),
+                actor_id=event.get("actor_id"),
+                min_interval=cooldown,
+                extra_actor_cooldown=extra_cooldown,
+                consume=not dry_run,
+            )
+            if not allowed:
+                # Only would-execute actions become rate denials;
+                # earlier ceiling/target/render denials keep their
+                # more specific verdict (and spent nothing).
+                for index, decision in enumerate(rule_decisions):
+                    if decision.get("outcome") in ("executed", "dry_run"):
+                        rule_decisions[index] = _decision(
+                            rule, decision.get("action"), "denied_rate",
+                            rate_reason, dry_run, None)
+        decisions.extend(rule_decisions)
     return decisions, visited
 
 
@@ -1368,7 +1487,9 @@ def _decide_action(rule, action, event, *, ctx_for, limiter, dry_run,
         if minutes < 1 or minutes > TIMEOUT_MAX_MINUTES:
             return _decision(rule, action, "denied_target", "bad_action_params", dry_run, None)
     if kind in PUNITIVE_ACTIONS:
-        ctx.setdefault("panic_locked", panic_locked)
+        # L-1: direct assignment — a pre-set ctx value must never beat
+        # the dispatcher's authoritative panic state.
+        ctx["panic_locked"] = panic_locked
     # Permission ceiling (§4.1): bot ∩ owner ∩ snapshot at fire time.
     denial = ceiling_denial(rule, action, ctx)
     if denial:

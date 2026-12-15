@@ -106,6 +106,7 @@ def make_rule(**overrides):
 def decide(event, rules, **kwargs):
     kwargs.setdefault("ctx_for", lambda rule, action, ev: ceiling_ctx())
     kwargs.setdefault("limiter", fc.FlowLimiter())
+    kwargs.setdefault("panic_locked", False)  # L-1: dispatcher arg is authoritative
     decisions, _ = fc.dispatch_decisions(event, rules, **kwargs)
     return decisions
 
@@ -222,7 +223,7 @@ class TestTimeoutHardening(unittest.TestCase):
 
     def test_untimeout_panic_locked_denied(self):
         rule = make_rule(actions=[{"kind": "untimeout_member"}])
-        decisions = decide(make_event(), [rule],
+        decisions = decide(make_event(), [rule], panic_locked=True,
                            ctx_for=lambda r, a, e: ceiling_ctx(panic_locked=True))
         self.assertEqual((decisions[0]["outcome"], decisions[0]["reason"]),
                          ("denied_ceiling", "panic_locked"))
