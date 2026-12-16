@@ -510,7 +510,7 @@
       "help": "Interruptor de entrada/salida de voz — activa/desactiva. Valores aceptados: `on`/`off`."
     },
     "db-voice-stream": {
-      "help": "Interruptor de cámara/stream — activa/desactiva. Valores aceptados: `on`/`off`."
+      "help": "Interruptor de transmisión/stream — activa/desactiva. Valores aceptados: `on`/`off`."
     },
     "db-voice-switch": {
       "help": "Interruptor de cambio de canal — activa/desactiva. Valores aceptados: `on`/`off`."
@@ -941,7 +941,7 @@
       "help": "Interruptor de entrada/salida de voz — activa/desactiva. Valores aceptados: `on`/`off`."
     },
     "log-voice-stream": {
-      "help": "Interruptor de cámara/stream — activa/desactiva. Valores aceptados: `on`/`off`."
+      "help": "Interruptor de transmisión/stream — activa/desactiva. Valores aceptados: `on`/`off`."
     },
     "log-voice-switch": {
       "help": "Interruptor de cambio de canal — activa/desactiva. Valores aceptados: `on`/`off`."
@@ -3419,7 +3419,8 @@
     "label_msg_edit": "Mensaje editado",
     "label_role_add": "Rol concedido",
     "label_role_remove": "Rol quitado",
-    "label_ses_camera": "Cámara/Transmisión",
+    "label_ses_camera": "Cámara",
+    "label_ses_stream": "Transmisión",
     "label_ses_join": "Entrada/salida de voz",
     "label_ses_switch": "Cambio de canal",
     "label_srv_emoji": "Emoji añadido/quitado",
@@ -4313,7 +4314,7 @@
       "toggle_role_add_on": "Entregar Rol",
       "toggle_role_remove_on": "Quitar Rol",
       "toggle_ses_join_on": "Entrada/Salida de Voz",
-      "toggle_ses_stream_on": "Cámara/Transmisión",
+      "toggle_ses_stream_on": "Transmisión",
       "toggle_ses_switch_on": "Cambio de Canal",
       "toggle_srv_emoji_on": "Agregar/Quitar Emojis",
       "toggle_srv_perm_on": "Permisos",

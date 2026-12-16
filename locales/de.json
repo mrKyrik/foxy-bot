@@ -510,7 +510,7 @@
       "help": "Sprachkanal betreten/verlassen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "db-voice-stream": {
-      "help": "Kamera/Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
+      "help": "Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "db-voice-switch": {
       "help": "Kanal gewechselt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
@@ -941,7 +941,7 @@
       "help": "Sprachkanal betreten/verlassen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "log-voice-stream": {
-      "help": "Kamera/Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
+      "help": "Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
     },
     "log-voice-switch": {
       "help": "Kanal gewechselt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`."
@@ -3419,7 +3419,8 @@
     "label_msg_edit": "Bearbeitete Nachricht",
     "label_role_add": "Rolle vergeben",
     "label_role_remove": "Rolle entfernt",
-    "label_ses_camera": "Kamera/Stream",
+    "label_ses_camera": "Kamera",
+    "label_ses_stream": "Stream",
     "label_ses_join": "Sprachkanal betreten/verlassen",
     "label_ses_switch": "Kanal gewechselt",
     "label_srv_emoji": "Emoji hinzugefügt/entfernt",
@@ -4313,7 +4314,7 @@
       "toggle_role_add_on": "Rolle gegeben",
       "toggle_role_remove_on": "Rolle entfernt",
       "toggle_ses_join_on": "Voice-Beitritt/Austritt",
-      "toggle_ses_stream_on": "Kamera/Stream",
+      "toggle_ses_stream_on": "Stream",
       "toggle_ses_switch_on": "Kanalwechsel",
       "toggle_srv_emoji_on": "Emoji hinzufügen/entfernen",
       "toggle_srv_perm_on": "Berechtigungen",

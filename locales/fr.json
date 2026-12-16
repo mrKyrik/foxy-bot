@@ -510,7 +510,7 @@
       "help": "Interrupteur entrée/sortie vocale — activer/désactiver."
     },
     "db-voice-stream": {
-      "help": "Interrupteur caméra/diffusion — activer/désactiver."
+      "help": "Interrupteur diffusion — activer/désactiver."
     },
     "db-voice-switch": {
       "help": "Interrupteur changement de salon — activer/désactiver."
@@ -941,7 +941,7 @@
       "help": "Interrupteur entrée/sortie vocale — activer/désactiver."
     },
     "log-voice-stream": {
-      "help": "Interrupteur caméra/diffusion — activer/désactiver."
+      "help": "Interrupteur diffusion — activer/désactiver."
     },
     "log-voice-switch": {
       "help": "Interrupteur changement de salon — activer/désactiver."
@@ -3419,7 +3419,8 @@
     "label_msg_edit": "Message modifié",
     "label_role_add": "Rôle attribué",
     "label_role_remove": "Rôle retiré",
-    "label_ses_camera": "Caméra/diffusion",
+    "label_ses_camera": "Caméra",
+    "label_ses_stream": "Diffusion",
     "label_ses_join": "Entrée/sortie vocale",
     "label_ses_switch": "Changement de salon",
     "label_srv_emoji": "Ajout/retrait d'emoji",
@@ -4313,7 +4314,7 @@
       "toggle_role_add_on": "Rôle attribué",
       "toggle_role_remove_on": "Rôle retiré",
       "toggle_ses_join_on": "Entrée/sortie vocale",
-      "toggle_ses_stream_on": "Caméra/diffusion",
+      "toggle_ses_stream_on": "Diffusion",
       "toggle_ses_switch_on": "Changement de salon",
       "toggle_srv_emoji_on": "Emoji ajouté/retiré",
       "toggle_srv_perm_on": "Permissions",
