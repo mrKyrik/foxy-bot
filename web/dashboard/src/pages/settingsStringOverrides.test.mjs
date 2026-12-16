@@ -8,6 +8,7 @@ import pagesEn from '../i18n/locales/en/pages.js';
 import pagesDe from '../i18n/locales/de/pages.js';
 import pagesFr from '../i18n/locales/fr/pages.js';
 import pagesEs from '../i18n/locales/es/pages.js';
+import { fillWelcomePlaceholders, WELCOME_PREVIEW_SAMPLES } from '../utils/welcomePreview.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pageSource = readFileSync(join(here, 'StringOverridesPage.jsx'), 'utf8');
@@ -27,7 +28,7 @@ function slug(key) {
 
 test('custom-strings label/hint/default keys exist in all five locales', () => {
   const locales = { tr: pagesTr, en: pagesEn, de: pagesDe, fr: pagesFr, es: pagesEs };
-  const extra = ['pages.stringovr.current_default_label'];
+  const extra = ['pages.stringovr.current_default_label', 'pages.stringovr.blank_hint', 'pages.stringovr.same_values_hint', 'pages.stringovr.default_badge'];
   for (const key of OVERRIDABLE_KEYS) {
     extra.push(`pages.stringovr.label_${slug(key)}`, `pages.stringovr.hint_${slug(key)}`);
   }
@@ -60,7 +61,8 @@ test('StringOverridesPage maps every key to a human label and a when-it-appears 
 test('current default text from the API is previewed, raw key demoted to a small caption', () => {
   assert.match(pageSource, /entry\.default_text/);
   assert.match(pageSource, /t\('pages\.stringovr\.current_default_label'\)/);
-  assert.match(pageSource, /placeholder=\{defaultText \|\| t\('pages\.stringovr\.default_placeholder'\)\}/);
+  assert.match(pageSource, /fillWelcomePlaceholders\(/);
+  assert.match(pageSource, /placeholder=\{fillWelcomePlaceholders\(/);
   // The bare "(default text)" placeholder is only the no-API fallback now.
   assert.doesNotMatch(pageSource, /placeholder=\{t\('pages\.stringovr\.default_placeholder'\)\}/);
   // Raw key survives only as a small secondary caption.
@@ -75,4 +77,38 @@ test('Save/Reset semantics are unchanged', () => {
   assert.match(pageSource, /onClick=\{\(\) => handleDelete\(entry\.key\)\}/);
   assert.match(pageSource, /const canWrite = guildPermission === 'owner' \|\| guildPermission === 'write';/);
   assert.match(pageSource, /disabled=\{!canWrite\}/);
+});
+
+test('preview fill parity: per-field placeholders mirror the bot exactly', () => {
+  const all = 'A {member} B {guild} C {mention}';
+  const { member, guild, mention } = WELCOME_PREVIEW_SAMPLES;
+  assert.equal(fillWelcomePlaceholders(all, 'tour.welcome_title'), `A ${member} B ${guild} C {mention}`);
+  assert.equal(fillWelcomePlaceholders(all, 'tour.welcome_body'), `A ${member} B ${guild} C ${mention}`);
+  assert.equal(fillWelcomePlaceholders(all, 'tour.welcome_guidance'), all);
+  assert.equal(fillWelcomePlaceholders(all, 'tour.footer_private'), all);
+  assert.equal(fillWelcomePlaceholders(all, 'events.welcome_ping'), `A {member} B {guild} C ${mention}`);
+});
+
+test('live welcome embed mock is wired: render, click-to-focus, sync, blank=default+badge', () => {
+  // Mock renders above the fields (mobile order) with ping bubble + embed parts.
+  assert.match(pageSource, /className="welcome-preview-mock"/);
+  assert.ok(pageSource.indexOf('welcome-preview-mock') < pageSource.indexOf('keys.map'), 'mock sits above the field list');
+  for (const key of OVERRIDABLE_KEYS) {
+    assert.match(pageSource, new RegExp(`data-preview-field="${key.replace('.', '\\.')}"`), key);
+    assert.match(pageSource, new RegExp(`focusField\\('${key.replace('.', '\\.')}'\\)`), key);
+  }
+  // Click -> focus + scroll + highlight on the labelled textarea.
+  assert.match(pageSource, /document\.getElementById\(`stringovr-\$\{key\}`\)/);
+  assert.match(pageSource, /el\.focus\(\)/);
+  assert.match(pageSource, /scrollIntoView\(\{ behavior: 'smooth', block: 'center' \}\)/);
+  assert.match(pageSource, /highlightedKey === entry\.key/);
+  // Live sync: mock text derives from drafts (or default_text when blank).
+  assert.match(pageSource, /const draft = drafts\[key\] \|\| ''/);
+  assert.match(pageSource, /entry\.default_text/);
+  assert.match(pageSource, /fillWelcomePlaceholders\(raw, key\)/);
+  // Blank fields show the "default" badge in the mock.
+  assert.match(pageSource, /isDefault && defaultBadge/);
+  assert.match(pageSource, /t\('pages\.stringovr\.default_badge'\)/);
+  // Textareas remain the labelled entry points (mock is complementary).
+  assert.match(pageSource, /<label htmlFor=\{`stringovr-\$\{entry\.key\}`\}/);
 });

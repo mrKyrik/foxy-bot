@@ -5,6 +5,7 @@ import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { fillWelcomePlaceholders } from '../utils/welcomePreview.js';
 
 // GAP G16: per-guild overrides for the curated welcome/onboarding
 // strings (core/string_overrides.OVERRIDABLE_KEYS). Blank text falls
@@ -52,6 +53,20 @@ const StringOverridesPage = () => {
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [savedKey, setSavedKey] = useState('');
+  const [highlightedKey, setHighlightedKey] = useState('');
+
+  // Preview mock -> field sync: clicking a mock part focuses its
+  // textarea, scrolls it into view and briefly highlights it. The
+  // textareas stay the (labelled) entry points; the mock is a
+  // complement, never the only way in.
+  const focusField = (key) => {
+    const el = document.getElementById(`stringovr-${key}`);
+    if (!el) return;
+    setHighlightedKey(key);
+    el.focus();
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(() => setHighlightedKey((cur) => (cur === key ? '' : cur)), 1600);
+  };
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -101,6 +116,32 @@ const StringOverridesPage = () => {
   const buttonStyle = { padding: '8px 14px', borderRadius: '8px', border: 'none', background: '#5865F2', color: '#ffffff', cursor: 'pointer' };
   const ghostStyle = { padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--panel-border)', background: 'none', color: '#b91c1c', cursor: 'pointer' };
 
+  // Live preview mock data: a blank draft shows the real default text
+  // (flagged with the "default" badge); placeholder fills mirror the
+  // bot per field via fillWelcomePlaceholders.
+  const entryByKey = {};
+  keys.forEach((e) => { entryByKey[e.key] = e; });
+  const effectivePreview = (key) => {
+    const entry = entryByKey[key];
+    if (!entry) return null;
+    const draft = drafts[key] || '';
+    const isDefault = !draft.trim();
+    const raw = isDefault ? (entry.default_text || '') : draft;
+    return { entry, isDefault, text: fillWelcomePlaceholders(raw, key) };
+  };
+  const pingPreview = effectivePreview('events.welcome_ping');
+  const titlePreview = effectivePreview('tour.welcome_title');
+  const bodyPreview = effectivePreview('tour.welcome_body');
+  const guidancePreview = effectivePreview('tour.welcome_guidance');
+  const footerPreview = effectivePreview('tour.footer_private');
+  const showMock = Boolean(titlePreview && bodyPreview);
+  const mockPartStyle = { background: 'none', border: 'none', padding: 0, margin: 0, font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', width: '100%', whiteSpace: 'pre-wrap' };
+  const defaultBadge = (
+    <span style={{ marginLeft: '8px', padding: '1px 7px', borderRadius: '999px', background: 'var(--panel-border, #e5e7eb)', color: 'var(--text-muted)', fontSize: '11px', fontWeight: 600, verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+      {t('pages.stringovr.default_badge')}
+    </span>
+  );
+
   return (
     <div style={{ padding: '24px' }}>
       <h1 className="visually-hidden">{t('pages.stringovr.title')}</h1>
@@ -110,6 +151,43 @@ const StringOverridesPage = () => {
       <p style={{ color: 'var(--text-muted)' }}>
         {t('pages.stringovr.intro_before')}<code>Welcome -&gt; Custom texts</code>{t('pages.stringovr.intro_after')}
       </p>
+      <p style={{ color: 'var(--text-secondary)', marginTop: 0 }}>{t('pages.stringovr.blank_hint')}</p>
+      <p style={{ color: 'var(--text-secondary)', marginTop: 0 }}>{t('pages.stringovr.same_values_hint')}</p>
+
+      {showMock && (
+        <div className="welcome-preview-mock" style={{ maxWidth: '760px', marginBottom: '20px' }}>
+          {pingPreview && (
+            <div style={{ background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '10px 14px', marginBottom: '10px' }}>
+              <button type="button" data-preview-field="events.welcome_ping" style={mockPartStyle} onClick={() => focusField('events.welcome_ping')}>
+                {pingPreview.text || t('pages.stringovr.default_placeholder')}
+                {pingPreview.isDefault && defaultBadge}
+              </button>
+            </div>
+          )}
+          <div style={{ background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderLeft: '4px solid #5865F2', borderRadius: '8px', padding: '14px 16px' }}>
+            <button type="button" data-preview-field="tour.welcome_title" style={{ ...mockPartStyle, fontWeight: 600, fontSize: '1rem' }} onClick={() => focusField('tour.welcome_title')}>
+              {titlePreview.text || t('pages.stringovr.default_placeholder')}
+              {titlePreview.isDefault && defaultBadge}
+            </button>
+            <button type="button" data-preview-field="tour.welcome_body" style={{ ...mockPartStyle, marginTop: '8px', color: 'var(--text-secondary)' }} onClick={() => focusField('tour.welcome_body')}>
+              {bodyPreview.text || t('pages.stringovr.default_placeholder')}
+              {bodyPreview.isDefault && defaultBadge}
+            </button>
+            {guidancePreview && guidancePreview.text && (
+              <button type="button" data-preview-field="tour.welcome_guidance" style={{ ...mockPartStyle, marginTop: '10px', color: 'var(--text-secondary)' }} onClick={() => focusField('tour.welcome_guidance')}>
+                {guidancePreview.text}
+                {guidancePreview.isDefault && defaultBadge}
+              </button>
+            )}
+            {footerPreview && (
+              <button type="button" data-preview-field="tour.footer_private" style={{ ...mockPartStyle, marginTop: '12px', fontSize: '0.75rem', color: 'var(--text-muted)' }} onClick={() => focusField('tour.footer_private')}>
+                {footerPreview.text || t('pages.stringovr.default_placeholder')}
+                {footerPreview.isDefault && defaultBadge}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {loadError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{loadError}</div>}
       {saveError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{saveError}</div>}
@@ -142,16 +220,16 @@ const StringOverridesPage = () => {
               <textarea
                 id={`stringovr-${entry.key}`}
                 aria-describedby={meta ? `${hintId} ${defaultId}` : defaultId}
-                style={{ ...inputStyle, marginTop: '10px', resize: 'vertical' }}
+                style={{ ...inputStyle, marginTop: '10px', resize: 'vertical', ...(highlightedKey === entry.key ? { borderColor: '#5865F2', boxShadow: '0 0 0 2px rgba(88,101,242,0.35)' } : {}) }}
                 rows={3}
                 value={drafts[entry.key] || ''}
                 disabled={!canWrite}
                 onChange={(e) => setDrafts({ ...drafts, [entry.key]: e.target.value })}
-                placeholder={defaultText || t('pages.stringovr.default_placeholder')}
+                placeholder={fillWelcomePlaceholders((drafts[entry.key] || '').trim() ? drafts[entry.key] : defaultText, entry.key) || t('pages.stringovr.default_placeholder')}
               />
               <p id={defaultId} style={{ color: 'var(--text-muted)', fontSize: '0.8125rem', marginTop: '8px', marginBottom: 0, whiteSpace: 'pre-wrap' }}>
                 <span style={{ fontWeight: 600 }}>{t('pages.stringovr.current_default_label')}</span>{' '}
-                {defaultText || t('pages.stringovr.default_placeholder')}
+                {fillWelcomePlaceholders(defaultText, entry.key) || t('pages.stringovr.default_placeholder')}
               </p>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '6px', marginBottom: 0 }}>
                 <code>{entry.key}</code>

@@ -141,8 +141,9 @@ class TestWelcomeEmbedOverride(CleanState):
         self.assertEqual(plain.footer.text, with_other.footer.text)
 
     def test_custom_welcome_text_keeps_body_precedence(self):
-        # Documented precedence: explicit custom welcome text >
-        # override > locale default. The title override still applies.
+        # flow13-stringfix precedence: explicit welcome_body override >
+        # legacy welcome_message (custom_message) > locale default.
+        # The title override still applies either way.
         i18n.set_guild_overrides(GUILD, {
             "tour.welcome_title": "CUSTOM TITLE",
             "tour.welcome_body": "CUSTOM BODY",
@@ -151,8 +152,36 @@ class TestWelcomeEmbedOverride(CleanState):
             "M", "G", locale="en", custom_message="MY TEXT", guild_id=GUILD
         )
         self.assertEqual(embed.title, "CUSTOM TITLE")
+        self.assertTrue(embed.description.startswith("CUSTOM BODY"))
+        self.assertNotIn("MY TEXT", embed.description)
+
+    def test_legacy_message_is_fallback_when_no_body_override(self):
+        i18n.set_guild_overrides(GUILD, {"tour.welcome_title": "CUSTOM TITLE"})
+        embed = ob.build_welcome_embed(
+            "M", "G", locale="en", custom_message="MY TEXT", guild_id=GUILD
+        )
         self.assertTrue(embed.description.startswith("MY TEXT"))
-        self.assertNotIn("CUSTOM BODY", embed.description)
+
+    def test_neither_override_nor_legacy_uses_default_body(self):
+        embed = ob.build_welcome_embed("M", "G", locale="en", guild_id=GUILD)
+        self.assertIn("Kumiho", embed.description)
+
+    def test_placeholder_matrix_per_field(self):
+        # Title: {guild}/{member} filled, {mention} literal.
+        # Body (override): all three filled. Guidance/footer: literal.
+        i18n.set_guild_overrides(GUILD, {
+            "tour.welcome_title": "T {guild} {member} {mention}",
+            "tour.welcome_body": "B {guild} {member} {mention}",
+            "tour.welcome_guidance": "GUIDE {member}",
+            "tour.footer_private": "FOOT {member}",
+        })
+        embed = ob.build_welcome_embed(
+            "M", "G", locale="en", mention="<@1>", guild_id=GUILD
+        )
+        self.assertEqual(embed.title, "T G M {mention}")
+        self.assertIn("B G M <@1>", embed.description)
+        self.assertIn("GUIDE {member}", embed.description)
+        self.assertEqual(embed.footer.text, "FOOT {member}")
 
 
 class TestOverrideStore(CleanState):
