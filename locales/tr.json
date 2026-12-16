@@ -510,7 +510,7 @@
       "help": "Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "db-voice-stream": {
-      "help": "Kamera/Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`."
+      "help": "Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "db-voice-switch": {
       "help": "Kanal değiştirme şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -941,7 +941,7 @@
       "help": "Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "log-voice-stream": {
-      "help": "Kamera/Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`."
+      "help": "Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "log-voice-switch": {
       "help": "Kanal değiştirme şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -3410,7 +3410,8 @@
     "label_msg_edit": "Düzenlenen mesaj",
     "label_role_add": "Rol verilme",
     "label_role_remove": "Rol alınma",
-    "label_ses_camera": "Kamera/Yayın",
+    "label_ses_camera": "Kamera",
+    "label_ses_stream": "Yayın",
     "label_ses_join": "Sese giriş/çıkış",
     "label_ses_switch": "Kanal değiştirme",
     "label_srv_emoji": "Emoji ekleme/çıkarma",
@@ -4298,7 +4299,7 @@
       "toggle_role_add_on": "Rol Verme",
       "toggle_role_remove_on": "Rol Alma",
       "toggle_ses_join_on": "Sese Katıl/Çık",
-      "toggle_ses_stream_on": "Kamera/Yayın",
+      "toggle_ses_stream_on": "Yayın",
       "toggle_ses_switch_on": "Kanal Değiş",
       "toggle_srv_emoji_on": "Emoji Ekle/Çıkar",
       "toggle_srv_perm_on": "İzinler",

@@ -155,7 +155,7 @@ class Settings(commands.Cog):
 
     @log_voice.command(name="stream")
     async def log_voice_stream(self, ctx: commands.Context, state: str) -> None:
-        await self._toggle_log(ctx, "ses_stream_on", state, "logsys.label_ses_camera")
+        await self._toggle_log(ctx, "ses_stream_on", state, "logsys.label_ses_stream")
 
     # MOD
     @log.group(name="mod", invoke_without_command=True)

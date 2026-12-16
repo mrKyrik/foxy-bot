@@ -510,7 +510,7 @@
       "help": "Voice join/leave switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-voice-stream": {
-      "help": "Camera/Stream switch — turn on/off. Accepted values: `on`/`off`."
+      "help": "Stream switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-voice-switch": {
       "help": "Channel switch switch — turn on/off. Accepted values: `on`/`off`."
@@ -941,7 +941,7 @@
       "help": "Voice join/leave switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-voice-stream": {
-      "help": "Camera/Stream switch — turn on/off. Accepted values: `on`/`off`."
+      "help": "Stream switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-voice-switch": {
       "help": "Channel switch switch — turn on/off. Accepted values: `on`/`off`."
@@ -3418,7 +3418,8 @@
     "label_msg_edit": "Edited message",
     "label_role_add": "Role granted",
     "label_role_remove": "Role removed",
-    "label_ses_camera": "Camera/Stream",
+    "label_ses_camera": "Camera",
+    "label_ses_stream": "Stream",
     "label_ses_join": "Voice join/leave",
     "label_ses_switch": "Channel switch",
     "label_srv_emoji": "Emoji add/remove",
@@ -4312,7 +4313,7 @@
       "toggle_role_add_on": "Role Give",
       "toggle_role_remove_on": "Role Take",
       "toggle_ses_join_on": "Voice Join/Leave",
-      "toggle_ses_stream_on": "Camera/Stream",
+      "toggle_ses_stream_on": "Stream",
       "toggle_ses_switch_on": "Channel Switch",
       "toggle_srv_emoji_on": "Emoji Add/Remove",
       "toggle_srv_perm_on": "Permissions",

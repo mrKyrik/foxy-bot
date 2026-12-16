@@ -190,7 +190,7 @@ class DBSettings(commands.Cog):
 
     @db_voice.command(name="stream")
     async def db_voice_stream(self, ctx: commands.Context, state: str) -> None:
-        await self._toggle_db_log(ctx, "ses_stream_on", state, "logsys.label_ses_camera")
+        await self._toggle_db_log(ctx, "ses_stream_on", state, "logsys.label_ses_stream")
 
     # MOD
     @db.group(name="mod", invoke_without_command=True)

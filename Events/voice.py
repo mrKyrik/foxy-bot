@@ -314,7 +314,7 @@ class VoiceEvents(commands.Cog):
                     )
 
     async def get_log_settings(self, guild: discord.Guild) -> tuple[discord.TextChannel | None, dict | None]:
-        row = await self.bot.db.fetchone("SELECT ses_channel, ses_join_on, ses_switch_on, ses_stream_on FROM log_settings WHERE guild_id=?", str(guild.id))
+        row = await self.bot.db.fetchone("SELECT ses_channel, ses_join_on, ses_switch_on, ses_stream_on, ses_camera_on FROM log_settings WHERE guild_id=?", str(guild.id))
         settings = dict(row) if row else None
         if not settings or not settings.get("ses_channel"): return None, None
         try: 
