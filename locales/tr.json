@@ -1100,6 +1100,9 @@
     "purge": {
       "help": "Kanaldan belirtilen sayıda mesajı toplu olarak siler"
     },
+    "quote": {
+      "help": "Yanıtlanan mesajı şık bir söz kartına dönüştürür."
+    },
     "rage": {
       "help": "Kullanıcıya ragebait puanı verir."
     },
@@ -2556,6 +2559,17 @@
       "only_owner": "❌ Bu paneli yalnızca açan kişi kullanabilir.",
       "title": "🎮 Eğlence Paneli",
       "user_placeholder": "Kimi seçmek istersin?"
+    },
+    "quote": {
+      "empty": "Bu mesajda alıntılanacak metin yok (yalnızca ek olabilir).",
+      "failed": "Alıntı kartı oluşturulamadı.",
+      "invalid_link": "Bu, bu sunucu için geçerli bir mesaj bağlantısı değil.",
+      "link_required": "Bir mesaj bağlantısı gir ya da prefix ile bir mesaja yanıt ver.",
+      "no_reply": "Alıntılamak için bir mesaja yanıt ver.",
+      "not_found": "Yanıtlanan mesaj bulunamadı.",
+      "param_link": "Alıntılanacak mesajın bağlantısı (isteğe bağlı)",
+      "system": "Sistem mesajları alıntılanamaz.",
+      "wrong_guild": "Bu bağlantı başka bir sunucuya ait."
     },
     "rage": {
       "added": "{member} kişisine **{amount}** rage puanı eklendi. Toplam: {total}",
