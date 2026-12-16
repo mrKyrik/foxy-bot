@@ -1442,7 +1442,7 @@ async def on_ready():
                 await bot.db.bulk_sync_channel_cache(str(guild.id), channel_list)
                 # Heal guilds joined before this row existed: a guild with
                 # no log_settings row is invisible in the web panel's
-                # guild picker. Bare insert, schema defaults (see
+                # guild picker. Explicit on-defaults (see
                 # Database.ensure_log_settings_row); idempotent.
                 await _ensure_log_settings_row(bot.db, guild.id)
                 for member in guild.members:
@@ -1517,8 +1517,8 @@ async def on_ready():
 async def on_guild_join(guild: discord.Guild):
     """Cache all channels immediately when the bot joins a new guild.
 
-    Also ensures the guild's ``log_settings`` row exists (bare insert,
-    schema defaults — same row ``f.log``/``f.setup`` would create), so
+    Also ensures the guild's ``log_settings`` row exists (explicit
+    on-defaults — same row ``f.log``/``f.setup`` would create), so
     the new server shows up in the web panel guild picker right away
     instead of only after a log command runs there.
     """

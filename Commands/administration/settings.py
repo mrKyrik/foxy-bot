@@ -4,6 +4,7 @@ import logging
 import discord
 from discord.ext import commands
 
+from core.database import log_row_insert_sql
 from core.i18n import t
 
 
@@ -66,7 +67,7 @@ class Settings(commands.Cog):
 
     async def get_log_settings(self, guild_id: int):
         # Create with default values (if missing)
-        await self.bot.db.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", str(guild_id))
+        await self.bot.db.execute(log_row_insert_sql("log_settings"), str(guild_id))
         return await self.bot.db.fetchone("SELECT * FROM log_settings WHERE guild_id=?", str(guild_id))
 
     @commands.group(invoke_without_command=True)
@@ -95,7 +96,7 @@ class Settings(commands.Cog):
             return await ctx.send(t("logsys.log_set_invalid", loc, types=valid_types))
 
         col = types[log_type]
-        await self.bot.db.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", str(ctx.guild.id))
+        await self.bot.db.execute(log_row_insert_sql("log_settings"), str(ctx.guild.id))
         await self.bot.db.execute(f"UPDATE log_settings SET {col}=? WHERE guild_id=?", str(channel.id), str(ctx.guild.id))
 
         await ctx.send(t("logsys.log_set_ok", loc, type=log_type.capitalize(), channel=channel.mention))
@@ -108,13 +109,13 @@ class Settings(commands.Cog):
         val = 1 if state == "on" else 0
 
         # Update log_settings (DC Embeds)
-        await self.bot.db.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", str(ctx.guild.id))
+        await self.bot.db.execute(log_row_insert_sql("log_settings"), str(ctx.guild.id))
         await self.bot.db.execute(f"UPDATE log_settings SET {column_name}=? WHERE guild_id=?", val, str(ctx.guild.id))
 
         # Sync db_log_settings (Web Dashboard)
         sync_ok = True
         try:
-            await self.bot.db.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(ctx.guild.id))
+            await self.bot.db.execute(log_row_insert_sql("db_log_settings"), str(ctx.guild.id))
             await self.bot.db.execute(f"UPDATE db_log_settings SET {column_name}=? WHERE guild_id=?", val, str(ctx.guild.id))
         except Exception:
             sync_ok = False

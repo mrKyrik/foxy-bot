@@ -28,6 +28,51 @@ MEMBER_UPDATE_LOG_TOGGLE_COLUMNS = (
     "member_nick_on",
     "thread_state_on",
 )
+
+# Canonical fresh-guild log-toggle set + default. Every ``*_on`` column
+# of ``log_settings`` / ``db_log_settings`` defaults to ON (1) for a
+# guild with no explicit choice: the GET settings payload reports an
+# absent db row (and NULL values) as "on", ``log_db_event`` treats an
+# absent row as on, ``_ensure_member_update_log_columns`` adds its
+# columns DEFAULT 1 "like the other log toggles", and f.setup
+# quick-setup turns every toggle on. Row-creation paths must write
+# that default explicitly (see ``log_row_insert_sql``) instead of
+# relying on schema defaults: a bare ``(guild_id)`` insert leaves the
+# toggles NULL, which most bot readers (``== 1`` checks) treat as off
+# while the panel displays on. Keep this list identical to
+# ``TOGGLE_COLUMNS`` in web/api/main.py and the dashboard
+# SETTINGS_MAP ids (pinned by tests/test_log_toggle_fresh_defaults.py).
+LOG_TOGGLE_COLUMNS = (
+    "msg_delete_on", "msg_edit_on", "ses_join_on", "ses_switch_on",
+    "ses_stream_on", "ses_camera_on",
+    "mod_role_on", "mod_channel_on", "mod_msg_on",
+    "srv_update_on", "srv_emoji_on", "srv_role_on", "srv_perm_on",
+    "warn_add_on", "warn_remove_on", "ticket_create_on",
+    "ticket_close_on",
+    "app_create_on", "app_accept_on", "app_reject_on",
+    "invite_create_on", "invite_use_on",
+    "role_add_on", "role_remove_on", "oda_create_on", "oda_delete_on",
+    "oda_update_on",
+    "member_avatar_on", "member_nick_on", "thread_state_on",
+)
+
+
+def log_row_insert_sql(table: str) -> str:
+    """INSERT OR IGNORE creating a log row with canonical defaults.
+
+    Lists every toggle column with literal ``1`` so a freshly created
+    row *says* on in storage, matching the API payload default. The
+    ``OR IGNORE`` keeps an existing row (including explicit user-off
+    values) untouched. ``table`` is an internal constant only — never
+    caller input — and is validated against the two log tables.
+    """
+    if table not in ("log_settings", "db_log_settings"):
+        raise ValueError(f"not a log settings table: {table!r}")
+    cols = ", ".join(LOG_TOGGLE_COLUMNS)
+    marks = ", ".join("1" for _ in LOG_TOGGLE_COLUMNS)
+    return f"INSERT OR IGNORE INTO {table} (guild_id, {cols}) VALUES (?, {marks})"
+
+
 class DBRow(dict):
     def __init__(self, cols, vals):
         self.vals = vals
@@ -1507,26 +1552,29 @@ class Database:
     # ------------------------------------------------------------------
 
     async def ensure_log_settings_row(self, guild_id) -> bool:
-        """Idempotently create the guild's ``log_settings`` row, if absent.
+        """Idempotently create the guild's log rows, if absent.
 
-        Bare ``INSERT OR IGNORE (guild_id)`` only — exactly what the
-        fresh-guild paths in ``Commands/administration/settings.py``
-        (``get_log_settings`` / ``f.log`` toggles / ``log set``) and
-        ``setup.py`` quick-setup do before writing any column. No toggle
-        or channel column is written here, so every column keeps its
-        schema default, identical to a row first created by ``f.log``;
-        audit semantics are unchanged (the explicit all-on toggle pass
-        remains ``f.setup``'s quick-setup action, not guild join). The
-        web panel's guild eligibility also falls back to the
-        ``log_settings`` guild list, so a brand-new server becomes
-        panel-visible as soon as the bot joins it instead of only after
-        somebody runs a log command there. Failures are logged and
-        swallowed (returns ``False``): a settings row must never break
-        guild-join / cache sync.
+        Inserts with every toggle column explicitly set to the
+        canonical fresh-guild default (on/1, see
+        ``LOG_TOGGLE_COLUMNS``) in BOTH ``log_settings`` (Discord
+        embeds + the web panel's guild-eligibility list) and
+        ``db_log_settings`` (the table the GET settings payload reads
+        its toggles from), so a brand-new server becomes
+        panel-visible as soon as the bot joins it and the panel's
+        displayed switches match what storage says. ``INSERT OR
+        IGNORE`` never touches an existing row, so an explicit
+        user-off is preserved; the explicit all-on pass remains
+        ``f.setup``'s quick-setup action, not guild join. Failures
+        are logged and swallowed (returns ``False``): a settings row
+        must never break guild-join / cache sync.
         """
         try:
             await self.execute(
-                "INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)",
+                log_row_insert_sql("log_settings"),
+                str(guild_id),
+            )
+            await self.execute(
+                log_row_insert_sql("db_log_settings"),
                 str(guild_id),
             )
         except Exception as e:
@@ -1574,7 +1622,7 @@ class Database:
                         return
                 else:
                     try:
-                        await self.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(guild_id))
+                        await self.execute(log_row_insert_sql("db_log_settings"), str(guild_id))
                     except Exception as e:
                         log.warning("db_log_settings INSERT OR IGNORE error: %s", e)
             except Exception as e:
