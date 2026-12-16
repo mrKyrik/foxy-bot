@@ -120,7 +120,7 @@ test('stale permission: read while loading, reset on switch, late responses drop
   const readOnlyLines = settingsPageSource.match(/const isReadOnly\w+ = !canWrite;/g) || [];
   assert.equal(readOnlyLines.length, 13);
   assert.doesNotMatch(settingsPageSource, /const isReadOnly\w+ = guildPermissionLoading/);
-  const permStart = guildContextSource.indexOf("axios.get(`${API_BASE_URL}/stats/${activeGuildId}`)");
+  const permStart = guildContextSource.indexOf("axios.get(`${API_BASE_URL}/stats/${activeGuildId}`, { timeout: GUILD_FETCH_TIMEOUT_MS })");
   assert.ok(permStart > 0, 'permission fetch located');
   const permEffect = guildContextSource.slice(guildContextSource.lastIndexOf('useEffect(() => {', permStart), permStart);
   assert.ok(permEffect.includes("setGuildPermission('read');"),
