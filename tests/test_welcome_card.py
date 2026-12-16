@@ -64,6 +64,18 @@ def fake_member(guild):
 
 
 class TestRendererSmoke(unittest.TestCase):
+    def setUp(self):
+        # Upload handlers legitimately lower PIL's global decompression-bomb
+        # limit to 10MP in-process; renderer tests must not inherit it
+        # (full-suite order pollution). Save, disable, restore afterwards.
+        from PIL import Image as _PILImage
+        self._prior_pixels = _PILImage.MAX_IMAGE_PIXELS
+        _PILImage.MAX_IMAGE_PIXELS = None
+
+    def tearDown(self):
+        from PIL import Image as _PILImage
+        _PILImage.MAX_IMAGE_PIXELS = self._prior_pixels
+
     def test_turkish_greeting_png_signature_and_dimensions(self):
         data = wc.render_welcome_card(
             background=_png_bytes(),

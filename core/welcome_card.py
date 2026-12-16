@@ -563,6 +563,7 @@ def validate_card_image(content: bytes):
         # Pillow missing (rank render path also degrades without it):
         # magic + size caps still applied above.
         return "ok", magic_ext
+    _prior_pixels = Image.MAX_IMAGE_PIXELS
     try:
         Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
         with Image.open(io.BytesIO(content)) as img:
@@ -573,6 +574,8 @@ def validate_card_image(content: bytes):
         if "decompression bomb" in str(e).lower():
             return "image_too_big", magic_ext
         return "invalid_image", magic_ext
+    finally:
+        Image.MAX_IMAGE_PIXELS = _prior_pixels
     return "ok", magic_ext
 
 

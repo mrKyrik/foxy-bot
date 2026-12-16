@@ -5843,6 +5843,7 @@ async def upload_welcome_card_background(
         raise HTTPException(status_code=413, detail="File is too large (max 5MB).")
     ext, media_type, expected_format = _sniff_welcome_card_image(
         content, file.content_type)
+    _prior_pixels = Image.MAX_IMAGE_PIXELS
     try:
         Image.MAX_IMAGE_PIXELS = WELCOME_CARD_MAX_PIXELS
         with Image.open(io.BytesIO(content)) as img:
@@ -5866,6 +5867,8 @@ async def upload_welcome_card_background(
         raise HTTPException(
             status_code=400,
             detail="The image could not be processed. Please upload a valid PNG, JPG or WEBP file.")
+    finally:
+        Image.MAX_IMAGE_PIXELS = _prior_pixels
     directory = _welcome_card_dir()
     destination = directory / f"bg-{guild_str}{ext}"
     _atomic_write_file(destination, content)
