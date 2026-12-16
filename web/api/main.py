@@ -5728,6 +5728,71 @@ async def publish_role_menu_request(guild_id: str, req: RoleMenuPublishRequest,
     }
 
 
+class RoleMenuEditRequest(BaseModel):
+    menu_id: Union[str, int]
+    role_ids: List[Union[str, int]]
+    mode: Optional[str] = "select"
+
+
+@app.post("/api/settings/role-menus/{guild_id}/edit")
+async def edit_role_menu_request(guild_id: str, req: RoleMenuEditRequest,
+                                 payload: dict = Depends(verify_write_access)):
+    """Queue an in-place edit of an existing panel (bot-mediated).
+
+    Same gate/write-access/queue as publish. Roles and mode are
+    editable; the channel is NOT carried in the request — the bot
+    resolves channel/message from the stored menu row (moving a panel
+    means delete + republish). The queue record is
+    {guild_id, menu_id, role_ids, mode, action: "edit",
+    requested_by, requested_at}; the bot drain resolves the menu by
+    menu_id+guild, edits the message, then updates the DB row.
+    """
+    if not _role_menu_web_publish_enabled():
+        raise HTTPException(status_code=503, detail="feature_disabled")
+
+    menu_id = str(req.menu_id or "").strip()
+    if not menu_id or len(menu_id) > 64 or not re.fullmatch(r"[A-Za-z0-9_-]+", menu_id):
+        raise HTTPException(status_code=400, detail="invalid_menu_id")
+
+    mode = str(req.mode or "").strip().lower()
+    if mode not in _ROLE_MENU_PUBLISH_MODES:
+        raise HTTPException(status_code=400, detail="invalid_mode")
+
+    raw_role_ids = req.role_ids if isinstance(req.role_ids, list) else None
+    if raw_role_ids is None or not (1 <= len(raw_role_ids) <= _ROLE_MENU_PUBLISH_MAX_ROLES):
+        raise HTTPException(status_code=400, detail="invalid_role_ids")
+    role_ids = []
+    seen_role_ids = set()
+    for raw in raw_role_ids:
+        role_id = _role_menu_snowflake_or_none(raw)
+        # role_id == guild_id would be the @everyone default role.
+        if role_id is None or role_id == str(guild_id) or role_id in seen_role_ids:
+            raise HTTPException(status_code=400, detail="invalid_role_ids")
+        seen_role_ids.add(role_id)
+        role_ids.append(role_id)
+    if mode == "buttons" and len(role_ids) > _ROLE_MENU_BUTTONS_MAX_ROLES:
+        raise HTTPException(status_code=400, detail="invalid_role_ids")
+
+    record = {
+        "guild_id": str(guild_id),
+        "menu_id": menu_id,
+        "role_ids": role_ids,
+        "mode": mode,
+        "action": "edit",
+        "requested_by": str(payload.get("user_id") or ""),
+        "requested_at": time.time(),
+    }
+    _append_role_menu_request(record)
+    return {
+        "guild_id": str(guild_id),
+        "menu_id": menu_id,
+        "role_ids": role_ids,
+        "mode": mode,
+        "action": "edit",
+        "status": "edit_requested",
+    }
+
+
 # AutoMod (Discord: f.automod toggles/thresholds/punishment/exempt/ladder/
 # whitelist + f.setup AutoMod log channel / whitelist role). There is no
 # DB storage: the cog and the setup panel keep guild settings in
