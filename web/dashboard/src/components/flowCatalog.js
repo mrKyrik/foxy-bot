@@ -58,6 +58,11 @@ export const PARAM_KEYS = {
   // below; never offered as creatable palette kinds.
   or: ['op', 'children'],
   not: ['op', 'children'],
+  // Logic-gate node (shared with the graph editor): kind 'gate' with
+  // params {op, children}; op is one of and/or/not (GATE_OPS below).
+  // Compiles to the existing backend condition shapes — see the gate
+  // conversion section near the bool-edit helpers.
+  gate: ['op', 'children'],
 };
 
 export const PHASE3_EVENTS = ['message_created'];
@@ -181,6 +186,7 @@ export const defaultParams = (kind) => {
       flow_command_key: 'rep_count',
       flow_args: invokeArgDefaults('rep_count'),
     };
+    case 'gate': return { op: 'and', children: [] };
     default: return {};
   }
 };
@@ -259,6 +265,18 @@ export const applyChannelIsDefaultsToNodes = (nodes, channels) => {
 // nowhere the argv passes through untouched (numeric args coerced)
 // instead of being stripped. Everything else is sent as-is.
 export const cleanParams = (params, kind, catalog) => {
+  // Logic gates: clean children recursively (leaves normalised like
+  // standalone conditions, nested gates preserved as gate entries)
+  // while the {op, children} gate shape the editor shows is kept.
+  // Compilation to backend condition structures happens in
+  // gateEntryToConditionEntries / gateEntriesToConditionEntries —
+  // the backend validate_graph rejects kind 'gate' outright.
+  if (kind === 'gate' && Array.isArray(params?.children)) {
+    return {
+      op: params.op,
+      children: params.children.map((c) => cleanBoolEntry(c, catalog)),
+    };
+  }
   // Boolean groups: clean children recursively so edited leaves are
   // normalised exactly like standalone condition nodes (numeric
   // coercion, empty channel_id dropped) while the {op, children}
@@ -384,6 +402,31 @@ export const EMBED_COLORS = [
 
 export const BOOL_OPS = ['or', 'not'];
 
+// Logic-gate nodes (editor-owned representation, shared contract):
+// a condition node/entry with kind 'gate' and params.op one of
+// and/or/not; children live at params.children (entry-shaped
+// children also accepted: {kind:'gate', op, children}). Gates are a
+// purely client-side view — they compile to the backend shapes
+// core.flows already validates (BOOL_OPS stays ['or','not'] there):
+//   and -> children promoted into the surrounding top-level AND
+//          chain (the conditions list itself; no backend AND group)
+//   or  -> {op:'or', children:[...]} (any_of alias also accepted)
+//   not -> {op:'not', children:[one]}
+// See gateEntryToConditionEntries for the exact rules.
+export const GATE_KIND = 'gate';
+export const GATE_OPS = ['and', 'or', 'not'];
+
+export const isGateEntry = (entry) => !!entry && typeof entry === 'object' && entry.kind === GATE_KIND;
+
+// Op of a gate node/entry in any editor shape (graph node params,
+// rule-shaped entry, or nested {kind:'gate', op, children}), or null
+// when the entry is not a gate or carries no recognised op.
+export const gateOpOf = (entry) => {
+  if (!isGateEntry(entry)) return null;
+  const op = entry.params?.op || entry.op;
+  return GATE_OPS.includes(op) ? op : null;
+};
+
 // `any_of` is the legacy group alias core still accepts on read; like
 // the burst alias it must never surface as a second creatable entry.
 export const CONDITION_KIND_ALIASES = ['message_velocity_at_least', 'any_of'];
@@ -429,7 +472,7 @@ export const isBoolOpNode = (node) => !!node && (
 // duplicate canonical msg_burst (core normalises it on save).
 export const creatableConditionKinds = (catalog) => (
   (catalog?.condition_kinds || []).filter(
-    (k) => !isBoolOpKind(k) && !CONDITION_KIND_ALIASES.includes(k),
+    (k) => !isBoolOpKind(k) && k !== GATE_KIND && !CONDITION_KIND_ALIASES.includes(k),
   )
 );
 
@@ -443,7 +486,7 @@ export const conditionPaletteEntries = (catalog) => {
   const extra = [
     ...creatable,
     ...(catalog?.condition_kinds_unavailable || []),
-  ].filter((k) => !CONDITION_KIND_ALIASES.includes(k) && !isBoolOpKind(k));
+  ].filter((k) => !CONDITION_KIND_ALIASES.includes(k) && !isBoolOpKind(k) && k !== GATE_KIND);
   const kinds = [];
   for (const k of [...KNOWN_CONDITION_KINDS, ...extra]) {
     if (!kinds.includes(k)) kinds.push(k);
@@ -570,6 +613,8 @@ export const MAX_BOOL_GROUP_DEPTH = 2;
 
 export const boolEntryOp = (entry) => {
   if (!entry || typeof entry !== 'object') return null;
+  const gateOp = gateOpOf(entry);
+  if (gateOp) return gateOp;
   if (isBoolOpKind(entry.op)) return entry.op;
   if (isBoolOpKind(entry.kind)) return entry.kind;
   if (isBoolOpKind(entry.params?.op)) return entry.params.op;
@@ -599,6 +644,11 @@ export const boolEntryLeafCount = (entry) => {
 export const boolEntryDepth = (entry) => {
   if (!boolEntryOp(entry)) return 0;
   const kids = boolEntryChildren(entry);
+  // An AND gate splices into the surrounding chain: it adds no
+  // backend group depth (only or/not groups count, MAX_BOOL_GROUP_DEPTH).
+  if (gateOpOf(entry) === 'and') {
+    return kids.length ? Math.max(0, ...kids.map((c) => boolEntryDepth(c))) : 0;
+  }
   if (!kids.length) return 1;
   return 1 + Math.max(0, ...kids.map((c) => boolEntryDepth(c)));
 };
@@ -686,7 +736,10 @@ export const unwrapNotEntry = (entry) => {
 // Mirror of the backend's group checks, as a stable reason code for
 // inspector hints. `leavesNow` (whole-rule total) is optional; when
 // given, the total-leaf cap is judged against it.
-export const validateBoolEntry = (entry, leavesNow = null, cap = MAX_BOOL_LEAF_COUNT) => {
+export const validateBoolEntry = (entry, leavesNow = null, cap = MAX_BOOL_LEAF_COUNT, _ctx = null) => {
+  // Gate entries validate through the gate walk (gate arities differ:
+  // an or gate needs >= 1 child, while a backend or group needs >= 2).
+  if (isGateEntry(entry)) return validateGateEntry(entry, leavesNow, cap, _ctx);
   const op = boolEntryOp(entry);
   if (!op) return { ok: false, code: 'bad_op' };
   const kids = boolEntryChildren(entry);
@@ -697,7 +750,10 @@ export const validateBoolEntry = (entry, leavesNow = null, cap = MAX_BOOL_LEAF_C
   if (leavesNow !== null && leavesNow > cap) return { ok: false, code: 'too_many_leaves' };
   for (const kid of kids) {
     if (boolEntryOp(kid)) {
-      const res = validateBoolEntry(kid, null, cap);
+      const res = validateBoolEntry(kid, null, cap, { inGroup: true });
+      if (!res.ok) return res;
+    } else if (isGateEntry(kid)) {
+      const res = validateBoolEntry(kid, null, cap, { inGroup: true });
       if (!res.ok) return res;
     }
   }
@@ -710,6 +766,17 @@ export const validateBoolEntry = (entry, leavesNow = null, cap = MAX_BOOL_LEAF_C
 // through untouched so stored params are never silently dropped.
 export const cleanBoolEntry = (entry, catalog) => {
   if (!entry || typeof entry !== 'object') return entry;
+  // Gate entries keep their gate shape under payload cleaning
+  // (compilation to backend shapes is a separate, explicit step).
+  if (isGateEntry(entry)) {
+    return {
+      kind: GATE_KIND,
+      params: {
+        op: gateOpOf(entry) || entry.params?.op || entry.op,
+        children: boolEntryChildren(entry).map((c) => cleanBoolEntry(c, catalog)),
+      },
+    };
+  }
   const op = boolEntryOp(entry);
   if (op) {
     const kids = boolEntryChildren(entry);
@@ -728,6 +795,198 @@ export const cleanBoolEntry = (entry, catalog) => {
   }
   return entry;
 };
+
+// -- Logic-gate conversion (gate nodes <-> backend conditions) --------
+// Representation mapping (editor gate -> backend condition entry),
+// mirroring core.flows _validate_condition/_validate_bool_group:
+//   gate and[c1..cn] -> [compile(c1), ...] spliced into the
+//                        surrounding top-level AND chain (the
+//                        conditions list is the only AND the backend
+//                        has; {op:'and'} is rejected bad_condition)
+//   gate or[c1..cn]  -> {op:'or', children:[compile(ci)]}; a single
+//                        child collapses to compile(c1) (the backend
+//                        or group requires >= 2 and would reject it)
+//   gate not[c1]     -> {op:'not', children:[compile(c1)]}
+//   backend or/not groups and any_of / not-leaf aliases compile the
+//   same way; leaves clean through cleanBoolEntry.
+// An AND gate can only splice where a list is expected (top level,
+// or inside another AND gate): inside an or/not group there is no
+// backend shape for it, so compilation/validation fails with
+// 'gate_and_in_group' instead of dropping or mangling a condition.
+// Caps are the backend ones, enforced by tree-walk over the gate
+// tree: leaves (incl. through AND splices) <= cap (default 3) and
+// or/not group nesting depth <= 2 (AND gates add no depth).
+// Load direction is the inverse for or/not groups; a spliced AND
+// has no backend marker, so it loads back as its promoted entries
+// (semantically identical, and a fixed point from then on).
+
+export const makeGateEntry = (op, children) => ({
+  kind: GATE_KIND,
+  params: { op, children: [...(children || [])] },
+});
+
+// One recursive walk behind both validation and compilation so the
+// two can never disagree. Returns {code} on failure or
+// {entries, leaves} where entries is the compiled condition list
+// for this subtree (length 1 inside a group, any length at a
+// splice point). ctx: {depth (enclosing backend groups),
+// splice (a list is expected here), catalog}.
+const walkGateEntry = (entry, ctx) => {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+    return { code: 'dangling_child' };
+  }
+  const gateOp = gateOpOf(entry);
+  if (isGateEntry(entry) && !gateOp) return { code: 'bad_op' };
+  const backendOp = gateOp || (isBoolOpKind(entry.op) || isBoolOpKind(entry.kind)
+    || isBoolOpKind(entry.params?.op) ? boolEntryOp(entry) : null);
+  const isGroup = gateOp !== null || backendOp !== null || Array.isArray(entry.any_of);
+  if (isGroup) {
+    const op = gateOp || backendOp || 'or';
+    const kidsRaw = gateOp || backendOp
+      ? (entry.params?.children ?? entry.children)
+      : entry.any_of;
+    const kids = Array.isArray(kidsRaw) ? kidsRaw : [];
+    if (op === 'and') {
+      if (!ctx.splice) return { code: 'gate_and_in_group' };
+      if (kids.length < 1) return { code: 'and_child_count' };
+      const entries = [];
+      let leaves = 0;
+      for (const kid of kids) {
+        const res = walkGateEntry(kid, { ...ctx, splice: true });
+        if (res.code) return res;
+        entries.push(...res.entries);
+        leaves += res.leaves;
+      }
+      return { entries, leaves };
+    }
+    if (ctx.depth + 1 > MAX_BOOL_GROUP_DEPTH) return { code: 'too_deep' };
+    if (op === 'not' && kids.length !== 1) return { code: 'not_child_count' };
+    if (op === 'or' && kids.length < (gateOp ? 1 : 2)) {
+      return { code: 'or_child_count' };
+    }
+    const singles = [];
+    let leaves = 0;
+    for (const kid of kids) {
+      const res = walkGateEntry(kid, {
+        ...ctx, depth: ctx.depth + 1, splice: false,
+      });
+      if (res.code) return res;
+      if (res.entries.length !== 1) return { code: 'gate_and_in_group' };
+      singles.push(res.entries[0]);
+      leaves += res.leaves;
+    }
+    // One-child or (gate only; backend groups require >= 2 above):
+    // identity — the single compiled child stands alone.
+    if (op === 'or' && singles.length === 1) return { entries: singles, leaves };
+    return { entries: [{ op, children: singles }], leaves };
+  }
+  if (entry.not === true && entry.kind) {
+    if (ctx.depth + 1 > MAX_BOOL_GROUP_DEPTH) return { code: 'too_deep' };
+    const leafEntry = { ...entry };
+    delete leafEntry.not;
+    const res = walkGateEntry(leafEntry, { ...ctx, splice: false });
+    if (res.code) return res;
+    return { entries: [{ op: 'not', children: res.entries }], leaves: res.leaves };
+  }
+  if (typeof entry.kind !== 'string' || !entry.kind) {
+    return { code: entry.params?.children || entry.children ? 'bad_op' : 'dangling_child' };
+  }
+  return { entries: [cleanBoolEntry(entry, ctx.catalog)], leaves: 1 };
+};
+
+const gateWalkRoot = (entry, ctx) => walkGateEntry(entry, {
+  depth: 0, splice: true, catalog: undefined, ...ctx,
+});
+
+// Validate one gate node/entry (root splice context unless _ctx says
+// it sits inside a group). Mirrors validateBoolEntry's result shape;
+// codes: bad_op, and_child_count, or_child_count, not_child_count,
+// gate_and_in_group, dangling_child, too_deep, too_many_leaves.
+export const validateGateEntry = (entry, leavesNow = null, cap = MAX_BOOL_LEAF_COUNT, _ctx = null) => {
+  const res = gateWalkRoot(entry, { splice: !(_ctx?.inGroup) });
+  if (res.code) return { ok: false, code: res.code };
+  if (res.leaves > cap) return { ok: false, code: 'too_many_leaves' };
+  if (leavesNow !== null && leavesNow > cap) return { ok: false, code: 'too_many_leaves' };
+  return { ok: true, code: 'ok' };
+};
+
+// Validate a whole condition list (graph condition nodes and/or
+// entries, gates included) against gate arities/placement, the
+// leaf cap and the group-depth cap — tree-walk, so nested gates
+// count their leaves and cannot bypass either cap.
+export const validateGateEntries = (entries, cap = MAX_BOOL_LEAF_COUNT) => {
+  const list = Array.isArray(entries) ? entries : [];
+  let leaves = 0;
+  for (const entry of list) {
+    const res = gateWalkRoot(entry, {});
+    if (res.code) return { ok: false, code: res.code };
+    leaves += res.leaves;
+    if (leaves > cap) return { ok: false, code: 'too_many_leaves' };
+  }
+  return { ok: true, code: 'ok' };
+};
+
+// Compile one gate node/entry to backend condition entries (list
+// context: an AND gate splices). Returns null when the gate is
+// invalid (see validateGateEntry codes) — a condition is never
+// silently dropped. Leaves are cleaned like cleanBoolEntry.
+export const gateEntryToConditionEntries = (entry, catalog) => {
+  const res = gateWalkRoot(entry, { catalog });
+  if (res.code || res.leaves > MAX_BOOL_LEAF_COUNT) return null;
+  return res.entries;
+};
+
+// Compile a whole condition list (graph nodes and/or entries) to
+// backend condition entries, enforcing the leaf cap over the
+// compiled total. Returns null on any invalid gate/child.
+export const gateEntriesToConditionEntries = (entries, catalog) => {
+  if (!Array.isArray(entries)) return null;
+  const out = [];
+  let leaves = 0;
+  for (const entry of entries) {
+    const res = gateWalkRoot(entry, { catalog });
+    if (res.code) return null;
+    leaves += res.leaves;
+    if (leaves > MAX_BOOL_LEAF_COUNT) return null;
+    out.push(...res.entries);
+  }
+  return out;
+};
+
+// Load direction: one backend condition entry -> gate entry.
+// {op:'or'|'not'} and the any_of / negated-leaf aliases become
+// kind:'gate' entries (children mapped recursively); leaves pass
+// through as copies. Malformed/non-object entries pass through
+// untouched (validate owns stored rows, as in rule_to_graph).
+export const conditionEntryToGateEntry = (entry) => {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry;
+  if (isGateEntry(entry)) {
+    return makeGateEntry(
+      gateOpOf(entry) || entry.params?.op || entry.op,
+      boolEntryChildren(entry).map((c) => conditionEntryToGateEntry(c)),
+    );
+  }
+  if (Array.isArray(entry.any_of)) {
+    return makeGateEntry('or', entry.any_of.map((c) => conditionEntryToGateEntry(c)));
+  }
+  if (isBoolOpKind(entry.op) && Array.isArray(entry.children)) {
+    return makeGateEntry(entry.op, entry.children.map((c) => conditionEntryToGateEntry(c)));
+  }
+  if (isBoolOpKind(entry.params?.op)) {
+    return makeGateEntry(entry.params.op,
+      boolEntryChildren(entry).map((c) => conditionEntryToGateEntry(c)));
+  }
+  if (entry.not === true && entry.kind) {
+    const leafEntry = { ...entry };
+    delete leafEntry.not;
+    return makeGateEntry('not', [conditionEntryToGateEntry(leafEntry)]);
+  }
+  return { ...entry };
+};
+
+export const conditionEntriesToGateEntries = (entries) => (
+  (Array.isArray(entries) ? entries : []).map((e) => conditionEntryToGateEntry(e))
+);
 
 export const embedColorsOf = (catalog) => {
   const advertised = (catalog?.embed_colors || []).filter((c) => typeof c === 'string' && c);
