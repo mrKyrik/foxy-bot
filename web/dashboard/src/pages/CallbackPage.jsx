@@ -91,6 +91,7 @@ const CallbackPage = () => {
         <Loader size={48} color="#00ff88" />
       </motion.div>
       <h2 style={{ marginTop: '20px' }}>{t('common.connecting_with_discord')}</h2>
+      <p style={{ color: '#aaa', maxWidth: '480px', textAlign: 'center', marginTop: '10px', lineHeight: 1.6 }}>{t('common.callback_connecting_hint')}</p>
     </div>
   );
 };
