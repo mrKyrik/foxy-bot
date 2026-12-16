@@ -1021,7 +1021,7 @@
     },
     "ozelkomut": {
       "desc": "Özel komutlar: f.<kelime> ile tetiklenen statik yanıtlar.",
-      "help": "Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet."
+      "help": "Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet. Değişkenler: {user} (üye etiketi), {username} (görünen ad), {server} (sunucu adı), {channel} (kanal etiketi), {args} (tetikleyiciden sonra yazılanlar). Bilinmeyen yer tutucular aynen kalır."
     },
     "ozelkomut-ekle": {
       "help": "Bir önek tetikleyici kelimesi için statik yanıt tanımlar."

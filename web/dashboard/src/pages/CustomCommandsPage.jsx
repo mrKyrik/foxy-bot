@@ -5,21 +5,26 @@ import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { TEMPLATE_VARIABLES, renderPreviewText } from './customCommandVariables.js';
 
 // GAP G14: static custom commands. A trigger word typed with the bot
 // prefix (f.<trigger>) makes the bot send the saved response; triggers
 // are prefix-only by design and never become slash commands. The same
 // definitions are manageable in Discord via f.ozelkomut ekle/sil/liste.
 //
-// Comprehension layer (flow13-customcmd): labels, hints, a verbatim
-// live preview, inline validation mirroring core/custom_commands.py
-// validators, and humanized save errors. NO execution semantics
-// change. Verified from bot code (core/custom_commands.py,
-// main.py:_try_custom_command): there is NO placeholder/variable
-// substitution ({user}/{server}/... do not exist) — the response is
-// sent verbatim after sanitise_response breaks @everyone/@here.
-// The cheat-sheet and preview say exactly that instead of inventing
-// variables the bot would send literally.
+// Comprehension layer (flow13-customcmd): labels, hints, a live
+// preview rendering template variables with sample values, inline
+// validation mirroring core/custom_commands.py validators, and
+// humanized save errors.
+//
+// Template variables (flow13-cmdvars), verified in
+// core/custom_commands.py + main.py:_try_custom_command:
+// {user} {username} {server} {channel} {args} are substituted at
+// send time BEFORE sanitise_response breaks @everyone/@here, and the
+// 2000-char cap applies after substitution. Unknown placeholders
+// stay literal. The cheat-sheet chips insert exactly the implemented
+// set and the preview mirrors the bot rendering via
+// customCommandVariables.js (substitute -> sanitise -> cap).
 const MAX_TRIGGER_CHARS = 32;
 const MAX_RESPONSE_CHARS = 2000;
 const MAX_COOLDOWN_SECONDS = 86400;
@@ -54,10 +59,8 @@ function validateTrigger(raw) {
   return null;
 }
 
-// Mirror of sanitise_response: @everyone/@here can never mass-ping.
-function sanitiseForPreview(text) {
-  return String(text || '').replace(/@(everyone|here)/gi, '@\u200b$1');
-}
+// (sanitiseForPreview / substitute + preview rendering live in
+// customCommandVariables.js, mirroring core/custom_commands.py.)
 
 // Map API detail codes to localized sentences. Raw backend strings /
 // codes are never rendered; unknown failures fall back to the generic
@@ -134,9 +137,24 @@ const CustomCommandsPage = () => {
     && (Number.isNaN(cooldownValue) || cooldownValue < 0 || cooldownValue > MAX_COOLDOWN_SECONDS);
 
   const previewText = useMemo(
-    () => sanitiseForPreview(formData.response_text),
+    () => renderPreviewText(formData.response_text),
     [formData.response_text],
   );
+
+  // Click-to-insert chip: append the variable token to the response
+  // draft (space-separated), then focus the textarea.
+  const insertTemplateVariable = (name) => {
+    const token = `{${name}}`;
+    setFormData((prev) => ({
+      ...prev,
+      response_text: prev.response_text && !/\s$/.test(prev.response_text)
+        ? `${prev.response_text} ${token}`
+        : `${prev.response_text}${token}`,
+    }));
+    if (typeof document !== 'undefined') {
+      document.getElementById('customcmd-response')?.focus();
+    }
+  };
 
   const roleName = (roleId) => {
     if (!roleId) return t('pages.customcmd.everyone');
@@ -221,16 +239,29 @@ const CustomCommandsPage = () => {
         </p>
       </div>
 
-      {/* (2) Verbatim cheat-sheet — verified: the bot has NO variables */}
+      {/* (2) Variable cheat-sheet — chips insert the implemented set */}
       <div style={{ background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '16px', marginBottom: '20px', maxWidth: '820px' }}>
-        <strong>{t('pages.customcmd.no_placeholders_title')}</strong>
-        <p style={{ margin: '8px 0' }}>{t('pages.customcmd.no_placeholders_body')}</p>
-        <p style={{ margin: '8px 0' }}>
-          <code>{'{user}'}</code> / <code>{'{server}'}</code> / <code>{'{channel}'}</code> —{' '}
-          {t('pages.customcmd.no_placeholders_literal')}
-        </p>
+        <strong>{t('pages.customcmd.variables_title')}</strong>
+        <p style={{ margin: '8px 0' }}>{t('pages.customcmd.variables_body')}</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', margin: '8px 0' }}>
+          {TEMPLATE_VARIABLES.map((name) => (
+            <button
+              key={name}
+              type="button"
+              disabled={!canWrite}
+              onClick={() => insertTemplateVariable(name)}
+              aria-label={t('pages.customcmd.variables_insert_aria', { variable: `{${name}}` })}
+              title={t('pages.customcmd.variables_insert_aria', { variable: `{${name}}` })}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 10px', borderRadius: '999px', border: '1px solid var(--panel-border)', background: 'var(--card-bg, #ffffff)', cursor: canWrite ? 'pointer' : 'default' }}
+            >
+              <code>{`{${name}}`}</code>
+              <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{t(`pages.customcmd.var_${name}_desc`)}</span>
+            </button>
+          ))}
+        </div>
+        <p style={{ margin: '8px 0' }}>{t('pages.customcmd.variables_unknown')}</p>
         <p style={{ margin: '8px 0 0', color: 'var(--text-muted)' }}>
-          <code>@everyone</code> / <code>@here</code> — {t('pages.customcmd.no_placeholders_mentions')}
+          <code>@everyone</code> / <code>@here</code> — {t('pages.customcmd.variables_mentions')}
         </p>
       </div>
 
@@ -290,9 +321,10 @@ const CustomCommandsPage = () => {
             {responseReason && <p style={errorStyle} role="alert">{t(`pages.customcmd.err_response_${responseReason}`)}</p>}
           </div>
 
-          {/* (3) Live preview — verbatim (no substitution exists), marked as preview */}
+          {/* (3) Live preview — variables rendered with sample values */}
           <div aria-live="polite" style={{ border: '1px dashed var(--panel-border)', borderRadius: '12px', padding: '12px 16px' }}>
             <strong style={{ fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{t('pages.customcmd.preview_title')}</strong>
+            <p style={{ margin: '8px 0', color: 'var(--text-muted)' }}>{t('pages.customcmd.preview_sample_note')}</p>
             <p style={{ margin: '8px 0', color: 'var(--text-muted)' }}>
               <code>f.{normalisedTrigger || '…'}</code>
             </p>

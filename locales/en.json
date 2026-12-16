@@ -1021,7 +1021,7 @@
     },
     "ozelkomut": {
       "desc": "Custom commands: static replies triggered by f.<word>.",
-      "help": "Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste."
+      "help": "Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste. Variables: {user} (member mention), {username} (display name), {server} (server name), {channel} (channel mention), {args} (what is typed after the trigger). Unknown placeholders stay literal."
     },
     "ozelkomut-ekle": {
       "help": "Defines a static reply for a prefix trigger word."

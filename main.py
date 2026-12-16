@@ -2108,9 +2108,9 @@ async def _try_custom_command(bot, message) -> bool:
     from core.custom_commands import (
         CooldownTracker,
         cooldown_key,
-        parse_invocation,
+        parse_invocation_with_args,
+        render_response_text,
         role_allowed,
-        sanitise_response,
     )
 
     guild = getattr(message, "guild", None)
@@ -2120,11 +2120,12 @@ async def _try_custom_command(bot, message) -> bool:
     if author is None or getattr(author, "bot", False):
         return False
     bot_id = getattr(getattr(bot, "user", None), "id", None)
-    trigger = parse_invocation(
+    parsed = parse_invocation_with_args(
         getattr(message, "content", "") or "", bot_id=bot_id
     )
-    if trigger is None:
+    if parsed is None:
         return False
+    trigger, invocation_args = parsed
     get_command = getattr(bot, "get_command", None)
     if callable(get_command) and get_command(trigger) is not None:
         return False  # built-ins (and their aliases) always win
@@ -2176,7 +2177,26 @@ async def _try_custom_command(bot, message) -> bool:
     )
     if not allowed:
         return True  # silent cooldown denial
-    text = sanitise_response(record.get("response_text", ""))
+    # Template variables, substituted BEFORE sanitise_response (inside
+    # render_response_text) so @everyone/@here arriving via a display
+    # name or {args} is still neutralised; the 2000-char cap is then
+    # applied to the substituted result. AllowedMentions below stays
+    # all-off, so {user}/{channel} mention text never pings.
+    author_mention = getattr(author, "mention", None) or (
+        f"<@{author.id}>" if getattr(author, "id", None) is not None else ""
+    )
+    channel_mention = getattr(channel, "mention", None) or (
+        f"#{getattr(channel, 'name', '')}" if getattr(channel, "name", None)
+        else (f"<#{getattr(channel, 'id')}>" if getattr(channel, "id", None) is not None else "")
+    )
+    text = render_response_text(
+        record.get("response_text", ""),
+        user=author_mention,
+        username=getattr(author, "display_name", None) or getattr(author, "name", "") or "",
+        server=getattr(guild, "name", "") or "",
+        channel=channel_mention,
+        args=invocation_args,
+    )
     if not text:
         return True
     mentions = discord.AllowedMentions(everyone=False, users=False, roles=False)

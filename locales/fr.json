@@ -1021,7 +1021,7 @@
     },
     "ozelkomut": {
       "desc": "Commandes personnalisées : réponses statiques déclenchées par f.<mot>.",
-      "help": "Définit des déclencheurs de réponse statique (préfixe uniquement, jamais de commandes slash) ; gérez-les avec ekle, sil et liste."
+      "help": "Définit des déclencheurs de réponse statique (préfixe uniquement, jamais de commandes slash) ; gérez-les avec ekle, sil et liste. Variables : {user} (mention du membre), {username} (nom affiché), {server} (nom du serveur), {channel} (mention du salon), {args} (texte saisi après le déclencheur). Les espaces réservés inconnus restent tels quels."
     },
     "ozelkomut-ekle": {
       "help": "Définit une réponse statique pour un mot déclencheur à préfixe."

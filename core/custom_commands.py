@@ -6,9 +6,23 @@ bot send that response, optionally as an embed. Triggers are
 prefix-only BY DESIGN: they are never registered as slash commands
 (a trigger is just a word looked up in the guild's custom-command
 table at message time), so there is no slash registration, no sync
-step and no collision with the global slash budget. Scripting and
-template variables are deliberately out of this slice — the response
-is sent verbatim (after the mention sanitiser below).
+step and no collision with the global slash budget.
+
+Template variables (substituted at send time, before the mention
+sanitiser — so a substituted name containing ``@everyone`` is still
+neutralised):
+
+- ``{user}`` — the invoking member as mention text (``<@id>``)
+- ``{username}`` — the invoking member's display name
+- ``{server}`` — the guild name
+- ``{channel}`` — the invoking channel as mention text (``<#id>``)
+- ``{args}`` — everything typed after the trigger word (``""`` when
+  nothing follows it)
+
+Unknown ``{placeholders}`` are left literal. The ``MAX_RESPONSE_CHARS``
+cap is enforced again AFTER substitution (and sanitising), so a
+short stored response that expands past the cap is truncated at the
+cap instead of failing Discord's message limit.
 
 Pinned rules
 ------------
@@ -57,6 +71,12 @@ RESERVED_TRIGGERS = frozenset({"ozelkomut", "özelkomut", "customcommand", "cust
 _TRIGGER_RE = re.compile(r"^[^\W_][\w-]*$", re.UNICODE)
 _MASS_MENTION_RE = re.compile(r"@(everyone|here)", re.IGNORECASE)
 _ZWSP = "\u200b"
+
+# Template variables substituted at send time (see module docstring).
+# ``{args}`` is the remainder after the trigger word, captured by
+# ``parse_invocation_with_args``.
+TEMPLATE_VARIABLES = ("user", "username", "server", "channel", "args")
+_TEMPLATE_RE = re.compile(r"\{(user|username|server|channel|args)\}")
 
 
 def normalise_trigger(raw) -> str:
@@ -145,13 +165,53 @@ def sanitise_response(text) -> str:
     return _MASS_MENTION_RE.sub(lambda m: "@" + _ZWSP + m.group(1), str(text))
 
 
-def parse_invocation(content, *, bot_id=None):
-    """Return the trigger word a message invokes, or None.
+def substitute_variables(text, *, user="", username="", server="", channel="", args="") -> str:
+    """Replace the documented template variables in ``text``.
 
-    Accepts the ``f.`` prefix and a bot mention prefix
-    (``<@id>`` / ``<@!id>``), matching ``when_mentioned_or("f.")``.
-    Anything after the first word is ignored: static responses take
-    no arguments in this slice.
+    Only ``TEMPLATE_VARIABLES`` are substituted; unknown
+    ``{placeholders}`` stay literal. Missing/``None`` values become
+    ``""``. This runs BEFORE ``sanitise_response`` at the send site,
+    so ``@everyone``/``@here`` introduced by a substituted value
+    (a display name, ``{args}``, ...) is still neutralised.
+    """
+    if not isinstance(text, str):
+        text = "" if text is None else str(text)
+    values = {
+        "user": user, "username": username, "server": server,
+        "channel": channel, "args": args,
+    }
+    return _TEMPLATE_RE.sub(
+        lambda m: "" if values[m.group(1)] is None else str(values[m.group(1)]),
+        text,
+    )
+
+
+def render_response_text(text, *, user="", username="", server="", channel="", args="",
+                         max_chars=MAX_RESPONSE_CHARS) -> str:
+    """Full send-time rendering: substitute, sanitise, then cap.
+
+    The cap applies AFTER substitution (stored-text validation alone
+    cannot see how far ``{args}``/names expand the message), so an
+    expanded response is truncated to ``max_chars`` rather than
+    exceeding Discord's plain-message limit.
+    """
+    rendered = sanitise_response(substitute_variables(
+        text, user=user, username=username, server=server,
+        channel=channel, args=args,
+    ))
+    if max_chars is not None and len(rendered) > int(max_chars):
+        rendered = rendered[: int(max_chars)]
+    return rendered
+
+
+def parse_invocation_with_args(content, *, bot_id=None):
+    """Return ``(trigger, args)`` a message invokes, or None.
+
+    Same prefix/trigger rules as ``parse_invocation``; ``args`` is
+    everything after the first word with surrounding whitespace
+    stripped (``""`` when nothing follows). Capturing the remainder
+    is one ``split(None, 1)`` on already-stripped text, for both the
+    ``f.`` prefix and the bot-mention prefix.
     """
     if not isinstance(content, str) or not content:
         return None
@@ -168,10 +228,25 @@ def parse_invocation(content, *, bot_id=None):
     rest = rest.strip()
     if not rest:
         return None
-    word = rest.split()[0].lower()
+    parts = rest.split(None, 1)
+    word = parts[0].lower()
     if not _TRIGGER_RE.match(word) or len(word) > MAX_TRIGGER_CHARS:
         return None
-    return word
+    args = parts[1].strip() if len(parts) > 1 else ""
+    return word, args
+
+
+def parse_invocation(content, *, bot_id=None):
+    """Return the trigger word a message invokes, or None.
+
+    Accepts the ``f.`` prefix and a bot mention prefix
+    (``<@id>`` / ``<@!id>``), matching ``when_mentioned_or("f.")``.
+    Anything after the first word is ignored here; use
+    ``parse_invocation_with_args`` when the ``{args}`` remainder is
+    needed.
+    """
+    parsed = parse_invocation_with_args(content, bot_id=bot_id)
+    return parsed[0] if parsed is not None else None
 
 
 def role_allowed(record, *, member_role_ids, is_guild_owner=False) -> bool:

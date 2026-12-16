@@ -111,6 +111,67 @@ class TestSanitiseAndParse(unittest.TestCase):
         self.assertIsNone(cc.parse_invocation("merhaba f.duyuru"))
 
 
+class TestTemplateVariables(unittest.TestCase):
+    """flow13-cmdvars: send-time variables, order, cap, args capture."""
+
+    VALUES = dict(user="<@333>", username="Ahmet", server="Test Sunucu",
+                  channel="<#555>", args="iki kelime")
+
+    def test_each_variable_substituted(self):
+        for token, expected in [
+            ("{user}", "<@333>"), ("{username}", "Ahmet"),
+            ("{server}", "Test Sunucu"), ("{channel}", "<#555>"),
+            ("{args}", "iki kelime"),
+        ]:
+            self.assertEqual(cc.substitute_variables(token, **self.VALUES), expected, token)
+        out = cc.substitute_variables(
+            "{user} {username} @ {server} / {channel}: {args}", **self.VALUES)
+        self.assertEqual(out, "<@333> Ahmet @ Test Sunucu / <#555>: iki kelime")
+
+    def test_unknown_placeholders_stay_literal(self):
+        out = cc.substitute_variables("{bilinmeyen} {user.id} {user}", **self.VALUES)
+        self.assertEqual(out, "{bilinmeyen} {user.id} <@333>")
+        self.assertEqual(cc.substitute_variables("{nope}", **self.VALUES), "{nope}")
+
+    def test_missing_values_become_empty(self):
+        self.assertEqual(cc.substitute_variables("[{args}][{server}]"), "[][]")
+        self.assertEqual(cc.substitute_variables("{user}", user=None), "")
+
+    def test_documented_set(self):
+        self.assertEqual(cc.TEMPLATE_VARIABLES,
+                         ("user", "username", "server", "channel", "args"))
+
+    def test_substitution_before_sanitise_neutralises_everyone(self):
+        # @everyone arriving via a substituted value must still break.
+        out = cc.render_response_text(
+            "selam {username} {args}", username="@everyone", args="@here!")
+        self.assertNotIn("@everyone", out)
+        self.assertNotIn("@here", out)
+        self.assertIn("@\u200beveryone", out)
+        self.assertIn("@\u200bhere", out)
+
+    def test_cap_applies_after_substitution(self):
+        out = cc.render_response_text("x" * 1990 + "{args}", args="y" * 100)
+        self.assertEqual(len(out), cc.MAX_RESPONSE_CHARS)
+        self.assertTrue(out.startswith("x" * 1990))
+        # Short stored text under the cap is untouched.
+        self.assertEqual(cc.render_response_text("kisa {args}", args="metin"),
+                         "kisa metin")
+
+    def test_parse_invocation_with_args(self):
+        self.assertEqual(cc.parse_invocation_with_args("f.duyuru"), ("duyuru", ""))
+        self.assertEqual(cc.parse_invocation_with_args("f.duyuru iki  kelime "),
+                         ("duyuru", "iki  kelime"))
+        self.assertEqual(cc.parse_invocation_with_args("<@42> duyuru a b", bot_id=42),
+                         ("duyuru", "a b"))
+        self.assertEqual(cc.parse_invocation_with_args("<@!42> duyuru", bot_id=42),
+                         ("duyuru", ""))
+        self.assertIsNone(cc.parse_invocation_with_args("duyuru x", bot_id=42))
+        self.assertIsNone(cc.parse_invocation_with_args("f.", bot_id=42))
+        # parse_invocation keeps its old word-only contract.
+        self.assertEqual(cc.parse_invocation("f.duyuru a b"), "duyuru")
+
+
 class TestRoleGate(unittest.TestCase):
     def _rec(self, role=None):
         return {"required_role_id": role}
@@ -331,6 +392,49 @@ class TestInvocationHook(HookWorld):
         self.assertFalse(kwargs["allowed_mentions"].everyone)
         self.assertFalse(kwargs["allowed_mentions"].users)
         self.assertFalse(kwargs["allowed_mentions"].roles)
+
+    def test_template_variables_substituted_at_send(self):
+        self.guild.name = "Test Sunucu"
+        self.author.mention = "<@333>"
+        self.author.display_name = "Ahmet"
+        self.author.name = "ahmet_dev"
+        self.channel.mention = "<#555>"
+        self.channel.name = "genel"
+        self.db.records[("999", "duyuru")] = _record(
+            response_text="{user} ({username}) @ {server} / {channel}: {args} {bilinmeyen}")
+        handled = self.try_hook(self.message("f.duyuru merhaba dunya"))
+        self.assertTrue(handled)
+        sent = self.channel.send.call_args[0][0]
+        self.assertEqual(
+            sent, "<@333> (Ahmet) @ Test Sunucu / <#555>: merhaba dunya {bilinmeyen}")
+        self.assertFalse(self.channel.send.call_args[1]["allowed_mentions"].users)
+
+    def test_template_fallbacks_without_mention_attrs(self):
+        # Fakes/objects lacking mention/display attrs: id- and name-based.
+        self.guild.name = "Sunucu"
+        self.channel.name = "genel"
+        self.assertFalse(hasattr(self.author, "mention"))
+        self.channel.id = 555
+        self.db.records[("999", "duyuru")] = _record(
+            response_text="{user} {channel} {server}")
+        self.assertTrue(self.try_hook(self.message("f.duyuru")))
+        sent = self.channel.send.call_args[0][0]
+        self.assertEqual(sent, "<@333> #genel Sunucu")
+
+    def test_template_everyone_from_args_still_neutralised(self):
+        self.db.records[("999", "duyuru")] = _record(response_text="dikkat {args}")
+        self.assertTrue(self.try_hook(self.message("f.duyuru @everyone @here")))
+        sent = self.channel.send.call_args[0][0]
+        self.assertNotIn("@everyone", sent)
+        self.assertNotIn("@here", sent)
+        self.assertEqual(sent, "dikkat @\u200beveryone @\u200bhere")
+
+    def test_template_cap_applies_after_substitution(self):
+        self.db.records[("999", "duyuru")] = _record(
+            response_text="x" * 1990 + "{args}")
+        self.assertTrue(self.try_hook(self.message("f.duyuru " + "y" * 100)))
+        sent = self.channel.send.call_args[0][0]
+        self.assertEqual(len(sent), 2000)
 
     def test_embed_option_sends_embed(self):
         self.db.records[("999", "duyuru")] = _record(use_embed=True, response_text="icerik @here")
@@ -637,6 +741,14 @@ class TestPanelApiAndLocales(unittest.TestCase):
                                  en_placeholders[key], f"{loc}:{key}")
             for name in ("ozelkomut", "ozelkomut-ekle", "ozelkomut-liste", "ozelkomut-sil"):
                 self.assertIn(name, data[loc]["cmd"], f"{loc}:{name}")
+
+    def test_ozelkomut_help_mentions_variables_all_locales(self):
+        for loc in ("en", "tr", "de", "fr", "es"):
+            raw = json.loads(open(os.path.join(
+                PROJECT_ROOT, "locales", f"{loc}.json"), encoding="utf-8").read())
+            help_text = raw["cmd"]["ozelkomut"]["help"]
+            for token in ("{user}", "{username}", "{server}", "{channel}", "{args}"):
+                self.assertIn(token, help_text, f"{loc}:{token}")
 
     def test_every_cog_key_exists_in_en(self):
         import re as _re
