@@ -316,12 +316,13 @@ class TestPresetErrors(unittest.TestCase):
 
     def test_deferred_presets_not_listed(self):
         # Unified registry: the parser list IS core's registry (all
-        # seven presets). The old burst-ban / voice-time-xp names
+        # nine presets). The old burst-ban / voice-time-xp names
         # were never registered and stay unlisted.
         self.assertEqual(
             set(_FLOW_PRESET_NAMES),
             {"person-watch", "person-speak", "selam-reaction",
-             "level-swap", "welcome-voice", "burst-alert", "voice-vip"})
+             "level-swap", "welcome-voice", "burst-alert", "voice-vip",
+             "member-count-milestone", "quiet-hours"})
         self.assertEqual(set(_FLOW_PRESET_NAMES), set(fc.PRESET_REGISTRY))
         self.assertNotIn("burst-ban", fc.PRESET_REGISTRY)
         self.assertNotIn("voice-time-xp", fc.PRESET_REGISTRY)

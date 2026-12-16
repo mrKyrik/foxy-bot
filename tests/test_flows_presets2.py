@@ -29,7 +29,8 @@ MANAGER_ID = 1002
 CHANNEL_ID = "2002"
 ROLE_ID = "4004"
 SEVEN = {"person-watch", "person-speak", "selam-reaction", "level-swap",
-         "welcome-voice", "burst-alert", "voice-vip"}
+         "welcome-voice", "burst-alert", "voice-vip",
+         "member-count-milestone", "quiet-hours"}  # FLOW22: nine
 
 
 def run(coro):
@@ -270,11 +271,11 @@ class FakeDB:
 
 
 class TestTemplatesListCount(unittest.TestCase):
-    def test_registry_and_parser_names_are_seven(self):
+    def test_registry_and_parser_names_are_seven(self):  # FLOW22: now nine
         self.assertEqual(set(fc.PRESET_REGISTRY), SEVEN)
-        self.assertEqual(len(fc.PRESET_REGISTRY), 7)
+        self.assertEqual(len(fc.PRESET_REGISTRY), 9)
         self.assertEqual(set(_FLOW_PRESET_NAMES), SEVEN)
-        self.assertEqual(len(_FLOW_PRESET_NAMES), 7)
+        self.assertEqual(len(_FLOW_PRESET_NAMES), 9)
 
     def test_templates_command_lists_seven(self):
         db = FakeDB()

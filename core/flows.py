@@ -54,6 +54,7 @@ import os
 import re
 import time
 import uuid
+from datetime import datetime, timezone
 
 log = logging.getLogger(__name__)
 
@@ -138,7 +139,15 @@ CONDITION_KINDS = ("level_at_least", "actor_has_role", "actor_lacks_role", "chan
                    # FLOW6 voice/stream duration conditions (v1, gated):
                    # cumulative in-process minutes fed via event ctx keys
                    # (see Commands/flows.VoiceTimeTracker); core stays pure.
-                   "voice_minutes_at_least", "stream_minutes_at_least")
+                   "voice_minutes_at_least", "stream_minutes_at_least",
+                   # FLOW22 core kinds: message-context (attachment /
+                   # length), UTC hour window, guild member-count
+                   # snapshot and actor account age. All fail closed
+                   # when the cog-fed context field is absent (see
+                   # _leaf_base_matches); core stays pure/read-only.
+                   "content_has_attachment", "content_length_at_least",
+                   "hour_in_window", "member_count_at_least",
+                   "account_age_days_at_least")
 BURST_CONDITION_KINDS = frozenset({"msg_burst", "message_velocity_at_least"})
 BURST_CANONICAL_KIND = "msg_burst"
 BURST_DEFAULT_COUNT = 20
@@ -149,6 +158,20 @@ CONTENT_CONDITION_KINDS = frozenset({
     "content_exact", "content_prefix", "content_contains", "content_word"})
 VOICE_TIME_CONDITION_KINDS = frozenset({
     "voice_minutes_at_least", "stream_minutes_at_least"})
+# FLOW22: message-context kinds ride message_created only (like the
+# literal CONTENT kinds) but are NOT literal matchers, so they stay
+# out of CONTENT_CONDITION_KINDS (that set owns literal validation,
+# the content-trigger feature gate and help-token parity).
+MESSAGE_CONTEXT_CONDITION_KINDS = frozenset({
+    "content_has_attachment", "content_length_at_least"})
+# FLOW22 snapshot kinds: cog-fed at build time, stripped on hops,
+# hop-closed at evaluation (a stale snapshot must never match a
+# chained hop), and gateway-only in find_cycle — mirroring voice-time.
+COREKIND_CONDITION_KINDS = MESSAGE_CONTEXT_CONDITION_KINDS | frozenset({
+    "hour_in_window", "member_count_at_least",
+    "account_age_days_at_least"})
+CONTENT_LENGTH_MIN_CHARS_MIN = 1
+CONTENT_LENGTH_MIN_CHARS_MAX = 2000
 # Hard caps in code (10080 min = 7 days of accumulated presence per
 # process lifetime). A rule row can never widen these.
 VOICE_MINUTES_MAX = 10080
@@ -198,6 +221,15 @@ CONDITION_PARAM_KEYS = {
     "message_velocity_at_least": "count",
     "voice_minutes_at_least": "minutes",
     "stream_minutes_at_least": "minutes",
+    # FLOW22 kinds. content_has_attachment is paramless (None):
+    # strict-key checks subtract this value harmlessly and the
+    # branches special-case it. hour_in_window carries two params
+    # (start_hour primary + end_hour), like the burst pair.
+    "content_has_attachment": None,
+    "content_length_at_least": "min_chars",
+    "hour_in_window": "start_hour",
+    "member_count_at_least": "min_count",
+    "account_age_days_at_least": "min_days",
 }
 MAX_TEMPLATE_CHARS = 2000
 # Discord embed field caps (FLOW6 send_embed): literal (saved) lengths
@@ -532,7 +564,15 @@ def chaining_enabled(env=None) -> bool:
 _HOP_STRIPPED_KEYS = ("_content_match_view", "content", "_content",
                       "message_content", "content_view",
                       "_burst_counts", "_burst_prev_counts",
-                      "voice_minutes", "stream_minutes")
+                      "voice_minutes", "stream_minutes",
+                      # FLOW22 snapshot/context keys: a hop must never
+                      # carry the origin event's message/member/time
+                      # snapshot (see COREKIND_CONDITION_KINDS).
+                      "attachment_count", "content_length",
+                      "event_hour_utc", "event_timestamp",
+                      "guild_member_count", "member_count",
+                      "actor_account_age_days", "account_age_days",
+                      "actor_created_at", "account_created_at")
 
 
 def build_hop_event(event, emitted_type, *, level=None, old_level=None,
@@ -989,6 +1029,7 @@ def validate_rule(data) -> tuple:
     if event_type != "message_created" and any(
             leaf.get("kind") in CONTENT_CONDITION_KINDS
             or leaf.get("kind") in BURST_CONDITION_KINDS
+            or leaf.get("kind") in MESSAGE_CONTEXT_CONDITION_KINDS
             for c in conditions for leaf in _condition_leaves(c)):
         return False, "bad_condition", None
     # FLOW6 v1 (§4): voice/stream duration conditions are
@@ -1307,6 +1348,12 @@ def _validate_leaf_condition(raw) -> tuple:
     if kind in BURST_CONDITION_KINDS:
         if set(raw) - {"kind", "count", "window_seconds"}:
             return None, "bad_condition"
+    elif kind == "hour_in_window":
+        if set(raw) - {"kind", "start_hour", "end_hour"}:
+            return None, "bad_condition"
+    elif kind == "content_has_attachment":
+        if set(raw) - {"kind"}:
+            return None, "bad_condition"
     elif set(raw) - {"kind", param}:
         return None, "bad_condition"
     if kind == "level_at_least":
@@ -1351,6 +1398,35 @@ def _validate_leaf_condition(raw) -> tuple:
         if minutes < 1 or minutes > cap:
             return None, "bad_condition"
         condition = {"kind": kind, "minutes": minutes}
+    elif kind == "content_has_attachment":
+        condition = {"kind": kind}
+    elif kind == "content_length_at_least":
+        min_chars = _strict_int(raw.get("min_chars"))
+        if (min_chars is None
+                or not (CONTENT_LENGTH_MIN_CHARS_MIN <= min_chars
+                        <= CONTENT_LENGTH_MIN_CHARS_MAX)):
+            return None, "bad_condition"
+        condition = {"kind": kind, "min_chars": min_chars}
+    elif kind == "hour_in_window":
+        start_hour = _strict_int(raw.get("start_hour"))
+        end_hour = _strict_int(raw.get("end_hour"))
+        if (start_hour is None or end_hour is None
+                or not (0 <= start_hour <= 23)
+                or not (0 <= end_hour <= 23)
+                or start_hour == end_hour):
+            return None, "bad_condition"
+        condition = {"kind": kind, "start_hour": start_hour,
+                     "end_hour": end_hour}
+    elif kind == "member_count_at_least":
+        min_count = _strict_int(raw.get("min_count"))
+        if min_count is None or min_count < 1:
+            return None, "bad_condition"
+        condition = {"kind": kind, "min_count": min_count}
+    elif kind == "account_age_days_at_least":
+        min_days = _strict_int(raw.get("min_days"))
+        if min_days is None or min_days < 0:
+            return None, "bad_condition"
+        condition = {"kind": kind, "min_days": min_days}
     else:
         # actor_has_role / actor_lacks_role
         if not _is_snowflake(raw.get("role_id")):
@@ -1413,6 +1489,26 @@ BURST_ALERT_DEFAULT_TEXT = {
 }
 BURST_ALERT_DEFAULT_COLOR = "red"
 VOICE_VIP_DEFAULT_MINUTES = 300
+# FLOW22 presets (expansion only, like the rest of the registry):
+# a member-count milestone on member_join and a quiet-hours reminder
+# on message_created (default window wraps midnight: 22 -> 6 UTC).
+MEMBER_MILESTONE_DEFAULT_MIN_COUNT = 100
+MEMBER_MILESTONE_DEFAULT_TEXT = {
+    "en": "We hit a member milestone - welcome {user}!",
+    "tr": "Üye kilometre taşına ulaştık - hoş geldin {user}!",
+    "de": "Wir haben einen Mitglieder-Meilenstein erreicht - willkommen {user}!",
+    "es": "¡Alcanzamos un hito de miembros! ¡Bienvenido {user}!",
+    "fr": "Nous avons atteint un palier de membres - bienvenue {user} !",
+}
+QUIET_HOURS_DEFAULT_START_HOUR = 22
+QUIET_HOURS_DEFAULT_END_HOUR = 6
+QUIET_HOURS_DEFAULT_TEXT = {
+    "en": "Quiet hours are on - please keep it down, {user}.",
+    "tr": "Sessiz saatler başladı - lütfen sessiz ol, {user}.",
+    "de": "Ruhezeit ist an - bitte leise sein, {user}.",
+    "es": "El horario de silencio está activo: por favor, en silencio, {user}.",
+    "fr": "Heures calmes en cours - merci de rester discret, {user}.",
+}
 PRESET_COOLDOWN_MAX_SECONDS = 86400
 
 _PRESET_USER_MENTION_RE = re.compile(r"^<@!?([0-9]+)>$")
@@ -1489,6 +1585,26 @@ PRESET_REGISTRY = {
         "aliases": {
             "role_id": "role", "grant_role": "role",
             "voice_minutes": "minutes", "min_minutes": "minutes",
+        },
+    },
+    "member-count-milestone": {
+        "event_type": "member_join",
+        "params": ("channel", "min_count", "text", "cooldown"),
+        "required_params": ("channel",),
+        "aliases": {
+            "channel_id": "channel", "log_channel": "channel",
+            "template": "text", "count": "min_count",
+            "members": "min_count", "member_count": "min_count",
+        },
+    },
+    "quiet-hours": {
+        "event_type": "message_created",
+        "params": ("channel", "start_hour", "end_hour", "text",
+                   "cooldown"),
+        "required_params": (),
+        "aliases": {
+            "channel_id": "channel", "template": "text",
+            "start": "start_hour", "end": "end_hour",
         },
     },
 }
@@ -1582,7 +1698,8 @@ def _preset_text_ok(text) -> bool:
 # tail is promoted to params before alias normalisation.
 _PRESET_TEXT_PARAM_TOKENS = (
     "channel", "emoji", "user", "content", "min_level",
-    "grant_role", "revoke_role", "cooldown")
+    "grant_role", "revoke_role", "cooldown",
+    "min_count", "start_hour", "end_hour")
 _PRESET_TEXT_TERMINATOR_RE = re.compile(
     r"(?is)\s+(" + "|".join(_PRESET_TEXT_PARAM_TOKENS) + r")=")
 
@@ -1834,6 +1951,60 @@ def expand_preset(name, params=None, *, locale="en", rule_name=None,
             "kind": "voice_minutes_at_least", "minutes": minutes,
         }]
         actions = [{"kind": "grant_role", "role_id": role_id}]
+    elif preset_name == "member-count-milestone":
+        channel_id = _preset_id(
+            normalised_params.get("channel"), _PRESET_CHANNEL_MENTION_RE)
+        if not channel_id:
+            return None, "bad_channel"
+        min_count = MEMBER_MILESTONE_DEFAULT_MIN_COUNT
+        if "min_count" in normalised_params:
+            min_count = _preset_int(normalised_params["min_count"])
+            if min_count is None or min_count < 1:
+                return None, "bad_condition"
+        text = normalised_params.get(
+            "text", MEMBER_MILESTONE_DEFAULT_TEXT[loc])
+        if isinstance(text, str):
+            text = text.strip()
+        if not _preset_text_ok(text):
+            return None, "bad_template"
+        conditions = [{
+            "kind": "member_count_at_least", "min_count": min_count,
+        }]
+        actions = [{
+            "kind": "send_message", "template": text,
+            "channel_id": channel_id,
+        }]
+    elif preset_name == "quiet-hours":
+        start_hour = QUIET_HOURS_DEFAULT_START_HOUR
+        if "start_hour" in normalised_params:
+            start_hour = _preset_int(normalised_params["start_hour"])
+            if start_hour is None or not (0 <= start_hour <= 23):
+                return None, "bad_condition"
+        end_hour = QUIET_HOURS_DEFAULT_END_HOUR
+        if "end_hour" in normalised_params:
+            end_hour = _preset_int(normalised_params["end_hour"])
+            if end_hour is None or not (0 <= end_hour <= 23):
+                return None, "bad_condition"
+        if start_hour == end_hour:
+            return None, "bad_condition"
+        text = normalised_params.get(
+            "text", QUIET_HOURS_DEFAULT_TEXT[loc])
+        if isinstance(text, str):
+            text = text.strip()
+        if not _preset_text_ok(text):
+            return None, "bad_template"
+        action = {"kind": "send_message", "template": text}
+        if normalised_params.get("channel") not in (None, ""):
+            channel_id = _preset_id(
+                normalised_params["channel"], _PRESET_CHANNEL_MENTION_RE)
+            if not channel_id:
+                return None, "bad_channel"
+            action["channel_id"] = channel_id
+        conditions = [{
+            "kind": "hour_in_window", "start_hour": start_hour,
+            "end_hour": end_hour,
+        }]
+        actions = [action]
     else:  # registry grew without an expansion branch: fail closed
         return None, "unknown_option"
 
@@ -1894,6 +2065,11 @@ GRAPH_PARAM_KEYS = {
     "message_velocity_at_least": frozenset({"count", "window_seconds", "not"}),
     "voice_minutes_at_least": frozenset({"minutes", "not"}),
     "stream_minutes_at_least": frozenset({"minutes", "not"}),
+    "content_has_attachment": frozenset({"not"}),
+    "content_length_at_least": frozenset({"min_chars", "not"}),
+    "hour_in_window": frozenset({"start_hour", "end_hour", "not"}),
+    "member_count_at_least": frozenset({"min_count", "not"}),
+    "account_age_days_at_least": frozenset({"min_days", "not"}),
     # FLOW6 graph passthrough (task overrides design D4 view-only):
     # a boolean entry renders as ONE condition node whose kind is its
     # op ("or"/"not") and whose params are exactly
@@ -2077,7 +2253,8 @@ def _graph_clean_bool_entry(entry, group_depth):
         return None
     if set(entry) - {"kind", "not", CONDITION_PARAM_KEYS[kind]} \
             - ({"count", "window_seconds"} if kind in BURST_CONDITION_KINDS
-               else set()):
+               else {"start_hour", "end_hour"}
+               if kind == "hour_in_window" else set()):
         return None
     return dict(entry)
 
@@ -2526,6 +2703,105 @@ def _burst_count_for(counts, window):
 
 
 
+def _rule_has_corekind_condition(rule) -> bool:
+    return any(leaf.get("kind") in COREKIND_CONDITION_KINDS
+               for c in (rule.get("conditions") or ())
+               for leaf in _condition_leaves(c))
+
+
+def _context_int(value):
+    """Int for a cog-fed context field, else None (fail closed).
+
+    Accepts genuine ints, integral floats and decimal strings;
+    bools never coerce (``True == 1`` must not satisfy a count).
+    """
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return int(value) if value.is_integer() else None
+    if isinstance(value, str):
+        return _strict_int(value)
+    return None
+
+
+def _event_int_field(event, names):
+    for name in names:
+        if name in event and event.get(name) is not None:
+            return _context_int(event.get(name))
+    return None
+
+
+def _coerce_datetime(value):
+    """Aware UTC datetime for datetime/epoch/ISO inputs, else None."""
+    try:
+        if isinstance(value, datetime):
+            moment = value
+        elif isinstance(value, bool) or value is None:
+            return None
+        elif isinstance(value, (int, float)):
+            moment = datetime.fromtimestamp(value, tz=timezone.utc)
+        elif isinstance(value, str) and value.strip():
+            text = value.strip()
+            if text.endswith(("Z", "z")):
+                text = text[:-1] + "+00:00"
+            moment = datetime.fromisoformat(text)
+        else:
+            return None
+    except Exception:
+        return None
+    if moment.tzinfo is None:
+        return moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc)
+
+
+def _event_datetime(event):
+    for name in ("event_timestamp", "timestamp", "event_time",
+                 "event_at", "occurred_at"):
+        if name in event and event.get(name) is not None:
+            moment = _coerce_datetime(event.get(name))
+            if moment is not None:
+                return moment
+    return None
+
+
+def _event_hour_utc(event):
+    hour = _event_int_field(
+        event, ("event_hour_utc", "hour_utc", "utc_hour", "event_hour"))
+    if hour is not None and 0 <= hour <= 23:
+        return hour
+    moment = _event_datetime(event)
+    return moment.hour if moment is not None else None
+
+
+def _hour_in_window(hour, start_hour, end_hour) -> bool:
+    if start_hour == end_hour:
+        return False
+    if start_hour < end_hour:
+        return start_hour <= hour < end_hour
+    # Wrap-around (e.g. 22 -> 6): late evening OR early morning.
+    return hour >= start_hour or hour < end_hour
+
+
+def _account_age_days(event):
+    age = _event_int_field(
+        event, ("actor_account_age_days", "account_age_days"))
+    if age is not None:
+        return age
+    created = None
+    for name in ("actor_created_at", "account_created_at",
+                 "actor_account_created_at"):
+        if name in event and event.get(name) is not None:
+            created = _coerce_datetime(event.get(name))
+            if created is not None:
+                break
+    moment = _event_datetime(event)
+    if created is None or moment is None:
+        return None
+    return int((moment - created).total_seconds() // 86400)
+
+
 def _rule_has_voice_time_condition(rule) -> bool:
     return any(leaf.get("kind") in VOICE_TIME_CONDITION_KINDS
                for c in (rule.get("conditions") or ())
@@ -2564,6 +2840,40 @@ def _leaf_shape_ok(condition) -> bool:
         minutes = condition.get("minutes")
         return (isinstance(minutes, int) and not isinstance(minutes, bool)
                 and 1 <= minutes <= cap)
+    if kind == "content_has_attachment":
+        if set(condition) - {"kind", "not"}:
+            return False
+        return not ("not" in condition
+                    and condition.get("not") is not True)
+    if kind == "hour_in_window":
+        if set(condition) - {"kind", "start_hour", "end_hour", "not"}:
+            return False
+        if "not" in condition and condition.get("not") is not True:
+            return False
+        start_hour = condition.get("start_hour")
+        end_hour = condition.get("end_hour")
+        return (isinstance(start_hour, int)
+                and not isinstance(start_hour, bool)
+                and isinstance(end_hour, int)
+                and not isinstance(end_hour, bool)
+                and 0 <= start_hour <= 23 and 0 <= end_hour <= 23
+                and start_hour != end_hour)
+    if kind in ("content_length_at_least", "member_count_at_least",
+                "account_age_days_at_least"):
+        param = CONDITION_PARAM_KEYS[kind]
+        if set(condition) - {"kind", param, "not"}:
+            return False
+        if "not" in condition and condition.get("not") is not True:
+            return False
+        value = condition.get(param)
+        if not isinstance(value, int) or isinstance(value, bool):
+            return False
+        if kind == "content_length_at_least":
+            return (CONTENT_LENGTH_MIN_CHARS_MIN <= value
+                    <= CONTENT_LENGTH_MIN_CHARS_MAX)
+        if kind == "member_count_at_least":
+            return value >= 1
+        return value >= 0
     param = CONDITION_PARAM_KEYS[kind]
     if set(condition) - {"kind", param, "not"}:
         return False
@@ -2654,6 +2964,79 @@ def _leaf_base_matches(condition, event) -> bool:
         if not isinstance(view, str):
             return False
         return content_match(kind, condition.get("literal"), view)
+    if kind in MESSAGE_CONTEXT_CONDITION_KINDS:
+        # FLOW22: message-context kinds match only on a real gateway
+        # message carrying the cog-fed snapshot fields. Missing /
+        # non-numeric context fails closed (never True); hops are
+        # closed in _eval_condition_node and re-checked here.
+        if event.get("type") != "message_created":
+            return False
+        if not event.get("guild_id"):
+            return False
+        if event.get("is_command_invocation"):
+            return False
+        if event.get("internal_hop"):
+            return False
+        if kind == "content_has_attachment":
+            count = _event_int_field(
+                event, ("attachment_count", "attachments_count"))
+            if count is not None:
+                return count >= 1
+            if isinstance(event.get("has_attachment"), bool):
+                return bool(event.get("has_attachment"))
+            attachments = event.get("attachments")
+            if isinstance(attachments, (list, tuple, set, frozenset)):
+                return len(attachments) >= 1
+            return False
+        threshold = _strict_int(condition.get("min_chars"))
+        if (threshold is None
+                or not (CONTENT_LENGTH_MIN_CHARS_MIN <= threshold
+                        <= CONTENT_LENGTH_MIN_CHARS_MAX)):
+            return False
+        length = _event_int_field(
+            event, ("content_length", "message_length",
+                    "_content_length"))
+        if length is None:
+            view = event.get("_content_match_view")
+            if not isinstance(view, str):
+                return False
+            length = len(view[:CONTENT_EXAMINE_MAX_CHARS])
+        return length >= threshold
+    if kind == "hour_in_window":
+        if event.get("internal_hop"):
+            return False
+        start_hour = _strict_int(condition.get("start_hour"))
+        end_hour = _strict_int(condition.get("end_hour"))
+        if (start_hour is None or end_hour is None
+                or not (0 <= start_hour <= 23)
+                or not (0 <= end_hour <= 23)
+                or start_hour == end_hour):
+            return False
+        hour = _event_hour_utc(event)
+        if hour is None:
+            return False
+        return _hour_in_window(hour, start_hour, end_hour)
+    if kind == "member_count_at_least":
+        if event.get("internal_hop"):
+            return False
+        threshold = _strict_int(condition.get("min_count"))
+        if threshold is None or threshold < 1:
+            return False
+        count = _event_int_field(
+            event, ("guild_member_count", "member_count"))
+        if count is None:
+            return False
+        return count >= threshold
+    if kind == "account_age_days_at_least":
+        if event.get("internal_hop"):
+            return False
+        threshold = _strict_int(condition.get("min_days"))
+        if threshold is None or threshold < 0:
+            return False
+        age = _account_age_days(event)
+        if age is None:
+            return False
+        return age >= threshold
     if kind in BURST_CONDITION_KINDS:
         # Crossing semantics (once-per-window): the cog feeds counts
         # before/after recording this message; match only when this
@@ -2732,6 +3115,7 @@ def _eval_condition_node(node, event, budget, group_depth=0):
         if event.get("internal_hop") and (
                 str(kind or "").startswith("content_")
                 or kind in BURST_CONDITION_KINDS
+                or kind in COREKIND_CONDITION_KINDS
                 or kind in VOICE_TIME_CONDITION_KINDS):
             return None
         matched = _leaf_base_matches(node, event)
@@ -3137,6 +3521,7 @@ def find_cycle(rules, emitted_map=None):
         # tracker totals), so they draw no hop edge either.
         if _rule_has_content_condition(rule) \
                 or _rule_has_voice_time_condition(rule) \
+                or _rule_has_corekind_condition(rule) \
                 or _rule_has_burst_condition(rule):
             continue
         by_event.setdefault(rule.get("event_type"), []).append(rule.get("id"))
@@ -3542,6 +3927,8 @@ def dispatch_decisions(event, rules, *, ctx_for, limiter=None, dry_run=False,
                                 or _rule_has_burst_condition(rule)):
             continue
         if is_internal_hop and _rule_has_voice_time_condition(rule):
+            continue
+        if is_internal_hop and _rule_has_corekind_condition(rule):
             continue
         if content_feature_off and _rule_has_content_condition(rule):
             for _action in (rule.get("actions") or ()):

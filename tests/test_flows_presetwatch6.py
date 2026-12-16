@@ -154,10 +154,11 @@ class TestPersonSpeak(unittest.TestCase):
 
 
 class TestUnifiedPresets(unittest.TestCase):
-    def test_registry_is_the_seven(self):
+    def test_registry_is_the_seven(self):  # FLOW22: now nine
         self.assertEqual(set(fc.PRESET_REGISTRY), {
             "person-watch", "person-speak", "selam-reaction",
-            "level-swap", "welcome-voice", "burst-alert", "voice-vip"})
+            "level-swap", "welcome-voice", "burst-alert", "voice-vip",
+            "member-count-milestone", "quiet-hours"})
         self.assertIs(fc.PRESETS, fc.PRESET_REGISTRY)
 
     def test_selam_reaction_defaults_and_overrides(self):

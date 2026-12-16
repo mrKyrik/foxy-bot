@@ -3297,6 +3297,89 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
         _message_id = str(req.values.get("message_id"))
     elif record.get("event_type") == "message_created":
         _message_id = _FLOW_SYNTHETIC_MESSAGE_ID
+    # FLOW22 dry-run parity (mirror of Commands/flows.py): synthesize
+    # snapshot fields meeting targeted thresholds, falsify negated
+    # leaves, and let explicit req.values fixtures win per-field.
+    _is_message = record.get("event_type") == "message_created"
+    _attachment_count = 0 if _is_message else None
+    _content_length = (len(_content_view) if isinstance(
+        _content_view, str) else 0 if _is_message else None)
+    _event_hour_utc = 12
+    _event_timestamp = "2024-01-01T12:00:00+00:00"
+    _guild_member_count = None
+    _actor_account_age_days = None
+    _positive_kinds = {c.get("kind") for c in _positive}
+
+    def _synth_int(value):
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None
+
+    for condition in _positive:
+        _kind = condition.get("kind")
+        if _kind == "content_has_attachment":
+            _attachment_count = max(_attachment_count or 0, 1)
+        elif _kind == "content_length_at_least":
+            _need = _synth_int(condition.get("min_chars"))
+            if _need is not None:
+                _content_length = max(_content_length or 0, _need)
+        elif _kind == "hour_in_window":
+            _start = _synth_int(condition.get("start_hour"))
+            if _start is not None and 0 <= _start <= 23:
+                _event_hour_utc = _start
+        elif _kind == "member_count_at_least":
+            _need = _synth_int(condition.get("min_count"))
+            if _need is not None:
+                _guild_member_count = max(_guild_member_count or 0, _need)
+        elif _kind == "account_age_days_at_least":
+            _need = _synth_int(condition.get("min_days"))
+            if _need is not None:
+                _actor_account_age_days = max(
+                    _actor_account_age_days or 0, _need)
+    for condition in _negated:
+        _kind = condition.get("kind")
+        if _kind in _positive_kinds:
+            continue
+        if _kind == "content_has_attachment":
+            _attachment_count = 0
+        elif _kind == "content_length_at_least":
+            _content_length = 0
+        elif _kind == "hour_in_window":
+            _end = _synth_int(condition.get("end_hour"))
+            if _end is not None and 0 <= _end <= 23:
+                _event_hour_utc = _end
+        elif _kind == "member_count_at_least":
+            _guild_member_count = 0
+        elif _kind == "account_age_days_at_least":
+            _need = _synth_int(condition.get("min_days"))
+            _actor_account_age_days = 0 if (_need or 0) > 0 else None
+    if isinstance(req.values, dict):
+        if req.values.get("attachment_count") is not None:
+            _attachment_count = req.values.get("attachment_count")
+        if req.values.get("content_length") is not None:
+            _content_length = req.values.get("content_length")
+        if req.values.get("event_hour_utc") is not None:
+            _event_hour_utc = req.values.get("event_hour_utc")
+        if req.values.get("event_timestamp") is not None:
+            _event_timestamp = req.values.get("event_timestamp")
+            try:
+                _fixture_hour = _flow_core()._event_hour_utc(
+                    {"event_timestamp": _event_timestamp})
+            except Exception:
+                _fixture_hour = None
+            if _fixture_hour is not None:
+                _event_hour_utc = _fixture_hour
+        if req.values.get("guild_member_count") is not None:
+            _guild_member_count = req.values.get("guild_member_count")
+        if req.values.get("actor_account_age_days") is not None:
+            _actor_account_age_days = req.values.get(
+                "actor_account_age_days")
+    if not (isinstance(req.values, dict)
+            and req.values.get("event_timestamp") is not None) \
+            and isinstance(_event_hour_utc, int) \
+            and 0 <= _event_hour_utc <= 23:
+        _event_timestamp = "2024-01-01T%02d:00:00+00:00" % _event_hour_utc
     return {
         "type": record.get("event_type"),
         "guild_id": str(guild_id),
@@ -3309,6 +3392,12 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
         "old_level": old_level,
         "voice_minutes": _voice_minutes,
         "stream_minutes": _stream_minutes,
+        "attachment_count": _attachment_count,
+        "content_length": _content_length,
+        "event_hour_utc": _event_hour_utc,
+        "event_timestamp": _event_timestamp,
+        "guild_member_count": _guild_member_count,
+        "actor_account_age_days": _actor_account_age_days,
         "trace_id": f"test:{record.get('id')}",
         "depth": 0,
         "origin": "user",
