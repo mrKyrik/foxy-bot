@@ -4,13 +4,13 @@ import { NavLink } from 'react-router-dom';
 import { API_BASE_URL } from '../config';
 import {
   LayoutDashboard, Terminal, LogOut, Activity, Server, Shield, ShieldAlert,
-  FileText, Keyboard, Type, BarChart3, Award, Ticket, Workflow, Settings, Globe,
+  FileText, Keyboard, Type, BarChart3, Award, Ticket, Workflow, Settings, Eye,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { GuildContext } from '../GuildContext';
 import { useLocale } from '../i18n/LocaleContext.jsx';
-import { SUPPORTED_LOCALES, LANGUAGE_NAMES } from '../i18n/i18n.js';
 import { buildMainNavGroups } from './mainNav.js';
+import LanguageSwitcher from './LanguageSwitcher.jsx';
 import TailMark from './TailMark';
 
 const NAV_ICONS = {
@@ -30,8 +30,8 @@ const NAV_ICONS = {
 };
 
 const MainSidebar = ({ setAuthToken, isOpen = false, onClose, drawerRef }) => {
-  const { guilds, activeGuildId, changeGuild, refreshGuilds } = useContext(GuildContext);
-  const { locale, setLocale, t } = useLocale();
+  const { guilds, activeGuildId, changeGuild, refreshGuilds, guildPermission, guildPermissionLoading } = useContext(GuildContext);
+  const { t } = useLocale();
   const getNavClass = ({ isActive }) => isActive ? "nav-item active" : "nav-item";
 
   const hasGuild = Array.isArray(guilds) && guilds.length > 0;
@@ -65,25 +65,9 @@ const MainSidebar = ({ setAuthToken, isOpen = false, onClose, drawerRef }) => {
         </div>
       </div>
 
-      {/* Panel language switcher: LocaleProvider#setLocale persists the
-          choice to localStorage (kumiho_ui_lang) via the i18n singleton. */}
-      <div>
-        <div className="kicker" style={{ marginBottom: '8px' }}>
-          <Globe size={12} /> {t('nav.language')}
-        </div>
-        <select
-          className="guild-select"
-          value={locale}
-          onChange={(e) => setLocale(e.target.value)}
-          aria-label={t('nav.language')}
-        >
-          {SUPPORTED_LOCALES.map((code) => (
-            <option key={code} value={code}>
-              {LANGUAGE_NAMES[code] || code}
-            </option>
-          ))}
-        </select>
-      </div>
+      {/* Panel language switcher: shared component; LocaleProvider#setLocale
+          persists the choice and rewrites the path-locale URL prefix. */}
+      <LanguageSwitcher />
 
       {hasGuild && (
         <div>
@@ -103,6 +87,31 @@ const MainSidebar = ({ setAuthToken, isOpen = false, onClose, drawerRef }) => {
               </option>
             ))}
           </select>
+          {/* Global read-only chrome indicator: permission defaults to
+              'read' while loading (GuildContext), so the chip waits for
+              the permission fetch to settle instead of flashing for
+              write/owner users on every guild switch. */}
+          {!guildPermissionLoading && guildPermission === 'read' && (
+            <span
+              data-testid="read-only-chip"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                marginTop: '8px',
+                padding: '4px 10px',
+                border: '1px solid var(--panel-border)',
+                borderRadius: '999px',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <Eye size={12} aria-hidden="true" /> {t('nav.read_only')}
+            </span>
+          )}
         </div>
       )}
 

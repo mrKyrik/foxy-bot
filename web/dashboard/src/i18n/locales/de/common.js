@@ -35,6 +35,7 @@ export default {
   'nav.selected_server': 'Ausgewählter Server',
   'nav.panel_subtitle': 'Verwaltungspanel',
   'nav.language': 'Panel-Sprache',
+  'nav.read_only': 'Nur Lesen',
   'guild.loading': 'Server werden geladen...',
   'guild.none_title': 'Kein zu verwaltender Server gefunden',
   'guild.none_desc': 'Der Bot scheint keinem Server hinzugefügt worden zu sein, den du verwalten kannst, daher gibt es kein Panel anzuzeigen.',
