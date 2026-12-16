@@ -191,12 +191,19 @@ const TYPE_LABEL_KEYS = {
   action: 'flows.graph_editor.type_action',
 };
 
+// Neutral seed for a new rule: trigger-only, generic message_created
+// event, no pre-seeded action. The old seed (level_up into an empty
+// send_message) implied a level category and a message action the
+// user never chose. Trigger-only keeps palette auto-wiring working
+// (chainOrder starts at the trigger; addNode wires conditions/actions
+// onto it) and stays honestly unsavable (validate_graph: no_actions)
+// until the user adds an action; the trigger kind stays changeable in
+// the inspector like any other node.
 const blankGraph = () => ({
   nodes: [
-    { id: 'trigger', type: 'trigger', kind: 'level_up', params: {}, position: { x: 20, y: 180 } },
-    { id: 'action1', type: 'action', kind: 'send_message', params: { template: '' }, position: { x: 320, y: 180 } },
+    { id: 'trigger', type: 'trigger', kind: 'message_created', params: {}, position: { x: 20, y: 180 } },
   ],
-  edges: [{ from: 'trigger', to: 'action1' }],
+  edges: [],
 });
 const cleanGraph = (nodes, edges, catalog) => ({
   nodes: nodes.map((n) => ({
@@ -385,7 +392,24 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     }
     if (type === 'trigger') {
       const existing = nodes.find((n) => n.type === 'trigger');
-      if (existing) { setSelectedId(existing.id); return; }
+      if (existing) {
+        // Truthful feedback instead of a silent kind switch: the
+        // inspector's changeKind would replace params wholesale
+        // (trigger events carry no PARAM_KEYS, so defaultParams is
+        // {}), but a palette "add" must not silently re-trigger the
+        // whole chain — switching kinds can invalidate gating
+        // conditions (content_*/msg_burst need message_created,
+        // voice_minutes needs voice_leave). Select the existing
+        // trigger and say so; switching stays an explicit inspector
+        // action (kind select / gating one-click switch), after
+        // which the gating warnings re-evaluate. No graph mutation,
+        // so dirty/save/enable behavior is unchanged.
+        setSelectedId(existing.id);
+        setMessage(t('flows.graph_editor.trigger_already_exists', {
+          existing: eventLabel(existing.kind), requested: eventLabel(kind),
+        }));
+        return;
+      }
       const node = { id: 'trigger', type, kind, params: {}, position: { x: 20, y: 180 } };
       mutateGraph([...nodes, node], edges); setSelectedId(node.id); return;
     }
@@ -756,6 +780,45 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     }
     const base = kindLabelForType(node.type, node.kind);
     return node.type === 'action' && actionTierOf(node) ? `${base} [${actionTierOf(node)}]` : base;
+  };
+  // Compact one-line parameter summary for canvas node faces, so the
+  // values that matter (channel, keyword/literal, emoji, message text,
+  // role/actor) are visible before selecting a node. Text only from
+  // already-loaded props (roles/channels/members) — no new fetches;
+  // unresolved ids fall back to the raw id. Long text is truncated
+  // with an ellipsis. Bool-op nodes keep their childSummary line.
+  const faceText = (v, max = 32) => {
+    const s = String(v ?? '').replace(/\s+/g, ' ').trim();
+    return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+  };
+  const nodeFaceSummary = (node) => {
+    if (!node || isBoolOpNode(node)) return '';
+    const p = node.params || {};
+    const parts = [];
+    for (const key of (PARAM_KEYS[node.kind] || [])) {
+      if (key === 'op' || key === 'children' || key === 'flow_args') continue;
+      const v = p[key];
+      if (v === undefined || v === null || v === '') continue;
+      if (key === 'channel_id') {
+        const ch = (channels || []).find((c) => String(c.id) === String(v));
+        parts.push(ch ? `#${ch.name}` : faceText(v));
+      } else if (key === 'role_id') {
+        const r = (roles || []).find((x) => String(x.id) === String(v));
+        parts.push(r ? `@${r.name}` : faceText(v));
+      } else if (key === 'actor_id') {
+        const m = memberOptions.find((x) => String(x.id) === String(v));
+        parts.push(m ? `@${m.name}` : faceText(v));
+      } else if (key === 'emoji') {
+        parts.push(faceText(v, 8));
+      } else if (key === 'template' || key === 'literal' || key === 'title' || key === 'footer') {
+        parts.push(`${paramLabel(key, node.kind)}: ${faceText(v)}`);
+      } else if (key === 'flow_command_key') {
+        parts.push(faceText(v));
+      } else {
+        parts.push(`${paramLabel(key, node.kind)}: ${faceText(v)}`);
+      }
+    }
+    return parts.join(' · ');
   };
 
   const renderParamField = (node, key) => {
@@ -1166,6 +1229,11 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                   {isBoolOpNode(node) && (
                     <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px', wordBreak: 'break-word' }}>
                       {boolChildren(node).map((c, ci) => <span key={ci}>{ci > 0 ? ' · ' : ''}{childSummary(c)}</span>)}
+                    </div>
+                  )}
+                  {!isBoolOpNode(node) && nodeFaceSummary(node) && (
+                    <div title={nodeFaceSummary(node)} style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px', wordBreak: 'break-word' }}>
+                      {nodeFaceSummary(node)}
                     </div>
                   )}
                   <button type="button" aria-label={t('flows.graph_editor.input_handle_aria', { id: node.id })} title={t('flows.graph_editor.input_handle_title')} onClick={(e) => { e.stopPropagation(); onHandleClick(node.id, 'in'); }}

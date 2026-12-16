@@ -345,6 +345,7 @@ export default {
   'flows.graph_editor.undo_delete': 'Annuler',
   'flows.graph_editor.node_deleted_undo_hint': 'Appuyez sur Ctrl+Z pour annuler.',
   'flows.graph_editor.node_restored': 'Nœud restauré.',
+  'flows.graph_editor.trigger_already_exists': 'Un déclencheur existe déjà ({existing}), « {requested} » n’a donc pas été ajouté. Le déclencheur existant est sélectionné — modifiez son type dans l’inspecteur pour le changer.',
   'flows.graph_editor.condition_actor_is': 'L’acteur est',
   'flows.graph_editor.condition_msg_burst': 'Rafale de messages',
   'flows.graph_editor.condition_voice_minutes_at_least': 'En vocal depuis au moins',

@@ -345,6 +345,7 @@ export default {
   'flows.graph_editor.undo_delete': 'Undo',
   'flows.graph_editor.node_deleted_undo_hint': 'Press Ctrl+Z to undo.',
   'flows.graph_editor.node_restored': 'Node restored.',
+  'flows.graph_editor.trigger_already_exists': 'A trigger already exists ({existing}), so “{requested}” was not added. The existing trigger is selected — change its type in the inspector to switch it.',
   'flows.graph_editor.condition_actor_is': 'Actor is',
   'flows.graph_editor.condition_msg_burst': 'Message burst',
   'flows.graph_editor.condition_voice_minutes_at_least': 'In voice at least',
