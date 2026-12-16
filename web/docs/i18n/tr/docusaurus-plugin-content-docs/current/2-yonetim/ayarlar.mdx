@@ -1,0 +1,169 @@
+---
+title: Sunucu Ayarları ve Log Sistemi
+sidebar_position: 2
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# ⚙️ Sunucu Ayarları ve Log Sistemi (`setup`)
+
+Kumiho Bot, sunucunuzdaki tüm olayları veritabanına kaydeder; böylece bunları Discord kanallarında ve Web Dashboard'da da görüntüleyebilirsiniz. `f.setup` komutu ile hem sistemin Discord mesaj bildirimleri hem de veritabanı olay kayıtları senkronize biçimde yönetilir.
+
+---
+
+## 📝 Log Sistemi Kurulumu (`f.setup`)
+
+Tüm ayarlar, düğmeler ve seçim menülerini içeren etkileşimli bir panel (UI) üzerinden yönetilir.
+
+### 📌 Kullanım
+`f.setup`
+
+### 🛡️ İzinler ve Sınırlar
+- **Kimler Kullanabilir:** Sunucu Sahibi (`Owner` düzeyi veya Yönetici izni).
+- **Bot İzinleri:** Kanalları Yönet, Rolleri Yönet, Mesaj Gönder, Embed Bağlantıları.
+
+### 🖼️ Görsel Çıktı (Arayüz)
+
+<DiscordEmbed 
+  color="#5865F2" 
+  title="📝 Log Sistemi Kurulumu" 
+  description="**Hızlı Kurulum** ile tüm kanalları otomatik açabilir veya **Detaylı Ayarlar** menüsünden tekli şalterleri ve kanal seçimlerini yönetebilirsiniz.">
+  *Butonlar: [Hızlı Kurulum] [Detaylı Ayarlar] [Sıfırla]*
+</DiscordEmbed>
+
+---
+
+## 🔄 Çift Şalter Senkronizasyon Algoritması
+
+Bir log türü (örneğin mesaj silme veya ses kanalına katılma) açıldığında veya kapatıldığında bot, iki farklı veritabanı tablosunu aynı anda günceller:
+1. `log_settings`: Discord kanalına gönderilecek gömülü mesajın etkin olup olmadığını denetler.
+2. `db_log_settings`: İlgili olayın Web Dashboard'daki zaman çizelgesinde saklanıp saklanmayacağını belirler.
+
+Kaynak kodunu görüntüle: [Commands/administration/setup.py#L65-L83](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L65-L83)
+
+```python
+# Commands/administration/setup.py içerisindeki şalter callback algoritması
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L65-L83
+
+def make_callback(self, button, col_name, state):
+    async def callback(interaction: discord.Interaction):
+        # 3 saniye kuralı: UI gecikmelerini önlemek için defer ilk satırda çağrılır
+        await interaction.response.defer()
+        new_state = 0 if state == 1 else 1
+        
+        # 1. Discord Embed kanal log ayarını güncelle
+        await self.bot.db.execute(
+            f"UPDATE log_settings SET {col_name} = :1 WHERE guild_id = :2",
+            new_state, str(interaction.guild.id)
+        )
+        
+        # 2. Web Dashboard veritabanı log ayarını senkronize güncelle
+        try:
+            await self.bot.db.execute(
+                f"UPDATE db_log_settings SET {col_name} = :1 WHERE guild_id = :2",
+                new_state, str(interaction.guild.id)
+            )
+        except Exception as e:
+            log.warning(f"db_log_settings senkronize edilemedi: {e}")
+        
+        # 3. Buton durumunu arayüzde anında yenile
+        row_db = await self.bot.db.fetchone(
+            "SELECT * FROM log_settings WHERE guild_id = :1", str(interaction.guild.id)
+        )
+        new_view = LogToggleView(self.bot, self.category_key, dict(row_db) if row_db else {})
+        await interaction.edit_original_response(view=new_view)
+    return callback
+```
+
+---
+
+## 📁 Hızlı Kurulum Algoritması (`quick_setup`)
+
+"Hızlı Kurulum" düğmesine tıklandığında bot aşağıdaki adımları otomatik olarak uygular:
+
+1. Sunucuda `Kumiho Loglar` adlı bir kategori oluşturur.
+2. İzinleri ayarlar: `@everyone` rolü için kanal görünürlüğünü devre dışı bırakır; yalnızca botun ve yöneticilerin okuyabilmesine izin verir (`read_messages=False`).
+3. Aşağıdaki kanalları otomatik olarak oluşturur:
+   - `💬-mesaj-log` (Mesaj silmeleri ve düzenlemeleri)
+   - `🔊-ses-log` (Ses kanalına katılmalar, ayrılmalar ve sessize almalar)
+   - `🛡️-mod-log` (Yasaklama, atma ve zaman aşımı cezaları)
+   - `👥-uye-log` (Sunucuya katılmalar, ayrılmalar ve rol değişiklikleri)
+4. Oluşturulan kanal ID'lerini `log_settings` tablosuna bir UPSERT (`MERGE INTO`) ile kaydeder.
+
+Kaynak kodunu görüntüle: [Commands/administration/setup.py#L145-L200](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L145-L200)
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Dinamik Bir Şalter Görünümü Ekleyin
+
+Aşağıdaki kod parçacığını kopyalayarak, kendi Discord botunuzda durumu (Açık/Kapalı) düğmelerle değişen etkileşimli bir ayarlar menüsü çalıştırabilirsiniz:
+
+```python
+"""
+toggle_view_example.py
+discord.py 2.x ile dinamik buton şalteri (Toggle Button) örneği.
+"""
+
+import discord
+from discord.ext import commands
+
+class SettingToggleView(discord.ui.View):
+    def __init__(self, settings: dict):
+        super().__init__(timeout=120)
+        self.settings = settings
+        self.refresh_buttons()
+
+    def refresh_buttons(self):
+        self.clear_items()
+        
+        # 1. Mesaj Log Şalteri
+        msg_active = self.settings.get("message_log", False)
+        msg_btn = discord.ui.Button(
+            label=f"Mesaj Logları: {'AÇIK ✅' if msg_active else 'KAPALI ❌'}",
+            style=discord.ButtonStyle.success if msg_active else discord.ButtonStyle.secondary,
+            custom_id="toggle_msg"
+        )
+        msg_btn.callback = self.toggle_message_log
+        self.add_item(msg_btn)
+
+        # 2. Ses Log Şalteri
+        voice_active = self.settings.get("voice_log", False)
+        voice_btn = discord.ui.Button(
+            label=f"Ses Logları: {'AÇIK ✅' if voice_active else 'KAPALI ❌'}",
+            style=discord.ButtonStyle.success if voice_active else discord.ButtonStyle.secondary,
+            custom_id="toggle_voice"
+        )
+        voice_btn.callback = self.toggle_voice_log
+        self.add_item(voice_btn)
+
+    async def toggle_message_log(self, interaction: discord.Interaction):
+        await interaction.response.defer()
+        self.settings["message_log"] = not self.settings.get("message_log", False)
+        self.refresh_buttons()
+        await interaction.edit_original_response(view=self)
+
+    async def toggle_voice_log(self, interaction: discord.Interaction):
+        await interaction.response.defer()
+        self.settings["voice_log"] = not self.settings.get("voice_log", False)
+        self.refresh_buttons()
+        await interaction.edit_original_response(view=self)
+
+class SettingsCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+        self.cache = {}
+
+    @commands.command(name="logayarlar")
+    @commands.has_permissions(administrator=True)
+    async def log_settings_cmd(self, ctx: commands.Context):
+        guild_settings = self.cache.setdefault(ctx.guild.id, {"message_log": True, "voice_log": False})
+        embed = discord.Embed(
+            title="⚙️ Log Sistemi Şalterleri",
+            description="Değiştirmek istediğiniz log türünün butonuna tıklayınız.",
+            color=discord.Color.blue()
+        )
+        await ctx.send(embed=embed, view=SettingToggleView(guild_settings))
+
+async def setup(bot):
+    await bot.add_cog(SettingsCog(bot))
+```
