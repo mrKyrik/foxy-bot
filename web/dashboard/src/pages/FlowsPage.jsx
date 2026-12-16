@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useContext, useCallback, useRef, lazy, Suspense } from 'react';
 import { Workflow, Plus, Trash2, Play, Pencil, Lock, ShieldAlert, FlaskConical, X } from 'lucide-react';
 import { GuildContext } from '../GuildContext';
 import axios from 'axios';
@@ -123,6 +123,10 @@ const FlowsPage = () => {
   const [accessDenied, setAccessDenied] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [formError, setFormError] = useState('');
+  const [formErrorField, setFormErrorField] = useState('');
+  const [flowStatus, setFlowStatus] = useState('');
+  const pendingEditorFocusRef = useRef(false);
+  const viewTabRefs = useRef({});
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState('');
   const [dryRunResult, setDryRunResult] = useState(null);
@@ -256,6 +260,38 @@ const FlowsPage = () => {
     }
   }, [activeGuildId, fetchAll]);
 
+  // Opening the visual editor from a rule card unmounts that card (focus
+  // would drop to <body>); move focus into the editor's first field once
+  // the lazy editor mounts. Retry bridges the Suspense load.
+  useEffect(() => {
+    if (viewTab !== 'editor' || !pendingEditorFocusRef.current) return;
+    let attempts = 0;
+    let timer = null;
+    const tryFocus = () => {
+      const el = document.getElementById('flow-editor-rule-select');
+      if (el) { pendingEditorFocusRef.current = false; el.focus?.(); return; }
+      attempts += 1;
+      if (attempts < 20) timer = setTimeout(tryFocus, 50);
+    };
+    requestAnimationFrame(tryFocus);
+    return () => { if (timer) clearTimeout(timer); };
+  }, [viewTab]);
+
+  const onViewTabKeyDown = (e) => {
+    const tabs = canWrite ? ['list', 'editor'] : ['list'];
+    if (tabs.length < 2) return;
+    const current = tabs.indexOf(viewTab);
+    let next = null;
+    if (e.key === 'ArrowRight') next = tabs[(current + 1) % tabs.length];
+    else if (e.key === 'ArrowLeft') next = tabs[(current - 1 + tabs.length) % tabs.length];
+    else if (e.key === 'Home') next = tabs[0];
+    else if (e.key === 'End') next = tabs[tabs.length - 1];
+    else return;
+    e.preventDefault();
+    setViewTab(next);
+    requestAnimationFrame(() => viewTabRefs.current[next]?.focus?.());
+  };
+
   const limits = catalog.limits || FALLBACK_CATALOG.limits;
   const tierOf = (kind) => (catalog.actions || []).find((a) => a.kind === kind)?.tier || FALLBACK_CATALOG.actions.find((a) => a.kind === kind)?.tier || '';
   const locked = !!switches.kill_switch_global || !!switches.guild_suspended;
@@ -345,22 +381,37 @@ const FlowsPage = () => {
   const resetForm = () => {
     setEditingId(null);
     setFormError('');
+    setFormErrorField('');
     setFormData({ name: '', event_type: (catalog.events || [])[0] || 'level_up', cooldown_seconds: 0, conditions: [], actions: [blankAction()] });
+  };
+
+  const setValidationError = (message, fieldId) => {
+    setFormError(message);
+    setFormErrorField(fieldId);
+    requestAnimationFrame(() => document.getElementById(fieldId)?.focus?.());
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
+    setFormErrorField('');
     setActionError('');
+    setFlowStatus('');
     const payload = buildPayload();
-    if (payload.actions.some((a) => (a.kind === 'grant_role' || a.kind === 'revoke_role') && !a.role_id)) {
-      setFormError(t('flows.error_role_required')); return;
+    if (!String(payload.name || '').trim()) {
+      setValidationError(t('flows.error_name_required'), 'flow-name'); return;
     }
-    if (payload.actions.some((a) => a.kind === 'send_message' && !String(a.template || '').trim())) {
-      setFormError(t('flows.error_message_required')); return;
+    const roleActionIdx = payload.actions.findIndex((a) => (a.kind === 'grant_role' || a.kind === 'revoke_role') && !a.role_id);
+    if (roleActionIdx >= 0) {
+      setValidationError(t('flows.error_role_required'), `flow-action-role-${roleActionIdx}`); return;
     }
-    if (payload.actions.some((a) => a.kind === 'timeout_member' && (a.minutes < 1 || a.minutes > (limits.timeout_max_minutes || 60)))) {
-      setFormError(t('flows.error_timeout_range', { max: limits.timeout_max_minutes || 60 })); return;
+    const messageActionIdx = payload.actions.findIndex((a) => a.kind === 'send_message' && !String(a.template || '').trim());
+    if (messageActionIdx >= 0) {
+      setValidationError(t('flows.error_message_required'), `flow-action-template-${messageActionIdx}`); return;
+    }
+    const timeoutActionIdx = payload.actions.findIndex((a) => a.kind === 'timeout_member' && (a.minutes < 1 || a.minutes > (limits.timeout_max_minutes || 60)));
+    if (timeoutActionIdx >= 0) {
+      setValidationError(t('flows.error_timeout_range', { max: limits.timeout_max_minutes || 60 }), `flow-action-minutes-${timeoutActionIdx}`); return;
     }
     try {
       if (editingId) {
@@ -368,7 +419,9 @@ const FlowsPage = () => {
       } else {
         await axios.post(`${API_BASE_URL}/flows/${activeGuildId}`, payload, FLOW_OPTS);
       }
+      const savedName = payload.name || '';
       resetForm();
+      setFlowStatus(t('flows.rule_saved', { name: savedName }));
       await fetchAll();
     } catch (error) {
       setFormError(getRequestError(error, t('flows.error_save')));
@@ -382,6 +435,7 @@ const FlowsPage = () => {
     setPresetDraft(presetDraftGraph(preset));
     setPresetDraftNonce((n) => n + 1);
     setEditorRuleId(null);
+    pendingEditorFocusRef.current = true;
     setViewTab('editor');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -403,6 +457,7 @@ const FlowsPage = () => {
       actions: (rule.actions || []).map((a) => ({ ...blankAction(a.kind), ...a })),
     });
     document.getElementById('flow-form')?.scrollIntoView({ behavior: 'smooth' });
+    requestAnimationFrame(() => document.getElementById('flow-name')?.focus?.());
   };
 
   const handleDelete = async (rule) => {
@@ -411,6 +466,7 @@ const FlowsPage = () => {
     try {
       await axios.delete(`${API_BASE_URL}/flows/${activeGuildId}/${rule.id}`, FLOW_OPTS);
       if (editingId === rule.id) resetForm();
+      setFlowStatus(t('flows.rule_deleted', { name: rule.name || String(rule.id) }));
       await fetchAll();
     } catch (error) {
       setActionError(getRequestError(error, t('flows.error_delete')));
@@ -442,6 +498,7 @@ const FlowsPage = () => {
     setBusyId(rule.id); setActionError('');
     try {
       await axios.post(`${API_BASE_URL}/flows/${activeGuildId}/${rule.id}/enable`, l0Bypass ? { l0_bypass: true } : {}, FLOW_OPTS);
+      setFlowStatus(t('flows.rule_enabled', { name: rule.name || String(rule.id) }));
       await fetchAll();
     } catch (error) {
       const detail = error?.response?.data?.detail;
@@ -458,6 +515,7 @@ const FlowsPage = () => {
     setBusyId(rule.id); setActionError('');
     try {
       await axios.post(`${API_BASE_URL}/flows/${activeGuildId}/${rule.id}/disable`, {}, FLOW_OPTS);
+      setFlowStatus(t('flows.rule_disabled', { name: rule.name || String(rule.id) }));
       await fetchAll();
     } catch (error) {
       setActionError(getRequestError(error, t('flows.error_disable')));
@@ -639,7 +697,7 @@ const FlowsPage = () => {
     }
     return snowflakeInput;
   };
-  const inputStyle = { width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' };
+  const inputStyle = { width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px' };
   const smallBtn = { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--panel-border)', background: '#ffffff', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px' };
 
   if (accessDenied) {
@@ -702,13 +760,14 @@ const FlowsPage = () => {
         </p>
       )}
 
-      {loadError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{loadError}</div>}
+      <div role="status" aria-live="polite" aria-atomic="true" style={flowStatus ? { color: '#15803d', marginBottom: '12px', fontSize: '13px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{flowStatus}</div>
+      <div role="alert" aria-live="assertive" aria-atomic="true" style={loadError ? { color: '#b91c1c', marginBottom: '12px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{loadError}</div>
       {secondaryNotice && (
         <div style={{ border: '1px solid #fde68a', background: 'rgba(217, 119, 6, 0.08)', borderRadius: '12px', padding: '12px 16px', marginBottom: '12px', color: '#92400e', fontSize: '13px' }} role="alert">
           {secondaryNotice}
         </div>
       )}
-      {actionError && <div style={{ color: '#b91c1c', marginBottom: '12px' }} role="alert">{actionError}</div>}
+      <div role="alert" aria-live="assertive" aria-atomic="true" style={actionError ? { color: '#b91c1c', marginBottom: '12px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{actionError}</div>
       {!canWrite && !loading && (
         <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{t('flows.read_only_note')}</p>
       )}
@@ -761,12 +820,12 @@ const FlowsPage = () => {
       {/* List is the fallback/read-only surface; the visual editor tab
           exists only for write-permitted members (the APIs re-check
           the same gates server-side regardless). */}
-      <div role="tablist" aria-label={t('flows.view_aria')} style={{ display: 'flex', gap: '8px', marginBottom: '18px' }}>
-        <button type="button" role="tab" aria-selected={viewTab === 'list'} onClick={() => setViewTab('list')} style={{ ...smallBtn, fontWeight: viewTab === 'list' ? 700 : 400, borderColor: viewTab === 'list' ? '#5865F2' : 'var(--panel-border)' }}>
+      <div role="tablist" aria-label={t('flows.view_aria')} onKeyDown={onViewTabKeyDown} style={{ display: 'flex', gap: '8px', marginBottom: '18px' }}>
+        <button type="button" id="flows-tab-list" ref={(el) => { viewTabRefs.current.list = el; }} role="tab" aria-selected={viewTab === 'list'} aria-controls="flows-panel-list" tabIndex={viewTab === 'list' ? 0 : -1} onClick={() => setViewTab('list')} style={{ ...smallBtn, fontWeight: viewTab === 'list' ? 700 : 400, borderColor: viewTab === 'list' ? '#5865F2' : 'var(--panel-border)' }}>
           {t('flows.view_list_form')}
         </button>
         {canWrite && (
-          <button type="button" role="tab" aria-selected={viewTab === 'editor'} onClick={() => setViewTab('editor')} style={{ ...smallBtn, fontWeight: viewTab === 'editor' ? 700 : 400, borderColor: viewTab === 'editor' ? '#5865F2' : 'var(--panel-border)' }}>
+          <button type="button" id="flows-tab-editor" ref={(el) => { viewTabRefs.current.editor = el; }} role="tab" aria-selected={viewTab === 'editor'} aria-controls="flows-panel-editor" tabIndex={viewTab === 'editor' ? 0 : -1} onClick={() => setViewTab('editor')} style={{ ...smallBtn, fontWeight: viewTab === 'editor' ? 700 : 400, borderColor: viewTab === 'editor' ? '#5865F2' : 'var(--panel-border)' }}>
             <Workflow size={14} /> {t('flows.view_visual_editor')}
           </button>
         )}
@@ -808,6 +867,7 @@ const FlowsPage = () => {
       )}
 
       {viewTab === 'editor' && canWrite ? (
+        <div role="tabpanel" id="flows-panel-editor" aria-labelledby="flows-tab-editor" tabIndex={-1}>
         <Suspense fallback={<div style={{ padding: '48px 32px', color: 'var(--text-secondary)' }} role="status">{t('common.loading')}</div>}>
         <FlowGraphEditor
           key={presetDraftNonce ? `preset-${presetDraftNonce}` : (editorRuleId || 'new')}
@@ -828,8 +888,9 @@ const FlowsPage = () => {
           onAfterChange={fetchAll}
         />
         </Suspense>
+        </div>
       ) : (
-      <>
+      <div role="tabpanel" id="flows-panel-list" aria-labelledby="flows-tab-list" tabIndex={-1}>
       {loading ? (
         <p>{t('flows.loading')}</p>
       ) : rules.length === 0 ? (
@@ -912,7 +973,7 @@ const FlowsPage = () => {
                       <FlaskConical size={14} /> {t('flows.preview_button')}
                     </button>
                     <button onClick={() => startEdit(rule)} style={smallBtn} title={t('flows.edit_title')}><Pencil size={14} /> {t('flows.edit')}</button>
-                    <button onClick={() => { setPresetDraft(null); setPresetDraftNonce(0); setEditorRuleId(rule.id); setViewTab('editor'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={smallBtn} title={t('flows.open_in_visual_editor_title')}><Workflow size={14} /> {t('flows.graph_editor_button')}</button>
+                    <button onClick={() => { setPresetDraft(null); setPresetDraftNonce(0); setEditorRuleId(rule.id); pendingEditorFocusRef.current = true; setViewTab('editor'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={smallBtn} title={t('flows.open_in_visual_editor_title')}><Workflow size={14} /> {t('flows.graph_editor_button')}</button>
                     <button onClick={() => handleDelete(rule)} style={{ ...smallBtn, color: '#b91c1c', borderColor: '#fecaca' }} title={t('flows.delete_title')}><Trash2 size={14} /> {t('flows.delete')}</button>
                   </div>
                 )}
@@ -930,9 +991,10 @@ const FlowsPage = () => {
           </h3>
           {editingId && <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '13px' }}>{t('flows.editing_note')}</p>}
           {editingId && renderRecentExecutions(editingId)}
-          {formError && <div style={{ color: '#b91c1c' }} role="alert">{formError}</div>}
+          {formError && <div id="flow-form-error" style={{ color: '#b91c1c' }} role="alert">{formError}</div>}
 
-          <input style={inputStyle} placeholder={t('flows.name_placeholder')} value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required />
+          <label htmlFor="flow-name" style={{ display: 'block', color: 'var(--text-secondary)', fontWeight: 600 }}>{t('flows.name_label')}</label>
+          <input id="flow-name" style={inputStyle} placeholder={t('flows.name_placeholder')} value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} aria-required="true" aria-invalid={formErrorField === 'flow-name' ? true : undefined} aria-describedby={formErrorField === 'flow-name' ? 'flow-form-error' : undefined} />
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             <select style={{ ...inputStyle, flex: '1 1 220px' }} value={formData.event_type} onChange={(e) => setFormData({ ...formData, event_type: e.target.value })} aria-label={t('flows.event_aria')}>
               {(catalog.events || FALLBACK_CATALOG.events).map((ev) => (
@@ -997,7 +1059,7 @@ const FlowsPage = () => {
                       <option value="">{t('flows.message_channel_event')}</option>
                       {channels.filter((ch) => ch.kind === 'text').map((ch) => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
                     </select>
-                    <textarea style={inputStyle} placeholder={t('flows.template_placeholder')} rows={3} maxLength={limits.max_template_chars || 2000} value={a.template} onChange={(e) => updateAction(i, { template: e.target.value })} aria-label={t('flows.template_aria')} />
+                    <textarea id={`flow-action-template-${i}`} style={inputStyle} placeholder={t('flows.template_placeholder')} rows={3} maxLength={limits.max_template_chars || 2000} value={a.template} onChange={(e) => updateAction(i, { template: e.target.value })} aria-label={t('flows.template_aria')} aria-invalid={formErrorField === `flow-action-template-${i}` ? true : undefined} aria-describedby={formErrorField === `flow-action-template-${i}` ? 'flow-form-error' : undefined} />
                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                       <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('flows.variables_label')}</span>
                       {(catalog.template_vars || FALLBACK_CATALOG.template_vars).map((v) => (
@@ -1007,13 +1069,13 @@ const FlowsPage = () => {
                   </>
                 )}
                 {(a.kind === 'grant_role' || a.kind === 'revoke_role') && (
-                  <select style={inputStyle} value={a.role_id} onChange={(e) => updateAction(i, { role_id: e.target.value })} aria-label={t('flows.target_role_aria')}>
+                  <select id={`flow-action-role-${i}`} style={inputStyle} value={a.role_id} onChange={(e) => updateAction(i, { role_id: e.target.value })} aria-label={t('flows.target_role_aria')} aria-invalid={formErrorField === `flow-action-role-${i}` ? true : undefined} aria-describedby={formErrorField === `flow-action-role-${i}` ? 'flow-form-error' : undefined}>
                     <option value="">{t('flows.role_select')}</option>
                     {roles.map((r) => <option key={r.id} value={r.id}>@{r.name}</option>)}
                   </select>
                 )}
                 {a.kind === 'timeout_member' && (
-                  <input style={inputStyle} type="number" min="1" max={limits.timeout_max_minutes || 60} placeholder={t('flows.minutes_placeholder', { max: limits.timeout_max_minutes || 60 })} value={a.minutes} onChange={(e) => updateAction(i, { minutes: e.target.value })} aria-label={t('flows.minutes_aria')} />
+                  <input id={`flow-action-minutes-${i}`} style={inputStyle} type="number" min="1" max={limits.timeout_max_minutes || 60} placeholder={t('flows.minutes_placeholder', { max: limits.timeout_max_minutes || 60 })} value={a.minutes} onChange={(e) => updateAction(i, { minutes: e.target.value })} aria-label={t('flows.minutes_aria')} aria-invalid={formErrorField === `flow-action-minutes-${i}` ? true : undefined} aria-describedby={formErrorField === `flow-action-minutes-${i}` ? 'flow-form-error' : undefined} />
                 )}
               </div>
             ))}
@@ -1092,7 +1154,7 @@ const FlowsPage = () => {
           </table>
         </div>
       )}
-      </>
+      </div>
       )}
 
       {presetCreate && (

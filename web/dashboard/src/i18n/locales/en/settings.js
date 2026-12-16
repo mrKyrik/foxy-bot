@@ -163,6 +163,7 @@ export default {
   'settings.page.manual_setup_missing': 'Please select both a category and a creation channel.',
   'settings.page.manual_setup_success': 'The manual room system was configured successfully.',
   'settings.page.ticket_saved': 'Ticket settings were saved successfully!',
+  'settings.page.private_voice_deactivated': 'Private voice rooms were deactivated.',
   'settings.page.ticket_save_failed': 'Ticket settings could not be saved.',
   'settings.category.mesaj': 'Message Switches',
   'settings.category.ses': 'Voice Switches',
