@@ -2,6 +2,16 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Boot dil oneki: ilk segment desteklenen dilse <html lang> ilk boyamadan
+      // once guncellenir (path > stored > navigator > tr zincirinin path halka;
+      // kalan halkalar + dil degisimleri LocaleContext effect'inden senkron olur).
+      // Statik lang="tr" JS'siz/bare durumlar icin dogru varsayilan olarak kalir.
+      try {
+        var seg = ((location.pathname || '').split('/').filter(Boolean)[0] || '').toLowerCase().split('-')[0];
+        if (['tr', 'en', 'de', 'fr', 'es'].indexOf(seg) !== -1) document.documentElement.lang = seg;
+      } catch (e) { /* dil ipucu yoksa statik varsayilan gecerli */ }
+    </script>
     <link rel="icon" type="image/webp" href="/foxy-bot-pp.webp" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f7f0" />
