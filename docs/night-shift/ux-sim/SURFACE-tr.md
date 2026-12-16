@@ -1017,6 +1017,7 @@ Sunucu kurulum ve yönetim panelini açar. Birçok ayar web panelinde de var.
 - Grup Temel İmzası: ```json
 f.setup ```
 - Kullanılabilir Alt Komutlar: `setup sync-roles` - Kullanıcı rollerini veritabanıyla senkronize eder.
+`setup welcome-card` - Web panelden alınan tek kullanımlık token ile karşılama/veda kartı arka planını yükler.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
@@ -5279,6 +5280,7 @@ Sunucu kurulum ve yönetim panelini açar. Birçok ayar web panelinde de var.
 - Grup Temel İmzası: ```json
 f.setup ```
 - Kullanılabilir Alt Komutlar: `setup sync-roles` - Kullanıcı rollerini veritabanıyla senkronize eder.
+`setup welcome-card` - Web panelden alınan tek kullanımlık token ile karşılama/veda kartı arka planını yükler.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/setup`
@@ -5296,6 +5298,19 @@ f.setup sync-roles ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/setup sync-roles`
+
+#### `f.setup welcome-card`
+**⚙️ setup welcome-card ⚙️**
+Web panelden alınan tek kullanımlık token ile karşılama/veda kartı arka planını yükler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.setup welcome-card <token> [image (upload a file)]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/setup welcome-card <token> [image]` (boş → panel/kullanım açılır)
+  - `token`: Web panelden (Ayarlar -> Karşılama) oluşturulan tek kullanımlık token
+  - `image`: Arka plan görseli (PNG, JPG, WEBP veya GIF, en fazla 5MB)
 
 #### `f.slap`
 **🎮 slap 🎮**

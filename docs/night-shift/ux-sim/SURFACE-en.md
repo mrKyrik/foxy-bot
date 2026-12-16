@@ -1017,6 +1017,7 @@ Opens the server setup and management panel. Many settings are also in the web p
 - Base Group Signature: ```json
 f.setup ```
 - Available Subcommands: `setup sync-roles` - Syncs member roles with the database.
+`setup welcome-card` - Uploads the welcome/goodbye card background using a one-time token from the web panel.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
@@ -5279,6 +5280,7 @@ Opens the server setup and management panel. Many settings are also in the web p
 - Base Group Signature: ```json
 f.setup ```
 - Available Subcommands: `setup sync-roles` - Syncs member roles with the database.
+`setup welcome-card` - Uploads the welcome/goodbye card background using a one-time token from the web panel.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/setup`
@@ -5296,6 +5298,19 @@ f.setup sync-roles ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/setup sync-roles`
+
+#### `f.setup welcome-card`
+**⚙️ setup welcome-card ⚙️**
+Uploads the welcome/goodbye card background using a one-time token from the web panel.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.setup welcome-card <token> [image (upload a file)]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/setup welcome-card <token> [image]` (empty → panel/usage opens)
+  - `token`: One-time token minted in the web panel (Settings -> Welcome)
+  - `image`: Background image (PNG, JPG, WEBP or GIF, up to 5MB)
 
 #### `f.slap`
 **🎮 slap 🎮**

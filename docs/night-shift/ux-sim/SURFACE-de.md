@@ -1017,6 +1017,7 @@ f.ses ```
 - Basissignatur der Gruppe: ```json
 f.setup ```
 - Verfügbare Unterbefehle: `setup sync-roles` - Synchronisiert die Mitgliederrollen mit der Datenbank.
+`setup welcome-card` - Lädt den Hintergrund der Willkommens-/Abschiedskarte mit einem Einmal-Token aus dem Webpanel hoch.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
@@ -5279,6 +5280,7 @@ f.ses [unmute|vunmute] <user> [reason]```
 - Basissignatur der Gruppe: ```json
 f.setup ```
 - Verfügbare Unterbefehle: `setup sync-roles` - Synchronisiert die Mitgliederrollen mit der Datenbank.
+`setup welcome-card` - Lädt den Hintergrund der Willkommens-/Abschiedskarte mit einem Einmal-Token aus dem Webpanel hoch.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/setup`
@@ -5296,6 +5298,19 @@ f.setup sync-roles ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/setup sync-roles`
+
+#### `f.setup welcome-card`
+**⚙️ setup welcome-card ⚙️**
+Lädt den Hintergrund der Willkommens-/Abschiedskarte mit einem Einmal-Token aus dem Webpanel hoch.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.setup welcome-card <token> [image (upload a file)]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/setup welcome-card <token> [image]` (leer → Panel/Verwendung öffnet sich)
+  - `token`: Einmal-Token aus dem Webpanel (Einstellungen -> Willkommen)
+  - `image`: Hintergrundbild (PNG, JPG, WEBP oder GIF, bis 5MB)
 
 #### `f.slap`
 **🎮 slap 🎮**
