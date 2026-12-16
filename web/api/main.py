@@ -6260,8 +6260,6 @@ _AUTOMOD_SECTIONS = (
     "ignored_roles", "punishments", "ladders", "ladder_counts",
 )
 _AUTOMOD_DEPTH_RULES = ("antimention", "anticaps", "antiduplicate")
-_AUTOMOD_DOMAIN_RE = re.compile(
-    r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
 
 
 class AutoModRuleUpdate(BaseModel):
@@ -6400,15 +6398,18 @@ def _automod_id_list(values, field: str) -> list:
 
 
 def _automod_whitelist(values) -> list:
+    """Stored whitelist shape via the shared core normalizer.
+
+    Same ``core.automod_rules`` normalizer the Discord slash/panel
+    paths use, so both surfaces store identical entries; the first
+    invalid value 400s with its original spelling in the detail.
+    """
+    from core.automod_rules import normalize_whitelist_domain
+
     out = []
     for value in values or []:
-        text = str(value).strip().lower()
-        for scheme in ("https://", "http://"):
-            if text.startswith(scheme):
-                text = text[len(scheme):]
-                break
-        text = text.split("/")[0].split(":")[0].rstrip(".")
-        if not _AUTOMOD_DOMAIN_RE.match(text):
+        text = normalize_whitelist_domain(value)
+        if text is None:
             raise HTTPException(status_code=400, detail=f"Invalid whitelist domain: {value}")
         if text not in out:
             out.append(text)
@@ -6448,6 +6449,15 @@ async def update_automod_settings(guild_id: str, req: AutoModSettingsUpdate, _: 
                 if upd.threshold is not None:
                     cfg["threshold"] = upd.threshold
                 if upd.window is not None:
+                    # Anticaps has no window: the engine checks a
+                    # stateless per-message caps ratio and never reads
+                    # cfg["window"] (kept only for stored-shape compat).
+                    # Reject *changing* it with a clear error instead
+                    # of silently storing a value nothing consumes;
+                    # echoing the current value (what the dashboard
+                    # does on every save) stays accepted.
+                    if key == "anticaps" and upd.window != cfg["window"]:
+                        raise HTTPException(status_code=400, detail="Filter anticaps has no window setting; caps are checked per message.")
                     cfg["window"] = upd.window
                 if upd.timeout_minutes is not None:
                     cfg["timeout_minutes"] = upd.timeout_minutes

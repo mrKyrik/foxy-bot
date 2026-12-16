@@ -30,6 +30,19 @@ DUPLICATE_DEFAULT_THRESHOLD = 3     # identical repeats allowed inside window
 DUPLICATE_DEFAULT_WINDOW = 30       # seconds
 MAX_TIMEOUT_MINUTES = 1440          # 24h cap for the optional punish timeout
 
+# Antispam is deliberately NOT a configurable depth rule: the engine
+# hard-codes a sliding window of 5 messages inside 4 seconds (the web
+# API rejects threshold/window for it, the dashboard only toggles it).
+# Named here so the cog and the tests share one source for the values
+# without surfacing a new setting. Zero behavior change.
+ANTISPAM_WINDOW_SECONDS = 4.0
+ANTISPAM_MESSAGE_LIMIT = 5
+
+# Anticaps has no window: caps is a stateless per-message ratio, so
+# ``validate_rule_config`` keeps returning a ``window`` key only for
+# stored-shape round-trip compatibility (default 10). The web API
+# rejects *changing* it (see web/api/main.py); the engine never reads it.
+
 # Rule key -> threshold bounds (min, max) accepted from guild settings.
 THRESHOLD_BOUNDS = {
     "antimention": (1, 20),
@@ -201,6 +214,55 @@ def extract_link_domains(content):
 def has_invite(content):
     """True when the content contains a Discord invite link."""
     return bool(_INVITE_RE.search(content or ""))
+
+
+_WHITELIST_DOMAIN_RE = re.compile(
+    r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
+
+
+def normalize_whitelist_domain(raw):
+    """Canonical stored form of one whitelist domain, or None if invalid.
+
+    Single normalizer shared by the Discord slash/panel paths and the
+    web API, so every surface stores identically shaped entries:
+    surrounding whitespace/case and an ``http(s)://`` scheme, path,
+    query, fragment, port and trailing dot are dropped
+    (``HTTPS://Example.COM/page?x=1`` -> ``example.com``); anything
+    with inner whitespace, a wildcard, an empty label or a missing
+    TLD is rejected. Already-canonical domains round-trip unchanged.
+    """
+    if raw is None:
+        return None
+    value = str(raw).strip().lower()
+    if not value or any(ch.isspace() for ch in value):
+        return None
+    for scheme in ("https://", "http://"):
+        if value.startswith(scheme):
+            value = value[len(scheme):]
+            break
+    value = (value.split("/")[0].split("?")[0].split("#")[0]
+             .split(":")[0].rstrip("."))
+    if not value or ".." in value or "*" in value:
+        return None
+    if not _WHITELIST_DOMAIN_RE.match(value):
+        return None
+    return value
+
+
+def normalize_whitelist_domains(values):
+    """Canonical list for ``values``, or None when any entry is invalid.
+
+    Order-preserving and de-duplicated on the canonical form, so
+    ``["google.com", "HTTPS://google.com/page"]`` stores one entry.
+    """
+    out = []
+    for value in values or []:
+        normalized = normalize_whitelist_domain(value)
+        if normalized is None:
+            return None
+        if normalized not in out:
+            out.append(normalized)
+    return out
 
 
 def domain_whitelisted(domain, whitelist):

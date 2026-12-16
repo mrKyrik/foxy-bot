@@ -30,6 +30,8 @@ from discord.ext import commands, tasks
 
 from core.utils import json_load, json_save
 from core.automod_rules import (
+    ANTISPAM_MESSAGE_LIMIT,
+    ANTISPAM_WINDOW_SECONDS,
     RULE_KEYS,
     caps_exceeded,
     count_in_window,
@@ -40,6 +42,7 @@ from core.automod_rules import (
     link_verdict,
     normalize_action,
     normalize_duplicate,
+    normalize_whitelist_domain,
     validate_ladder,
     validate_punishment_config,
     validate_rule_config,
@@ -166,7 +169,7 @@ class AutoMod(commands.Cog):
         now = time.time()
         for g_id, users in list(self.spam_history.items()):
             for u_id, times in list(users.items()):
-                self.spam_history[g_id][u_id] = [t for t in times if now - t <= 4.0]
+                self.spam_history[g_id][u_id] = [t for t in times if now - t <= ANTISPAM_WINDOW_SECONDS]
                 if not self.spam_history[g_id][u_id]:
                     del self.spam_history[g_id][u_id]
             if not self.spam_history[g_id]:
@@ -504,9 +507,9 @@ class AutoMod(commands.Cog):
             self.spam_history.setdefault(g_id, {}).setdefault(u_id, [])
             self.spam_history[g_id][u_id].append(now)
             self.spam_history[g_id][u_id] = [
-                t for t in self.spam_history[g_id][u_id] if now - t <= 4.0
+                t for t in self.spam_history[g_id][u_id] if now - t <= ANTISPAM_WINDOW_SECONDS
             ]
-            if len(self.spam_history[g_id][u_id]) >= 5:
+            if len(self.spam_history[g_id][u_id]) >= ANTISPAM_MESSAGE_LIMIT:
                 await self._handle_violation(
                     message, data, loc, "antispam",
                     title_key="automod.spam_log_title",
@@ -1118,11 +1121,24 @@ Links containing this domain are not deleted by the anti-link filter.
                 description=t("automod.whitelist_add_missing_body", loc),
                 locale=loc,
             ))
+        # Same core normalizer as the web API/panel: junk and
+        # differently-shaped spellings never reach storage.
+        domain = normalize_whitelist_domain(domain)
+        if domain is None:
+            return await _send(ctx, embed=usage_embed(
+                t("automod.whitelist_add_usage_line", loc),
+                description=t("automod.modal_invalid_body", loc),
+                locale=loc,
+            ))
         data = _load()
         g_id = str(ctx.guild.id)
-        domain = domain.lower().strip()
         data["whitelist"].setdefault(g_id, [])
-        if domain not in data["whitelist"][g_id]:
+        # Legacy entries stored before this unification may carry a
+        # divergent shape; a canonical duplicate of one still counts.
+        already = any(
+            entry == domain or normalize_whitelist_domain(entry) == domain
+            for entry in data["whitelist"][g_id])
+        if not already:
             data["whitelist"][g_id].append(domain)
             json_save(DB_FILE, data)
             await _send(ctx, embed=standard_embed(
@@ -1159,9 +1175,22 @@ The removed domain is blocked by the anti-link filter again.
             ))
         data = _load()
         g_id = str(ctx.guild.id)
-        domain = domain.lower().strip()
-        if g_id in data["whitelist"] and domain in data["whitelist"][g_id]:
-            data["whitelist"][g_id].remove(domain)
+        # Normalize like add (and the web API) so any spelling of a
+        # stored domain removes it; a verbatim legacy entry can still
+        # be removed by typing it exactly as stored.
+        raw_text = str(domain).lower().strip()
+        normalized = normalize_whitelist_domain(domain)
+        domain = normalized or raw_text
+        stored = data["whitelist"].get(g_id, []) if g_id in data["whitelist"] else None
+        match = None
+        if stored is not None:
+            for entry in stored:
+                if entry == domain or (normalized is not None
+                                        and normalize_whitelist_domain(entry) == normalized):
+                    match = entry
+                    break
+        if match is not None:
+            data["whitelist"][g_id].remove(match)
             json_save(DB_FILE, data)
             await _send(ctx, embed=standard_embed(
                 t("automod.whitelist_removed_title", loc),
@@ -1217,9 +1246,6 @@ async def setup(bot: commands.Bot) -> None:
 # of AutoModSetupView is untouched; the write path uses the same
 # `_load()`/`json_save(DB_FILE, data)` route as `whitelist_add`/`whitelist_remove`.
 
-_DOMAIN_RE = re.compile(
-    r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$"
-)
 _PANEL_TIMEOUT = 180
 
 
@@ -1236,25 +1262,11 @@ def _whitelist_panel_embed(title, description, color, bot=None, fields=None, loc
 def _normalize_whitelist_domain(raw) -> str | None:
     """Validate and normalize modal input; None when invalid.
 
-    For inputs like `https://www.google.com/page` the scheme/path is
-    dropped, the domain is lowercased and a trailing dot is removed.
-    Spaces, asterisks or lenient forms are rejected.
+    Delegates to ``core.automod_rules.normalize_whitelist_domain`` —
+    the one normalizer shared with the slash add/remove paths and
+    the web API, so every surface stores identically shaped entries.
     """
-    if raw is None:
-        return None
-    value = str(raw).strip().lower()
-    if not value or any(ch.isspace() for ch in value):
-        return None
-    for scheme in ("https://", "http://"):
-        if value.startswith(scheme):
-            value = value[len(scheme):]
-            break
-    value = value.split("/")[0].split("?")[0].split("#")[0].split(":")[0].rstrip(".")
-    if not value or ".." in value or "*" in value:
-        return None
-    if not _DOMAIN_RE.match(value):
-        return None
-    return value
+    return normalize_whitelist_domain(raw)
 
 
 async def _panel_can_manage(interaction, owner_id: int) -> bool:

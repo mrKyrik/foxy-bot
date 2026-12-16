@@ -251,14 +251,34 @@ class TestSettingsAutoModAPI(unittest.IsolatedAsyncioTestCase):
         with p1, p2:
             res = await self._put(_owner_headers(), {"rules": {
                 "anticaps": {"enabled": True, "threshold": 999,
-                             "window": 9999, "timeout_minutes": 99999},
+                             "timeout_minutes": 99999},
                 "antimention": {"enabled": True, "threshold": 0},
             }})
         self.assertEqual(res.status_code, 200)
         caps = res.json()["rules"]["anticaps"]
+        # Anticaps window is not a setting (engine never reads it); the
+        # stored default survives untouched. Changing it 400s — see
+        # test_put_anticaps_window_change_rejected below.
         self.assertEqual((caps["threshold"], caps["window"], caps["timeout_minutes"]),
-                         (100, 300, 1440))
+                         (100, 10, 1440))
         self.assertEqual(res.json()["rules"]["antimention"]["threshold"], 1)
+
+    async def test_put_anticaps_window_change_rejected_echo_accepted(self):
+        p1, p2 = self._patch_all()
+        with p1, p2:
+            bad = await self._put(_owner_headers(), {"rules": {
+                "anticaps": {"enabled": True, "threshold": 80, "window": 60}}})
+            self.assertEqual(bad.status_code, 400)
+            self.assertIn("no window", bad.json()["detail"])
+            # Nothing was written for the rejected request.
+            self.assertFalse(self.db_file.exists())
+            # Echoing the current value (dashboard saves always do)
+            # is accepted and round-trips.
+            ok = await self._put(_owner_headers(), {"rules": {
+                "anticaps": {"enabled": True, "threshold": 80, "window": 10}}})
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.json()["rules"]["anticaps"]["threshold"], 80)
+        self.assertEqual(ok.json()["rules"]["anticaps"]["window"], 10)
 
     async def test_put_punishment_ladder_whitelist_log_and_role(self):
         p1, p2 = self._patch_all()
