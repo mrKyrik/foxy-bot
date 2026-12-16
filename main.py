@@ -1397,6 +1397,21 @@ def _channel_type_value(channel):
         return int(value) if value is not None else None
     except (TypeError, ValueError):
         return None
+async def _ensure_log_settings_row(db, guild_id) -> None:
+    """Best-effort ``db.ensure_log_settings_row`` (see core/database.py).
+
+    Tolerates DB stand-ins without the method (older fakes) and sync
+    return values; the real Database method itself swallows SQL errors.
+    """
+    import inspect
+
+    ensure = getattr(db, "ensure_log_settings_row", None)
+    if not callable(ensure):
+        return
+    result = ensure(str(guild_id))
+    if inspect.isawaitable(result):
+        await result
+
 
 @bot.event
 async def on_ready():
@@ -1425,6 +1440,11 @@ async def on_ready():
                 # Sync channels in bulk, scoped by guild_id
                 channel_list = [(str(ch.id), ch.name, _channel_type_value(ch)) for ch in guild.channels]
                 await bot.db.bulk_sync_channel_cache(str(guild.id), channel_list)
+                # Heal guilds joined before this row existed: a guild with
+                # no log_settings row is invisible in the web panel's
+                # guild picker. Bare insert, schema defaults (see
+                # Database.ensure_log_settings_row); idempotent.
+                await _ensure_log_settings_row(bot.db, guild.id)
                 for member in guild.members:
                     avatar = member.display_avatar.url if member.display_avatar else None
                     await bot.db.update_user_cache(str(member.id), member.name, avatar)
@@ -1495,11 +1515,18 @@ async def on_ready():
 
 @bot.event
 async def on_guild_join(guild: discord.Guild):
-    """Cache all channels immediately when the bot joins a new guild."""
+    """Cache all channels immediately when the bot joins a new guild.
+
+    Also ensures the guild's ``log_settings`` row exists (bare insert,
+    schema defaults — same row ``f.log``/``f.setup`` would create), so
+    the new server shows up in the web panel guild picker right away
+    instead of only after a log command runs there.
+    """
     log.info("Joined a new guild: %s (%s)", guild.name, guild.id)
     channel_list = [(str(ch.id), ch.name, _channel_type_value(ch)) for ch in guild.channels]
     await bot.db.bulk_sync_channel_cache(str(guild.id), channel_list)
     log.info("Synced %d channels for guild %s.", len(channel_list), guild.id)
+    await _ensure_log_settings_row(bot.db, guild.id)
 
 
 @bot.event

@@ -1,6 +1,6 @@
-import { createContext, useState, useEffect, useRef } from 'react';
+import { createContext, useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
-import { API_BASE_URL } from './config';
+import { API_BASE_URL, refreshAccessTokenAndGuilds } from './config';
 import { getRequestError } from './utils/apiError';
 import { t } from './i18n/i18n.js';
 
@@ -33,27 +33,43 @@ export const GuildProvider = ({ children }) => {
     }
   };
 
-  useEffect(() => {
-    const fetchGuilds = async () => {
-      try {
-        const res = await axios.get(`${API_BASE_URL}/guilds`);
-        clearLoadError('guilds');
-        if (res.data.guilds && res.data.guilds.length > 0) {
-          setGuilds(res.data.guilds);
-          if (!activeGuildId || !res.data.guilds.find(g => g.id === activeGuildId)) {
-            setActiveGuildId(res.data.guilds[0].id);
-            localStorage.setItem('kumiho_active_guild', res.data.guilds[0].id);
-          }
-        }
-      } catch (error) {
-        console.error("Guilds could not be fetched:", error);
-        showLoadError('guilds', getRequestError(error, t('common.guilds_load_error')));
-      } finally {
-        setGuildsLoading(false);
+  // Refetch the guild list. Plain mode re-reads GET /guilds (the JWT
+  // snapshot; cheap, used when the picker opens). Full mode first calls
+  // POST /auth/refresh, which re-derives allowed guilds live from
+  // Discord — needed after inviting the bot to a new server, because
+  // the login-time JWT snapshot predates that server. Exposed via
+  // context so the picker and the zero-guild state can trigger it.
+  const refreshGuilds = useCallback(async ({ full = false } = {}) => {
+    // Only the full (zero-guild) check flips the loading flag; the
+    // plain picker-open refetch must not flash the empty state over a
+    // working panel on every guild switch.
+    if (full) setGuildsLoading(true);
+    try {
+      const fresh = full
+        ? await refreshAccessTokenAndGuilds()
+        : (await axios.get(`${API_BASE_URL}/guilds`)).data?.guilds || [];
+      clearLoadError('guilds');
+      setGuilds(fresh);
+      if (fresh.length > 0 && (!activeGuildId || !fresh.find(g => g.id === activeGuildId))) {
+        setActiveGuildId(fresh[0].id);
+        localStorage.setItem('kumiho_active_guild', fresh[0].id);
       }
-    };
-    fetchGuilds();
+      return fresh;
+    } catch (error) {
+      console.error("Guilds could not be fetched:", error);
+      showLoadError('guilds', getRequestError(error, t('common.guilds_load_error')));
+      return null;
+    } finally {
+      // Settles the initial true on first mount too; plain refetches
+      // never raised it, so this is a no-op for them.
+      setGuildsLoading(false);
+    }
   }, [activeGuildId]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- guild fetch lifecycle; reload marker is deliberate
+    refreshGuilds();
+  }, [refreshGuilds]);
 
   useEffect(() => {
     if (activeGuildId) {
@@ -114,7 +130,7 @@ export const GuildProvider = ({ children }) => {
   };
 
   return (
-    <GuildContext.Provider value={{ guilds, activeGuildId, changeGuild, guildPermission, guildsLoading, guildPermissionLoading, channelMap, roleMap, loadError, error: loadError }}>
+    <GuildContext.Provider value={{ guilds, activeGuildId, changeGuild, refreshGuilds, guildPermission, guildsLoading, guildPermissionLoading, channelMap, roleMap, loadError, error: loadError }}>
       {loadError && (
         <div role="alert" style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', margin: '12px 24px 0', flexShrink: 0 }}>
           {loadError}

@@ -24,7 +24,30 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
     ? `http://${window.location.hostname}:3001/api` 
     : `${window.location.protocol}//${window.location.host}/api`);
 
-// Axios interceptor: Her isteğe JWT token ekle
+// Bot invite URL (zero-guild onboarding). Same construction as
+// core/onboarding.py INVITE_URL and web/docs/docusaurus.config.js:
+// client id from VITE_DISCORD_CLIENT_ID (same env LoginPage uses),
+// Administrator permission, bot + applications.commands scopes.
+export const BOT_INVITE_URL =
+  'https://discord.com/oauth2/authorize' +
+  `?client_id=${import.meta.env.VITE_DISCORD_CLIENT_ID || '1514724443824328744'}` +
+  '&permissions=8&scope=bot%20applications.commands';
+
+// Fresh guild list = POST /auth/refresh (re-derives allowed guilds live
+// from Discord and returns a new access token) then GET /guilds. The
+// plain GET /guilds alone returns the JWT snapshot from login time,
+// which predates any server the bot was invited to afterwards.
+export async function refreshAccessTokenAndGuilds() {
+  const res = await axios.post(`${API_BASE_URL}/auth/refresh`, {}, {
+    headers: { 'X-Kumiho-Refresh': '1' },
+    withCredentials: true,
+  });
+  if (res.data?.token) {
+    localStorage.setItem('kumiho_token', res.data.token);
+  }
+  const guildsRes = await axios.get(`${API_BASE_URL}/guilds`);
+  return guildsRes.data?.guilds || [];
+}
 axios.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('kumiho_token');

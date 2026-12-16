@@ -1404,6 +1404,34 @@ class Database:
     # Specific log functions
     # ------------------------------------------------------------------
 
+    async def ensure_log_settings_row(self, guild_id) -> bool:
+        """Idempotently create the guild's ``log_settings`` row, if absent.
+
+        Bare ``INSERT OR IGNORE (guild_id)`` only — exactly what the
+        fresh-guild paths in ``Commands/administration/settings.py``
+        (``get_log_settings`` / ``f.log`` toggles / ``log set``) and
+        ``setup.py`` quick-setup do before writing any column. No toggle
+        or channel column is written here, so every column keeps its
+        schema default, identical to a row first created by ``f.log``;
+        audit semantics are unchanged (the explicit all-on toggle pass
+        remains ``f.setup``'s quick-setup action, not guild join). The
+        web panel's guild eligibility also falls back to the
+        ``log_settings`` guild list, so a brand-new server becomes
+        panel-visible as soon as the bot joins it instead of only after
+        somebody runs a log command there. Failures are logged and
+        swallowed (returns ``False``): a settings row must never break
+        guild-join / cache sync.
+        """
+        try:
+            await self.execute(
+                "INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)",
+                str(guild_id),
+            )
+        except Exception as e:
+            log.warning("ensure_log_settings_row failed (guild=%s): %s", guild_id, e)
+            return False
+        return True
+
     async def log_admin_event(
         self,
         guild_id: int,
