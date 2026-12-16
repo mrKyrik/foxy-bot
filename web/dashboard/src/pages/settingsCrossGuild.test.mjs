@@ -23,7 +23,7 @@ const SAVE_HANDLERS = [
   'handleSetupPrivateVoice', 'handleManualSetupPrivateVoice',
   'handleDeletePrivateVoice', 'handleTicketSave', 'handleLanguageSave',
   'handleWelcomeSave', 'handleJoinVerifySave', 'handleAutoRoleSave',
-  'handleGiveawayStart', 'handleRoleMenuPublish', 'handleAutoModSave',
+  'handleGiveawayStart', 'handleRoleMenuPublish', 'handleRoleMenuEdit', 'handleAutoModSave',
   'handleLevelRewardsSave', 'handleLevelSettingsSave',
   'toggleSetting', 'handleChannelChange',
 ];
