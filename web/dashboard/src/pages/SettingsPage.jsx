@@ -1757,6 +1757,7 @@ const SettingsPage = () => {
             <div role="status" aria-live="polite" aria-atomic="true" style={languageSuccess ? { padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{languageSuccess}</div>
             <div role="alert" aria-live="assertive" aria-atomic="true" style={languageError ? { padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{languageError}</div>
             <button
+              className="settings-sticky-save"
               onClick={handleLanguageSave}
               disabled={!canSaveLanguage}
               title={saveReason(canSaveLanguage, languageSaving)}
@@ -1882,6 +1883,7 @@ const SettingsPage = () => {
               </div>
             )}
             <button
+              className="settings-sticky-save"
               onClick={handleWelcomeSave}
               disabled={!canSaveWelcome}
               title={saveReason(canSaveWelcome, welcomeSaving)}
@@ -2013,6 +2015,7 @@ const SettingsPage = () => {
               </div>
             )}
             <button
+              className="settings-sticky-save"
               onClick={handleJoinVerifySave}
               disabled={!canSaveJoinVerify}
               title={saveReason(canSaveJoinVerify, joinVerifySaving)}
@@ -2090,6 +2093,7 @@ const SettingsPage = () => {
               </div>
             )}
             <button
+              className="settings-sticky-save"
               onClick={handleAutoRoleSave}
               disabled={!canSaveAutoRole}
               title={saveReason(canSaveAutoRole, autoRoleSaving)}
@@ -2263,6 +2267,7 @@ const SettingsPage = () => {
               </div>
             )}
             <button
+              className="settings-sticky-save"
               onClick={handleAutoModSave}
               disabled={!canSaveAutoMod}
               title={saveReason(canSaveAutoMod, autoModSaving)}
@@ -3087,7 +3092,7 @@ const SettingsPage = () => {
                         {t('settings.levelsettings.add_multiplier')}
                       </button>
                       <button
-                        type="button" onClick={handleLevelSettingsSave} disabled={!canSaveLevelSettings} title={saveReason(canSaveLevelSettings, levelSettingsSaving)} aria-describedby={saveReason(canSaveLevelSettings, levelSettingsSaving) ? 'settings-save-reason-levelsettings' : undefined}
+                        className="settings-sticky-save" type="button" onClick={handleLevelSettingsSave} disabled={!canSaveLevelSettings} title={saveReason(canSaveLevelSettings, levelSettingsSaving)} aria-describedby={saveReason(canSaveLevelSettings, levelSettingsSaving) ? 'settings-save-reason-levelsettings' : undefined}
                         style={{ padding: '12px 24px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600, border: 'none', borderRadius: '8px', cursor: canSaveLevelSettings ? 'pointer' : 'not-allowed', opacity: canSaveLevelSettings ? 1 : 0.6 }}
                       >
                         {levelSettingsSaving ? t('common.saving') : t('settings.levelsettings.save')}
@@ -3192,6 +3197,7 @@ const SettingsPage = () => {
                     <Plus size={18} /> {t('settings.levelrewards.add_row')}
                   </button>
                   <button
+                    className="settings-sticky-save"
                     type="button"
                     onClick={handleLevelRewardsSave}
                     disabled={!canSaveLevelRewards}
@@ -3308,8 +3314,9 @@ const SettingsPage = () => {
                             {discordVoices.map(c => <option key={c.id} value={c.id} style={{ background: 'var(--bg-color)' }}>{c.name}</option>)}
                          </select>
                        </div>
-                       <button 
-                         onClick={handleManualSetupPrivateVoice} 
+                       <button
+                         className="settings-sticky-save"
+                         onClick={handleManualSetupPrivateVoice}
                          disabled={!canSavePrivateVoiceManual}
                          title={saveReason(canSavePrivateVoiceManual, pvLoading)}
                          aria-describedby={saveReason(canSavePrivateVoiceManual, pvLoading) ? 'settings-save-reason-private-voice' : undefined} 
@@ -3580,8 +3587,9 @@ const SettingsPage = () => {
                      </div>
 
                      {!canWrite && (<p id="settings-save-reason-ticket" style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{permissionLoading ? t('settings.page.permission_checking') : t('settings.ticket.read_only')}</p>)}
-                     <button 
-                       onClick={handleTicketSave} 
+                     <button
+                       className="settings-sticky-save"
+                       onClick={handleTicketSave}
                        disabled={!canSaveTicket}
                        title={saveReason(canSaveTicket, ticketSaving)}
                        aria-describedby={saveReason(canSaveTicket, ticketSaving) ? 'settings-save-reason-ticket' : undefined} 

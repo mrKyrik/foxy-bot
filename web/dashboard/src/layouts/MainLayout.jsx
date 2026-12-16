@@ -7,6 +7,7 @@ import NoGuildState from '../components/NoGuildState';
 import { GuildContext } from '../GuildContext';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { useModalDialog } from '../hooks/useModalDialog';
+import { useMobileDrawer } from '../hooks/useMobileDrawer';
 
 const MainLayout = ({ setAuthToken }) => {
   const location = useLocation();
@@ -22,6 +23,9 @@ const MainLayout = ({ setAuthToken }) => {
   // closes, and focus returns to the hamburger toggle on close (the hook
   // restores the pre-open element, i.e. the toggle that was activated).
   const drawerRef = useModalDialog(navOpen, closeNav);
+  // Crossing >860px (resize/rotation) closes the drawer, releasing the
+  // focus trap, and locks background scroll while open (P25 F7).
+  useMobileDrawer(navOpen, closeNav);
 
   return (
     <div className="dashboard-layout">

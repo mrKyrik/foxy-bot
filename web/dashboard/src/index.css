@@ -708,6 +708,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
     z-index: 60;
     box-shadow: 12px 0 32px rgba(17, 21, 8, 0.22);
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .dashboard-layout > .sidebar.sidebar-open {
     transform: translateX(0);
@@ -751,6 +752,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   .main-content {
     overflow-x: auto;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 18px 14px;
   }
 }
@@ -766,8 +768,22 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 
 @media (max-width: 860px) {
   .settings-category-row { flex-direction: column; flex: none; min-height: 0; overflow: visible; }
-  .settings-category-nav { width: 100%; max-height: 260px; }
-  .settings-category-pane { min-height: 420px; overflow-y: visible; }
+  .settings-category-nav { width: 100%; max-height: 260px; overscroll-behavior: contain; }
+  .settings-category-pane { min-height: 420px; overflow-y: visible; overscroll-behavior: contain; }
+  /* Nested mobile scrollers must not chain to the page behind (P25 F6). */
+  .settings-page-scroll { overscroll-behavior: contain; scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  /* Sticky-within-card primary Save (P04 F5, P25 F1): the section's own
+     Save button pins to the bottom of the scrollport while its card is
+     in view, so it stays thumb-reachable without a second mirrored
+     button. Constrained to its containing card, so it never covers a
+     later section's inputs; safe-area inset keeps it off the home
+     indicator. Desktop: no effect (class only styled here). */
+  .settings-sticky-save {
+    position: sticky;
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    z-index: 6;
+    box-shadow: 0 6px 24px rgba(17, 21, 8, 0.28);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
