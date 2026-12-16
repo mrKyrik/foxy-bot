@@ -29,6 +29,8 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
   const [members, setMembers] = useState([]);
   const [actionLoading, setActionLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [actionStatus, setActionStatus] = useState("");
 
   // Sadece bu kullanıcıya ait (user_id veya admin_id) logları filtrele
   const userLogs = useMemo(() => {
@@ -120,10 +122,12 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
         note: newNote
       });
       setNewNote('');
+      setActionError('');
       fetchNotes(); // Notları yenile
     } catch (err) {
       console.error("Not eklenemedi:", err);
-      alert(getRequestError(err, t('logs.userlook.note_add_error')));
+      setActionStatus('');
+      setActionError(getRequestError(err, t('logs.userlook.note_add_error')));
     }
   };
 
@@ -132,10 +136,12 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
     if (!window.confirm(t('logs.userlook.note_delete_confirm'))) return;
     try {
       await axios.delete(`${API_BASE_URL}/notes/${activeGuildId}/${noteId}`);
+      setActionError('');
       fetchNotes();
     } catch (err) {
       console.error("Not silinemedi:", err);
-      alert(getRequestError(err, t('logs.userlook.note_delete_error')));
+      setActionStatus('');
+      setActionError(getRequestError(err, t('logs.userlook.note_delete_error')));
     }
   };
 
@@ -144,6 +150,8 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
     if (!window.confirm(t('logs.userlook.action_confirm', { action: actionType }))) return;
     
     setActionLoading(true);
+    setActionError('');
+    setActionStatus('');
     try {
       if (!activeGuildId) return;
       await axios.post(`${API_BASE_URL}/actions/${activeGuildId}`, {
@@ -151,10 +159,10 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
         action_type: actionType,
         reason: t('logs.userlook.action_reason')
       });
-      alert(t('logs.userlook.action_queued'));
+      setActionStatus(t('logs.userlook.action_queued'));
     } catch (err) {
       console.error("İşlem başarısız:", err);
-      alert(t('logs.userlook.action_failed'));
+      setActionError(t('logs.userlook.action_failed'));
     } finally {
       setActionLoading(false);
     }
@@ -248,8 +256,18 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       </div>
 
       {loadError && (
-        <div style={{ margin: '12px 24px 0', padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem' }}>
+        <div role="alert" style={{ margin: '12px 24px 0', padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem' }}>
           {loadError}
+        </div>
+      )}
+      {actionError && (
+        <div role="alert" style={{ margin: '12px 24px 0', padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem' }}>
+          {actionError}
+        </div>
+      )}
+      {actionStatus && (
+        <div role="status" aria-live="polite" style={{ margin: '12px 24px 0', padding: '12px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.2)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem' }}>
+          {actionStatus}
         </div>
       )}
 

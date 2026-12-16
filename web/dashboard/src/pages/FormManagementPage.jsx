@@ -22,6 +22,8 @@ const FormManagementPage = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [formError, setFormError] = useState("");
   const [isSummonModalOpen, setIsSummonModalOpen] = useState(false);
+  const [summonError, setSummonError] = useState("");
+  const [actionStatus, setActionStatus] = useState("");
   const editDialogRef = useModalDialog(isModalOpen, () => setIsModalOpen(false));
   const summonDialogRef = useModalDialog(isSummonModalOpen, () => setIsSummonModalOpen(false));
   const [activeForm, setActiveForm] = useState(null);
@@ -111,7 +113,7 @@ const FormManagementPage = () => {
         await axios.delete(`${API_BASE_URL}/forms/${activeGuildId}/${form_id}`);
         fetchData();
       } catch {
-        alert(t('pages.formmgmt.error_delete'));
+        setLoadError(t('pages.formmgmt.error_delete'));
       }
     }
   };
@@ -122,7 +124,8 @@ const FormManagementPage = () => {
   // saves; auto_approve stays off so staff always decide first.
   const openAppealTemplate = () => {
     if (forms.some((f) => f.form_id === 'appeal-1')) {
-      alert(t('pages.formmgmt.appeal_already_exists'));
+      setActionStatus('');
+      setLoadError(t('pages.formmgmt.appeal_already_exists'));
       return;
     }
     setFormData({
@@ -146,6 +149,7 @@ const FormManagementPage = () => {
   const openSummon = (form) => {
     if (!canWrite) return;
     setActiveForm(form);
+    setSummonError("");
     setIsSummonModalOpen(true);
     setSummonChannel('');
   };
@@ -153,15 +157,16 @@ const FormManagementPage = () => {
   const handleSummon = async () => {
     if (!canWrite) return;
     if (!summonChannel) {
-        alert(t('pages.formmgmt.error_select_summon_channel'));
+        setSummonError(t('pages.formmgmt.error_select_summon_channel'));
         return;
     }
+    setSummonError('');
     try {
       await axios.post(`${API_BASE_URL}/forms/${activeGuildId}/${activeForm.form_id}/summon`, { target_channel_id: summonChannel });
       setIsSummonModalOpen(false);
-      alert(t('pages.formmgmt.summon_success'));
+      setActionStatus(t('pages.formmgmt.summon_success'));
     } catch (error) {
-      alert(getRequestError(error, t('pages.formmgmt.error_summon_failed')));
+      setSummonError(getRequestError(error, t('pages.formmgmt.error_summon_failed')));
     }
   };
 
@@ -225,8 +230,13 @@ const FormManagementPage = () => {
 
       {!canWrite && (<p id="formmgmt-summon-readonly" style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>{t('settings.page.save_reason_read_only')}</p>)}
       {loadError && (
-        <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
+        <div role="alert" style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
           {loadError}
+        </div>
+      )}
+      {actionStatus && (
+        <div role="status" aria-live="polite" style={{ padding: '12px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.2)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
+          {actionStatus}
         </div>
       )}
 
@@ -448,12 +458,17 @@ const FormManagementPage = () => {
             
             <div style={{ marginBottom: '24px' }}>
               <label htmlFor="formmgmt-summon-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>{t('pages.formmgmt.summon_channel_label')}</label>
-              <select id="formmgmt-summon-channel" value={summonChannel} onChange={e => setSummonChannel(e.target.value)} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
+              <select id="formmgmt-summon-channel" value={summonChannel} onChange={e => { setSummonChannel(e.target.value); setSummonError(''); }} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
                 <option value="">{t('pages.formmgmt.select_channel')}</option>
                 {channels.map(c => <option key={c.channel_id} value={c.channel_id}># {c.channel_name}</option>)}
               </select>
             </div>
             
+            {summonError && (
+              <div role="alert" style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '16px' }}>
+                {summonError}
+              </div>
+            )}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
               <button type="button" onClick={() => setIsSummonModalOpen(false)} style={{ padding: '8px 16px', background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--panel-border)', borderRadius: '8px', cursor: 'pointer' }}>
                 {t('common.cancel')}

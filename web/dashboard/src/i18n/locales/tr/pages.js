@@ -245,6 +245,7 @@ export default {
   'pages.panelauth.permission_level_label': 'Yetki Seviyesi',
   'pages.panelauth.read_only': '👁️ Sadece Oku',
   'pages.panelauth.remove_permission_title': 'Yetkiyi Kaldır',
+  'pages.panelauth.remove_permission_named': '{name} için yetkiyi kaldır',
   'pages.panelauth.rules_count': '{count} Kural',
   'pages.panelauth.search_placeholder': 'Ara...',
   'pages.panelauth.select_placeholder': 'Seçim yapın...',

@@ -245,6 +245,7 @@ export default {
   'pages.panelauth.permission_level_label': 'Niveau d\'autorisation',
   'pages.panelauth.read_only': '👁️ Lecture seule',
   'pages.panelauth.remove_permission_title': 'Retirer l\'autorisation',
+  'pages.panelauth.remove_permission_named': 'Retirer l\'autorisation pour {name}',
   'pages.panelauth.rules_count': '{count} règles',
   'pages.panelauth.search_placeholder': 'Rechercher...',
   'pages.panelauth.select_placeholder': 'Faites une sélection...',
