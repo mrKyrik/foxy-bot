@@ -80,6 +80,7 @@ export default {
   'common.no_permission': 'Ya no tienes permiso para acceder al panel. Inicia sesión de nuevo.',
   'common.retry': 'Reintentar',
   "common.generic_error": "Se produjo un error. Inténtelo de nuevo.",
+  "common.error_forbidden": "No tienes permiso para cambiar este ajuste.",
   "common.guilds_load_error": "No se pudo cargar la lista de servidores. Inténtelo de nuevo.",
   "common.permission_load_error": "No se pudo cargar la información de permisos. Inténtelo de nuevo.",
   "common.tagline_title": "Kumiho · diario nocturno",

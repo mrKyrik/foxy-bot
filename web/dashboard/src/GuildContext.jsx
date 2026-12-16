@@ -135,6 +135,10 @@ export const GuildProvider = ({ children }) => {
   }, [activeGuildId]);
 
   const changeGuild = (id) => {
+    // Reset before the new fetch settles so the previous guild's
+    // permission never renders against the new guild (read-only flash).
+    setGuildPermission('read');
+    setGuildPermissionLoading(true);
     setActiveGuildId(id);
     localStorage.setItem('kumiho_active_guild', id);
   };

@@ -114,8 +114,11 @@ test('role-menu publish and manual private-voice forms render only behind their 
 
 test('stale permission: read while loading, reset on switch, late responses dropped', () => {
   assert.match(settingsPageSource, /const \{ activeGuildId, guildPermission, guildPermissionLoading \} = useContext\(GuildContext\);/);
-  const readOnlyLines = settingsPageSource.match(/guildPermissionLoading \|\| \(guildPermission !== 'write' && guildPermission !== 'owner'\);/g) || [];
-  assert.equal(readOnlyLines.length, 11);
+  assert.match(settingsPageSource, /const permissionLoading = guildPermissionLoading \|\| \(!!activeGuildId && resolvedPermGuildId !== activeGuildId\);/);
+  assert.match(settingsPageSource, /const canWrite = !permissionLoading && \(guildPermission === 'write' \|\| guildPermission === 'owner'\);/);
+  const readOnlyLines = settingsPageSource.match(/const isReadOnly\w+ = !canWrite;/g) || [];
+  assert.equal(readOnlyLines.length, 13);
+  assert.doesNotMatch(settingsPageSource, /const isReadOnly\w+ = guildPermissionLoading/);
   const permStart = guildContextSource.indexOf("axios.get(`${API_BASE_URL}/stats/${activeGuildId}`)");
   assert.ok(permStart > 0, 'permission fetch located');
   const permEffect = guildContextSource.slice(guildContextSource.lastIndexOf('useEffect(() => {', permStart), permStart);

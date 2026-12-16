@@ -80,6 +80,7 @@ export default {
   'common.no_permission': 'You no longer have permission to access the panel. Please sign in again.',
   'common.retry': 'Retry',
   "common.generic_error": "An error occurred. Please try again.",
+  "common.error_forbidden": "You do not have permission to change this setting.",
   "common.guilds_load_error": "Server list could not be loaded. Please try again.",
   "common.permission_load_error": "Permission information could not be loaded. Please try again.",
   "common.tagline_title": "Kumiho · night ledger",

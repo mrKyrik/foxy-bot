@@ -80,6 +80,7 @@ export default {
   'common.no_permission': 'Du hast keinen Zugriff mehr aufs Panel. Bitte melde dich erneut an.',
   'common.retry': 'Erneut',
   "common.generic_error": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+  "common.error_forbidden": "Sie haben keine Berechtigung, diese Einstellung zu ändern.",
   "common.guilds_load_error": "Serverliste konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
   "common.permission_load_error": "Berechtigungsinformationen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
   "common.tagline_title": "Kumiho · Nachtbuch",

@@ -13,7 +13,8 @@ import { useLocale } from '../i18n/LocaleContext.jsx';
 import { useModalDialog } from '../hooks/useModalDialog';
 
 const UserLookPanel = ({ user, allLogs, onClose }) => {
-  const { activeGuildId } = useContext(GuildContext);
+  const { activeGuildId, guildPermission, guildPermissionLoading } = useContext(GuildContext);
+  const canWrite = !guildPermissionLoading && (guildPermission === 'write' || guildPermission === 'owner');
   const { t } = useLocale();
   const [notes, setNotes] = useState([]);
   const [currentAdminId, setCurrentAdminId] = useState(null);
@@ -109,6 +110,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
 
   const handleAddNote = async (e) => {
     e.preventDefault();
+    if (!canWrite) return;
     if (!newNote.trim()) return;
 
     try {
@@ -126,6 +128,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
   };
 
   const handleDeleteNote = async (noteId) => {
+    if (!canWrite) return;
     if (!window.confirm(t('logs.userlook.note_delete_confirm'))) return;
     try {
       await axios.delete(`${API_BASE_URL}/notes/${activeGuildId}/${noteId}`);
@@ -137,6 +140,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
   };
 
   const handleAction = async (actionType) => {
+    if (!canWrite) return;
     if (!window.confirm(t('logs.userlook.action_confirm', { action: actionType }))) return;
     
     setActionLoading(true);
@@ -249,15 +253,16 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
         </div>
       )}
 
+      {!canWrite && (<p id="userlook-readonly-note" style={{ padding: '8px 24px 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t('settings.page.save_reason_read_only')}</p>)}
       {/* Aksiyon Butonları (Moderasyon) */}
       <div style={{ padding: '16px 24px', display: 'flex', gap: '8px', borderBottom: '1px solid var(--panel-border)', background: 'rgba(17,21,8,0.02)' }}>
-        <button disabled={actionLoading} onClick={() => handleAction('mute')} style={{ flex: 1, background: 'rgba(234, 179, 8, 0.1)', border: '1px solid var(--accent-yellow)', color: 'var(--accent-yellow)', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
+        <button disabled={actionLoading || !canWrite} title={!canWrite ? t('settings.page.save_reason_read_only') : undefined} aria-describedby={!canWrite ? 'userlook-readonly-note' : undefined} onClick={() => handleAction('mute')} style={{ flex: 1, background: 'rgba(234, 179, 8, 0.1)', border: '1px solid var(--accent-yellow)', color: 'var(--accent-yellow)', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
           <ShieldAlert size={14} /> {t('logs.userlook.action_mute')}
         </button>
-        <button disabled={actionLoading} onClick={() => handleAction('kick')} style={{ flex: 1, background: 'rgba(249, 115, 22, 0.1)', border: '1px solid #c2410c', color: '#c2410c', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
+        <button disabled={actionLoading || !canWrite} title={!canWrite ? t('settings.page.save_reason_read_only') : undefined} aria-describedby={!canWrite ? 'userlook-readonly-note' : undefined} onClick={() => handleAction('kick')} style={{ flex: 1, background: 'rgba(249, 115, 22, 0.1)', border: '1px solid #c2410c', color: '#c2410c', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
           <ShieldX size={14} /> {t('logs.userlook.action_kick')}
         </button>
-        <button disabled={actionLoading} onClick={() => handleAction('ban')} style={{ flex: 1, background: 'rgba(244, 63, 94, 0.1)', border: '1px solid var(--accent-red)', color: 'var(--accent-red)', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
+        <button disabled={actionLoading || !canWrite} title={!canWrite ? t('settings.page.save_reason_read_only') : undefined} aria-describedby={!canWrite ? 'userlook-readonly-note' : undefined} onClick={() => handleAction('ban')} style={{ flex: 1, background: 'rgba(244, 63, 94, 0.1)', border: '1px solid var(--accent-red)', color: 'var(--accent-red)', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
           <Hammer size={14} /> {t('logs.userlook.action_ban')}
         </button>
       </div>
@@ -296,7 +301,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
                 <div key={i} style={{ background: 'rgba(59, 130, 246, 0.1)', borderLeft: '3px solid var(--accent-blue)', padding: '8px 12px', borderRadius: '4px', position: 'relative' }}>
                   <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '4px', paddingRight: '24px', overflowWrap: 'anywhere' }}>{n.note}</div>
                   <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{n.added_by} • {n.created_at}</div>
-                  {(n.admin_id === currentAdminId || isOwner) && currentAdminId && (
+                  {canWrite && (n.admin_id === currentAdminId || isOwner) && currentAdminId && (
                     <button 
                       onClick={() => handleDeleteNote(n.id)}
                       style={{ position: 'absolute', top: '8px', right: '8px', background: 'transparent', border: 'none', color: 'var(--accent-red)', cursor: 'pointer', padding: '4px' }}
@@ -313,6 +318,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
 
           <form onSubmit={handleAddNote} style={{ display: 'flex', gap: '8px' }}>
             <input
+              disabled={!canWrite}
               aria-label={t('logs.userlook.new_note_placeholder')}
               type="text" 
               value={newNote} 
@@ -320,7 +326,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
               placeholder={t('logs.userlook.new_note_placeholder')} 
               style={{ flex: 1, background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', padding: '10px 12px', borderRadius: '8px', fontSize: '0.9rem', outline: 'none' }} 
             />
-            <button type="submit" aria-label={t('logs.userlook.send_note_aria')} style={{ background: 'var(--accent-blue)', border: 'none', color: '#fff', padding: '0 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <button type="submit" disabled={!canWrite} title={!canWrite ? t('settings.page.save_reason_read_only') : undefined} aria-label={t('logs.userlook.send_note_aria')} style={{ background: 'var(--accent-blue)', border: 'none', color: '#fff', padding: '0 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Send size={16} />
             </button>
           </form>

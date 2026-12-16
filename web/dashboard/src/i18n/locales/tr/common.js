@@ -80,6 +80,7 @@ export default {
   'common.no_permission': 'Panele erişim yetkiniz artık yok. Lütfen tekrar giriş yapın.',
   'common.retry': 'Tekrar Dene',
   "common.generic_error": "Bir hata oluştu. Lütfen tekrar deneyin.",
+  "common.error_forbidden": "Bu ayarı değiştirme yetkiniz yok.",
   "common.guilds_load_error": "Sunucu listesi yüklenemedi. Lütfen tekrar deneyin.",
   "common.permission_load_error": "Yetki bilgisi yüklenemedi. Lütfen tekrar deneyin.",
   "common.tagline_title": "Kumiho · gece defteri",

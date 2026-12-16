@@ -23,6 +23,7 @@ export const getApiError = (data, fallback) => {
 // (ağ hatası, non-string detail vb.) fallback'i döner — err.message ham
 // olarak asla kullanıcıya gösterilmez.
 export const getRequestError = (err, fallback) => {
+  if (err?.response?.status === 403) return t('common.error_forbidden');
   const msg = getApiError(err?.response?.data, null);
   return msg ?? (fallback !== undefined ? fallback : getGenericApiError());
 };

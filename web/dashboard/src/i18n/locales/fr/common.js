@@ -80,6 +80,7 @@ export default {
   'common.no_permission': 'Vous n’avez plus accès au panneau. Veuillez vous reconnecter.',
   'common.retry': 'Réessayer',
   "common.generic_error": "Une erreur s'est produite. Veuillez réessayer.",
+  "common.error_forbidden": "Vous n’avez pas l’autorisation de modifier ce paramètre.",
   "common.guilds_load_error": "La liste des serveurs n'a pas pu être chargée. Veuillez réessayer.",
   "common.permission_load_error": "Les informations de permission n'ont pas pu être chargées. Veuillez réessayer.",
   "common.tagline_title": "Kumiho · journal de nuit",
