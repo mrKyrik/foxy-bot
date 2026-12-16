@@ -7,6 +7,7 @@ import logging
 import asyncio
 from core.checks import canonical_permission_key, evaluate_kumiho_permissions, kumiho_check
 from core import i18n_store
+from core.database import log_row_insert_sql
 from core.embed import panel_denial_text
 from core.i18n import SUPPORTED_LOCALES, normalize_locale, t
 from core.onboarding import PANEL_URL
@@ -376,7 +377,7 @@ class LogDetailedSettingsDropdown(discord.ui.Select):
 
         row_db = await self.bot.db.fetchone("SELECT * FROM log_settings WHERE guild_id=?", str(interaction.guild.id))
         if not row_db:
-            await self.bot.db.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", str(interaction.guild.id))
+            await self.bot.db.execute(log_row_insert_sql("log_settings"), str(interaction.guild.id))
             row_db = {}
 
         view = LogToggleView(self.bot, val, dict(row_db) if row_db else {}, loc=loc)
@@ -458,7 +459,7 @@ class LogSetupView(_GuardedSetupView):
             await asyncio.sleep(0.5)  # Rate-limit guard
             
         # Save to the database
-        await self.bot.db.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", str(guild.id))
+        await self.bot.db.execute(log_row_insert_sql("log_settings"), str(guild.id))
         
         for col, ch_id in created_channels.items():
             await self.bot.db.execute(f"UPDATE log_settings SET {col}=? WHERE guild_id=?", ch_id, str(guild.id))
@@ -477,7 +478,7 @@ class LogSetupView(_GuardedSetupView):
             
             # Dashboard log sync
             try:
-                await self.bot.db.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(guild.id))
+                await self.bot.db.execute(log_row_insert_sql("db_log_settings"), str(guild.id))
                 await self.bot.db.execute(f"UPDATE db_log_settings SET {toggle}=1 WHERE guild_id=?", str(guild.id))
             except Exception as e:
                 log.warning("db_log_settings quick-setup sync failed: %s", e)

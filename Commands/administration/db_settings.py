@@ -4,6 +4,7 @@ import logging
 import discord
 from discord.ext import commands
 
+from core.database import log_row_insert_sql
 from core.i18n import t
 
 
@@ -53,7 +54,7 @@ class DBSettings(commands.Cog):
     async def db(self, ctx: commands.Context) -> None:
         """Database log system panel. Shows the record switch states for the web dashboard."""
         loc = await _resolve_ctx_loc(ctx)
-        await self.bot.db.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(ctx.guild.id))
+        await self.bot.db.execute(log_row_insert_sql("db_log_settings"), str(ctx.guild.id))
         row = await self.bot.db.fetchone("SELECT * FROM db_log_settings WHERE guild_id=?", str(ctx.guild.id))
         row = dict(row) if row else {}
 
@@ -143,13 +144,13 @@ class DBSettings(commands.Cog):
             return await ctx.send(t("logsys.invalid_state", loc))
         val = 1 if state == "on" else 0
 
-        await self.bot.db.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(ctx.guild.id))
+        await self.bot.db.execute(log_row_insert_sql("db_log_settings"), str(ctx.guild.id))
         await self.bot.db.execute(f"UPDATE db_log_settings SET {column_name}=? WHERE guild_id=?", val, str(ctx.guild.id))
 
         # Sync log_settings (DC Embeds)
         sync_ok = True
         try:
-            await self.bot.db.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", str(ctx.guild.id))
+            await self.bot.db.execute(log_row_insert_sql("log_settings"), str(ctx.guild.id))
             await self.bot.db.execute(f"UPDATE log_settings SET {column_name}=? WHERE guild_id=?", val, str(ctx.guild.id))
         except Exception:
             sync_ok = False

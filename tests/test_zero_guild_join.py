@@ -7,12 +7,12 @@ reads ``log_settings`` guild ids) never listed the server, and the
 dashboard showed an eternal empty panel with no invite CTA.
 
 Fix pinned here:
-- Bot: ``Database.ensure_log_settings_row`` is a bare, idempotent
-  ``INSERT OR IGNORE INTO log_settings (guild_id)`` — the exact row
-  ``f.log``/``f.setup`` create (Settings.get_log_settings). No toggle
-  or channel column is written, so schema defaults apply and audit
-  semantics do not change. Called from ``main.on_guild_join`` and the
-  ``on_ready`` cache sync (heals pre-existing rowless guilds).
+- Bot: ``Database.ensure_log_settings_row`` is an idempotent
+  ``INSERT OR IGNORE`` into both log tables with every toggle
+  explicitly on (flow15-freshdefaults; was a bare guild_id-only
+  insert whose NULL toggles disagreed with the panel's on-display),
+  called from ``main.on_guild_join`` and the ``on_ready`` cache sync
+  (heals pre-existing rowless guilds).
 - API: after the join row exists, ``resolve_allowed_guilds`` includes
   the guild via the DB fallback when the bot-guilds fetch fails, and
   via the bot list when it succeeds (rowless race window).
@@ -91,8 +91,15 @@ class TestGuildJoinCreatesLogSettingsRow(unittest.IsolatedAsyncioTestCase):
         self.assertIn(("ensure_log_settings_row", NEW_GUILD), fake_db.calls)
         self.assertIn(NEW_GUILD, fake_db.log_settings_guilds)
 
-    async def test_ensure_row_is_bare_insert_no_toggle_writes(self):
-        """The row must match what f.log/f.setup create: guild_id only."""
+    async def test_ensure_row_materializes_on_defaults_no_updates(self):
+        """Created rows say on: explicit 1s in both log tables, no UPDATEs.
+
+        Flow15 supersedes the flow13 bare-insert pin: a bare
+        ``(guild_id)`` insert left toggles NULL (bot readers treat
+        NULL as off) while the panel payload showed on.
+        """
+        from core.database import LOG_TOGGLE_COLUMNS, log_row_insert_sql
+
         executed = []
 
         async def _execute(query, *args):
@@ -101,14 +108,14 @@ class TestGuildJoinCreatesLogSettingsRow(unittest.IsolatedAsyncioTestCase):
         db = Database.__new__(Database)
         db.execute = _execute
         self.assertTrue(await db.ensure_log_settings_row(12345))
-        self.assertEqual(len(executed), 1)
-        query, args = executed[0]
-        self.assertEqual(
-            query, "INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)")
-        self.assertEqual(args, ("12345",))  # int ids normalized to str
-        lowered = query.lower()
-        self.assertNotIn("update", lowered)
-        self.assertNotIn("_on", lowered)  # no toggle column flipped
+        self.assertEqual(len(executed), 2)  # log_settings + db_log_settings
+        self.assertEqual(executed[0][0], log_row_insert_sql("log_settings"))
+        self.assertEqual(executed[1][0], log_row_insert_sql("db_log_settings"))
+        for query, args in executed:
+            self.assertEqual(args, ("12345",))  # int ids normalized to str
+            self.assertTrue(query.lower().startswith("insert or ignore"))
+            for tk in LOG_TOGGLE_COLUMNS:
+                self.assertIn(tk, query)
 
     async def test_ensure_row_idempotent_and_failure_swallowed(self):
         db = Database.__new__(Database)
@@ -120,7 +127,7 @@ class TestGuildJoinCreatesLogSettingsRow(unittest.IsolatedAsyncioTestCase):
         db.execute = _execute
         self.assertTrue(await db.ensure_log_settings_row(NEW_GUILD))
         self.assertTrue(await db.ensure_log_settings_row(NEW_GUILD))
-        self.assertEqual(len(calls), 2)  # repeat join is harmless
+        self.assertEqual(len(calls), 4)  # 2 inserts per call; repeat join harmless
 
         async def _boom(query, *args):
             raise RuntimeError("SECRET_DB_DOWN")

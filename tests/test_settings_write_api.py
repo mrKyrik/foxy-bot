@@ -394,12 +394,17 @@ class TestSettingsWriteAPI(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(db.committed)
         self.assertTrue(db.closed)  # finally: user_conn.close() (main.py:1701)
         executed = [(_norm(sql), params) for sql, params in db.executed]
-        self.assertEqual([s for s, _ in executed], [
-            "insert or ignore into db_log_settings (guild_id) values (?)",
-            "update db_log_settings set ses_join_on = ? where guild_id = ?",
-            "insert or ignore into log_settings (guild_id) values (?)",
-            "update log_settings set ses_join_on = ? where guild_id = ?",
-        ])
+        # Flow15: created rows carry explicit on-defaults for every
+        # toggle (log_row_insert_sql); the UPDATE then flips one column.
+        self.assertTrue(executed[0][0].startswith(
+            "insert or ignore into db_log_settings (guild_id, msg_delete_on,"))
+        self.assertEqual(executed[1][0],
+                         "update db_log_settings set ses_join_on = ? where guild_id = ?")
+        self.assertTrue(executed[2][0].startswith(
+            "insert or ignore into log_settings (guild_id, msg_delete_on,"))
+        self.assertEqual(executed[3][0],
+                         "update log_settings set ses_join_on = ? where guild_id = ?")
+        self.assertEqual(len(executed), 4)
         self.assertEqual([p for _, p in executed],
                          [(GUILD_ID,), (1, GUILD_ID), (GUILD_ID,), (1, GUILD_ID)])
 
@@ -544,10 +549,11 @@ class TestSettingsWriteAPI(unittest.IsolatedAsyncioTestCase):
                                       "channel_id": CHANNEL_ID})
         self.assertTrue(db.committed)
         executed = [(_norm(sql), params) for sql, params in db.executed]
-        self.assertEqual([s for s, _ in executed], [
-            "insert or ignore into log_settings (guild_id) values (?)",
-            "update log_settings set ticket_channel = ? where guild_id = ?",
-        ])
+        self.assertTrue(executed[0][0].startswith(
+            "insert or ignore into log_settings (guild_id, msg_delete_on,"))
+        self.assertEqual(executed[1][0],
+                         "update log_settings set ticket_channel = ? where guild_id = ?")
+        self.assertEqual(len(executed), 2)
         self.assertEqual([p for _, p in executed],
                          [(GUILD_ID,), (CHANNEL_ID, GUILD_ID)])
 

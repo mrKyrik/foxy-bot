@@ -638,7 +638,7 @@ LIMIT_PARAM_RE = re.compile(r'(?i)\bLIMIT\s+\?\b')
 INSERT_IGNORE_RE = re.compile(r'(?is)INSERT\s+OR\s+IGNORE\s+INTO\s+(.*?)(?:;|\s*$)')
 
 
-from core.database import Database, DBRow
+from core.database import Database, DBRow, log_row_insert_sql
 shared_db = Database()
 
 
@@ -2034,6 +2034,9 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
                     val = row_db.get(tk)
                     settings[tk] = "off" if val == 0 else "on"
             else:
+                # Absent row == canonical fresh-guild default (on);
+                # created rows materialize the same 1s explicitly
+                # (core.database.log_row_insert_sql).
                 for tk in TOGGLE_COLUMNS:
                     settings[tk] = "on"
 
@@ -2243,15 +2246,17 @@ async def update_log_setting(guild_id: str, update: LogSettingsUpdate, _: dict =
         c = user_conn.cursor()
         val = 1 if update.state.lower() == "on" else 0
         
-        # 1) db_log_settings (Web)
-        await c.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", (guild_id,))
+        # 1) db_log_settings (Web) — created rows carry the canonical
+        # on-defaults (log_row_insert_sql); only the toggled column
+        # is then overwritten with the requested state.
+        await c.execute(log_row_insert_sql("db_log_settings"), (guild_id,))
         await c.execute(
             f"UPDATE db_log_settings SET {update.setting_name} = ? WHERE guild_id = ?",
             (val, guild_id)
         )
         
         # 2) log_settings (Discord Embed)
-        await c.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", (guild_id,))
+        await c.execute(log_row_insert_sql("log_settings"), (guild_id,))
         await c.execute(
             f"UPDATE log_settings SET {update.setting_name} = ? WHERE guild_id = ?",
             (val, guild_id)
@@ -2281,8 +2286,8 @@ async def update_channel_setting(guild_id: str, update: ChannelSettingUpdate, _:
 
     try:
         c = user_conn.cursor()
-        # Create the row when missing
-        await c.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", (guild_id,))
+        # Create the row when missing (with canonical on-defaults)
+        await c.execute(log_row_insert_sql("log_settings"), (guild_id,))
         await c.execute(
             f"UPDATE log_settings SET {update.column} = ? WHERE guild_id = ?",
             (update.channel_id, guild_id)
