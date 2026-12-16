@@ -379,6 +379,7 @@ export default {
   'flows.graph_editor.actor_snowflake_placeholder': 'ID de snowflake del usuario',
   'flows.graph_editor.actor_search_placeholder': 'Buscar por nombre…',
   'flows.graph_editor.actor_members_unavailable': 'Lista de miembros no disponible: ingresa manualmente el ID de snowflake del usuario.',
+  'flows.graph_editor.actor_load_more': 'Cargar más',
   'flows.presets_title': 'Plantillas predefinidas',
   'flows.presets_hint': 'Empieza con una plantilla lista: Creación rápida crea al momento un flujo en borrador desde esta plantilla (nunca se activa automáticamente): rellena los parámetros obligatorios y luego pruébalo y actívalo desde la lista de flujos. Usar plantilla, en cambio, rellena el editor visual con un borrador sin guardar.',
   'flows.presets_use': 'Usar plantilla',

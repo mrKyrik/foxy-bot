@@ -362,8 +362,13 @@ const FlowsPage = () => {
     const [rolesRes, channelsRes, membersRes] = await Promise.allSettled([
       axios.get(`${API_BASE_URL}/discord-roles/${activeGuildId}`, FLOW_OPTS),
       axios.get(`${API_BASE_URL}/discord-channels/${activeGuildId}`, FLOW_OPTS),
-      // Best-effort member list for the actor_is picker only; a failed
+      // Best-effort member list for the actor_is picker fallback, the
+      // preset-modal user select, and rule-summary name labels; a failed
       // fetch just leaves the snowflake text input in the editor.
+      // INTENTIONALLY no q/limit/offset params: the bare-list shape is
+      // load-bearing for those continuous consumers, and the graph
+      // editor's actor picker does its own debounced paged fetch
+      // (q, limit=50, offset=0 + load-more) via its guildId prop.
       axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`, FLOW_OPTS),
     ]);
     if (membersRes.status === 'fulfilled') {

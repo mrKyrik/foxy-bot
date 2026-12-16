@@ -17,6 +17,8 @@ import {
   addBoolChild, removeBoolChild, toggleNotEntry, wrapLeafAsNot,
   unwrapNotEntry, validateBoolEntry, cleanBoolEntry,
   normalizeMembers, filterMembers, MEMBER_PICKER_LIMIT,
+  memberPageParams, parseMemberPage, memberPageHasMore, nextMemberPageParams,
+  appendMemberPage, visibleActorMembers,
 } from './flowCatalog.js';
 
 // Phase-3 editor catalog definitions must mirror the backend graph
@@ -533,4 +535,66 @@ test('filterMembers: case-insensitive name search, bounded picker page', () => {
   assert.equal(filterMembers(big, 'user').length, MEMBER_PICKER_LIMIT);
   assert.equal(filterMembers(big, '').length, MEMBER_PICKER_LIMIT);
   assert.deepEqual(filterMembers(null, 'x'), []);
+});
+
+test('memberPageParams: paged-mode params (q trimmed, limit 50 default, offset clamped)', () => {
+  assert.deepEqual(memberPageParams({ q: ' ayse ', limit: 50, offset: 0 }), { q: 'ayse', limit: 50, offset: 0 });
+  assert.deepEqual(memberPageParams({ query: 'bob' }), { q: 'bob', limit: MEMBER_PICKER_LIMIT, offset: 0 });
+  assert.deepEqual(memberPageParams({ q: '', limit: 50, offset: 50 }), { q: '', limit: 50, offset: 50 });
+  assert.deepEqual(memberPageParams({ q: 'x', limit: -1, offset: -5 }), { q: 'x', limit: MEMBER_PICKER_LIMIT, offset: 0 });
+  assert.deepEqual(memberPageParams(), { q: '', limit: MEMBER_PICKER_LIMIT, offset: 0 });
+});
+
+test('parseMemberPage: envelope + bare-list degradation', () => {
+  const env = parseMemberPage({ members: [{ id: '1', username: 'Ayse' }, { id: '2', username: 'bob' }], total: 120, matched: 75, limit: 50, offset: 0, q: 'a' });
+  assert.deepEqual(env.members, [{ id: '1', name: 'Ayse' }, { id: '2', name: 'bob' }]);
+  assert.equal(env.total, 120); assert.equal(env.matched, 75);
+  assert.equal(env.limit, 50); assert.equal(env.offset, 0); assert.equal(env.q, 'a');
+  const bare = parseMemberPage([{ id: '9', username: 'zeynep' }]);
+  assert.deepEqual(bare.members, [{ id: '9', name: 'zeynep' }]);
+  assert.equal(bare.matched, 1); assert.equal(bare.total, 1); assert.equal(bare.q, '');
+  assert.deepEqual(parseMemberPage(undefined).members, []);
+  assert.deepEqual(parseMemberPage({}).members, []);
+  // Missing/garbage counts fall back to the page itself, never NaN.
+  const sloppy = parseMemberPage({ members: [{ id: '3', username: 'can' }], matched: 'x', total: null, limit: 0, offset: -1 });
+  assert.equal(sloppy.matched, 1); assert.equal(sloppy.offset, 0);
+});
+
+test('memberPageHasMore/nextMemberPageParams: stops at matched, empty page stops', () => {
+  const p1 = { members: Array.from({ length: 50 }, (_, i) => ({ id: String(i), name: `u${i}` })), matched: 120, total: 5000, limit: 50, offset: 0, q: '' };
+  assert.equal(memberPageHasMore(p1), true);
+  assert.deepEqual(nextMemberPageParams(p1), { q: '', limit: 50, offset: 50 });
+  const p2 = { ...p1, offset: 50 };
+  assert.deepEqual(nextMemberPageParams(p2), { q: '', limit: 50, offset: 100 });
+  const last = { ...p1, offset: 100, members: p1.members.slice(0, 20) };
+  assert.equal(memberPageHasMore(last), false);
+  assert.equal(nextMemberPageParams(last), null);
+  assert.equal(memberPageHasMore({ ...p1, members: [] }), false);
+  assert.equal(nextMemberPageParams({ ...p1, members: [] }), null);
+  // q-filtered: matched (not total) is the stop line.
+  assert.equal(memberPageHasMore({ ...p1, matched: 50, total: 5000 }), false);
+});
+
+test('appendMemberPage: dedupes by snowflake across pages, first wins, order kept', () => {
+  const first = normalizeMembers([{ id: '1', username: 'a' }, { id: '2', username: 'b' }]);
+  const merged = appendMemberPage(first, parseMemberPage({ members: [{ id: '2', username: 'b-DUP' }, { id: '3', username: 'c' }], total: 3, matched: 3, limit: 50, offset: 2, q: '' }));
+  assert.deepEqual(merged, [{ id: '1', name: 'a' }, { id: '2', name: 'b' }, { id: '3', name: 'c' }]);
+  assert.deepEqual(appendMemberPage(first, [{ id: '3', name: 'c' }]).map((m) => m.id), ['1', '2', '3']);
+  assert.deepEqual(appendMemberPage(null, null), []);
+});
+
+test('visibleActorMembers: server page as-is when q matches; client filter only in debounce lag / fallback', () => {
+  const loaded = [{ id: '1', name: 'Ayse' }, { id: '2', name: 'mehmet' }];
+  const fallback = [{ id: '9', name: 'zeynep' }];
+  // q matches the fetched pages: server already filtered (incl. nick/
+  // global matches the client cannot see) — never re-filter, and a
+  // server-empty result stays empty instead of reviving the fallback.
+  assert.deepEqual(visibleActorMembers({ members: loaded, serverQ: 'ay', query: 'ay', fallback }), loaded);
+  assert.deepEqual(visibleActorMembers({ members: [], serverQ: 'zzz', query: 'zzz', fallback }), []);
+  // Debounce lag: typed query differs from the loaded pages' q ->
+  // instant refinement over already-loaded pages only.
+  assert.deepEqual(visibleActorMembers({ members: loaded, serverQ: 'a', query: 'meh', fallback }).map((m) => m.id), ['2']);
+  // Pre-fetch (no server page yet) and fetch-failed: bare-list fallback.
+  assert.deepEqual(visibleActorMembers({ members: [], serverQ: null, query: 'zey', fallback }).map((m) => m.id), ['9']);
+  assert.deepEqual(visibleActorMembers({ members: loaded, serverQ: 'a', query: 'zey', fallback, failed: true }).map((m) => m.id), ['9']);
 });
