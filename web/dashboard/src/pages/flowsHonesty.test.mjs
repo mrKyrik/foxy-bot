@@ -72,3 +72,56 @@ test('list/form wiring: L2 note on card and form, audit footer, enable localizat
   assert.match(flowsPageSource, /parseFlowSaveError\(error\)\.code === 'l2_self_approval_denied'/);
   assert.match(flowsPageSource, /localizeFlowSaveError\(error, t, t\('flows\.error_enable'\)\)/);
 });
+
+const FIRST_GLANCE_KEYS = [
+  'flows.first_glance_explainer', 'flows.summary_label', 'flows.summary_active',
+  'flows.summary_not_live', 'flows.summary_paused', 'flows.summary_zero_write',
+  'flows.summary_zero_readonly', 'flows.summary_zero_cta',
+  'flows.tier_plain_l0', 'flows.tier_plain_l1', 'flows.tier_plain_l2', 'flows.tier_plain_l3',
+  'flows.tier_title_l0', 'flows.tier_title_l1', 'flows.tier_title_l2', 'flows.tier_title_l3',
+];
+
+test('first-glance keys exist in all five locales with placeholders', () => {
+  for (const [loc, dict] of Object.entries(LOCALES)) {
+    for (const k of FIRST_GLANCE_KEYS) {
+      assert.ok(dict[k] && dict[k].length > 3, `${loc} missing ${k}`);
+    }
+    for (const k of ['flows.summary_active', 'flows.summary_not_live', 'flows.summary_paused']) {
+      assert.match(dict[k], /\{count\}/, `${loc} ${k} needs {count}`);
+    }
+    // Gate line must read in plain words, never the env-var names.
+    for (const k of ['flows.gate_title', 'flows.gate_flow_enabled_on', 'flows.gate_flow_enabled_off', 'flows.gate_guild_suspended_yes', 'flows.gate_guild_suspended_no']) {
+      assert.ok(!dict[k].includes('FLOW_ENABLED'), `${loc} ${k} still technical`);
+      assert.ok(!dict[k].includes('FLOW_SUSPENDED_GUILDS'), `${loc} ${k} still technical`);
+    }
+  }
+  // EN content pins from the verified core/flows.py semantics:
+  // L0 message-only, L1 preview-required, L2 preview + second person.
+  assert.match(en['flows.first_glance_explainer'], /voice channel/);
+  assert.match(en['flows.first_glance_explainer'], /Welcome/);
+  assert.match(en['flows.tier_plain_l0'], /message/i);
+  assert.match(en['flows.tier_plain_l1'], /preview/i);
+  assert.match(en['flows.tier_plain_l2'], /second person/);
+  assert.match(en['flows.tier_title_l1'], /preview \(dry-run\)/);
+  assert.match(en['flows.tier_title_l2'], /not the author/);
+  assert.match(en['flows.gate_flow_enabled_on'], /flows are on/);
+});
+
+test('first-glance wiring: explainer, summary strip, plain tier chips, wizard anchor', () => {
+  assert.match(flowsPageSource, /data-flows-explainer="true"/);
+  assert.match(flowsPageSource, /flows\.first_glance_explainer/);
+  assert.match(flowsPageSource, /data-flows-summary="true"/);
+  assert.match(flowsPageSource, /flows\.summary_active', \{ count: flowSummaryCounts\.active \}/);
+  assert.match(flowsPageSource, /flows\.summary_not_live', \{ count: flowSummaryCounts\.notLive \}/);
+  assert.match(flowsPageSource, /flows\.summary_paused', \{ count: flowSummaryCounts\.paused \}/);
+  assert.match(flowsPageSource, /r\.state === 'draft' \|\| r\.state === 'testing'/);
+  assert.match(flowsPageSource, /flows\.summary_zero_write/);
+  assert.match(flowsPageSource, /href="#flows-quick-create"/);
+  assert.match(flowsPageSource, /id="flows-quick-create"/);
+  assert.match(flowsPageSource, /badge\(tierChipLabel\(rule\.tier\), tierChipColor\(rule\.tier\), tierChipTitle\(rule\.tier\)\)/);
+  assert.match(flowsPageSource, /badge\(tierChipLabel\(d\.action_tier\)/);
+  assert.match(flowsPageSource, /badge\(tierChipLabel\(tierOf\(a\.kind\)\)/);
+  assert.ok(!/badge\(rule\.tier,/.test(flowsPageSource), 'rule tier chip must not be the bare code');
+  assert.ok(!/badge\(d\.action_tier,/.test(flowsPageSource), 'dry-run tier chip must not be the bare code');
+  assert.ok(!flowsPageSource.includes('[${tier}]'), 'summaries must not show a bare [tier] code');
+});

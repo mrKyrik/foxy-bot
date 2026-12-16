@@ -206,6 +206,18 @@ const FlowsPage = () => {
   const outcomeLabel = (k) => (k && OUTCOME_LABEL_KEYS[k] ? t(OUTCOME_LABEL_KEYS[k]) : k || '—');
   const reasonLabel = (k) => (k && REASON_LABEL_KEYS[k] ? t(REASON_LABEL_KEYS[k]) : k || '—');
   const channelKindLabel = (k) => t(k === 'voice' ? 'flows.kind_voice' : 'flows.kind_text');
+  // Plain-language tier labels (verified in core/flows.py can_enable /
+  // l2_approval_denial): L0 = message-only (preview, or a recorded
+  // bypass confirm), L1 = a preview of the current version is required
+  // before first enable, L2 = preview plus a second person (not the
+  // author) must enable it, L3 = unknown action, can never go live.
+  // The code is kept as a suffix / title, never shown bare alone.
+  const TIER_PLAIN_KEYS = { L0: 'flows.tier_plain_l0', L1: 'flows.tier_plain_l1', L2: 'flows.tier_plain_l2', L3: 'flows.tier_plain_l3' };
+  const TIER_TITLE_KEYS = { L0: 'flows.tier_title_l0', L1: 'flows.tier_title_l1', L2: 'flows.tier_title_l2', L3: 'flows.tier_title_l3' };
+  const tierPlainLabel = (tier) => (TIER_PLAIN_KEYS[tier] ? t(TIER_PLAIN_KEYS[tier]) : tier || '');
+  const tierChipLabel = (tier) => (tier ? `${tierPlainLabel(tier)} (${tier})` : '');
+  const tierChipTitle = (tier) => (tier && TIER_TITLE_KEYS[tier] ? t(TIER_TITLE_KEYS[tier]) : undefined);
+  const tierChipColor = (tier) => (tier === 'L0' ? '#15803d' : tier === 'L1' ? '#92400e' : '#b91c1c');
   const canWrite = guildPermission === 'owner' || guildPermission === 'write';
   const [rules, setRules] = useState([]);
   const [presets, setPresets] = useState([]);
@@ -438,6 +450,14 @@ const FlowsPage = () => {
   const tierOf = (kind) => (catalog.actions || []).find((a) => a.kind === kind)?.tier || FALLBACK_CATALOG.actions.find((a) => a.kind === kind)?.tier || '';
   const locked = !!switches.kill_switch_global || !!switches.guild_suspended;
   const gate = flowGateState(switches);
+  // First-glance summary counts, derived only from the rules already
+  // loaded on this page: running now (enabled), not live yet
+  // (draft/testing) and paused (suspended/disabled).
+  const flowSummaryCounts = {
+    active: rules.filter((r) => r.state === 'enabled').length,
+    notLive: rules.filter((r) => r.state === 'draft' || r.state === 'testing').length,
+    paused: rules.filter((r) => r.state === 'suspended' || r.state === 'disabled').length,
+  };
   const recentByRule = recentExecutionsByRule(recentExecutions, 5);
 
   const roleName = (roleId) => {
@@ -467,11 +487,11 @@ const FlowsPage = () => {
   const summarizeAction = (a) => {
     const tier = tierOf(a.kind);
     const label = actionLabel(a.kind);
-    if (a.kind === 'send_message') return `${label} → ${a.channel_id ? channelName(a.channel_id) : t('flows.event_channel')}: “${String(a.template || '').slice(0, 60)}”${tier ? ` [${tier}]` : ''}`;
-    if (a.kind === 'grant_role' || a.kind === 'revoke_role') return `${label}: ${roleName(a.role_id)}${tier ? ` [${tier}]` : ''}`;
-    if (a.kind === 'timeout_member') return `${label}: ${t('flows.action_minutes', { minutes: a.minutes ?? '?' })}${tier ? ` [${tier}]` : ''}`;
-    if (a.kind === 'add_reaction') return `${label}: ${a.emoji || '—'}${tier ? ` [${tier}]` : ''}`;
-    return `${label}${tier ? ` [${tier}]` : ''}`;
+    if (a.kind === 'send_message') return `${label} → ${a.channel_id ? channelName(a.channel_id) : t('flows.event_channel')}: “${String(a.template || '').slice(0, 60)}”${tier ? ` · ${tierChipLabel(tier)}` : ''}`;
+    if (a.kind === 'grant_role' || a.kind === 'revoke_role') return `${label}: ${roleName(a.role_id)}${tier ? ` · ${tierChipLabel(tier)}` : ''}`;
+    if (a.kind === 'timeout_member') return `${label}: ${t('flows.action_minutes', { minutes: a.minutes ?? '?' })}${tier ? ` · ${tierChipLabel(tier)}` : ''}`;
+    if (a.kind === 'add_reaction') return `${label}: ${a.emoji || '—'}${tier ? ` · ${tierChipLabel(tier)}` : ''}`;
+    return `${label}${tier ? ` · ${tierChipLabel(tier)}` : ''}`;
   };
   const ruleNameOf = (ruleId) => rules.find((r) => String(r.id) === String(ruleId))?.name || String(ruleId || '—').slice(0, 8);
 
@@ -963,6 +983,9 @@ const FlowsPage = () => {
       <p style={{ color: 'var(--text-muted)', maxWidth: '820px' }}>
         {t('flows.subtitle')}
       </p>
+      <p data-flows-explainer="true" style={{ color: 'var(--text-primary)', maxWidth: '820px', marginTop: '8px', border: '1px solid var(--panel-border)', borderRadius: '8px', padding: '10px 14px', fontSize: '14px', lineHeight: 1.6, background: 'var(--card-bg, #ffffff)' }}>
+        {t('flows.first_glance_explainer')}
+      </p>
       <p style={{ color: 'var(--text-muted)', maxWidth: '820px', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('flows.discord_note')}</p>
 
       {!loading && (
@@ -972,6 +995,27 @@ const FlowsPage = () => {
           {' · '}
           <span style={{ color: gate.guildSuspended ? '#92400e' : 'inherit', fontWeight: gate.guildSuspended ? 600 : 400 }}>{gate.guildSuspended ? t('flows.gate_guild_suspended_yes') : t('flows.gate_guild_suspended_no')}</span>
         </p>
+      )}
+
+      {!loading && !loadError && (
+        <div data-flows-summary="true" role="status" style={{ border: '1px solid var(--panel-border)', borderRadius: '8px', padding: '8px 12px', maxWidth: '820px', marginBottom: '12px', fontSize: '13px', color: 'var(--text-muted)' }}>
+          <strong style={{ color: 'var(--text-primary)' }}>{t('flows.summary_label')}:</strong>{' '}
+          {rules.length === 0 ? (
+            canWrite ? (
+              <span>{t('flows.summary_zero_write')} <a href="#flows-quick-create">{t('flows.summary_zero_cta')}</a></span>
+            ) : (
+              <span>{t('flows.summary_zero_readonly')}</span>
+            )
+          ) : (
+            <span>
+              {t('flows.summary_active', { count: flowSummaryCounts.active })}
+              {' · '}
+              {t('flows.summary_not_live', { count: flowSummaryCounts.notLive })}
+              {' · '}
+              {t('flows.summary_paused', { count: flowSummaryCounts.paused })}
+            </span>
+          )}
+        </div>
       )}
 
       {switches.kill_switch_global && (
@@ -994,12 +1038,6 @@ const FlowsPage = () => {
           </div>
         </div>
       )}
-      {!switches.kill_switch_global && !switches.guild_suspended && switches.flow_enabled && (
-        <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
-          {statusInfo ? t('flows.status_open_total', { count: statusInfo.total ?? rules.length }) : t('flows.status_open', { count: rules.length })}
-          {statusInfo?.counts_by_state ? ` (${Object.entries(statusInfo.counts_by_state).map(([s, n]) => `${stateLabel(s)}: ${n}`).join(', ')})` : ''}
-        </p>
-      )}
 
       <div role="status" aria-live="polite" aria-atomic="true" style={flowStatus ? { color: '#15803d', marginBottom: '12px', fontSize: '13px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{flowStatus}</div>
       <div role="alert" aria-live="assertive" aria-atomic="true" style={loadError ? { color: '#b91c1c', marginBottom: '12px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{loadError}</div>
@@ -1014,7 +1052,7 @@ const FlowsPage = () => {
       )}
 
       {canWrite && (
-        <section aria-label={t('flows.wizard_title')} style={{ border: '2px solid #5865F2', borderRadius: '12px', padding: '18px', marginBottom: '18px', display: 'grid', gap: '12px', background: 'var(--card-bg, #ffffff)' }}>
+        <section id="flows-quick-create" aria-label={t('flows.wizard_title')} style={{ border: '2px solid #5865F2', borderRadius: '12px', padding: '18px', marginBottom: '18px', display: 'grid', gap: '12px', background: 'var(--card-bg, #ffffff)' }}>
           <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '18px' }}><Plus size={20} /> {t('flows.wizard_title')}</h3>
           <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '13px' }}>{t('flows.wizard_hint')}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: '12px' }}>
@@ -1219,7 +1257,7 @@ const FlowsPage = () => {
                 <div key={i} style={{ border: '1px solid var(--panel-border)', borderRadius: '8px', padding: '10px 12px' }}>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <strong>{d.action_kind ? actionLabel(d.action_kind) : '—'}</strong>
-                    {d.action_tier && badge(d.action_tier, '#475569')}
+                    {d.action_tier && badge(tierChipLabel(d.action_tier), tierChipColor(d.action_tier), tierChipTitle(d.action_tier))}
                     {badge(outcomeLabel(d.outcome), d.outcome === 'dry_run' ? '#92400e' : '#b91c1c', d.outcome || undefined)}
                     {!d.message && d.reason && <span title={d.reason} style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{reasonLabel(d.reason)}</span>}
                   </div>
@@ -1270,7 +1308,7 @@ const FlowsPage = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
                   <strong style={{ wordBreak: 'break-word' }}>{rule.name || t('flows.unnamed_rule')}</strong>
                   <span style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
-                    {rule.tier && badge(rule.tier, '#475569')}
+                    {rule.tier && badge(tierChipLabel(rule.tier), tierChipColor(rule.tier), tierChipTitle(rule.tier))}
                     {badge(stateLabel(rule.state), STATE_COLORS[rule.state] || '#64748b')}
                   </span>
                 </div>
@@ -1423,10 +1461,10 @@ const FlowsPage = () => {
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                   <select style={{ ...inputStyle, flex: '1 1 200px' }} value={a.kind} onChange={(e) => updateAction(i, { ...blankAction(e.target.value), kind: e.target.value })} aria-label={t('flows.action_kind_aria')}>
                     {(catalog.actions || FALLBACK_CATALOG.actions).map((act) => (
-                      <option key={act.kind} value={act.kind}>{actionLabel(act.kind)} ({act.tier})</option>
+                      <option key={act.kind} value={act.kind}>{act.tier ? `${actionLabel(act.kind)} — ${tierChipLabel(act.tier)}` : actionLabel(act.kind)}</option>
                     ))}
                   </select>
-                  {tierOf(a.kind) && badge(t('flows.tier_badge', { tier: tierOf(a.kind) }), tierOf(a.kind) === 'L0' ? '#15803d' : tierOf(a.kind) === 'L1' ? '#92400e' : '#b91c1c')}
+                  {tierOf(a.kind) && badge(tierChipLabel(tierOf(a.kind)), tierChipColor(tierOf(a.kind)), tierChipTitle(tierOf(a.kind)))}
                   {formData.actions.length > 1 && (
                     <button type="button" onClick={() => setFormData((f) => ({ ...f, actions: f.actions.filter((_, idx) => idx !== i) }))} style={{ ...smallBtn, color: '#b91c1c' }} title={t('flows.remove_action_title')} aria-label={t('flows.remove_action_title')}><Trash2 size={14} /></button>
                   )}
@@ -1523,7 +1561,7 @@ const FlowsPage = () => {
                   <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{ex.created_at ? String(ex.created_at).replace('T', ' ').slice(0, 19) : '—'}</td>
                   <td style={{ padding: '8px 12px' }}>{ruleNameOf(ex.rule_id)}</td>
                   <td style={{ padding: '8px 12px' }}>{ex.trigger_type ? eventLabel(ex.trigger_type) : '—'}</td>
-                  <td style={{ padding: '8px 12px' }}>{ex.action_kind ? `${actionLabel(ex.action_kind)}${ex.action_tier ? ` [${ex.action_tier}]` : ''}` : '—'}</td>
+                  <td style={{ padding: '8px 12px' }}>{ex.action_kind ? `${actionLabel(ex.action_kind)}${ex.action_tier ? ` · ${tierChipLabel(ex.action_tier)}` : ''}` : '—'}</td>
                   <td style={{ padding: '8px 12px' }}>{badge(outcomeLabel(ex.outcome), ex.outcome === 'executed' ? '#15803d' : ex.outcome === 'dry_run' ? '#92400e' : '#b91c1c', ex.outcome || undefined)}</td>
                   <td style={{ padding: '8px 12px' }}>{ex.reason_code ? <span title={ex.reason_code}>{reasonLabel(ex.reason_code)}</span> : '—'}</td>
                   <td style={{ padding: '8px 12px' }}>
