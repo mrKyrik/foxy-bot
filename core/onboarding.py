@@ -235,15 +235,38 @@ def build_welcome_embed(
     The title is always the localized default (the setup panel shows it).
 
     ``guild_id`` (GAP G16): when given, per-guild string overrides for
-    the welcome keys win over the locale catalog (title, default body,
-    guidance, footer). Precedence is unchanged otherwise: an explicit
-    custom welcome text still owns the body; overrides only replace
-    the localized default body when no custom text is set.
+    the welcome keys win over the locale catalog (title, body,
+    guidance, footer).
+
+    Body precedence (flow13-stringfix): an explicitly-set
+    ``tour.welcome_body`` override wins over the legacy
+    ``welcome_settings.welcome_message`` (``custom_message`` here);
+    the legacy text is only the fallback when no override is set, and
+    the localized default is last. Clearing the override (blank =
+    delete, ``core.i18n_store``) therefore resurfaces the legacy text
+    before the locale default. Title/guidance/footer overrides apply
+    regardless of which body source wins.
+
+    Placeholder fills at this render site (member/guild/mention are
+    all known here, so the body can be filled exactly like the legacy
+    custom text): title fills ``{guild}``/``{member}`` via ``t()``
+    (``{mention}`` stays literal); the body -- override, legacy or
+    default -- fills ``{member}``/``{guild}``/``{mention}``; guidance
+    and footer are appended verbatim (no fills). The dashboard
+    preview mirrors this matrix per field.
     """
     loc = _loc(locale)
     custom = str(custom_message).strip() if custom_message is not None else ""
     guidance = _t("tour.welcome_guidance", loc, guild_id=guild_id) if (has_key("tour.welcome_guidance", loc) or get_guild_override(guild_id, "tour.welcome_guidance")) else ""
-    if custom:
+    override_body = get_guild_override(guild_id, "tour.welcome_body") if guild_id is not None else None
+    if override_body is not None and str(override_body).strip():
+        body = _format_welcome_text(str(override_body), member_name, guild_name, mention)
+        if guidance:
+            budget = max(0, 4000 - len(guidance) - 2)
+            description = f"{body[:budget]}\n\n{guidance}"
+        else:
+            description = body[:4000]
+    elif custom:
         body = _format_welcome_text(custom, member_name, guild_name, mention)
         if guidance:
             budget = max(0, 4000 - len(guidance) - 2)
@@ -251,7 +274,11 @@ def build_welcome_embed(
         else:
             description = body[:4000]
     else:
-        base = _t("tour.welcome_body", loc, guild_id=guild_id)
+        base = _t(
+            "tour.welcome_body", loc, guild_id=guild_id,
+            member=member_name, guild=guild_name,
+            mention=mention or member_name,
+        )
         description = f"{base}\n\n{guidance}" if guidance else base
     embed = build_landing_embed(
         _t("tour.welcome_title", loc, guild=guild_name, member=member_name, guild_id=guild_id),

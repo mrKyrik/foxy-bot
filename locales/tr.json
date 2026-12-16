@@ -4506,7 +4506,7 @@
       "modal_title": "Özel metni düzenle",
       "panel_body_default": "Varsayılan: {text}",
       "panel_body_override": "Özel: {text}",
-      "panel_desc": "Karşılama metinlerini yalnızca bu sunucu için değiştir. Bir metni sıfırlamak varsayılan çeviriyi geri getirir.",
+      "panel_desc": "Karşılama metinlerini yalnızca bu sunucu için değiştir. Bir metni sıfırlamak varsayılan çeviriyi geri getirir. Web panelindeki Özel Metinler bölümü de bu aynı değerleri düzenler.",
       "panel_title": "✏️ Özel Karşılama Metinleri",
       "reset_btn": "Metni sıfırla",
       "reset_done_body": "✅ Özel metin sıfırlandı; varsayılan çeviri tekrar kullanılıyor.",

@@ -4520,7 +4520,7 @@
       "modal_title": "Modifier le texte personnalisé",
       "panel_body_default": "Par défaut : {text}",
       "panel_body_override": "Personnalisé : {text}",
-      "panel_desc": "Remplacez certains textes de bienvenue pour ce serveur uniquement. La réinitialisation restaure la traduction par défaut.",
+      "panel_desc": "Remplacez certains textes de bienvenue pour ce serveur uniquement. La réinitialisation restaure la traduction par défaut. La section « Textes personnalisés » du tableau de bord web modifie ces mêmes valeurs.",
       "panel_title": "✏️ Textes de bienvenue personnalisés",
       "reset_btn": "Réinitialiser le texte",
       "reset_done_body": "✅ Le texte personnalisé a été réinitialisé ; la traduction par défaut est de nouveau utilisée.",

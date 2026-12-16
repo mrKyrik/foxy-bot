@@ -4520,7 +4520,7 @@
       "modal_title": "Edit custom text",
       "panel_body_default": "Default: {text}",
       "panel_body_override": "Custom: {text}",
-      "panel_desc": "Replace individual welcome texts for this server only. Resetting a text brings back the default translation.",
+      "panel_desc": "Replace individual welcome texts for this server only. Resetting a text brings back the default translation. The web dashboard's Custom Texts section edits these same values.",
       "panel_title": "✏️ Custom Welcome Texts",
       "reset_btn": "Reset text",
       "reset_done_body": "✅ The custom text was reset; the default translation is used again.",

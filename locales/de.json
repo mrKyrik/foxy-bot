@@ -4520,7 +4520,7 @@
       "modal_title": "Eigenen Text bearbeiten",
       "panel_body_default": "Standard: {text}",
       "panel_body_override": "Eigene: {text}",
-      "panel_desc": "Ersetze einzelne Begrüßungstexte nur für diesen Server. Das Zurücksetzen stellt die Standardübersetzung wieder her.",
+      "panel_desc": "Ersetze einzelne Begrüßungstexte nur für diesen Server. Das Zurücksetzen stellt die Standardübersetzung wieder her. Der Abschnitt „Benutzerdefinierte Texte“ im Web-Dashboard bearbeitet dieselben Werte.",
       "panel_title": "✏️ Eigene Begrüßungstexte",
       "reset_btn": "Text zurücksetzen",
       "reset_done_body": "✅ Der eigene Text wurde zurückgesetzt; die Standardübersetzung wird wieder verwendet.",
