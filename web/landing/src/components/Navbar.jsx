@@ -2,6 +2,7 @@ import React from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import { useLocale } from '../i18n/LocaleContext.jsx'
+import { SUPPORTED_LOCALES } from '../i18n/i18n.js'
 
 const Navbar = ({ activeSection }) => {
   const { locale, t, setLocale } = useLocale()
@@ -27,7 +28,7 @@ const Navbar = ({ activeSection }) => {
         </a>
         <div className="nav-divider"></div>
         <div className="lang-switch" role="group" aria-label={t('nav.language')}>
-          {['en', 'tr'].map((code) => (
+          {SUPPORTED_LOCALES.map((code) => (
             <button
               key={code}
               type="button"
