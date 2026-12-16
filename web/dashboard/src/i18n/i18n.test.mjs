@@ -205,6 +205,38 @@ test('flows.graph_editor Phase-3 keys exist in all five locales', () => {
   }
 });
 
+test('flows.graph_editor flow22 keys exist in all five locales', () => {
+  const flow22 = [
+    'flows.graph_editor.condition_content_has_attachment',
+    'flows.graph_editor.condition_content_has_attachment_hint',
+    'flows.graph_editor.condition_content_length_at_least',
+    'flows.graph_editor.condition_content_length_at_least_hint',
+    'flows.graph_editor.condition_hour_in_window',
+    'flows.graph_editor.condition_hour_in_window_hint',
+    'flows.graph_editor.hour_window_overnight_hint',
+    'flows.graph_editor.hour_window_face',
+    'flows.graph_editor.condition_member_count_at_least',
+    'flows.graph_editor.condition_member_count_at_least_hint',
+    'flows.graph_editor.condition_account_age_days_at_least',
+    'flows.graph_editor.condition_account_age_days_at_least_hint',
+    'flows.graph_editor.param_min_chars',
+    'flows.graph_editor.param_start_hour',
+    'flows.graph_editor.param_end_hour',
+    'flows.graph_editor.param_min_count',
+    'flows.graph_editor.param_min_days',
+    'flows.graph_editor.param_at_least_hint',
+  ];
+  for (const dict of [flowsTr, flowsEn, flowsDe, flowsFr, flowsEs]) {
+    for (const k of flow22) {
+      assert.equal(typeof dict[k], 'string', `${k} must exist`);
+      assert.ok(dict[k].trim().length > 0, `${k} must not be empty`);
+    }
+    assert.ok(dict['flows.graph_editor.hour_window_face'].includes('{start}'), 'face interpolates start');
+    assert.ok(dict['flows.graph_editor.hour_window_face'].includes('{end}'), 'face interpolates end');
+    assert.ok(dict['flows.graph_editor.param_at_least_hint'].includes('{min}'), 'at-least interpolates min');
+  }
+});
+
 test('overview + common additions parity: identical key sets across tr/en/de/fr/es', async () => {
   const pickParams = (v) => [...String(v).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
   const dicts = [overviewTr, overviewEn, overviewDe, overviewFr, overviewEs];

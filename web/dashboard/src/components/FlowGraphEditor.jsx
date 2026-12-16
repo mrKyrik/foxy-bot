@@ -5,7 +5,8 @@ import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import {
-  PARAM_KEYS, CONTENT_LITERAL_MAX_CHARS,
+  PARAM_KEYS, CONTENT_LITERAL_MAX_CHARS, CONTENT_CONDITION_KINDS,
+  HOUR_MIN, HOUR_MAX,
   INVOKE_COMMAND_KIND, INVOKE_TIER,
   NUMERIC_PARAM_KEYS, EMBED_TITLE_MAX_CHARS,
   EMBED_DESCRIPTION_MAX_CHARS, EMBED_FOOTER_MAX_CHARS,
@@ -68,6 +69,11 @@ const CONDITION_LABEL_KEYS = {
   content_prefix: 'flows.graph_editor.condition_content_prefix',
   content_contains: 'flows.graph_editor.condition_content_contains',
   content_word: 'flows.graph_editor.condition_content_word',
+  content_has_attachment: 'flows.graph_editor.condition_content_has_attachment',
+  content_length_at_least: 'flows.graph_editor.condition_content_length_at_least',
+  hour_in_window: 'flows.graph_editor.condition_hour_in_window',
+  member_count_at_least: 'flows.graph_editor.condition_member_count_at_least',
+  account_age_days_at_least: 'flows.graph_editor.condition_account_age_days_at_least',
   actor_is: 'flows.graph_editor.condition_actor_is',
   msg_burst: 'flows.graph_editor.condition_msg_burst',
   voice_minutes_at_least: 'flows.graph_editor.condition_voice_minutes_at_least',
@@ -178,6 +184,11 @@ const PARAM_LABEL_KEYS = {
   target_channel_ref: 'flows.graph_editor.param_target_channel_ref',
   seconds: 'flows.graph_editor.param_seconds',
   actor_id: 'flows.graph_editor.param_actor_id',
+  min_chars: 'flows.graph_editor.param_min_chars',
+  start_hour: 'flows.graph_editor.param_start_hour',
+  end_hour: 'flows.graph_editor.param_end_hour',
+  min_count: 'flows.graph_editor.param_min_count',
+  min_days: 'flows.graph_editor.param_min_days',
   count: 'flows.graph_editor.param_count',
   window_seconds: 'flows.graph_editor.param_window_seconds',
   title: 'flows.graph_editor.param_title',
@@ -794,6 +805,18 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   const nodeFaceSummary = (node) => {
     if (!node || isBoolOpNode(node)) return '';
     const p = node.params || {};
+    // flow22 faces: attachment presence has no params to list, and the
+    // hour window reads as a clock range instead of raw param keys.
+    // (Length/member-count/account-age use the generic param loop.)
+    if (node.kind === 'content_has_attachment') {
+      return t('flows.graph_editor.condition_content_has_attachment_hint');
+    }
+    if (node.kind === 'hour_in_window'
+      && p.start_hour !== undefined && p.start_hour !== null && p.start_hour !== ''
+      && p.end_hour !== undefined && p.end_hour !== null && p.end_hour !== '') {
+      const pad = (v) => String(v).padStart(2, '0');
+      return t('flows.graph_editor.hour_window_face', { start: pad(p.start_hour), end: pad(p.end_hour) });
+    }
     const parts = [];
     for (const key of (PARAM_KEYS[node.kind] || [])) {
       if (key === 'op' || key === 'children' || key === 'flow_args') continue;
@@ -1031,6 +1054,17 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
         </span>
       );
     }
+    if (node.kind === 'hour_in_window' && (key === 'start_hour' || key === 'end_hour')) {
+      // Hour selects (0..23) keep invalid values un-enterable; the
+      // overnight hint lives in the inspector (it needs both params).
+      return (
+        <select style={inputStyle} value={value ?? ''} onChange={(e) => patchParams(node.id, { [key]: e.target.value })} aria-label={label}>
+          {Array.from({ length: HOUR_MAX - HOUR_MIN + 1 }, (_, i) => HOUR_MIN + i).map((h) => (
+            <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>
+          ))}
+        </select>
+      );
+    }
     const numeric = NUMERIC_PARAM_KEYS.has(key);
     const range = numeric ? paramRange(node.kind, key, catalog) : undefined;
     const embedMax = node.kind === 'send_embed' && key === 'title'
@@ -1050,7 +1084,9 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
         )}
         {range && (
           <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-            {t('flows.graph_editor.param_range_hint', { min: range[0], max: range[1] })}
+            {range[1] == null
+              ? t('flows.graph_editor.param_at_least_hint', { min: range[0] })
+              : t('flows.graph_editor.param_range_hint', { min: range[0], max: range[1] })}
           </span>
         )}
       </span>
@@ -1159,6 +1195,9 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
               {conditionPaletteEntries(catalog).map((entry) => {
                 const gated = gatingWarnings.some(
                   (w) => w.code === 'burst_requires_message_created' && entry.kind === 'msg_burst',
+                ) || gatingWarnings.some(
+                  (w) => w.code === 'content_requires_message_created'
+                    && CONTENT_CONDITION_KINDS.includes(entry.kind),
                 ) || gatingWarnings.some(
                   (w) => w.code === 'voice_requires_voice_leave'
                     && (entry.kind === 'voice_minutes_at_least' || entry.kind === 'stream_minutes_at_least'),
@@ -1450,6 +1489,19 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
               })()}
               {selected.kind === 'send_embed' && (
                 <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }} role="note">{t('flows.graph_editor.embed_channel_hint')}</p>
+              )}
+              {['content_has_attachment', 'content_length_at_least', 'hour_in_window', 'member_count_at_least', 'account_age_days_at_least'].includes(selected.kind) && (
+                <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }} role="note">
+                  {t(`flows.graph_editor.condition_${selected.kind}_hint`)}
+                </p>
+              )}
+              {selected.kind === 'hour_in_window'
+                && Number.isFinite(Number(selected.params?.start_hour))
+                && Number.isFinite(Number(selected.params?.end_hour))
+                && Number(selected.params.end_hour) < Number(selected.params.start_hour) && (
+                <p style={{ margin: 0, color: '#b45309', fontSize: '12px' }} role="note">
+                  {t('flows.graph_editor.hour_window_overnight_hint')}
+                </p>
               )}
               {!boolOpOf(selected) && (PARAM_KEYS[selected.kind] || []).map((key) => (
                 <label key={key} style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
