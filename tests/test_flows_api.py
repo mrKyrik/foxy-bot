@@ -852,8 +852,8 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
                 headers=_owner_headers())
             self.assertEqual(res.status_code, 200)
             body = res.json()
-            self.assertEqual(body["count"], 7)
-            self.assertEqual(len(body["presets"]), 7)
+            self.assertEqual(body["count"], 9)
+            self.assertEqual(len(body["presets"]), 9)
             self.assertEqual(
                 [p["name"] for p in body["presets"]],
                 list(flow_core.PRESET_REGISTRY))
@@ -882,7 +882,7 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
             res = await self.client.get(f"/api/flows/{GUILD_ID}/presets",
                                         headers=_owner_headers())
             self.assertEqual(res.status_code, 200)
-            self.assertEqual(res.json()["count"], 7)
+            self.assertEqual(res.json()["count"], 9)
 
             res = await self.client.get(f"/api/flows/{GUILD_ID}",
                                         headers=_owner_headers())
@@ -912,7 +912,7 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
             f"/api/flows/presets?guild_id={GUILD_ID}",
             headers=_member_headers())
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json()["count"], 7)
+        self.assertEqual(res.json()["count"], 9)
 
     async def test_presets_defaults_and_env_gate_fields(self):
         # Additive fields: params_schema[param].default mirrors the

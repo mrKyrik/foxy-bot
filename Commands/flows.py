@@ -649,6 +649,46 @@ def _parse_condition_token(segment, *, guild_id=None, guild=None):
             return None, ("bad_voice_minutes" if ckind == "voice_minutes_at_least"
                           else "bad_stream_minutes"), True
         return {"kind": ckind, "minutes": minutes}, "", True
+    # FLOW22 core kinds (parser mirror of core validation bounds).
+    if lowered == "content_has_attachment" \
+            or lowered.startswith("content_has_attachment="):
+        value = segment.split("=", 1)[1].strip().lower() \
+            if "=" in segment else ""
+        if value not in ("", "true", "1", "yes"):
+            return None, "bad_condition", True
+        return {"kind": "content_has_attachment"}, "", True
+    if lowered.startswith("content_length_at_least="):
+        min_chars = _safe_int(segment.split("=", 1)[1])
+        if min_chars is None or not (1 <= min_chars <= 2000):
+            return None, "bad_condition", True
+        return {"kind": "content_length_at_least",
+                "min_chars": min_chars}, "", True
+    if lowered.startswith("hour_in_window="):
+        _raw = segment.split("=", 1)[1].strip()
+        _parts = [p for p in re.split(r"[-,]", _raw) if p.strip() != ""]
+        if len(_parts) != 2:
+            return None, "bad_condition", True
+        start_hour = _safe_int(_parts[0])
+        end_hour = _safe_int(_parts[1])
+        if (start_hour is None or end_hour is None
+                or not (0 <= start_hour <= 23)
+                or not (0 <= end_hour <= 23)
+                or start_hour == end_hour):
+            return None, "bad_condition", True
+        return {"kind": "hour_in_window", "start_hour": start_hour,
+                "end_hour": end_hour}, "", True
+    if lowered.startswith("member_count_at_least="):
+        min_count = _safe_int(segment.split("=", 1)[1])
+        if min_count is None or min_count < 1:
+            return None, "bad_condition", True
+        return {"kind": "member_count_at_least",
+                "min_count": min_count}, "", True
+    if lowered.startswith("account_age_days_at_least="):
+        min_days = _safe_int(segment.split("=", 1)[1])
+        if min_days is None or min_days < 0:
+            return None, "bad_condition", True
+        return {"kind": "account_age_days_at_least",
+                "min_days": min_days}, "", True
     if (lowered.startswith("content_exact=")
             or lowered.startswith("content_prefix=")
             or lowered.startswith("content_contains=")
@@ -729,7 +769,8 @@ def _segment_selects_preset(segment) -> bool:
 # templates examples show ``channel=`` before ``text=`` as defense.
 _PRESET_PARAM_TOKENS = (
     "channel", "emoji", "user", "content", "min_level",
-    "grant_role", "revoke_role", "cooldown")
+    "grant_role", "revoke_role", "cooldown",
+    "min_count", "start_hour", "end_hour")
 _PRESET_TEXT_TERMINATOR_RE = re.compile(
     r"(?i)\s+(?:" + "|".join(_PRESET_PARAM_TOKENS) + r")=")
 
@@ -2274,6 +2315,9 @@ class Flows(commands.Cog):
         # FLOW6 v1: open/close voice/stream segments and enrich the
         # event ctx with cumulative minutes before dispatch (never
         # for internal hops — those are cog-built after this point).
+        # FLOW22: fill any missing snapshot fields from the live
+        # objects (synthetic dry-run values already present win).
+        _enrich_corekind_context(event, guild, member, message)
         self._track_voice_time(event, guild, member, dry_run=dry_run)
         # Voice persistence (default OFF): a live voice_leave closed
         # the pair's voice+stream segments above (a channel switch's
@@ -4548,6 +4592,103 @@ def _event_channel(ctx):
     return getattr(ctx, "channel", None)
 
 
+def _guild_member_count(guild):
+    """Guild member-count snapshot: ``member_count`` else len(members)."""
+    if guild is None:
+        return None
+    count = flow_core._context_int(getattr(guild, "member_count", None))
+    if count is not None:
+        return count
+    members = getattr(guild, "members", None)
+    if isinstance(members, (list, tuple, set, frozenset)):
+        return len(members)
+    return None
+
+
+def _member_created_at(member):
+    created = flow_core._coerce_datetime(getattr(member, "created_at", None))
+    if created is not None:
+        return created
+    user = getattr(member, "user", None)
+    return flow_core._coerce_datetime(getattr(user, "created_at", None))
+
+
+def _account_age_days(member, moment):
+    created = _member_created_at(member)
+    if created is None or moment is None:
+        return None
+    return int((moment - created).total_seconds() // 86400)
+
+
+def _message_attachment_count(message):
+    if message is None:
+        return None
+    attachments = getattr(message, "attachments", None)
+    if attachments is None:
+        return None
+    try:
+        return len(attachments)
+    except Exception:
+        return None
+
+
+def _enrich_corekind_context(event, guild=None, member=None, message=None,
+                             *, event_time=None, overwrite=False):
+    """Fill FLOW22 snapshot fields from live objects (never raises).
+
+    Canonical fields: ``attachment_count``/``content_length`` (only
+    on message_created with a message), ``event_hour_utc`` +
+    ``event_timestamp`` (message.created_at, else ``event_time``,
+    else now UTC), ``guild_member_count`` and
+    ``actor_account_age_days`` (member.created_at vs the event
+    moment). With ``overwrite=False`` existing non-None values win
+    (dry-run synthetic parity); missing ones fail closed in core.
+    """
+    try:
+        if not isinstance(event, dict):
+            return event
+        moment = flow_core._coerce_datetime(event_time)
+        if moment is None and message is not None:
+            moment = flow_core._coerce_datetime(
+                getattr(message, "created_at", None))
+        if moment is None:
+            moment = flow_core._coerce_datetime(
+                event.get("event_timestamp"))
+        if moment is None:
+            moment = datetime.now(timezone.utc)
+        created = _member_created_at(member)
+        if created is None and message is not None:
+            created = _member_created_at(getattr(message, "author", None))
+        derived = {
+            "event_timestamp": moment.isoformat(),
+            "event_hour_utc": moment.hour,
+            "guild_member_count": _guild_member_count(guild),
+            "actor_account_age_days": (
+                int((moment - created).total_seconds() // 86400)
+                if created is not None else None),
+            "actor_created_at": created.isoformat() if created else None,
+        }
+        if event.get("type") == "message_created" and message is not None:
+            derived["attachment_count"] = _message_attachment_count(message)
+            view = event.get("_content_match_view")
+            if isinstance(view, str):
+                derived["content_length"] = len(
+                    view[:flow_core.CONTENT_EXAMINE_MAX_CHARS])
+            else:
+                derived["content_length"] = len(str(
+                    getattr(message, "content", "") or ""
+                )[:flow_core.CONTENT_EXAMINE_MAX_CHARS])
+        else:
+            derived.setdefault("attachment_count", None)
+            derived.setdefault("content_length", None)
+        for key, value in derived.items():
+            if overwrite or event.get(key) is None:
+                event[key] = value
+    except Exception:
+        log.exception("flows: corekind context enrichment failed")
+    return event
+
+
 def _synthetic_event(record, ctx):
     """Build a synthetic event that satisfies the rule's own conditions.
 
@@ -4663,6 +4804,75 @@ def _synthetic_event(record, ctx):
             _mins = flow_core._coerce_int((_cond or {}).get("minutes"), 0)
             if _mins > 0:
                 _stream_minutes = max(_stream_minutes or 0, _mins)
+    # FLOW22 dry-run parity: synthesize the snapshot fields meeting
+    # each targeted core-kind threshold (max wins), falsify negated
+    # leaves of the same kinds, and otherwise mirror live values
+    # from ctx/guild/member when available (missing stays missing).
+    _ctx_message = getattr(ctx, "message", None)
+    _moment = flow_core._coerce_datetime(
+        getattr(_ctx_message, "created_at", None)) or datetime.now(
+            timezone.utc)
+    _created = _member_created_at(member)
+    _attachment_count = _message_attachment_count(_ctx_message)
+    if _attachment_count is None:
+        _attachment_count = 0 if record.get(
+            "event_type") == "message_created" else None
+    _content_length = (
+        len(_content_view[:flow_core.CONTENT_EXAMINE_MAX_CHARS])
+        if isinstance(_content_view, str) else (
+            len(str(getattr(_ctx_message, "content", "") or "")
+                [:flow_core.CONTENT_EXAMINE_MAX_CHARS])
+            if _ctx_message is not None
+            and record.get("event_type") == "message_created" else 0
+            if record.get("event_type") == "message_created" else None))
+    _event_hour_utc = _moment.hour
+    _member_count_snap = _guild_member_count(guild)
+    _actor_account_age_days = (
+        int((_moment - _created).total_seconds() // 86400)
+        if _created is not None else None)
+    _positive_kinds = {c.get("kind") for c in positive}
+    for _cond in positive:
+        _kind = (_cond or {}).get("kind")
+        if _kind == "content_has_attachment":
+            _attachment_count = max(_attachment_count or 0, 1)
+        elif _kind == "content_length_at_least":
+            _need = flow_core._strict_int((_cond or {}).get("min_chars"))
+            if _need is not None:
+                _content_length = max(_content_length or 0, _need)
+        elif _kind == "hour_in_window":
+            _start = flow_core._strict_int((_cond or {}).get("start_hour"))
+            if _start is not None:
+                _event_hour_utc = _start
+                _moment = _moment.replace(hour=_start, minute=0, second=0,
+                                          microsecond=0)
+        elif _kind == "member_count_at_least":
+            _need = flow_core._strict_int((_cond or {}).get("min_count"))
+            if _need is not None:
+                _member_count_snap = max(_member_count_snap or 0, _need)
+        elif _kind == "account_age_days_at_least":
+            _need = flow_core._strict_int((_cond or {}).get("min_days"))
+            if _need is not None:
+                _actor_account_age_days = max(
+                    _actor_account_age_days or 0, _need)
+    for _cond in negated_leaves:
+        _kind = (_cond or {}).get("kind")
+        if _kind in _positive_kinds:
+            continue
+        if _kind == "content_has_attachment":
+            _attachment_count = 0
+        elif _kind == "content_length_at_least":
+            _content_length = 0
+        elif _kind == "hour_in_window":
+            _end = flow_core._strict_int((_cond or {}).get("end_hour"))
+            if _end is not None:
+                _event_hour_utc = _end
+                _moment = _moment.replace(hour=_end, minute=0, second=0,
+                                          microsecond=0)
+        elif _kind == "member_count_at_least":
+            _member_count_snap = 0
+        elif _kind == "account_age_days_at_least":
+            _need = flow_core._strict_int((_cond or {}).get("min_days"))
+            _actor_account_age_days = 0 if (_need or 0) > 0 else None
     return {
         "type": record.get("event_type"),
         "guild_id": str(guild.id),
@@ -4681,6 +4891,13 @@ def _synthetic_event(record, ctx):
         "_burst_prev_counts": _burst_prev_counts or None,
         "voice_minutes": _voice_minutes,
         "stream_minutes": _stream_minutes,
+        "attachment_count": _attachment_count,
+        "content_length": _content_length,
+        "event_hour_utc": _event_hour_utc,
+        "event_timestamp": _moment.isoformat(),
+        "guild_member_count": _member_count_snap,
+        "actor_account_age_days": _actor_account_age_days,
+        "actor_created_at": _created.isoformat() if _created else None,
         "values": values,
     }
 
@@ -4689,7 +4906,7 @@ def build_event(event_type, guild, member, channel=None, *, level=None, old_leve
                 bot_initiated=False, duration_minutes=None, role_id=None,
                 role_name=None, message=None, message_id=None,
                 is_command_invocation=False, burst_counts=None,
-                burst_prev_counts=None):
+                burst_prev_counts=None, event_time=None):
     """Build a core event dict from live objects for host listeners.
 
     Payload completeness contract (mirrors ``TEMPLATE_VAR_EVENTS``):
@@ -4704,7 +4921,9 @@ def build_event(event_type, guild, member, channel=None, *, level=None, old_leve
     Absent keys render empty, never a fabricated ``0``.
     ``message``/``message_id`` populate ``message_id`` for add_reaction
     rules (Phase 2) and resolve the channel from the message when none
-    is passed.
+    is passed. FLOW22 snapshot fields are enriched from the live
+    objects (see ``_enrich_corekind_context``); ``event_time`` pins
+    the event moment when a host already has one.
     """
     resolved_message_id = None
     if message_id is not None:
@@ -4736,7 +4955,7 @@ def build_event(event_type, guild, member, channel=None, *, level=None, old_leve
     if event_type == "message_created" and message is not None:
         content_view = str(getattr(message, "content", "") or "")[
             :flow_core.CONTENT_EXAMINE_MAX_CHARS]
-    return {
+    event = {
         "type": event_type,
         "guild_id": str(guild.id),
         "actor_id": str(member.id) if member else None,
@@ -4760,6 +4979,9 @@ def build_event(event_type, guild, member, channel=None, *, level=None, old_leve
         "_burst_prev_counts": burst_prev_counts,
         "values": values,
     }
+    return _enrich_corekind_context(
+        event, guild, member, message, event_time=event_time,
+        overwrite=True)
 
 
 async def emit_flow_event(bot, event_type, guild, member, channel=None, **kwargs):
