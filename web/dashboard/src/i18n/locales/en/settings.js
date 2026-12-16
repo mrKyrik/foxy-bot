@@ -135,6 +135,7 @@ export default {
   'settings.role_menus.publish_invalid_mode': 'Pick a valid menu mode (dropdown or buttons).',
   'settings.role_menus.publish_failed': 'Could not request the role menu publish. Please try again.',
   'settings.page.title': 'System Settings',
+  'settings.page.sections_nav': 'Sections on this page',
   'settings.page.subtitle': 'Manage the bot\'s general settings and logging rules.',
   'settings.page.discord_only_note': "Some settings live only in Discord: level and role-menu publishing (`f.setup`). The camera and private-room log switches on this page are web-panel only.",
   'settings.page.settings_loading': 'Loading settings...',

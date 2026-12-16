@@ -135,6 +135,7 @@ export default {
   'settings.role_menus.publish_invalid_mode': 'Choisissez un mode de menu valide (liste déroulante ou boutons).',
   'settings.role_menus.publish_failed': 'La demande de publication a échoué. Réessaie.',
   'settings.page.title': 'Paramètres du système',
+  'settings.page.sections_nav': 'Sections de cette page',
   'settings.page.subtitle': 'Gérez les paramètres généraux du bot et ses règles de journalisation.',
   'settings.page.discord_only_note': "Certains paramètres n’existent que sur Discord : la configuration des niveaux et la publication des menus de rôles (`f.setup`). Les interrupteurs de journal caméra et salons privés de cette page n’existent que dans le panneau web.",
   'settings.page.settings_loading': 'Chargement des paramètres...',

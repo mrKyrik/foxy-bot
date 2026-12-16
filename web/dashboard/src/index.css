@@ -739,6 +739,21 @@ input[type="text"]:focus, select:focus, textarea:focus {
   }
 }
 
+/* SettingsPage: the page root (.settings-page-scroll) is the scroll
+   container for the stacked always-visible panels; the category row
+   below keeps its own inner scroll on desktop and stacks vertically
+   on small screens so nothing is clipped off-canvas. */
+.settings-page-scroll > * { flex-shrink: 0; }
+.settings-category-row { display: flex; flex: 1 0 0; min-height: 520px; overflow: hidden; gap: 24px; }
+.settings-category-nav { width: 280px; flex-shrink: 0; }
+.settings-category-pane { min-width: 0; overflow-y: auto; }
+
+@media (max-width: 860px) {
+  .settings-category-row { flex-direction: column; flex: none; min-height: 0; overflow: visible; }
+  .settings-category-nav { width: 100%; max-height: 260px; }
+  .settings-category-pane { min-height: 420px; overflow-y: visible; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
