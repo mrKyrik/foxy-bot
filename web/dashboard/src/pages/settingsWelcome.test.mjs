@@ -70,3 +70,28 @@ test('category row keeps its own scroll on desktop and stacks on mobile', () => 
   assert.match(indexCssSource, /\.settings-category-pane \{ min-width: 0; overflow-y: auto; \}/);
   assert.match(indexCssSource, /@media \(max-width: 860px\) \{\s*\.settings-category-row \{ flex-direction: column; flex: none; min-height: 0; overflow: visible; \}/);
 });
+
+test('join verification exposes the master gate switch, text-only picker and hold hints in all locales', () => {
+  const locales = { tr: settingsTr, en: settingsEn, de: settingsDe, fr: settingsFr, es: settingsEs };
+  const keys = [
+    'settings.join_verify.gate_enabled',
+    'settings.join_verify.gate_enabled_hint',
+    'settings.join_verify.hold_hint_3600',
+    'settings.join_verify.hold_hint_21600',
+    'settings.join_verify.hold_hint_86400',
+    'settings.join_verify.hold_hint_259200',
+    'settings.join_verify.hold_hint_never',
+  ];
+  for (const [loc, bundle] of Object.entries(locales)) {
+    for (const key of keys) {
+      assert.ok(typeof bundle[key] === 'string' && bundle[key].length > 0, `${loc}: ${key}`);
+    }
+  }
+  assert.match(settingsPageSource, /id="settings-join-verify-gate-enabled"/);
+  assert.match(settingsPageSource, /settings\.join_verify\.gate_enabled_hint/);
+  assert.match(settingsPageSource, /joinVerifyChannelOptions\.map/);
+  assert.match(settingsPageSource, /text_capable_channels/);
+  assert.match(settingsPageSource, /enabled: joinVerifyGateEnabled/);
+  assert.match(settingsPageSource, /hold_hint_3600/);
+  assert.match(settingsPageSource, /hold_hint_never/);
+});

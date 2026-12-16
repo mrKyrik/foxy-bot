@@ -3,7 +3,9 @@
 GET+POST /api/settings/join-verification/{guild}. Storage is the existing
 join_gate_settings row via core.join_gate fetch/save helpers (the same
 helpers the Discord f.setup -> Join Verification panel uses; no new
-schema). enabled mirrors gate-channel presence, exactly like the panel.
+schema). ``enabled``/``gate_enabled`` is the MASTER join gate
+(join_gate_settings.enabled, required by verification_active());
+``verify_enabled`` follows gate-channel presence, exactly like the panel.
 Pattern: tests/test_settings_welcome_api.py -- real JWT + fake auth
 connection + stateful fake shared_db with the typed join-gate accessors,
 so POST -> GET truly round-trips. No live DB is touched.
@@ -183,7 +185,8 @@ class TestSettingsJoinVerificationAPI(unittest.IsolatedAsyncioTestCase):
             res = await self._get(_owner_headers())
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {
-            "guild_id": GUILD_ID, "enabled": False,
+            "guild_id": GUILD_ID, "enabled": False, "gate_enabled": False,
+            "verify_enabled": False, "verification_active": False,
             "channel_id": None, "verified_role_id": None, "hold_seconds": 86400,
         })
 
@@ -198,8 +201,11 @@ class TestSettingsJoinVerificationAPI(unittest.IsolatedAsyncioTestCase):
                 "hold_seconds": 259200,
             })
             get_res = await self._get(_owner_headers())
+        # No master flag in this payload: the stored master gate stays off,
+        # so verification is NOT active even though verify_enabled is on.
         expected = {
-            "guild_id": GUILD_ID, "enabled": True,
+            "guild_id": GUILD_ID, "enabled": False, "gate_enabled": False,
+            "verify_enabled": True, "verification_active": False,
             "channel_id": "123456789", "verified_role_id": "987654321",
             "hold_seconds": 259200,
         }
@@ -208,6 +214,7 @@ class TestSettingsJoinVerificationAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(get_res.status_code, 200)
         self.assertEqual(get_res.json(), expected)
         stored = shared.rows[GUILD_ID]
+        self.assertFalse(stored.enabled)  # master gate untouched by this payload
         self.assertTrue(stored.verify_enabled)
         self.assertEqual(stored.verify_channel_id, "123456789")
         self.assertEqual(stored.verified_role_id, "987654321")
@@ -224,7 +231,8 @@ class TestSettingsJoinVerificationAPI(unittest.IsolatedAsyncioTestCase):
             get_res = await self._get(_owner_headers())
         self.assertEqual(post_res.status_code, 200)
         self.assertEqual(get_res.json(), {
-            "guild_id": GUILD_ID, "enabled": False,
+            "guild_id": GUILD_ID, "enabled": False, "gate_enabled": False,
+            "verify_enabled": False, "verification_active": False,
             "channel_id": None, "verified_role_id": "456", "hold_seconds": 3600,
         })
         self.assertFalse(shared.rows[GUILD_ID].verify_enabled)
@@ -244,6 +252,59 @@ class TestSettingsJoinVerificationAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(stored.verify_channel_id, "123")
         self.assertTrue(stored.enabled)
         self.assertEqual(stored.min_account_age_days, 7)
+
+    async def test_enabled_roundtrip_sets_master_gate_and_activates(self):
+        # P24 F1: POST enabled=<master> must persist to
+        # join_gate_settings.enabled and make verification_active() true.
+        from core.join_gate import verification_active
+
+        shared = _FakeSharedDb()
+        p1, p2, p3 = self._patch_all(shared)
+        with p1, p2, p3:
+            post_res = await self._post(_owner_headers(), {
+                "enabled": True, "channel_id": "123456789",
+                "verified_role_id": "987654321", "hold_seconds": 21600,
+            })
+            get_res = await self._get(_owner_headers())
+        self.assertEqual(post_res.status_code, 200)
+        payload = get_res.json()
+        self.assertTrue(payload["enabled"])
+        self.assertTrue(payload["gate_enabled"])
+        self.assertTrue(payload["verify_enabled"])
+        self.assertTrue(payload["verification_active"])
+        self.assertEqual(post_res.json(), payload)
+        stored = shared.rows[GUILD_ID]
+        self.assertTrue(stored.enabled)          # master column
+        self.assertTrue(stored.verify_enabled)   # derived from channel
+        self.assertTrue(verification_active(stored))
+
+    async def test_master_off_keeps_verification_inactive_despite_channel(self):
+        from core.join_gate import verification_active
+
+        shared = _FakeSharedDb()
+        p1, p2, p3 = self._patch_all(shared)
+        with p1, p2, p3:
+            post_res = await self._post(_owner_headers(), {
+                "gate_enabled": False, "channel_id": "123456789",
+            })
+        self.assertEqual(post_res.status_code, 200)
+        self.assertFalse(post_res.json()["verification_active"])
+        stored = shared.rows[GUILD_ID]
+        self.assertFalse(stored.enabled)
+        self.assertTrue(stored.verify_enabled)
+        self.assertFalse(verification_active(stored))
+
+    async def test_absent_enabled_preserves_stored_master_gate(self):
+        shared = _FakeSharedDb(rows={GUILD_ID: JoinGateSettings(
+            guild_id=GUILD_ID, enabled=True, verify_enabled=True,
+            verify_channel_id="123", verify_hold_seconds=3600)})
+        p1, p2, p3 = self._patch_all(shared)
+        with p1, p2, p3:
+            post_res = await self._post(_owner_headers(), {"hold_seconds": 0})
+        self.assertEqual(post_res.status_code, 200)
+        self.assertTrue(post_res.json()["gate_enabled"])
+        self.assertTrue(post_res.json()["verification_active"])
+        self.assertTrue(shared.rows[GUILD_ID].enabled)
 
     async def test_mention_forms_accepted(self):
         shared = _FakeSharedDb()

@@ -3320,6 +3320,15 @@ class JoinVerifySetupView(_GuardedSetupView):
         self.channel = None
         self.role = None
         self.hold_seconds = "86400"
+        # Stored channel/role ids loaded by load_current, plus whether the
+        # user explicitly touched each select. Untouched selects must
+        # preserve the stored values on Save (P24 F2: reopening the panel
+        # and pressing Save used to clear channel+role); an explicit clear
+        # (callback with no values) still clears them.
+        self._loaded_channel_id = None
+        self._loaded_role_id = None
+        self._channel_touched = False
+        self._role_touched = False
 
         self._channel_select = discord.ui.ChannelSelect(
             placeholder=t("setup.verify.channel_placeholder", self.loc),
@@ -3365,7 +3374,14 @@ class JoinVerifySetupView(_GuardedSetupView):
         self.add_item(self._back_button)
 
     async def load_current(self, guild_id) -> None:
-        """Pre-fill the panel from the stored join gate settings."""
+        """Pre-fill the panel from the stored join gate settings.
+
+        Restores hold AND channel AND role (P24 F2): previously only the
+        hold was restored, so reopening the panel showed nothing selected
+        and Save silently cleared channel+role. Objects are resolved via
+        the bot's guild cache when available; the stored ids are always
+        kept so Save preserves them even when resolution fails.
+        """
         from core.join_gate import fetch_join_gate_settings
 
         db = getattr(self.bot, "db", None)
@@ -3375,6 +3391,38 @@ class JoinVerifySetupView(_GuardedSetupView):
         self.hold_seconds = str(int(getattr(settings, "verify_hold_seconds", 86400) or 0))
         if self.hold_seconds not in self._HOLD_PRESETS:
             self.hold_seconds = "86400"
+        self._loaded_channel_id = (
+            str(settings.verify_channel_id) if getattr(settings, "verify_channel_id", None) else None
+        )
+        self._loaded_role_id = (
+            str(settings.verified_role_id) if getattr(settings, "verified_role_id", None) else None
+        )
+        # Best-effort resolution to live objects for the embed/selects.
+        guild = None
+        get_guild = getattr(self.bot, "get_guild", None)
+        if callable(get_guild):
+            try:
+                guild = get_guild(int(guild_id))
+            except Exception:
+                guild = None
+        if guild is not None and self._loaded_channel_id:
+            get_channel = getattr(guild, "get_channel", None)
+            if callable(get_channel):
+                try:
+                    resolved = get_channel(int(self._loaded_channel_id))
+                except Exception:
+                    resolved = None
+                if resolved is not None:
+                    self.channel = resolved
+        if guild is not None and self._loaded_role_id:
+            get_role = getattr(guild, "get_role", None)
+            if callable(get_role):
+                try:
+                    resolved_role = get_role(int(self._loaded_role_id))
+                except Exception:
+                    resolved_role = None
+                if resolved_role is not None:
+                    self.role = resolved_role
 
     def _hold_text(self) -> str:
         if self.hold_seconds == "0":
@@ -3383,16 +3431,20 @@ class JoinVerifySetupView(_GuardedSetupView):
 
     def build_embed(self) -> discord.Embed:
         loc = self.loc
-        channel_line = (
-            t("setup.verify.channel_line", loc, channel=self.channel.mention)
-            if self.channel is not None
-            else t("setup.verify.channel_line", loc, channel=t("setup.verify.channel_none", loc))
-        )
-        role_line = (
-            t("setup.verify.role_line", loc, role=self.role.mention)
-            if self.role is not None
-            else t("setup.verify.role_line", loc, role=t("setup.verify.role_none", loc))
-        )
+        if self.channel is not None:
+            channel_text = self.channel.mention
+        elif self._loaded_channel_id and not self._channel_touched:
+            channel_text = f"<#{self._loaded_channel_id}>"
+        else:
+            channel_text = t("setup.verify.channel_none", loc)
+        channel_line = t("setup.verify.channel_line", loc, channel=channel_text)
+        if self.role is not None:
+            role_text = self.role.mention
+        elif self._loaded_role_id and not self._role_touched:
+            role_text = f"<@&{self._loaded_role_id}>"
+        else:
+            role_text = t("setup.verify.role_none", loc)
+        role_line = t("setup.verify.role_line", loc, role=role_text)
         hold_line = t("setup.verify.hold_line", loc, hold=self._hold_text())
         description = "\n\n".join([
             t("setup.verify.panel_desc", loc),
@@ -3412,11 +3464,13 @@ class JoinVerifySetupView(_GuardedSetupView):
 
     async def _channel_callback(self, interaction: discord.Interaction):
         values = list(getattr(self._channel_select, "values", []) or [])
+        self._channel_touched = True
         self.channel = values[0] if values else None
         await self._refresh_embed(interaction)
 
     async def _role_callback(self, interaction: discord.Interaction):
         values = list(getattr(self._role_select, "values", []) or [])
+        self._role_touched = True
         self.role = values[0] if values else None
         await self._refresh_embed(interaction)
 
@@ -3436,16 +3490,30 @@ class JoinVerifySetupView(_GuardedSetupView):
         settings = await fetch_join_gate_settings(db, guild_id)
         if settings is None:
             settings = JoinGateSettings(guild_id=guild_id)
-        settings.verify_channel_id = str(self.channel.id) if self.channel is not None else None
-        settings.verified_role_id = str(self.role.id) if self.role is not None else None
+        # Preserve loaded channel/role when the corresponding select was
+        # never touched; an explicit clear (touched, no value) still clears.
+        if self.channel is not None:
+            channel_id = str(self.channel.id)
+        elif not self._channel_touched and self._loaded_channel_id:
+            channel_id = self._loaded_channel_id
+        else:
+            channel_id = None
+        if self.role is not None:
+            role_id = str(self.role.id)
+        elif not self._role_touched and self._loaded_role_id:
+            role_id = self._loaded_role_id
+        else:
+            role_id = None
+        settings.verify_channel_id = channel_id
+        settings.verified_role_id = role_id
         settings.verify_hold_seconds = int(self.hold_seconds)
-        settings.verify_enabled = self.channel is not None
+        settings.verify_enabled = channel_id is not None
         if not await save_join_gate_settings(db, guild_id, settings):
             log.warning("setup join verify: save failed guild_id=%s", guild_id)
             await interaction.followup.send(t("joingate.verify_unavailable", loc), ephemeral=True)
             return
-        channel_text = self.channel.mention if self.channel is not None else t("setup.verify.channel_none", loc)
-        role_text = self.role.mention if self.role is not None else t("setup.verify.role_none", loc)
+        channel_text = self.channel.mention if self.channel is not None else (f"<#{channel_id}>" if channel_id else t("setup.verify.channel_none", loc))
+        role_text = self.role.mention if self.role is not None else (f"<@&{role_id}>" if role_id else t("setup.verify.role_none", loc))
         embed = discord.Embed(
             title=t("setup.verify.panel_title", loc),
             description=t("setup.verify.saved_body", loc, channel=channel_text, role=role_text, hold=self._hold_text()),

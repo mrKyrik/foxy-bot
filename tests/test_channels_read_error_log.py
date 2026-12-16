@@ -42,6 +42,11 @@ ROWS = [
     ("111222333444555666", "genel"),
     ("777888999000111222", "duyurular"),
 ]
+# Handler now normalizes tuple rows to dicts and adds text_capable_channels.
+ROWS_TYPED = [
+    {"channel_id": "111222333444555666", "channel_name": "genel", "channel_type": None},
+    {"channel_id": "777888999000111222", "channel_name": "duyurular", "channel_type": None},
+]
 
 
 class _FakeCursor:
@@ -131,7 +136,7 @@ def test_fetchall_failure_logs_error_and_returns_empty(caplog):
     with caplog.at_level(logging.ERROR, logger=api_main.logger.name):
         result, stdout = _call(conn)
 
-    assert result == {"guild_id": GUILD_ID, "channels": []}
+    assert result == {"guild_id": GUILD_ID, "channels": [], "text_capable_channels": []}
     assert conn.closed is True
     _assert_single_error(caplog, stdout)
 
@@ -142,7 +147,7 @@ def test_both_execute_failures_log_error_and_return_empty(caplog):
     with caplog.at_level(logging.ERROR, logger=api_main.logger.name):
         result, stdout = _call(conn)
 
-    assert result == {"guild_id": GUILD_ID, "channels": []}
+    assert result == {"guild_id": GUILD_ID, "channels": [], "text_capable_channels": []}
     assert conn.closed is True
     # first the primary with deleted_at, then the unfiltered legacy one is tried
     assert len(cursor.executed) == 2
@@ -157,7 +162,7 @@ def test_legacy_fallback_success_returns_rows_without_error(caplog):
     with caplog.at_level(logging.ERROR, logger=api_main.logger.name):
         result, stdout = _call(conn)
 
-    assert result == {"guild_id": GUILD_ID, "channels": ROWS}
+    assert result == {"guild_id": GUILD_ID, "channels": ROWS_TYPED, "text_capable_channels": ROWS_TYPED}
     assert conn.closed is True
     assert _error_records(caplog) == []
     assert stdout == ""
@@ -169,7 +174,7 @@ def test_happy_path_returns_rows_without_error_log(caplog):
     with caplog.at_level(logging.ERROR, logger=api_main.logger.name):
         result, stdout = _call(conn)
 
-    assert result == {"guild_id": GUILD_ID, "channels": ROWS}
+    assert result == {"guild_id": GUILD_ID, "channels": ROWS_TYPED, "text_capable_channels": ROWS_TYPED}
     assert conn.closed is True
     assert _error_records(caplog) == []
     assert stdout == ""
@@ -179,6 +184,6 @@ def test_no_connection_returns_empty_without_error_log(caplog):
     with caplog.at_level(logging.ERROR, logger=api_main.logger.name):
         result, stdout = _call(None)
 
-    assert result == {"guild_id": GUILD_ID, "channels": []}
+    assert result == {"guild_id": GUILD_ID, "channels": [], "text_capable_channels": []}
     assert _error_records(caplog) == []
     assert stdout == ""
