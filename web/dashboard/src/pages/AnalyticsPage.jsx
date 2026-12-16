@@ -60,7 +60,7 @@ const AnalyticsPage = () => {
         {t('pages.analytics.desc_after')}
       </p>
 
-      {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
+      {loadError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{loadError}</div>}
       {loading ? (
         <p>{t('common.loading')}</p>
       ) : (

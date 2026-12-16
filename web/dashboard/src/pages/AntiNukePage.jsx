@@ -81,12 +81,12 @@ const AntiNukePage = () => {
         {t('pages.antinuke.desc_after')}
       </p>
 
-      {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
-      {saveError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{saveError}</div>}
-      {saved && <div style={{ color: '#16a34a', marginBottom: '12px' }}>{t('pages.antinuke.saved')}</div>}
+      {loadError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{loadError}</div>}
+      {saveError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{saveError}</div>}
+      {saved && <div style={{ color: '#15803d', marginBottom: '12px' }}>{t('pages.antinuke.saved')}</div>}
 
       {form?.locked && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', border: '1px solid #dc2626', borderRadius: '12px', padding: '14px 16px', marginBottom: '20px', color: '#dc2626' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', border: '1px solid #b91c1c', borderRadius: '12px', padding: '14px 16px', marginBottom: '20px', color: '#b91c1c' }}>
           <Lock size={18} />
           <span>
             {form.locked_by ? t('pages.antinuke.locked_with_by', { locked_by: form.locked_by }) : t('pages.antinuke.locked_without_by')}

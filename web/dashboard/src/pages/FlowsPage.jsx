@@ -45,9 +45,9 @@ const STATE_LABEL_KEYS = {
 };
 const STATE_COLORS = {
   draft: '#64748b',
-  testing: '#d97706',
-  enabled: '#16a34a',
-  suspended: '#dc2626',
+  testing: '#92400e',
+  enabled: '#15803d',
+  suspended: '#b91c1c',
   disabled: '#475569',
 };
 const FALLBACK_CATALOG = {
@@ -298,7 +298,7 @@ const FlowsPage = () => {
 
   // Node-graph view (FLOW-WEB-N8N-API): read-only chain rendering of the
   // API graph — the rule stays the source of truth, this never edits.
-  const NODE_TYPE_COLORS = { trigger: '#2563eb', condition: '#d97706', action: '#16a34a' };
+  const NODE_TYPE_COLORS = { trigger: '#2563eb', condition: '#92400e', action: '#15803d' };
   const graphNodeLabel = (node) => {
     const entry = { kind: node.kind, ...(node.params || {}) };
     if (node.type === 'trigger') return eventLabel(node.kind);
@@ -579,7 +579,7 @@ const FlowsPage = () => {
             {rows.map((ex) => (
               <li key={ex.execution_id || `${ex.rule_id}-${ex.created_at}`} style={{ fontSize: '12px' }}>
                 <span style={{ color: 'var(--text-muted)' }}>{ex.created_at ? String(ex.created_at).replace('T', ' ').slice(0, 19) : '—'}</span>
-                {' · '}{badge(ex.outcome || '—', ex.outcome === 'executed' ? '#16a34a' : ex.outcome === 'dry_run' ? '#d97706' : '#dc2626')}
+                {' · '}{badge(ex.outcome || '—', ex.outcome === 'executed' ? '#15803d' : ex.outcome === 'dry_run' ? '#92400e' : '#b91c1c')}
                 {ex.action_kind ? ` · ${actionLabel(ex.action_kind)}` : ''}
                 {ex.reason_code ? ` · ${ex.reason_code}` : ''}
               </li>
@@ -669,9 +669,9 @@ const FlowsPage = () => {
       {!loading && (
         <p role="status" style={{ border: '1px solid var(--panel-border)', borderRadius: '8px', padding: '8px 12px', maxWidth: '820px', fontSize: '13px', color: 'var(--text-muted)' }}>
           <strong style={{ color: 'var(--text-primary)' }}>{t('flows.gate_title')}:</strong>{' '}
-          <span style={{ color: gate.flowEnabled ? '#16a34a' : '#dc2626', fontWeight: 600 }}>{gate.flowEnabled ? t('flows.gate_flow_enabled_on') : t('flows.gate_flow_enabled_off')}</span>
+          <span style={{ color: gate.flowEnabled ? '#15803d' : '#b91c1c', fontWeight: 600 }}>{gate.flowEnabled ? t('flows.gate_flow_enabled_on') : t('flows.gate_flow_enabled_off')}</span>
           {' · '}
-          <span style={{ color: gate.guildSuspended ? '#d97706' : 'inherit', fontWeight: gate.guildSuspended ? 600 : 400 }}>{gate.guildSuspended ? t('flows.gate_guild_suspended_yes') : t('flows.gate_guild_suspended_no')}</span>
+          <span style={{ color: gate.guildSuspended ? '#92400e' : 'inherit', fontWeight: gate.guildSuspended ? 600 : 400 }}>{gate.guildSuspended ? t('flows.gate_guild_suspended_yes') : t('flows.gate_guild_suspended_no')}</span>
         </p>
       )}
 
@@ -702,13 +702,13 @@ const FlowsPage = () => {
         </p>
       )}
 
-      {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
+      {loadError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{loadError}</div>}
       {secondaryNotice && (
         <div style={{ border: '1px solid #fde68a', background: 'rgba(217, 119, 6, 0.08)', borderRadius: '12px', padding: '12px 16px', marginBottom: '12px', color: '#92400e', fontSize: '13px' }} role="alert">
           {secondaryNotice}
         </div>
       )}
-      {actionError && <div style={{ color: '#dc2626', marginBottom: '12px' }} role="alert">{actionError}</div>}
+      {actionError && <div style={{ color: '#b91c1c', marginBottom: '12px' }} role="alert">{actionError}</div>}
       {!canWrite && !loading && (
         <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{t('flows.read_only_note')}</p>
       )}
@@ -730,7 +730,7 @@ const FlowsPage = () => {
                   <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{presetDescription(preset)}</p>
                   {preset.env_gate && preset.env_gate.enabled === false && (
                     <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-                      <span style={{ background: '#d97706', color: '#ffffff', borderRadius: '999px', padding: '2px 10px', fontSize: '12px', fontWeight: 600, overflowWrap: 'anywhere' }} title={t('flows.preset_env_gate_off', { switch: preset.env_gate.switch })}>
+                      <span style={{ background: '#92400e', color: '#ffffff', borderRadius: '999px', padding: '2px 10px', fontSize: '12px', fontWeight: 600, overflowWrap: 'anywhere' }} title={t('flows.preset_env_gate_off', { switch: preset.env_gate.switch })}>
                         {t('flows.preset_env_gate_badge', { switch: preset.env_gate.switch })}
                       </span>
                     </div>
@@ -792,7 +792,7 @@ const FlowsPage = () => {
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <strong>{d.action_kind ? actionLabel(d.action_kind) : '—'}</strong>
                     {d.action_tier && badge(d.action_tier, '#475569')}
-                    {badge(d.outcome || '—', d.outcome === 'dry_run' ? '#d97706' : '#dc2626')}
+                    {badge(d.outcome || '—', d.outcome === 'dry_run' ? '#92400e' : '#b91c1c')}
                     {d.reason && <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{d.reason}</span>}
                   </div>
                   {d.rendered && <p style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{d.rendered}</p>}
@@ -891,7 +891,7 @@ const FlowsPage = () => {
                 {canWrite && (
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
                     {isEnabled ? (
-                      <button disabled={busyId === rule.id} onClick={() => handleDisable(rule)} style={{ ...smallBtn, borderColor: '#dc2626', color: '#dc2626' }} title={t('flows.disable_title')}>
+                      <button disabled={busyId === rule.id} onClick={() => handleDisable(rule)} style={{ ...smallBtn, borderColor: '#b91c1c', color: '#b91c1c' }} title={t('flows.disable_title')}>
                         <Lock size={14} /> {t('flows.disable')}
                       </button>
                     ) : (
@@ -909,7 +909,7 @@ const FlowsPage = () => {
                     </button>
                     <button onClick={() => startEdit(rule)} style={smallBtn} title={t('flows.edit_title')}><Pencil size={14} /> {t('flows.edit')}</button>
                     <button onClick={() => { setPresetDraft(null); setPresetDraftNonce(0); setEditorRuleId(rule.id); setViewTab('editor'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={smallBtn} title={t('flows.open_in_visual_editor_title')}><Workflow size={14} /> {t('flows.graph_editor_button')}</button>
-                    <button onClick={() => handleDelete(rule)} style={{ ...smallBtn, color: '#dc2626', borderColor: '#fecaca' }} title={t('flows.delete_title')}><Trash2 size={14} /> {t('flows.delete')}</button>
+                    <button onClick={() => handleDelete(rule)} style={{ ...smallBtn, color: '#b91c1c', borderColor: '#fecaca' }} title={t('flows.delete_title')}><Trash2 size={14} /> {t('flows.delete')}</button>
                   </div>
                 )}
               </div>
@@ -926,7 +926,7 @@ const FlowsPage = () => {
           </h3>
           {editingId && <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '13px' }}>{t('flows.editing_note')}</p>}
           {editingId && renderRecentExecutions(editingId)}
-          {formError && <div style={{ color: '#dc2626' }} role="alert">{formError}</div>}
+          {formError && <div style={{ color: '#b91c1c' }} role="alert">{formError}</div>}
 
           <input style={inputStyle} placeholder={t('flows.name_placeholder')} value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required />
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
@@ -962,7 +962,7 @@ const FlowsPage = () => {
                     {channels.map((ch) => <option key={ch.id} value={ch.id}>#{ch.name} ({channelKindLabel(ch.kind)})</option>)}
                   </select>
                 )}
-                <button type="button" onClick={() => setFormData((f) => ({ ...f, conditions: f.conditions.filter((_, idx) => idx !== i) }))} style={{ ...smallBtn, color: '#dc2626' }} title={t('flows.remove_condition_title')} aria-label={t('flows.remove_condition_title')}><Trash2 size={14} /></button>
+                <button type="button" onClick={() => setFormData((f) => ({ ...f, conditions: f.conditions.filter((_, idx) => idx !== i) }))} style={{ ...smallBtn, color: '#b91c1c' }} title={t('flows.remove_condition_title')} aria-label={t('flows.remove_condition_title')}><Trash2 size={14} /></button>
               </div>
             ))}
             <div>
@@ -982,9 +982,9 @@ const FlowsPage = () => {
                       <option key={act.kind} value={act.kind}>{actionLabel(act.kind)} ({act.tier})</option>
                     ))}
                   </select>
-                  {tierOf(a.kind) && badge(t('flows.tier_badge', { tier: tierOf(a.kind) }), tierOf(a.kind) === 'L0' ? '#16a34a' : tierOf(a.kind) === 'L1' ? '#d97706' : '#dc2626')}
+                  {tierOf(a.kind) && badge(t('flows.tier_badge', { tier: tierOf(a.kind) }), tierOf(a.kind) === 'L0' ? '#15803d' : tierOf(a.kind) === 'L1' ? '#92400e' : '#b91c1c')}
                   {formData.actions.length > 1 && (
-                    <button type="button" onClick={() => setFormData((f) => ({ ...f, actions: f.actions.filter((_, idx) => idx !== i) }))} style={{ ...smallBtn, color: '#dc2626' }} title={t('flows.remove_action_title')} aria-label={t('flows.remove_action_title')}><Trash2 size={14} /></button>
+                    <button type="button" onClick={() => setFormData((f) => ({ ...f, actions: f.actions.filter((_, idx) => idx !== i) }))} style={{ ...smallBtn, color: '#b91c1c' }} title={t('flows.remove_action_title')} aria-label={t('flows.remove_action_title')}><Trash2 size={14} /></button>
                   )}
                 </div>
                 {a.kind === 'send_message' && (
@@ -1068,7 +1068,7 @@ const FlowsPage = () => {
                   <td style={{ padding: '8px 12px' }}>{ruleNameOf(ex.rule_id)}</td>
                   <td style={{ padding: '8px 12px' }}>{ex.trigger_type ? eventLabel(ex.trigger_type) : '—'}</td>
                   <td style={{ padding: '8px 12px' }}>{ex.action_kind ? `${actionLabel(ex.action_kind)}${ex.action_tier ? ` [${ex.action_tier}]` : ''}` : '—'}</td>
-                  <td style={{ padding: '8px 12px' }}>{badge(ex.outcome || '—', ex.outcome === 'executed' ? '#16a34a' : ex.outcome === 'dry_run' ? '#d97706' : '#dc2626')}</td>
+                  <td style={{ padding: '8px 12px' }}>{badge(ex.outcome || '—', ex.outcome === 'executed' ? '#15803d' : ex.outcome === 'dry_run' ? '#92400e' : '#b91c1c')}</td>
                   <td style={{ padding: '8px 12px' }}>{ex.reason_code || '—'}</td>
                   <td style={{ padding: '8px 12px' }}>
                     {[
@@ -1136,7 +1136,7 @@ const FlowsPage = () => {
                     {t('flows.preset_env_gate_off', { switch: presetCreate.preset.env_gate.switch })}
                   </div>
                 )}
-                {presetCreate.error && <div style={{ color: '#dc2626' }} role="alert">{presetCreate.error}</div>}
+                {presetCreate.error && <div style={{ color: '#b91c1c' }} role="alert">{presetCreate.error}</div>}
                 <label style={{ display: 'grid', gap: '6px', fontSize: '13px' }}>
                   {t('flows.preset_create_name_label')}
                   <input style={inputStyle} value={presetCreate.name} placeholder={presetCreate.preset.name} onChange={(e) => setPresetCreate((s) => ({ ...s, name: e.target.value }))} aria-label={t('flows.preset_create_name_label')} />

@@ -95,7 +95,7 @@ const PARAM_LABEL_KEYS = {
   color: 'flows.graph_editor.param_color',
   footer: 'flows.graph_editor.param_footer',
 };
-const TYPE_COLORS = { trigger: '#2563eb', condition: '#d97706', action: '#16a34a' };
+const TYPE_COLORS = { trigger: '#2563eb', condition: '#92400e', action: '#15803d' };
 const TYPE_LABEL_KEYS = {
   trigger: 'flows.graph_editor.type_trigger',
   condition: 'flows.graph_editor.type_condition',
@@ -838,11 +838,11 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
           <Lock size={14} /> {killSwitchGlobal ? t('flows.graph_editor.locked_kill_switch') : t('flows.graph_editor.locked_suspended')}
         </p>
       )}
-      {error && <div style={{ color: '#dc2626' }} role="alert">{error}</div>}
+      {error && <div style={{ color: '#b91c1c' }} role="alert">{error}</div>}
       {/* Live region is pre-mounted (always in the DOM) so a message set
           in the same render as its text is reliably announced; the Undo
           button inside it only appears while an undo is available. */}
-      <div style={{ color: '#16a34a', fontSize: '13px', display: 'flex', gap: '8px', alignItems: 'center' }} role="status" aria-live="polite"><span>{message}</span>{message && lastDeleted && <button type="button" onClick={undoDeleteNode} style={{ ...smallBtn, padding: '2px 10px', fontSize: '12px' }}>{t('flows.graph_editor.undo_delete')}</button>}</div>
+      <div style={{ color: '#15803d', fontSize: '13px', display: 'flex', gap: '8px', alignItems: 'center' }} role="status" aria-live="polite"><span>{message}</span>{message && lastDeleted && <button type="button" onClick={undoDeleteNode} style={{ ...smallBtn, padding: '2px 10px', fontSize: '12px' }}>{t('flows.graph_editor.undo_delete')}</button>}</div>
       {connectFrom && <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}><Link2 size={14} /> {t('flows.graph_editor.connect_from_hint', { id: connectFrom })}</p>}
       {/* Trigger gating is a graph-level warning (all leaves, bool
           groups included), shown regardless of selection so it does
@@ -978,7 +978,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
               <FlaskConical size={15} /> {t('flows.graph_editor.preview_button')}
             </button>
             {ruleId && rule?.state === 'enabled' ? (
-              <button type="button" disabled={busy === 'enable'} onClick={handleDisable} style={{ ...smallBtn, borderColor: '#dc2626', color: '#dc2626' }}><Lock size={14} /> {t('flows.graph_editor.disable_button')}</button>
+              <button type="button" disabled={busy === 'enable'} onClick={handleDisable} style={{ ...smallBtn, borderColor: '#b91c1c', color: '#b91c1c' }}><Lock size={14} /> {t('flows.graph_editor.disable_button')}</button>
             ) : (
               <>
                 <button type="button" disabled={busy === 'enable' || !!enableBlockedReason || !ruleId} onClick={handleEnable} style={smallBtn} title={enableBlockedReason || t('flows.graph_editor.enable_title')}>
@@ -1101,7 +1101,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                                 {cOp === 'not' ? t('flows.graph_editor.bool_unwrap_not') : t('flows.graph_editor.bool_wrap_not')}
                               </button>
                             )}
-                            <button type="button" style={{ ...smallBtn, padding: '3px 9px', fontSize: '12px', color: '#dc2626', borderColor: '#fecaca', opacity: canRemove ? 1 : 0.5 }}
+                            <button type="button" style={{ ...smallBtn, padding: '3px 9px', fontSize: '12px', color: '#b91c1c', borderColor: '#fecaca', opacity: canRemove ? 1 : 0.5 }}
                               disabled={!canRemove}
                               title={canRemove ? undefined : t('flows.graph_editor.bool_or_requires_two_children')}
                               onClick={() => removeNodeBoolChild(selected, ci)}
@@ -1173,7 +1173,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                   {selected.params?.not === true ? t('flows.graph_editor.bool_unwrap_not') : t('flows.graph_editor.bool_wrap_not')}
                 </button>
               )}
-              <button type="button" onClick={() => removeNode(selected.id)} style={{ ...smallBtn, color: '#dc2626', borderColor: '#fecaca', justifyContent: 'center' }}>
+              <button type="button" onClick={() => removeNode(selected.id)} style={{ ...smallBtn, color: '#b91c1c', borderColor: '#fecaca', justifyContent: 'center' }}>
                 <Trash2 size={14} /> {t('flows.graph_editor.delete_node')}
               </button>
             </>

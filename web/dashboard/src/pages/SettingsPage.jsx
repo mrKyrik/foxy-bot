@@ -49,13 +49,13 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder, ariaLab
            return (
              <span key={val} style={{ background: 'rgba(17,21,8,0.1)', border: '1px solid rgba(17,21,8,0.2)', padding: '4px 10px', borderRadius: '8px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                {opt ? opt.label : val}
-               <span aria-hidden="true" style={{ color: '#ff4444', fontWeight: 'bold' }}>×</span>
+               <span aria-hidden="true" style={{ color: '#b91c1c', fontWeight: 'bold' }}>×</span>
              </span>
            );
         })}
       </button>
       {open && (
-        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1e1e2e', border: '1px solid var(--panel-border)', borderRadius: '12px', marginTop: '8px', zIndex: 50, maxHeight: '250px', overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--panel-bg)', border: '1px solid var(--panel-border)', borderRadius: '12px', marginTop: '8px', zIndex: 50, maxHeight: '250px', overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
           {options.length === 0 ? (
             <div style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{t('common.not_found_or_loading')}</div>
           ) : (

@@ -14,7 +14,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
   const { t } = useLocale();
   const EVENT_OPTIONS = [
     { value: 'msg_delete', label: t('logs.message.event_delete'), color: 'var(--accent-red)' },
-    { value: 'msg_edit', label: t('logs.message.event_edit'), color: '#f97316' }
+    { value: 'msg_edit', label: t('logs.message.event_edit'), color: '#c2410c' }
   ];
   const [expandedCategories, setExpandedCategories] = useState({});
 

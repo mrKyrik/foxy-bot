@@ -145,7 +145,8 @@ const glass = {
   borderRadius: '16px',
 };
 
-const accentGrad = 'linear-gradient(135deg, #6366f1, var(--accent-purple))';
+const accentGrad = 'linear-gradient(135deg, #818cf8, #a78bfa)';
+const btnGrad = 'linear-gradient(135deg, #4f46e5, #78716c)';
 
 function ColorPicker({ label, value, onChange, icon }) {
   return (
@@ -170,7 +171,7 @@ function ColorPicker({ label, value, onChange, icon }) {
   );
 }
 
-function SliderPicker({ label, value, onChange, min, max, unit, icon, accentColor = 'var(--accent-purple)' }) {
+function SliderPicker({ label, value, onChange, min, max, unit, icon, accentColor = '#a78bfa' }) {
   const pct = ((value - min) / (max - min)) * 100;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -300,7 +301,7 @@ const BannerUpload = () => {
           </div>
           <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#fff', marginBottom: '8px' }}>{t('pages.banner.success_title')}</h2>
           <p style={{ color: 'rgba(167,139,250,0.8)', fontSize: '15px', marginBottom: '16px' }}>{status.message}</p>
-          <p style={{ color: 'rgba(17,21,8,0.3)', fontSize: '13px' }}>
+          <p style={{ color: 'rgba(167,139,250,0.85)', fontSize: '13px' }}>
             {t('pages.banner.success_hint_before')}<code style={{ color: '#818cf8', background: 'rgba(99,102,241,0.15)', padding: '2px 8px', borderRadius: '6px' }}>f.rank</code>{t('pages.banner.success_hint_after')}
           </p>
         </div>
@@ -321,14 +322,14 @@ const BannerUpload = () => {
               <Sparkles size={18} style={{ color: '#a78bfa' }} />
               <h1 style={{ fontSize: '18px', fontWeight: 800, letterSpacing: '-0.3px', lineHeight: 1 }}>
                 <span style={{ background: accentGrad, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{t('pages.banner.brand')}</span>
-                {' '}<span style={{ color: 'rgba(17,21,8,0.85)' }}>{t('pages.banner.studio_suffix')}</span>
+                {' '}<span style={{ color: 'rgba(167,139,250,0.85)' }}>{t('pages.banner.studio_suffix')}</span>
               </h1>
             </div>
-            <p style={{ fontSize: '11px', color: 'rgba(167,139,250,0.6)', marginTop: '2px', letterSpacing: '0.02em' }}>{t('pages.banner.subtitle')}</p>
+            <p style={{ fontSize: '11px', color: 'rgba(167,139,250,0.85)', marginTop: '2px', letterSpacing: '0.02em' }}>{t('pages.banner.subtitle')}</p>
           </div>
           {image && (
             <button onClick={handleSave} disabled={loading}
-              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 22px', borderRadius: '12px', border: 'none', cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: '14px', color: '#fff', background: accentGrad, boxShadow: '0 0 24px rgba(99,102,241,0.45), 0 4px 12px rgba(0,0,0,0.4)', opacity: loading ? 0.7 : 1, transition: 'all 0.2s', fontFamily: 'inherit' }}>
+              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 22px', borderRadius: '12px', border: 'none', cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: '14px', color: '#fff', background: btnGrad, boxShadow: '0 0 24px rgba(99,102,241,0.45), 0 4px 12px rgba(0,0,0,0.4)', opacity: loading ? 0.7 : 1, transition: 'all 0.2s', fontFamily: 'inherit' }}>
               {loading ? <><RefreshCw size={15} style={{ animation: 'spin 1s linear infinite' }} />{t('pages.banner.saving')}</> : <><Check size={15} />{t('common.save')}</>}
             </button>
           )}
@@ -361,8 +362,8 @@ const BannerUpload = () => {
                 <Upload size={32} style={{ color: '#a78bfa' }} />
               </div>
               <p style={{ fontSize: '20px', fontWeight: 800, color: '#f5f3ff', marginBottom: '8px' }}>{t('pages.banner.drop_title')}</p>
-              <p style={{ fontSize: '13px', color: 'rgba(167,139,250,0.6)', marginBottom: '28px' }}>{t('pages.banner.drop_subtitle')}</p>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 28px', borderRadius: '12px', background: accentGrad, fontWeight: 700, fontSize: '14px', color: '#fff', boxShadow: '0 0 28px rgba(99,102,241,0.45)', cursor: 'pointer' }}>
+              <p style={{ fontSize: '13px', color: 'rgba(167,139,250,0.85)', marginBottom: '28px' }}>{t('pages.banner.drop_subtitle')}</p>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 28px', borderRadius: '12px', background: btnGrad, fontWeight: 700, fontSize: '14px', color: '#fff', boxShadow: '0 0 28px rgba(99,102,241,0.45)', cursor: 'pointer' }}>
                 <Upload size={16} /> {t('pages.banner.choose_file')}
               </div>
               <input type="file" className="banner-file-input" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', margin: 0 }} accept="image/*" onChange={onFileChange} aria-label={t('pages.banner.choose_file')} />
@@ -379,7 +380,7 @@ const BannerUpload = () => {
               <div style={{ ...glass, overflow: 'hidden' }}>
                 <div style={{ padding: '10px 16px', borderBottom: '1px solid rgba(139,92,246,0.12)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Sliders size={14} style={{ color: '#a78bfa' }} />
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(167,139,250,0.7)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('pages.banner.crop_area')}</span>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(167,139,250,0.85)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('pages.banner.crop_area')}</span>
                 </div>
                 <Cropper
                   ref={cropperRef}
@@ -403,8 +404,8 @@ const BannerUpload = () => {
               <div style={{ ...glass, overflow: 'hidden' }}>
                 <div style={{ padding: '10px 16px', borderBottom: '1px solid rgba(139,92,246,0.12)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{ fontSize: '14px' }}>👁</span>
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(167,139,250,0.7)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('pages.banner.live_preview')}</span>
-                  <span style={{ marginLeft: 'auto', fontSize: '11px', color: 'rgba(139,92,246,0.5)', fontStyle: 'italic' }}>{t('pages.banner.preview_note')}</span>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(167,139,250,0.85)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('pages.banner.live_preview')}</span>
+                  <span style={{ marginLeft: 'auto', fontSize: '11px', color: 'rgba(167,139,250,0.85)', fontStyle: 'italic' }}>{t('pages.banner.preview_note')}</span>
                 </div>
                 <div style={{ padding: '12px', background: 'rgba(0,0,0,0.25)' }}>
                   <div style={{ borderRadius: '10px', overflow: 'hidden', aspectRatio: `${CARD_W}/${CARD_H}`, boxShadow: '0 4px 24px rgba(0,0,0,0.5)' }}>
@@ -455,7 +456,7 @@ const BannerUpload = () => {
               {/* Tips */}
               <div style={{ ...glass, padding: '14px 16px', borderColor: 'rgba(99,102,241,0.2)', background: 'rgba(99,102,241,0.04)' }}>
                 <p style={{ fontSize: '11px', fontWeight: 800, color: '#818cf8', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('pages.banner.tips_title')}</p>
-                <ul style={{ fontSize: '12px', color: 'rgba(167,139,250,0.6)', lineHeight: 1.8, listStyle: 'none', padding: 0 }}>
+                <ul style={{ fontSize: '12px', color: 'rgba(167,139,250,0.85)', lineHeight: 1.8, listStyle: 'none', padding: 0 }}>
                   <li>{t('pages.banner.tip_bar_color')}</li>
                   <li>{t('pages.banner.tip_crop_box')}</li>
                   <li>{t('pages.banner.tip_blur')}</li>
