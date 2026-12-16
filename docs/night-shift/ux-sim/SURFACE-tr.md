@@ -21,7 +21,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
   - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 18 komut.
   - 🔀 Otomasyon ve Akışlar — Otomasyon ve Akışlar kategorisinde 1 komut.
   - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
-  - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 38 komut.
+  - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 39 komut.
   - 🎙️ Özel Ses Odaları — Özel Ses Odaları kategorisinde 1 komut.
   - 🎫 Destek ve İletişim — Destek ve İletişim kategorisinde 1 komut.
   - 📜 General — General kategorisinde 1 komut.
@@ -301,25 +301,26 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.pat [member]`: Birini okşar.
 - `f.poke [member]`: Birini dürter.
 - `f.punch [member]`: Birine yumruk atar.
-- `f.[rage|ragebait|rb] [member] [amount=5]`: Kullanıcıya ragebait puanı verir.
+- `f.quote [link]`: Yanıtlanan mesajı şık bir söz kartına dönüştürür.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 6
 **🎮 Eğlence ve Araçlar 🎮**
 **Eğlence ve Araçlar komutları.**
 
 **Komut Listesi:**
+- `f.[rage|ragebait|rb] [member] [amount=5]`: Kullanıcıya ragebait puanı verir.
 - `f.[roll|dice] [sides=6]`: Zar atar.
 - `f.rps [choice]`: Taş-kağıt-makas oynar.
 - `f.say [target] [message]`: Bota bir şey söyletir.
 - `f.slap [member] [reason]`: Birine tokat atar.
 - `f.tickle [member]`: Birini gıdıklar.
-- `f.trivia `: Bilgi yarışması sorusu sorar.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 7
 **🎮 Eğlence ve Araçlar 🎮**
 **Eğlence ve Araçlar komutları.**
 
 **Komut Listesi:**
+- `f.trivia `: Bilgi yarışması sorusu sorar.
 - `f.wave [member]`: Birine el sallar.
 - `f.yeet [member]`: Birini fırlatır.
 *Kesin argüman kuralları için f.help [command] kullan.*
@@ -435,6 +436,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 - `f.pat [member]`: Birini okşar.
 - `f.poke [member]`: Birini dürter.
 - `f.punch [member]`: Birine yumruk atar.
+- `f.quote [link]`: Yanıtlanan mesajı şık bir söz kartına dönüştürür.
 - `f.[rage|ragebait|rb] [member] [amount=5]`: Kullanıcıya ragebait puanı verir.
 - `f.[roll|dice] [sides=6]`: Zar atar.
 - `f.rps [choice]`: Taş-kağıt-makas oynar.
@@ -4957,6 +4959,19 @@ f.purge [amount]```
 - **Örnek sonuç (statik fixture):**
   - **🧹 Temizlik tamamlandı**
   - - #genel kanalında 25 mesaj silindi.
+
+#### `f.quote`
+**🎮 quote 🎮**
+Yanıtlanan mesajı şık bir söz kartına dönüştürür.
+- Sözdizimi Biçimi: ```
+f.quote [link]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/quote [link]` (boş → panel/kullanım açılır)
+  - `link`: Alıntılanacak mesajın bağlantısı (isteğe bağlı)
+- **Örnek sonuç (statik fixture):**
+  - **🎮 Sonuç**
+  - - `quote` çalıştırıldı; sonuç gösterildi.
 
 #### `f.rage`
 **🎮 RAGE 🎮**

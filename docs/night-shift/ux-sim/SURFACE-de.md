@@ -21,7 +21,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
   - 💰 Wachstum & Wirtschaft — 18 Befehle in Wachstum & Wirtschaft.
   - 🔀 Automatisierung & Flows — 1 Befehle in Automatisierung & Flows.
   - 📝 Bewerbungen & Formulare — 5 Befehle in Bewerbungen & Formulare.
-  - 🎮 Spaß & Tools — 38 Befehle in Spaß & Tools.
+  - 🎮 Spaß & Tools — 39 Befehle in Spaß & Tools.
   - 🎙️ Private Voice-Räume — 1 Befehle in Private Voice-Räume.
   - 🎫 Support & Kontakt — 1 Befehle in Support & Kontakt.
   - 📜 General — 1 Befehle in General.
@@ -301,25 +301,26 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.pat [member]`: Tätschelt jemanden.
 - `f.poke [member]`: Stupst jemanden an.
 - `f.punch [member]`: Schlägt jemanden.
-- `f.[rage|ragebait|rb] [member] [amount=5]`: Gibt einem Nutzer Ragebait-Punkte.
+- `f.quote [link]`: Verwandelt eine beantwortete Nachricht in eine elegante Zitatkarte.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 6
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
+- `f.[rage|ragebait|rb] [member] [amount=5]`: Gibt einem Nutzer Ragebait-Punkte.
 - `f.[roll|dice] [sides=6]`: Würfelt.
 - `f.rps [choice]`: Spielt Schere-Stein-Papier.
 - `f.say [target] [message]`: Lässt den Bot etwas sagen.
 - `f.slap [member] [reason]`: Ohrfeigt jemanden.
 - `f.tickle [member]`: Kitzelt jemanden.
-- `f.trivia `: Stellt eine Quizfrage.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 7
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
+- `f.trivia `: Stellt eine Quizfrage.
 - `f.wave [member]`: Winkt jemandem.
 - `f.yeet [member]`: Wirft jemanden.
 *Nutze f.help [command] für genaue Argumentregeln.*
@@ -435,6 +436,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 - `f.pat [member]`: Tätschelt jemanden.
 - `f.poke [member]`: Stupst jemanden an.
 - `f.punch [member]`: Schlägt jemanden.
+- `f.quote [link]`: Verwandelt eine beantwortete Nachricht in eine elegante Zitatkarte.
 - `f.[rage|ragebait|rb] [member] [amount=5]`: Gibt einem Nutzer Ragebait-Punkte.
 - `f.[roll|dice] [sides=6]`: Würfelt.
 - `f.rps [choice]`: Spielt Schere-Stein-Papier.
@@ -4957,6 +4959,19 @@ f.purge [amount]```
 - **Beispielergebnis (statische Fixture):**
   - **🧹 Aufräumen fertig**
   - - 25 Nachrichten wurden in #genel gelöscht.
+
+#### `f.quote`
+**🎮 quote 🎮**
+Verwandelt eine beantwortete Nachricht in eine elegante Zitatkarte.
+- Syntaxformat: ```
+f.quote [link]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/quote [link]` (leer → Panel/Verwendung öffnet sich)
+  - `link`: Link zur zu zitierenden Nachricht (optional)
+- **Beispielergebnis (statische Fixture):**
+  - **🎮 Ergebnis**
+  - - `quote` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.rage`
 **🎮 RAGE 🎮**

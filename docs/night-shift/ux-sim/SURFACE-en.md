@@ -21,7 +21,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
   - 💰 Growth & Economy — 18 commands in Growth & Economy.
   - 🔀 Automation & Flows — 1 commands in Automation & Flows.
   - 📝 Applications & Forms — 5 commands in Applications & Forms.
-  - 🎮 Fun & Tools — 38 commands in Fun & Tools.
+  - 🎮 Fun & Tools — 39 commands in Fun & Tools.
   - 🎙️ Private Voice Rooms — 1 commands in Private Voice Rooms.
   - 🎫 Support & Contact — 1 commands in Support & Contact.
   - 📜 General — 1 commands in General.
@@ -301,25 +301,26 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.pat [member]`: Pat someone.
 - `f.poke [member]`: Poke someone.
 - `f.punch [member]`: Punch someone.
-- `f.[rage|ragebait|rb] [member] [amount=5]`: Gives ragebait points to a user.
+- `f.quote [link]`: Turns a replied-to message into an elegant quote card.
 *Use f.help [command] for precise argument rules.*
 #### Fun & Tools — Page 6
 **🎮 Fun & Tools 🎮**
 **Fun & Tools commands.**
 
 **Command List:**
+- `f.[rage|ragebait|rb] [member] [amount=5]`: Gives ragebait points to a user.
 - `f.[roll|dice] [sides=6]`: Roll a dice.
 - `f.rps [choice]`: Play Rock Paper Scissors.
 - `f.say [target] [message]`: Make the bot say something.
 - `f.slap [member] [reason]`: Slap someone.
 - `f.tickle [member]`: Tickle someone.
-- `f.trivia `: Play a trivia question.
 *Use f.help [command] for precise argument rules.*
 #### Fun & Tools — Page 7
 **🎮 Fun & Tools 🎮**
 **Fun & Tools commands.**
 
 **Command List:**
+- `f.trivia `: Play a trivia question.
 - `f.wave [member]`: Wave at someone.
 - `f.yeet [member]`: Yeet someone.
 *Use f.help [command] for precise argument rules.*
@@ -435,6 +436,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 - `f.pat [member]`: Pat someone.
 - `f.poke [member]`: Poke someone.
 - `f.punch [member]`: Punch someone.
+- `f.quote [link]`: Turns a replied-to message into an elegant quote card.
 - `f.[rage|ragebait|rb] [member] [amount=5]`: Gives ragebait points to a user.
 - `f.[roll|dice] [sides=6]`: Roll a dice.
 - `f.rps [choice]`: Play Rock Paper Scissors.
@@ -4957,6 +4959,19 @@ f.purge [amount]```
 - **Example result (static fixture):**
   - **🧹 Cleanup complete**
   - - 25 messages were deleted in #genel.
+
+#### `f.quote`
+**🎮 quote 🎮**
+Turns a replied-to message into an elegant quote card.
+- Syntax Format: ```
+f.quote [link]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/quote [link]` (empty → panel/usage opens)
+  - `link`: Link to the message to quote (optional)
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `quote` ran; the result was shown.
 
 #### `f.rage`
 **🎮 RAGE 🎮**
