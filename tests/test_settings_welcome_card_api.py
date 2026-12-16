@@ -157,7 +157,7 @@ class TestWelcomeCardAPI(unittest.IsolatedAsyncioTestCase):
         )
 
     def _sidecar(self):
-        return json.loads((self.card_dir / f"{GUILD_ID}.json").read_text(encoding="utf-8"))
+        return json.loads((self.card_dir / f"bg-{GUILD_ID}.json").read_text(encoding="utf-8"))
 
     async def _upload(self, headers, content, content_type="image/png", filename="bg.png"):
         return await self.client.post(
@@ -189,7 +189,7 @@ class TestWelcomeCardAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(card["background_media_type"], "image/png")
         self.assertFalse(card["welcome_enabled"])
         self.assertFalse(card["goodbye_enabled"])
-        stored = self.card_dir / f"{GUILD_ID}.png"
+        stored = self.card_dir / f"bg-{GUILD_ID}.png"
         self.assertTrue(stored.is_file())
         self.assertEqual(stored.read_bytes(), png)
         self.assertEqual(self._sidecar(), {
@@ -227,8 +227,8 @@ class TestWelcomeCardAPI(unittest.IsolatedAsyncioTestCase):
             res = await self._upload(
                 _owner_headers(), jpg, content_type="image/jpeg", filename="bg.jpg")
         self.assertEqual(res.status_code, 200)
-        self.assertTrue((self.card_dir / f"{GUILD_ID}.jpg").is_file())
-        self.assertFalse((self.card_dir / f"{GUILD_ID}.png").exists())
+        self.assertTrue((self.card_dir / f"bg-{GUILD_ID}.jpg").is_file())
+        self.assertFalse((self.card_dir / f"bg-{GUILD_ID}.png").exists())
         self.assertTrue(self._sidecar()["welcome_enabled"])  # preserved
 
     async def test_non_image_rejected(self):
@@ -242,7 +242,7 @@ class TestWelcomeCardAPI(unittest.IsolatedAsyncioTestCase):
                 content_type="image/gif", filename="bg.gif")
         self.assertEqual(res.status_code, 400)
         self.assertEqual(gif_res.status_code, 400)
-        self.assertFalse((self.card_dir / f"{GUILD_ID}.png").exists())
+        self.assertFalse((self.card_dir / f"bg-{GUILD_ID}.png").exists())
 
     async def test_oversize_rejected(self):
         p1, p2, p3, p4 = self._patch_all()
@@ -250,7 +250,7 @@ class TestWelcomeCardAPI(unittest.IsolatedAsyncioTestCase):
         with p1, p2, p3, p4:
             res = await self._upload(_owner_headers(), big)
         self.assertEqual(res.status_code, 413)
-        self.assertFalse((self.card_dir / f"{GUILD_ID}.png").exists())
+        self.assertFalse((self.card_dir / f"bg-{GUILD_ID}.png").exists())
 
     async def test_read_only_denied_on_writes(self):
         auth = _FakeAuthConn(user_permission="read")
@@ -279,7 +279,7 @@ class TestWelcomeCardAPI(unittest.IsolatedAsyncioTestCase):
             preview = await self._preview(_owner_headers())
         self.assertEqual(dele.status_code, 200)
         self.assertFalse(dele.json()["card"]["has_background"])
-        self.assertFalse((self.card_dir / f"{GUILD_ID}.png").exists())
+        self.assertFalse((self.card_dir / f"bg-{GUILD_ID}.png").exists())
         sidecar = self._sidecar()
         self.assertFalse(sidecar["welcome_enabled"])
         self.assertFalse(sidecar["goodbye_enabled"])
@@ -299,7 +299,7 @@ class TestWelcomeCardAPI(unittest.IsolatedAsyncioTestCase):
         with p1, p2, p3, p4:
             res = await self._put_card(_owner_headers(), {"welcome_enabled": True})
         self.assertEqual(res.status_code, 400)
-        self.assertFalse((self.card_dir / f"{GUILD_ID}.json").exists())
+        self.assertFalse((self.card_dir / f"bg-{GUILD_ID}.json").exists())
 
     async def test_overlong_phrase_rejected(self):
         p1, p2, p3, p4 = self._patch_all()
