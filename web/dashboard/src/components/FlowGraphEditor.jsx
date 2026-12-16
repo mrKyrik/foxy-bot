@@ -19,7 +19,11 @@ import {
   makeLeafEntry, canSwitchBoolOp, switchBoolOp, addBoolChild,
   removeBoolChild, toggleNotEntry,
   normalizeMembers, filterMembers,
+  withChannelIsDefault, applyChannelIsDefaultsToNodes,
 } from './flowCatalog.js';
+import {
+  parseFlowSaveError, localizeFlowSaveError, findLikelyOffendingNode,
+} from './flowSaveErrors.js';
 import { recentExecutionsForRule } from './flowObservability.js';
 
 // Visual flow editor (FLOW-WEB-N8N-UI). The API stays the authority:
@@ -27,8 +31,10 @@ import { recentExecutionsForRule } from './flowObservability.js';
 // graph endpoints (PUT /graph, POST /graph/convert, POST /graph/dry-run).
 // All validation — linear-chain shape, param allowlists, caps, cycle
 // check, dry-run-first enable, kill switches — is re-enforced
-// server-side (§4.1 ceiling included); API 400 reasons are surfaced
-// verbatim so the editor can never silently widen what the bot allows.
+// server-side (§4.1 ceiling included); API 400 reason codes are mapped
+// to localized sentences (flowSaveErrors.js) and the likely offending
+// node is highlighted, so the editor can never silently widen what the
+// bot allows.
 const FLOW_OPTS = { skipForbiddenLogout: true };
 const NODE_W = 230;
 const NODE_H = 68;
@@ -139,6 +145,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   const [lastDeleted, setLastDeleted] = useState(null);
   const [busy, setBusy] = useState('');
   const [dryResult, setDryResult] = useState(null);
+  const [offendingNode, setOffendingNode] = useState(null); // {nodeId, field} from last failed save
   const [boolAddKind, setBoolAddKind] = useState('');
   // actor_is member picker (search-by-name over the members prop, which
   // FlowsPage fills from GET /discord-members/{guild}); the manual
@@ -173,7 +180,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   }, []);
 
   const loadRule = useCallback(async (id) => {
-    setBusy('load'); setError(''); setMessage(''); setDryResult(null);
+    setBusy('load'); setError(''); setMessage(''); setDryResult(null); setOffendingNode(null);
     try {
       const res = await axios.get(`${API_BASE_URL}/flows/${guildId}/${id}/graph`, FLOW_OPTS);
       const g = res.data.graph || { nodes: [], edges: [] };
@@ -195,7 +202,20 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialRuleId]);
 
-  const markDirty = () => setDirty(true);
+  // channel_is trap: an empty channel_id is dropped by cleanParams and
+  // guaranteed bad_condition. Preselect the first text channel as soon
+  // as the channel list lands (covers preset drafts loaded before the
+  // fetch resolves). Helper returns the same ref when nothing changes.
+  useEffect(() => {
+    if (!channels?.length || !nodes.length) return;
+    const next = applyChannelIsDefaultsToNodes(nodes, channels);
+    if (next !== nodes) { setNodes(next); setDirty(true); setDryResult(null); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [channels, nodes]);
+
+  // Any edit makes a previous preview stale: clear it (and any failed-save
+  // highlight) instead of leaving a verdict that describes the old graph.
+  const markDirty = () => { setDirty(true); setDryResult(null); setOffendingNode(null); };
   const nodeById = (id) => nodes.find((n) => n.id === id);
   const selected = nodeById(selectedId);
 
@@ -253,7 +273,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
         nextEdges.push({ from: last.id, to: id });
       }
     }
-    const node = { id, type, kind, params: defaultParams(kind), position };
+    const node = { id, type, kind, params: withChannelIsDefault(defaultParams(kind), kind, channels), position };
     mutateGraph([...nextNodes, node], nextEdges);
     setSelectedId(id);
   };
@@ -283,6 +303,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     if (!lastDeleted) return;
     const restoredId = lastDeleted.selectedId;
     setNodes(lastDeleted.nodes); setEdges(lastDeleted.edges);
+    setDryResult(null); setOffendingNode(null); markDirty();
     setSelectedId(lastDeleted.selectedId);
     setLastDeleted(null);
     setMessage(t('flows.graph_editor.node_restored'));
@@ -304,7 +325,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   };
   const changeKind = (node, kind) => {
     if (isBoolOpNode(node) || isBoolOpKind(kind)) { setError(t('flows.graph_editor.bool_read_only')); return; }
-    patchNode(node.id, { kind, params: defaultParams(kind) });
+    patchNode(node.id, { kind, params: withChannelIsDefault(defaultParams(kind), kind, channels) });
   };
 
   // -- Boolean group editing (inspector) -------------------------------
@@ -330,7 +351,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     }
   };
   const addNodeBoolChild = (node, kind) => {
-    const entry = addBoolChild(boolNodeEntry(node), makeLeafEntry(kind),
+    const entry = addBoolChild(boolNodeEntry(node), withChannelIsDefault(makeLeafEntry(kind), kind, channels),
       totalConditionLeafCount(nodes), boolLeafCap);
     if (!entry || !applyBoolEntry(node, entry)) {
       setError(totalConditionLeafCount(nodes) >= boolLeafCap
@@ -435,12 +456,35 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     }
   };
 
+  // Map a failed save/dry-run to a localized sentence naming the likely
+  // node/field, highlight + select that node. A structured payload
+  // node_id (if the API ever sends one) wins over the heuristic.
+  const applySaveError = (e, fallbackKey) => {
+    const parsed = parseFlowSaveError(e);
+    let likely = parsed.nodeId
+      ? { nodeId: parsed.nodeId, field: parsed.field }
+      : findLikelyOffendingNode(nodes, parsed.code);
+    if (likely?.nodeId && !nodes.some((n) => n.id === likely.nodeId)) likely = null;
+    let sentence = localizeFlowSaveError(e, t, t(fallbackKey));
+    if (likely?.nodeId) {
+      const kind = nodes.find((n) => n.id === likely.nodeId)?.kind;
+      sentence += likely.field
+        ? ` ${t('flows.save_error_likely_node', { node: likely.nodeId, field: paramLabel(likely.field, kind) })}`
+        : ` ${t('flows.save_error_likely_node_no_field', { node: likely.nodeId })}`;
+      setOffendingNode(likely);
+      setSelectedId(likely.nodeId);
+    } else {
+      setOffendingNode(null);
+    }
+    setError(sentence);
+  };
+
   const saveGraph = async () => {
     setBusy('save'); setError(''); setMessage('');
-    const payload = { ...cleanGraph(nodes, edges, catalog), cooldown_seconds: Math.max(0, parseInt(cooldown, 10) || 0) };
+    const payload = { ...cleanGraph(applyChannelIsDefaultsToNodes(nodes, channels), edges, catalog), cooldown_seconds: Math.max(0, parseInt(cooldown, 10) || 0) };
     // Existing rule: an empty name field means "keep current name"
     // (PUT treats a missing name as unchanged); a new draft sends the
-    // empty name so the API surfaces its reason verbatim.
+    // empty name so the API surfaces its reason.
     payload.name = name.trim() || (ruleId ? undefined : '');
     try {
       const res = ruleId
@@ -448,12 +492,12 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
         : await axios.post(`${API_BASE_URL}/flows/${guildId}/graph/convert`, payload, FLOW_OPTS);
       const newId = res.data.rule?.id || ruleId;
       if (newId) { setRuleId(String(newId)); onRuleChange?.(String(newId)); }
-      setDirty(false);
+      setDirty(false); setOffendingNode(null);
       setMessage(ruleId ? t('flows.graph_editor.saved_existing') : t('flows.graph_editor.saved_new'));
       await onAfterChange?.();
     } catch (e) {
-      // API validation reasons are shown verbatim (e.g. "Invalid graph (branching).").
-      setError(getRequestError(e, t('flows.graph_editor.error_save')));
+      // Localized sentence naming the likely node/field (never the raw code).
+      applySaveError(e, 'flows.graph_editor.error_save');
     }
     setBusy('');
   };
@@ -462,11 +506,11 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     if (!ruleId) { setError(t('flows.graph_editor.error_dry_run_save_first')); return; }
     setBusy('dry'); setError(''); setMessage('');
     try {
-      const res = await axios.post(`${API_BASE_URL}/flows/${guildId}/${ruleId}/graph/dry-run`, { graph: cleanGraph(nodes, edges, catalog) }, FLOW_OPTS);
+      const res = await axios.post(`${API_BASE_URL}/flows/${guildId}/${ruleId}/graph/dry-run`, { graph: cleanGraph(applyChannelIsDefaultsToNodes(nodes, channels), edges, catalog) }, FLOW_OPTS);
       setDryResult(res.data);
       await onAfterChange?.();
     } catch (e) {
-      setError(getRequestError(e, t('flows.graph_editor.error_dry_run')));
+      applySaveError(e, 'flows.graph_editor.error_dry_run');
     }
     setBusy('');
   };
@@ -533,7 +577,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     if (!id) {
       setRuleId(null); setName(''); setCooldown(0); setSource('');
       const g = blankGraph(); setNodes(g.nodes); setEdges(g.edges); setSelectedId('trigger');
-      setDirty(false); setDryResult(null); setError(''); setMessage('');
+      setDirty(false); setDryResult(null); setOffendingNode(null); setError(''); setMessage('');
       return;
     }
     setRuleId(id); loadRule(id);
@@ -637,7 +681,12 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     );
     if (key === 'channel_id') return (
       <select style={inputStyle} value={value || ''} onChange={(e) => patchParams(node.id, { channel_id: e.target.value })} aria-label={label}>
-        <option value="">{t('flows.graph_editor.param_channel_event')}</option>
+        {/* channel_is must be a concrete channel: the empty "event
+            channel" option is dropped by cleanParams and then rejected,
+            so it is not offered for that kind (first text channel is
+            preselected when the node is created). */}
+        {node.kind !== 'channel_is' && <option value="">{t('flows.graph_editor.param_channel_event')}</option>}
+        {node.kind === 'channel_is' && <option value="">{t('flows.channel_select')}</option>}
         {channels.map((ch) => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
       </select>
     );
@@ -765,7 +814,11 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
         <input style={inputStyle} type={numeric ? 'number' : 'text'}
           min={numeric ? (range?.[0] ?? 0) : undefined} max={numeric ? range?.[1] : undefined}
           maxLength={embedMax}
+          placeholder={key === 'emoji' ? t('flows.emoji_hint') : undefined}
           value={value ?? ''} onChange={(e) => patchParams(node.id, { [key]: e.target.value })} aria-label={label} />
+        {key === 'emoji' && (
+          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('flows.emoji_hint')}</span>
+        )}
         {range && (
           <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
             {t('flows.graph_editor.param_range_hint', { min: range[0], max: range[1] })}
@@ -791,7 +844,8 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     );
     if (key === 'channel_id') return (
       <select style={inputStyle} value={value || ''} onChange={(e) => apply({ channel_id: e.target.value })} aria-label={label}>
-        <option value="">{t('flows.graph_editor.param_channel_event')}</option>
+        {child.kind !== 'channel_is' && <option value="">{t('flows.graph_editor.param_channel_event')}</option>}
+        {child.kind === 'channel_is' && <option value="">{t('flows.channel_select')}</option>}
         {channels.map((ch) => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
       </select>
     );
@@ -935,9 +989,9 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                   onFocus={() => setSelectedId(node.id)}
                   style={{
                     position: 'absolute', left: node.position?.x || 0, top: node.position?.y || 0, width: NODE_W, minHeight: NODE_H,
-                    border: `2px solid ${selectedId === node.id ? '#111827' : TYPE_COLORS[node.type]}`, borderRadius: '10px',
+                    border: `2px solid ${offendingNode?.nodeId === node.id ? '#b91c1c' : (selectedId === node.id ? '#111827' : TYPE_COLORS[node.type])}`, borderRadius: '10px',
                     background: 'var(--card-bg, #ffffff)', padding: '10px 12px', cursor: 'grab', userSelect: 'none',
-                    boxShadow: selectedId === node.id ? '0 0 0 2px rgba(88,101,242,0.35)' : 'none',
+                    boxShadow: offendingNode?.nodeId === node.id ? '0 0 0 2px rgba(185,28,28,0.35)' : (selectedId === node.id ? '0 0 0 2px rgba(88,101,242,0.35)' : 'none'),
                   }}
                 >
                   <div style={{ fontSize: '11px', fontWeight: 700, color: TYPE_COLORS[node.type] }}>{typeLabel(node.type)} · {node.id}</div>
@@ -1006,6 +1060,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                 {dryResult.kill_switch_global ? t('flows.graph_editor.dry_blocked_kill_switch') : ''}
                 {dryResult.guild_suspended ? t('flows.graph_editor.dry_blocked_suspended') : ''}
               </p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '4px 0' }}>{t('flows.dry_run_synthetic_note')}</p>
               {dryResult.message && (
                 <p style={{ color: '#b45309', fontSize: '13px', margin: '4px 0' }}>{dryResult.message}</p>
               )}
