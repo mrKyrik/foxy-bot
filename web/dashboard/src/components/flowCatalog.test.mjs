@@ -21,6 +21,8 @@ import {
   gateEntryToConditionEntries, gateEntriesToConditionEntries,
   conditionEntryToGateEntry, conditionEntriesToGateEntries,
   normalizeMembers, filterMembers, MEMBER_PICKER_LIMIT,
+  FLOW22_CONDITION_KINDS, CONTENT_LENGTH_MIN_CHARS, CONTENT_LENGTH_MAX_CHARS,
+  HOUR_MIN, HOUR_MAX, MEMBER_COUNT_MIN, ACCOUNT_AGE_MIN_DAYS, KNOWN_CONDITION_KINDS,
   memberPageParams, parseMemberPage, memberPageHasMore, nextMemberPageParams,
   appendMemberPage, visibleActorMembers, spliceAndGateNodes,
 } from './flowCatalog.js';
@@ -33,10 +35,11 @@ import {
 
 test('Phase-3 kinds: message_created + content_* (literal) + invoke_command', () => {
   assert.deepEqual(PHASE3_EVENTS, ['message_created']);
-  assert.deepEqual(CONTENT_CONDITION_KINDS, [
+  const phase3Content = [
     'content_exact', 'content_prefix', 'content_contains', 'content_word',
-  ]);
-  for (const kind of CONTENT_CONDITION_KINDS) {
+  ];
+  assert.deepEqual(CONTENT_CONDITION_KINDS.slice(0, 4), phase3Content);
+  for (const kind of phase3Content) {
     assert.deepEqual(PARAM_KEYS[kind], ['literal'], kind);
     assert.deepEqual(defaultParams(kind), { literal: '' }, kind);
   }
@@ -245,6 +248,105 @@ test('paramRange: burst 100/600, voice 10080, catalog limits win', () => {
     [1, 50],
   );
   assert.equal(EMBED_DESCRIPTION_MAX_CHARS, 4096);
+});
+
+test('flow22 kinds: param keys, defaults, numeric keys, contract ranges', () => {
+  assert.deepEqual(FLOW22_CONDITION_KINDS, [
+    'content_has_attachment', 'content_length_at_least', 'hour_in_window',
+    'member_count_at_least', 'account_age_days_at_least',
+  ]);
+  for (const k of FLOW22_CONDITION_KINDS) assert.ok(KNOWN_CONDITION_KINDS.includes(k), k);
+  assert.deepEqual(PARAM_KEYS.content_has_attachment, []);
+  assert.deepEqual(PARAM_KEYS.content_length_at_least, ['min_chars']);
+  assert.deepEqual(PARAM_KEYS.hour_in_window, ['start_hour', 'end_hour']);
+  assert.deepEqual(PARAM_KEYS.member_count_at_least, ['min_count']);
+  assert.deepEqual(PARAM_KEYS.account_age_days_at_least, ['min_days']);
+  assert.deepEqual(defaultParams('content_has_attachment'), {});
+  assert.deepEqual(defaultParams('content_length_at_least'), { min_chars: 100 });
+  assert.deepEqual(defaultParams('hour_in_window'), { start_hour: 9, end_hour: 17 });
+  assert.deepEqual(defaultParams('member_count_at_least'), { min_count: 100 });
+  assert.deepEqual(defaultParams('account_age_days_at_least'), { min_days: 30 });
+  for (const k of ['min_chars', 'start_hour', 'end_hour', 'min_count', 'min_days']) {
+    assert.ok(NUMERIC_PARAM_KEYS.has(k), k);
+  }
+  assert.equal(CONTENT_LENGTH_MIN_CHARS, 1);
+  assert.equal(CONTENT_LENGTH_MAX_CHARS, 2000);
+  assert.deepEqual(paramRange('content_length_at_least', 'min_chars'), [1, 2000]);
+  assert.deepEqual(paramRange('hour_in_window', 'start_hour'), [0, 23]);
+  assert.deepEqual(paramRange('hour_in_window', 'end_hour'), [0, 23]);
+  assert.deepEqual(paramRange('member_count_at_least', 'min_count'), [1, undefined]);
+  assert.deepEqual(paramRange('account_age_days_at_least', 'min_days'), [0, undefined]);
+  assert.equal(HOUR_MIN, 0); assert.equal(HOUR_MAX, 23);
+  assert.equal(MEMBER_COUNT_MIN, 1); assert.equal(ACCOUNT_AGE_MIN_DAYS, 0);
+});
+
+test('flow22 round-trip: graph params clean to rule conditions unchanged in shape', () => {
+  // Standalone leaves: string inputs from the inspector coerce to numbers.
+  assert.deepEqual(cleanParams({ min_chars: '250' }, 'content_length_at_least'), { min_chars: 250 });
+  assert.deepEqual(cleanParams({ start_hour: '22', end_hour: '6' }, 'hour_in_window'), { start_hour: 22, end_hour: 6 });
+  assert.deepEqual(cleanParams({ min_count: '500' }, 'member_count_at_least'), { min_count: 500 });
+  assert.deepEqual(cleanParams({ min_days: '0' }, 'account_age_days_at_least'), { min_days: 0 });
+  assert.deepEqual(cleanParams({}, 'content_has_attachment'), {});
+  assert.deepEqual(makeLeafEntry('hour_in_window'), { kind: 'hour_in_window', start_hour: 9, end_hour: 17 });
+  // Inside a bool group (graph node -> rule entry): params preserved.
+  const cleaned = cleanParams({
+    op: 'or',
+    children: [
+      { kind: 'content_has_attachment' },
+      { type: 'condition', kind: 'hour_in_window', params: { start_hour: '22', end_hour: '6' } },
+      { kind: 'member_count_at_least', min_count: '42' },
+    ],
+  }, 'or');
+  assert.deepEqual(cleaned, {
+    op: 'or',
+    children: [
+      { kind: 'content_has_attachment' },
+      { kind: 'hour_in_window', start_hour: 22, end_hour: 6 },
+      { kind: 'member_count_at_least', min_count: 42 },
+    ],
+  });
+  assert.equal(leafParamSummary(cleaned.children[1]), 'start_hour=22, end_hour=6');
+});
+
+test('flow22 gating: only the two message-content kinds require message_created', () => {
+  const trig = (kind) => ({ id: 'trigger', type: 'trigger', kind, params: {} });
+  const cond = (kind, params = {}) => ({ id: `c-${kind}`, type: 'condition', kind, params });
+  for (const kind of ['content_has_attachment', 'content_length_at_least']) {
+    assert.deepEqual(
+      triggerGatingWarnings([trig('level_up'), cond(kind)]).map((w) => w.code),
+      ['content_requires_message_created'], kind,
+    );
+    assert.deepEqual(triggerGatingWarnings([trig('message_created'), cond(kind)]), [], kind);
+    // Bool-group leaf also gates.
+    const group = { id: 'g', type: 'condition', kind: 'not', params: { op: 'not', children: [{ kind, ...defaultParams(kind) }] } };
+    assert.deepEqual(
+      triggerGatingWarnings([trig('member_join'), group]).map((w) => w.code),
+      ['content_requires_message_created'], `${kind} in group`,
+    );
+  }
+  // Hour/member-count/account-age match in any trigger context.
+  for (const kind of ['hour_in_window', 'member_count_at_least', 'account_age_days_at_least']) {
+    assert.deepEqual(triggerGatingWarnings([trig('level_up'), cond(kind, defaultParams(kind))]), [], kind);
+    assert.deepEqual(triggerGatingWarnings([trig('member_join'), cond(kind, defaultParams(kind))]), [], kind);
+  }
+});
+
+test('flow22 palette honesty: advertised kinds enabled, omitted kinds disabled-with-reason', () => {
+  const live = { condition_kinds: [...FLOW22_CONDITION_KINDS] };
+  for (const kind of FLOW22_CONDITION_KINDS) {
+    assert.equal(conditionPaletteEntries(live).find((e) => e.kind === kind).disabled, false, kind);
+  }
+  const omitting = { condition_kinds: ['level_at_least'] };
+  for (const kind of FLOW22_CONDITION_KINDS) {
+    const e = conditionPaletteEntries(omitting).find((x) => x.kind === kind);
+    assert.ok(e && e.disabled === true, kind);
+  }
+  const fallback = { condition_kinds: ['level_at_least'], condition_kinds_unavailable: [...FLOW22_CONDITION_KINDS] };
+  for (const kind of FLOW22_CONDITION_KINDS) {
+    const e = conditionPaletteEntries(fallback).find((x) => x.kind === kind);
+    assert.ok(e && e.disabled === true, kind);
+    assert.equal(conditionPaletteEntries(fallback).filter((x) => x.kind === kind).length, 1, kind);
+  }
 });
 
 test('triggerGatingWarnings: burst/voice/content over leaves incl. bool groups', () => {

@@ -32,6 +32,14 @@ export const PARAM_KEYS = {
   content_prefix: ['literal'],
   content_contains: ['literal'],
   content_word: ['literal'],
+  // flow22 kinds (manager contract, shared with the backend sibling):
+  // message-content attachment/length, hour window, member count and
+  // account age. Params mirror the contract exactly; ranges below.
+  content_has_attachment: [],
+  content_length_at_least: ['min_chars'],
+  hour_in_window: ['start_hour', 'end_hour'],
+  member_count_at_least: ['min_count'],
+  account_age_days_at_least: ['min_days'],
   // Phase-4 conditions (FLOW-PHASE4): person-specific snowflake,
   // message-velocity burst, voice/stream duration minima.
   actor_is: ['actor_id'],
@@ -68,6 +76,23 @@ export const PARAM_KEYS = {
 export const PHASE3_EVENTS = ['message_created'];
 export const CONTENT_CONDITION_KINDS = [
   'content_exact', 'content_prefix', 'content_contains', 'content_word',
+  // flow22: both only match in message context, so they share the
+  // content trigger-gating warning (message_created required).
+  'content_has_attachment', 'content_length_at_least',
+];
+// flow22 contract ranges (manager contract): content length
+// 1..2000 chars, hours 0..23 (end exclusive, wrap past midnight
+// allowed), member count at least 1, account age at least 0 days.
+export const CONTENT_LENGTH_MIN_CHARS = 1;
+export const CONTENT_LENGTH_MAX_CHARS = 2000;
+export const HOUR_MIN = 0;
+export const HOUR_MAX = 23;
+export const MEMBER_COUNT_MIN = 1;
+export const ACCOUNT_AGE_MIN_DAYS = 0;
+// The five flow22 condition kinds, in palette order.
+export const FLOW22_CONDITION_KINDS = [
+  'content_has_attachment', 'content_length_at_least', 'hour_in_window',
+  'member_count_at_least', 'account_age_days_at_least',
 ];
 // Backend CONTENT_LITERAL_MAX_CHARS (core/flows.py, Phase-3A). The
 // catalog endpoint does not expose it yet, so the editor mirrors the
@@ -182,6 +207,11 @@ export const defaultParams = (kind) => {
     case 'channel_is': return { channel_id: '' };
     case 'content_exact': case 'content_prefix':
     case 'content_contains': case 'content_word': return { literal: '' };
+    case 'content_has_attachment': return {};
+    case 'content_length_at_least': return { min_chars: 100 };
+    case 'hour_in_window': return { start_hour: 9, end_hour: 17 };
+    case 'member_count_at_least': return { min_count: 100 };
+    case 'account_age_days_at_least': return { min_days: 30 };
     case 'invoke_command': return {
       flow_command_key: 'rep_count',
       flow_args: invokeArgDefaults('rep_count'),
@@ -359,6 +389,7 @@ export const catalogAdvertisesInvoke = (catalog) =>
 // Param keys that travel as numbers (cleanParams coerces them).
 export const NUMERIC_PARAM_KEYS = new Set([
   'level', 'minutes', 'amount', 'count', 'window_seconds', 'seconds',
+  'min_chars', 'start_hour', 'end_hour', 'min_count', 'min_days',
 ]);
 
 // Mirrored backend caps (core.flows): burst 1..100 msgs / 1..600 s,
@@ -379,6 +410,12 @@ const PARAM_RANGES = {
   voice_minutes_at_least: { minutes: [1, VOICE_MINUTES_MAX] },
   stream_minutes_at_least: { minutes: [1, STREAM_MINUTES_MAX] },
   timeout_member: { minutes: [1, 60] },
+  // flow22 contract ranges; unbounded minima keep max undefined so
+  // the inspector renders an "at least {min}" hint, never a fake cap.
+  content_length_at_least: { min_chars: [CONTENT_LENGTH_MIN_CHARS, CONTENT_LENGTH_MAX_CHARS] },
+  hour_in_window: { start_hour: [HOUR_MIN, HOUR_MAX], end_hour: [HOUR_MIN, HOUR_MAX] },
+  member_count_at_least: { min_count: [MEMBER_COUNT_MIN, undefined] },
+  account_age_days_at_least: { min_days: [ACCOUNT_AGE_MIN_DAYS, undefined] },
 };
 
 export const paramRange = (kind, key, catalog) => {
@@ -440,7 +477,9 @@ export const KNOWN_CONDITION_KINDS = [
   'level_at_least', 'actor_has_role', 'actor_lacks_role', 'channel_is',
   'actor_is',
   'content_exact', 'content_prefix', 'content_contains', 'content_word',
+  'content_has_attachment', 'content_length_at_least',
   'msg_burst', 'voice_minutes_at_least', 'stream_minutes_at_least',
+  'hour_in_window', 'member_count_at_least', 'account_age_days_at_least',
 ];
 
 // Every action kind the editor knows, with mirrored kind tiers
@@ -1054,6 +1093,11 @@ export const embedColorsOf = (catalog) => {
 // legacy hardcoded labels, so existing strings stay untouched.
 export const CONDITION_LABEL_KEYS = {
   actor_is: 'flows.graph_editor.condition_actor_is',
+  content_has_attachment: 'flows.graph_editor.condition_content_has_attachment',
+  content_length_at_least: 'flows.graph_editor.condition_content_length_at_least',
+  hour_in_window: 'flows.graph_editor.condition_hour_in_window',
+  member_count_at_least: 'flows.graph_editor.condition_member_count_at_least',
+  account_age_days_at_least: 'flows.graph_editor.condition_account_age_days_at_least',
   msg_burst: 'flows.graph_editor.condition_msg_burst',
   voice_minutes_at_least: 'flows.graph_editor.condition_voice_minutes_at_least',
   stream_minutes_at_least: 'flows.graph_editor.condition_stream_minutes_at_least',
@@ -1064,6 +1108,11 @@ export const ACTION_LABEL_KEYS = {
   send_embed: 'flows.graph_editor.action_send_embed',
 };
 export const PARAM_LABEL_KEYS = {
+  min_chars: 'flows.graph_editor.param_min_chars',
+  start_hour: 'flows.graph_editor.param_start_hour',
+  end_hour: 'flows.graph_editor.param_end_hour',
+  min_count: 'flows.graph_editor.param_min_count',
+  min_days: 'flows.graph_editor.param_min_days',
   actor_id: 'flows.graph_editor.param_actor_id',
   count: 'flows.graph_editor.param_count',
   window_seconds: 'flows.graph_editor.param_window_seconds',

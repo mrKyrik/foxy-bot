@@ -63,6 +63,27 @@ test('canvas node faces render a compact param summary for non-bool nodes', () =
   assert.match(src, /title=\{nodeFaceSummary\(node\)\}/);
 });
 
+test('flow22 kinds: labels, hour selects, overnight hint, node faces, content gating', () => {
+  for (const kind of ['content_has_attachment', 'content_length_at_least', 'hour_in_window', 'member_count_at_least', 'account_age_days_at_least']) {
+    assert.match(src, new RegExp(`${kind}: 'flows\\.graph_editor\\.condition_${kind}'`), kind);
+  }
+  for (const key of ['min_chars', 'start_hour', 'end_hour', 'min_count', 'min_days']) {
+    assert.match(src, new RegExp(`${key}: 'flows\\.graph_editor\\.param_${key}'`), key);
+  }
+  // Hour params render as 0..23 selects; overnight hint fires when end < start.
+  assert.match(src, /node\.kind === 'hour_in_window' && \(key === 'start_hour' \|\| key === 'end_hour'\)/);
+  assert.match(src, /hour_window_overnight_hint/);
+  assert.match(src, /Number\(selected\.params\.end_hour\) < Number\(selected\.params\.start_hour\)/);
+  // Node faces: attachment presence + hour clock range.
+  assert.match(src, /node\.kind === 'content_has_attachment'/);
+  assert.match(src, /condition_content_has_attachment_hint/);
+  assert.match(src, /hour_window_face/);
+  // Palette gating flag covers the message-only content kinds.
+  assert.match(src, /content_requires_message_created[\s\S]{0,120}CONTENT_CONDITION_KINDS\.includes\(entry\.kind\)/);
+  // Unbounded ranges render the at-least hint instead of a fake cap.
+  assert.match(src, /param_at_least_hint/);
+});
+
 test('save/enable/dirty plumbing untouched by residue fixes', () => {
   assert.match(src, /const markDirty = \(\) => \{ setDirty\(true\); setDryResult\(null\); setOffendingNode\(null\); \}/);
   assert.match(src, /const enableBlockedReason =/);
