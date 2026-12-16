@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext, useCallback, useRef, lazy, Suspense } from 'react';
-import { Workflow, Plus, Trash2, Play, Pencil, Lock, ShieldAlert, FlaskConical, X } from 'lucide-react';
+import { Workflow, Plus, Trash2, Play, Pencil, Lock, ShieldAlert, FlaskConical, X, MessageCircle, Volume2, TrendingUp } from 'lucide-react';
 import { GuildContext } from '../GuildContext';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
@@ -10,6 +10,10 @@ import { useLocale } from '../i18n/LocaleContext.jsx';
 const FlowGraphEditor = lazy(() => import('../components/FlowGraphEditor'));
 import { useModalDialog } from '../hooks/useModalDialog';
 import { presetDraftGraph, normalizeMembers } from '../components/flowCatalog';
+import {
+  WIZARD_CARD_IDS, WIZARD_CHOICES, wizardDefaults, wizardParamDefault,
+  wizardPreview, wizardRequest, wizardGateWarnings,
+} from '../components/flowWizard';
 import { flowGateState, mergeSwitchSources, recentExecutionsByRule } from '../components/flowObservability';
 import {
   parseFlowSaveError, localizeFlowSaveError, findLikelyOffendingFormIssue,
@@ -127,6 +131,21 @@ const FlowsPage = () => {
   // Preset quick-create modal: { preset, values, name, error, busy, created }
   const [presetCreate, setPresetCreate] = useState(null);
   const presetDialogRef = useModalDialog(!!presetCreate, () => { if (!presetCreate?.busy) setPresetCreate(null); });
+  // Guided quick-create wizard (persona P20/P09): one plain-language
+  // choice at a time, mapped onto the existing preset/direct create
+  // paths by flowWizard. Values hold every card's fields at once so
+  // switching cards never loses typed input.
+  const [wizardChoice, setWizardChoice] = useState('reaction');
+  const [wizardStep, setWizardStep] = useState('pick'); // pick | preview | done
+  const [wizardValues, setWizardValues] = useState(() => ({
+    ...wizardDefaults('reaction', null, ''),
+    ...wizardDefaults('voice_message', null, ''),
+    role: '',
+    ...wizardDefaults('level', null, ''),
+  }));
+  const [wizardBusy, setWizardBusy] = useState(false);
+  const [wizardError, setWizardError] = useState('');
+  const [wizardCreated, setWizardCreated] = useState(null);
   const [secondaryNotice, setSecondaryNotice] = useState('');
   const [catalog, setCatalog] = useState(FALLBACK_CATALOG);
   const [statusInfo, setStatusInfo] = useState(null);
@@ -314,6 +333,23 @@ const FlowsPage = () => {
   // instead of leaving a verdict that no longer describes the rule
   // being edited (startEdit also lands here, which is correct).
   useEffect(() => { setDryRunResult(null); }, [formData]);
+
+  // Wizard sensible defaults once helper lists land: first text
+  // channel pre-picked, welcome text from the preset row default.
+  useEffect(() => {
+    if (!channels.length) return;
+    setWizardValues((v) => {
+      if (v.channel) return v;
+      const first = channels.find((c) => c.kind !== 'voice') || channels[0];
+      return first ? { ...v, channel: first.id } : v;
+    });
+  }, [channels]);
+  useEffect(() => {
+    if (!presets.length) return;
+    const row = presets.find((p) => p.name === 'welcome-voice');
+    const d = wizardParamDefault(row, 'text', locale);
+    if (d) setWizardValues((v) => (v.text ? v : { ...v, text: d }));
+  }, [presets, locale]);
 
   const limits = catalog.limits || FALLBACK_CATALOG.limits;
   const tierOf = (kind) => (catalog.actions || []).find((a) => a.kind === kind)?.tier || FALLBACK_CATALOG.actions.find((a) => a.kind === kind)?.tier || '';
@@ -596,6 +632,84 @@ const FlowsPage = () => {
     const localized = t(key);
     return localized && localized !== key ? localized : param;
   };
+  // -- Guided quick-create wizard --------------------------------------
+  // Card -> choice mapping lives in flowWizard (reaction ->
+  // selam-reaction preset, voice message -> welcome-voice preset,
+  // voice role -> direct grant_role rule, level -> level-swap preset).
+  // Preview validates via wizardRequest first, so a missing required
+  // field is reported before the preview step instead of at the API.
+  const wizardPresetRow = (choiceId) => {
+    const presetName = WIZARD_CHOICES[choiceId]?.preset;
+    return presetName ? (presets.find((p) => p.name === presetName) || null) : null;
+  };
+  const pickWizardChoice = (choiceId) => {
+    setWizardChoice(choiceId);
+    setWizardStep('pick');
+    setWizardError('');
+    setWizardCreated(null);
+    // Fill any still-empty defaults (e.g. welcome text) for the choice.
+    setWizardValues((v) => {
+      const d = wizardDefaults(choiceId, wizardPresetRow(choiceId), locale);
+      const next = { ...v };
+      Object.entries(d).forEach(([k, val]) => {
+        if (val && !String(next[k] || '').trim()) next[k] = val;
+      });
+      return next;
+    });
+  };
+  const buildWizardRequest = () => wizardRequest(wizardChoice, wizardValues, {
+    locale,
+    ruleName: wizardChoice === 'voice_role' ? t('flows.wizard_default_name_voice_role') : '',
+  });
+  const previewWizard = () => {
+    const wizardReq = buildWizardRequest();
+    if (!wizardReq.ok) {
+      setWizardError(t('flows.wizard_required_missing', { params: wizardReq.missing.map(presetParamLabel).join(', ') }));
+      return;
+    }
+    setWizardError('');
+    setWizardStep('preview');
+  };
+  const submitWizard = async () => {
+    const wizardReq = buildWizardRequest();
+    if (!wizardReq.ok || wizardBusy) {
+      setWizardStep('pick');
+      if (!wizardReq.ok) setWizardError(t('flows.wizard_required_missing', { params: wizardReq.missing.map(presetParamLabel).join(', ') }));
+      return;
+    }
+    setWizardBusy(true);
+    setWizardError('');
+    try {
+      const res = await axios.post(`${API_BASE_URL}/flows/${activeGuildId}`, wizardReq.body, FLOW_OPTS);
+      setWizardCreated(res.data.rule || null);
+      setWizardStep('done');
+      await fetchAll();
+    } catch (error) {
+      setWizardError(getRequestError(error, t('flows.error_save')));
+    }
+    setWizardBusy(false);
+  };
+  const renderWizardWarnings = (choiceId) => {
+    const warnings = wizardGateWarnings(choiceId, { gate, presetRow: wizardPresetRow(choiceId), catalog });
+    if (!warnings.length) return null;
+    return (
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+        {warnings.map((w) => {
+          if (w.kind === 'flow_off') return badge(t('flows.gate_flow_enabled_off'), '#b91c1c');
+          if (w.kind === 'suspended') return badge(t('flows.gate_guild_suspended_yes'), '#b45309');
+          if (w.kind === 'env_gate') {
+            return (
+              <span key={`env-${w.switch}`} style={{ background: '#92400e', color: '#ffffff', borderRadius: '999px', padding: '2px 10px', fontSize: '12px', fontWeight: 600, overflowWrap: 'anywhere' }} title={t('flows.preset_env_gate_off', { switch: w.switch })}>
+                {t('flows.preset_env_gate_badge', { switch: w.switch })}
+              </span>
+            );
+          }
+          return badge(t('flows.wizard_gate_action_unavailable'), '#92400e');
+        })}
+      </div>
+    );
+  };
+  const setWizardValue = (keyName, val) => setWizardValues((v) => ({ ...v, [keyName]: val }));
   // Optional-param default from the API params_schema (server expansion
   // applies it when left blank). Localized text defaults arrive as a
   // per-locale dict; pick this panel's locale, fall back to English.
@@ -816,6 +930,129 @@ const FlowsPage = () => {
         <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{t('flows.read_only_note')}</p>
       )}
 
+      {canWrite && (
+        <section aria-label={t('flows.wizard_title')} style={{ border: '2px solid #5865F2', borderRadius: '12px', padding: '18px', marginBottom: '18px', display: 'grid', gap: '12px', background: 'var(--card-bg, #ffffff)' }}>
+          <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '18px' }}><Plus size={20} /> {t('flows.wizard_title')}</h3>
+          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '13px' }}>{t('flows.wizard_hint')}</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: '12px' }}>
+            {WIZARD_CARD_IDS.map((cardId) => {
+              const card = { id: cardId };
+              const cardDef = {
+                reaction: { title: 'flows.wizard_reaction_title', desc: 'flows.wizard_reaction_desc', Icon: MessageCircle, choice: 'reaction' },
+                voice: { title: 'flows.wizard_voice_title', desc: 'flows.wizard_voice_desc', Icon: Volume2, choice: wizardChoice.startsWith('voice') ? wizardChoice : 'voice_message' },
+                level: { title: 'flows.wizard_level_title', desc: 'flows.wizard_level_desc', Icon: TrendingUp, choice: 'level' },
+              }[card.id];
+              const { Icon } = cardDef;
+              const selected = WIZARD_CHOICES[wizardChoice].card === card.id;
+              const channelField = (
+                <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
+                  {presetParamLabel('channel')}
+                  <select style={inputStyle} value={wizardValues.channel || ''} onChange={(e) => setWizardValue('channel', e.target.value)} aria-label={presetParamLabel('channel')}>
+                    <option value="">{t('flows.channel_select')}</option>
+                    {channels.map((ch) => <option key={ch.id} value={ch.id}>#{ch.name} ({channelKindLabel(ch.kind)})</option>)}
+                  </select>
+                </label>
+              );
+              const roleField = (field) => (
+                <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
+                  {presetParamLabel(field)}
+                  <select style={inputStyle} value={wizardValues[field] || ''} onChange={(e) => setWizardValue(field, e.target.value)} aria-label={presetParamLabel(field)}>
+                    <option value="">{t('flows.role_select')}</option>
+                    {roles.map((r) => <option key={r.id} value={r.id}>@{r.name}</option>)}
+                  </select>
+                </label>
+              );
+              return (
+                <div key={card.id} data-wizard-card={card.id} style={{ border: selected ? '2px solid #5865F2' : '1px solid var(--panel-border)', borderRadius: '12px', padding: '14px', display: 'grid', gap: '10px', alignContent: 'start' }}>
+                  <button type="button" data-wizard-choice={cardDef.choice} aria-pressed={selected} onClick={() => pickWizardChoice(cardDef.choice)} style={{ background: 'transparent', border: 'none', color: 'inherit', textAlign: 'left', cursor: 'pointer', display: 'grid', gap: '6px', padding: 0 }}>
+                    <strong style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '16px' }}><Icon size={20} /> {t(cardDef.title)}</strong>
+                    <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{t(cardDef.desc)}</span>
+                  </button>
+                  {renderWizardWarnings(cardDef.choice)}
+                  {selected && wizardStep === 'pick' && (
+                    <div style={{ display: 'grid', gap: '10px' }}>
+                      {wizardChoice === 'reaction' && (
+                        <>
+                          {channelField}
+                          <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
+                            {t('flows.wizard_field_keyword')}
+                            <input style={inputStyle} type="text" value={wizardValues.content_contains || ''} onChange={(e) => setWizardValue('content_contains', e.target.value)} aria-label={t('flows.wizard_field_keyword')} />
+                          </label>
+                          <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
+                            {t('flows.wizard_field_emoji')}
+                            <input style={inputStyle} type="text" value={wizardValues.emoji || ''} onChange={(e) => setWizardValue('emoji', e.target.value)} aria-label={t('flows.wizard_field_emoji')} />
+                          </label>
+                        </>
+                      )}
+                      {card.id === 'voice' && (
+                        <>
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }} role="group" aria-label={t('flows.wizard_voice_title')}>
+                            <button type="button" aria-pressed={wizardChoice === 'voice_message'} onClick={() => pickWizardChoice('voice_message')} style={{ ...smallBtn, fontWeight: wizardChoice === 'voice_message' ? 700 : 400, borderColor: wizardChoice === 'voice_message' ? '#5865F2' : 'var(--panel-border)' }}>{t('flows.wizard_mode_message')}</button>
+                            <button type="button" aria-pressed={wizardChoice === 'voice_role'} onClick={() => pickWizardChoice('voice_role')} style={{ ...smallBtn, fontWeight: wizardChoice === 'voice_role' ? 700 : 400, borderColor: wizardChoice === 'voice_role' ? '#5865F2' : 'var(--panel-border)' }}>{t('flows.wizard_mode_role')}</button>
+                          </div>
+                          {wizardChoice === 'voice_role' ? roleField('role') : (
+                            <>
+                              {channelField}
+                              <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
+                                {t('flows.wizard_field_message')}
+                                <input style={inputStyle} type="text" value={wizardValues.text || ''} onChange={(e) => setWizardValue('text', e.target.value)} aria-label={t('flows.wizard_field_message')} />
+                              </label>
+                            </>
+                          )}
+                        </>
+                      )}
+                      {wizardChoice === 'level' && (
+                        <>
+                          <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
+                            {presetParamLabel('min_level')}
+                            <input style={inputStyle} type="number" min="1" value={wizardValues.min_level || ''} onChange={(e) => setWizardValue('min_level', e.target.value)} aria-label={presetParamLabel('min_level')} />
+                          </label>
+                          {roleField('revoke_role')}
+                          {roleField('grant_role')}
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div role="alert" aria-live="assertive" style={wizardError ? { color: '#b91c1c', fontSize: '13px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{wizardError}</div>
+          {wizardStep === 'pick' && (
+            <div>
+              <button type="button" onClick={previewWizard} style={{ ...smallBtn, background: '#5865F2', borderColor: '#5865F2', color: '#ffffff', fontWeight: 700, padding: '10px 18px' }}>
+                <Plus size={16} /> {t('flows.wizard_preview_cta')}
+              </button>
+            </div>
+          )}
+          {wizardStep === 'preview' && (
+            <div style={{ border: '1px solid var(--panel-border)', borderRadius: '10px', padding: '14px', display: 'grid', gap: '8px' }}>
+              <strong>{t('flows.wizard_preview_title')}: {eventLabel(wizardPreview(wizardChoice, wizardValues)?.event_type)}</strong>
+              {renderWizardWarnings(wizardChoice)}
+              <ul style={{ margin: 0, paddingLeft: '18px', display: 'grid', gap: '4px', fontSize: '13px' }}>
+                {(wizardPreview(wizardChoice, wizardValues)?.conditions || []).map((c, i) => <li key={`cond-${i}`}>{summarizeCondition(c)}</li>)}
+                {(wizardPreview(wizardChoice, wizardValues)?.actions || []).map((a, i) => <li key={`act-${i}`}>{summarizeAction(a)}</li>)}
+              </ul>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{t('flows.preset_create_draft_note')}</p>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button type="button" onClick={() => setWizardStep('pick')} style={smallBtn}>{t('flows.wizard_back')}</button>
+                <button type="button" onClick={submitWizard} disabled={wizardBusy} style={{ ...smallBtn, background: '#5865F2', borderColor: '#5865F2', color: '#ffffff', fontWeight: 700 }}>
+                  <Plus size={14} /> {t('flows.wizard_save_cta')}
+                </button>
+              </div>
+            </div>
+          )}
+          {wizardStep === 'done' && (
+            <div style={{ display: 'grid', gap: '8px' }}>
+              <p role="status" style={{ margin: 0, color: '#15803d', fontSize: '14px' }}>
+                {t('flows.wizard_created', { name: wizardCreated?.name || wizardChoice })}
+              </p>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{t('flows.preset_create_draft_note')}</p>
+            </div>
+          )}
+        </section>
+      )}
+
       {presets.length > 0 && (
         <section aria-label={t('flows.presets_title')} style={{ border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '16px', marginBottom: '18px', display: 'grid', gap: '10px' }}>
           <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}><Workflow size={18} /> {t('flows.presets_title')}</h3>
@@ -870,7 +1107,7 @@ const FlowsPage = () => {
         </button>
         {canWrite && (
           <button type="button" id="flows-tab-editor" ref={(el) => { viewTabRefs.current.editor = el; }} role="tab" aria-selected={viewTab === 'editor'} aria-controls="flows-panel-editor" tabIndex={viewTab === 'editor' ? 0 : -1} onClick={() => setViewTab('editor')} style={{ ...smallBtn, fontWeight: viewTab === 'editor' ? 700 : 400, borderColor: viewTab === 'editor' ? '#5865F2' : 'var(--panel-border)' }}>
-            <Workflow size={14} /> {t('flows.view_visual_editor')}
+            <Workflow size={14} /> {t('flows.view_advanced_editor')}
           </button>
         )}
       </div>
