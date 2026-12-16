@@ -4282,6 +4282,10 @@
       "xp_user_placeholder": "🧑 Sélectionnez un membre à qui ajouter/retirer de l'XP..."
     },
     "log": {
+      "access_granted_body": "✅ Permissions de visibilité mises à jour pour {count} salon(s)/catégorie(s).\n**Accès accordé à :** {targets}",
+      "access_granted_title": "👁️ Accès aux logs mis à jour",
+      "access_no_channels": "⚠️ Aucun salon de log configuré n'a encore été trouvé. Lancez d'abord **✨ Configuration rapide** ou choisissez des salons dans les Paramètres détaillés.",
+      "access_partial_note": "\n\n⚠️ {failed} cible(s) n'ont pas pu être mises à jour. Vérifiez que le bot dispose de **Gérer les salons / Gérer les permissions**.",
       "active_channel_line_set": "**Salon actif :** <#{channel}>",
       "active_channel_line_unset": "**Salon actif :** Non défini",
       "back_btn": "🔙 Retour au panneau de logs",
@@ -4315,6 +4319,7 @@
       "channel_uyari_name": "⚠️-journal-avertissements",
       "channel_uyari_topic": "Historique des avertissements",
       "factory_btn": "🗑️ Réinitialisation d'usine",
+      "grant_access_btn": "👁️ Accorder l'accès aux logs",
       "instruction": "Sélectionnez un salon dans le menu ci-dessous ou basculez les logs avec les boutons.",
       "opt_app_desc": "Logs d'approbation/rejet des candidatures aux formulaires",
       "opt_app_label": "Log de candidature",
@@ -4341,7 +4346,9 @@
       "reset_confirm_body": "Tous les paramètres de logs et les enregistrements de la base de données seront supprimés.",
       "reset_confirm_title": "🗑️ Réinitialiser le système de logs ?",
       "reset_done_body": "🗑️ Tous les paramètres de logs et les enregistrements de la base de données ont été réinitialisés. La langue du serveur (guild_preferences) n'est pas supprimée — elle est stockée dans une table séparée.",
+      "role_placeholder": "🛡️ Sélectionner les rôles staff pour voir les logs (optionnel)",
       "select_placeholder": "⚙️ Quelle bascule de log souhaitez-vous gérer ?",
+      "selected_roles_line": "**Rôles staff sélectionnés :** {roles}",
       "state_off": "OFF",
       "state_on": "ON",
       "toggle_app_accept_on": "Candidature acceptée",

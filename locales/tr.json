@@ -4271,6 +4271,10 @@
       "xp_user_placeholder": "🧑 XP Eklemek/Silmek için üye seçin..."
     },
     "log": {
+      "access_granted_body": "✅ {count} kanal/kategori için görünürlük izni güncellendi.\n**Erişim Verilenler:** {targets}",
+      "access_granted_title": "👁️ Log Erişimi Güncellendi",
+      "access_no_channels": "⚠️ Henüz kurulmuş bir log kanalı bulunamadı. Önce **✨ Hızlı Kurulum** yapın veya Detaylı Ayarlar üzerinden kanal seçin.",
+      "access_partial_note": "\n\n⚠️ {failed} hedef güncellenemedi. Botun **Kanalları Yönet / İzinleri Yönet** yetkisini kontrol edin.",
       "active_channel_line_set": "**Aktif Kanal:** <#{channel}>",
       "active_channel_line_unset": "**Aktif Kanal:** Ayarlanmamış",
       "back_btn": "🔙 Log Paneline Dön",
@@ -4304,6 +4308,7 @@
       "channel_uyari_name": "⚠️-uyarı-log",
       "channel_uyari_topic": "Uyarı geçmişi",
       "factory_btn": "🗑️ Fabrika Ayarları",
+      "grant_access_btn": "👁️ Log Erişimi Ver",
       "instruction": "Aşağıdaki menüden kanalı seçebilir veya butonlara tıklayarak ilgili logları açıp kapatabilirsiniz.",
       "opt_app_desc": "Form onaylama/reddetme logları",
       "opt_app_label": "Başvuru Log",
@@ -4330,7 +4335,9 @@
       "reset_confirm_body": "Tüm log ayarları ve veritabanı kayıtları silinecek.",
       "reset_confirm_title": "🗑️ Log Sistemi Sıfırlansın mı?",
       "reset_done_body": "🗑️ Tüm log ayarları ve veritabanı kayıtları sıfırlandı. Sunucu dili (guild_preferences) silinmez — ayrı tabloda saklanır.",
+      "role_placeholder": "🛡️ Logları görecek yetkili rolünü seçin (opsiyonel)",
       "select_placeholder": "⚙️ Hangi log şalterini yönetmek istersiniz?",
+      "selected_roles_line": "**Seçili Yetkili Rolleri:** {roles}",
       "state_off": "KAPALI",
       "state_on": "AÇIK",
       "toggle_app_accept_on": "Başvuru Kabul",

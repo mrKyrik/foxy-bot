@@ -141,6 +141,245 @@ async def _grant_admin_visibility(guild, category):
     return granted
 
 
+def _resolve_guild_role(guild, role_id):
+    """Resolve a guild role by string/int ID without raising."""
+    try:
+        rid = int(role_id)
+    except (TypeError, ValueError):
+        return None
+    getter = getattr(guild, "get_role", None)
+    if callable(getter):
+        found = getter(rid)
+        if found is not None:
+            return found
+    for role in getattr(guild, "roles", None) or []:
+        if getattr(role, "id", None) == rid:
+            return role
+    return None
+
+
+def _parse_role_id_tokens(raw) -> list[str]:
+    """Parse either a single role ID string or a JSON list of role IDs."""
+    if not raw:
+        return []
+    if isinstance(raw, (list, tuple)):
+        return [str(x) for x in raw if x is not None]
+    text = str(raw).strip()
+    if not text:
+        return []
+    if text.startswith("["):
+        try:
+            parsed = json.loads(text)
+            if isinstance(parsed, list):
+                return [str(x) for x in parsed if x is not None]
+        except (json.JSONDecodeError, TypeError, ValueError):
+            return []
+    return [text]
+
+
+async def _grant_setup_visibility(
+    guild,
+    targets,
+    *,
+    actor=None,
+    extra_roles=(),
+    db=None,
+    include_managers: bool = True,
+    include_admins: bool = False,
+    delay: float = 0.0,
+):
+    """Grant ``view_channel=True`` on category/channel targets for non-owner staff.
+
+    Unlike ``_grant_admin_visibility`` (which only covers ``guild.me`` and
+    ``administrator=True`` roles), this helper ensures that:
+    - the acting user (``actor``) who ran setup/access grant is not locked out,
+    - explicitly chosen staff roles (``extra_roles``) receive visibility,
+    - server/channel manager roles (``manage_guild`` / ``manage_channels``) and
+      roles granted ``setup`` command access in ``command_permissions`` also
+      receive visibility (never ``@everyone``).
+
+    Returns ``(updated_targets, granted_recipients, failures)``.
+    """
+    if targets is None:
+        target_list = []
+    elif isinstance(targets, (list, tuple, set)):
+        target_list = list(targets)
+    else:
+        target_list = [targets]
+
+    unique_targets = []
+    seen_targets = set()
+    for target in target_list:
+        if target is None:
+            continue
+        tid = getattr(target, "id", None)
+        tkey = ("id", tid) if tid is not None else ("obj", id(target))
+        if tkey in seen_targets:
+            continue
+        seen_targets.add(tkey)
+        unique_targets.append(target)
+
+    default_role = getattr(guild, "default_role", None)
+    default_role_id = getattr(default_role, "id", None) if default_role is not None else None
+    recipients = []
+    seen_recipients = set()
+
+    def _is_default_role(obj) -> bool:
+        if default_role is None:
+            return False
+        return obj is default_role or (
+            default_role_id is not None and getattr(obj, "id", None) == default_role_id
+        )
+
+    def _add_recipient(obj):
+        if obj is None or _is_default_role(obj):
+            return
+        oid = getattr(obj, "id", None)
+        rkey = ("id", oid) if oid is not None else ("obj", id(obj))
+        if rkey in seen_recipients:
+            return
+        seen_recipients.add(rkey)
+        recipients.append(obj)
+
+    for role in extra_roles or ():
+        _add_recipient(role)
+
+    if actor is not None:
+        actor_id = getattr(actor, "id", None)
+        owner_id = getattr(guild, "owner_id", None)
+        if owner_id is None or actor_id != owner_id:
+            resolved_actor = None
+            get_member = getattr(guild, "get_member", None)
+            if callable(get_member) and actor_id is not None:
+                resolved_actor = get_member(actor_id)
+            if resolved_actor is not None:
+                _add_recipient(resolved_actor)
+            elif isinstance(actor, discord.Member) or not isinstance(actor, discord.User):
+                _add_recipient(actor)
+
+    if include_admins:
+        _add_recipient(getattr(guild, "me", None))
+
+    if include_managers or include_admins:
+        for role in getattr(guild, "roles", None) or []:
+            if _is_default_role(role):
+                continue
+            perms = getattr(role, "permissions", None)
+            if perms is None:
+                continue
+            is_admin = bool(getattr(perms, "administrator", False))
+            is_manager = bool(
+                getattr(perms, "manage_guild", False)
+                or getattr(perms, "manage_channels", False)
+            )
+            if (include_admins and is_admin) or (include_managers and is_manager):
+                _add_recipient(role)
+
+    if include_managers and db is not None and callable(getattr(db, "fetchone", None)):
+        try:
+            row = await db.fetchone(
+                "SELECT allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?",
+                str(getattr(guild, "id", "")),
+                "setup",
+            )
+            for rid in _parse_allowed_role_ids(_row_cell(row, "allowed_roles", 0)):
+                _add_recipient(_resolve_guild_role(guild, rid))
+        except Exception as exc:
+            log.warning("setup visibility command_permissions lookup failed: %s", exc)
+
+    if not unique_targets or not recipients:
+        return 0, recipients, []
+
+    updated = 0
+    failures = []
+    for idx, target in enumerate(unique_targets):
+        if idx > 0 and delay > 0:
+            await asyncio.sleep(delay)
+        target_ok = True
+        for recipient in recipients:
+            try:
+                await target.set_permissions(recipient, view_channel=True)
+            except discord.HTTPException as exc:
+                target_ok = False
+                label = getattr(target, "name", None) or str(getattr(target, "id", target))
+                failures.append((label, str(exc)))
+                log.warning("set_permissions failed target=%s recipient=%s: %s", label, recipient, exc)
+        if target_ok:
+            updated += 1
+    return updated, recipients, failures
+
+
+async def _collect_log_targets(guild, db):
+    """Collect configured log channels from ``log_settings`` and their dedicated categories."""
+    if db is None or not callable(getattr(db, "fetchone", None)):
+        return [], []
+    try:
+        row = await db.fetchone(
+            "SELECT * FROM log_settings WHERE guild_id=?",
+            str(getattr(guild, "id", "")),
+        )
+    except Exception as exc:
+        log.warning("log_settings lookup for visibility failed: %s", exc)
+        return [], []
+    if not row:
+        return [], []
+
+    channel_cols = [cfg["channel_col"] for cfg in LOG_CATEGORIES.values()]
+    resolved_channels = []
+    seen_ch = set()
+
+    def _find_channel(cid):
+        try:
+            int_id = int(cid)
+        except (TypeError, ValueError):
+            return None
+        getter = getattr(guild, "get_channel", None)
+        if callable(getter):
+            ch = getter(int_id)
+            if ch is not None:
+                return ch
+        for ch in getattr(guild, "channels", None) or []:
+            if getattr(ch, "id", None) == int_id:
+                return ch
+        return None
+
+    for col in channel_cols:
+        cid = _row_cell(row, col, -1) if isinstance(row, dict) or hasattr(row, "keys") else None
+        if cid is None and hasattr(row, "__getitem__"):
+            try:
+                cid = row[col]
+            except (KeyError, IndexError, TypeError):
+                cid = None
+        if not cid:
+            continue
+        ch = _find_channel(cid)
+        if ch is not None and getattr(ch, "id", None) not in seen_ch:
+            seen_ch.add(getattr(ch, "id", None))
+            resolved_channels.append(ch)
+
+    log_category_names = {t("setup.log.category_name", locale) for locale in SUPPORTED_LOCALES}
+    categories = []
+    seen_cat = set()
+    for ch in resolved_channels:
+        cat = getattr(ch, "category", None)
+        if cat is None:
+            continue
+        cat_id = getattr(cat, "id", None)
+        if cat_id in seen_cat:
+            continue
+        cat_channels = list(getattr(cat, "channels", None) or [])
+        cat_channel_ids = {getattr(c, "id", None) for c in cat_channels if getattr(c, "id", None) is not None}
+        is_dedicated = (
+            getattr(cat, "name", None) in log_category_names
+            or (bool(cat_channel_ids) and cat_channel_ids.issubset(seen_ch))
+        )
+        if is_dedicated:
+            seen_cat.add(cat_id)
+            categories.append(cat)
+
+    return categories, resolved_channels
+
+
 def with_save_hint(embed: discord.Embed, loc=None) -> discord.Embed:
     """E5-A2: append the Save [disabled] hint to a setup embed (shared text).
 
@@ -421,11 +660,30 @@ class LogDetailedSettingsDropdown(discord.ui.Select):
 
 
 
+class LogAccessRoleSelect(discord.ui.RoleSelect):
+    def __init__(self, parent_view: "LogSetupView"):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
+        super().__init__(
+            placeholder=t("setup.log.role_placeholder", loc),
+            min_values=1, max_values=5, row=2,
+        )
+        self.parent_view = parent_view
+
+    async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.parent_view.bot, interaction)
+        self.parent_view.selected_roles = list(self.values)
+        self.parent_view.staff_role_ids = [str(r.id) for r in self.values]
+        embed = self.parent_view.build_embed(loc)
+        await interaction.response.edit_message(embed=embed, view=self.parent_view)
+
+
 class LogSetupView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
         self.loc = _initial_loc(loc)
+        self.selected_roles = []
+        self.staff_role_ids: list[str] = []
         self.add_item(LogDetailedSettingsDropdown(bot, loc=self.loc))
 
         self.quick_setup_button = discord.ui.Button(
@@ -449,6 +707,37 @@ class LogSetupView(_GuardedSetupView):
         self.back_main_button.callback = self.back_button
         self.add_item(self.back_main_button)
 
+        self.role_select = LogAccessRoleSelect(self)
+        self.add_item(self.role_select)
+
+        self.grant_access_button = discord.ui.Button(
+            label=t("setup.log.grant_access_btn", self.loc),
+            style=discord.ButtonStyle.primary, emoji="👁️", row=3,
+        )
+        self.grant_access_button.callback = self.grant_access
+        self.add_item(self.grant_access_button)
+
+    def _resolved_selected_roles(self, guild):
+        roles = list(self.selected_roles)
+        if not roles and self.staff_role_ids and guild is not None:
+            for rid in self.staff_role_ids:
+                role = _resolve_guild_role(guild, rid)
+                if role is not None:
+                    roles.append(role)
+        return roles
+
+    def build_embed(self, loc=None) -> discord.Embed:
+        loc = _initial_loc(loc or self.loc)
+        desc = t("setup.log.panel_desc", loc) + "\n\n" + t("setup.common.web_panel_hint", loc)
+        if self.staff_role_ids:
+            mentions = ", ".join(f"<@&{rid}>" for rid in self.staff_role_ids)
+            desc += "\n\n" + t("setup.log.selected_roles_line", loc, roles=mentions)
+        return discord.Embed(
+            title=t("setup.log.panel_title", loc),
+            description=desc,
+            color=discord.Color.blurple(),
+        )
+
     async def quick_setup(self, interaction: discord.Interaction):
         loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
@@ -456,11 +745,18 @@ class LogSetupView(_GuardedSetupView):
 
         # Create the category (name follows the guild locale)
         category = await guild.create_category(t("setup.log.category_name", loc), reason="Log quick setup")
-        # Open the category only for admins: first close @everyone, then
-        # grant visibility to the bot membership + all administrator roles.
-        # (Channels inherit these overwrites from the category.)
+        # Open the category only for admins & authorized staff: close @everyone,
+        # grant admin visibility, then grant the acting user / manager roles /
+        # any staff roles chosen on the panel. (Channels inherit overwrites.)
         await category.set_permissions(guild.default_role, view_channel=False)
         await _grant_admin_visibility(guild, category)
+        await _grant_setup_visibility(
+            guild,
+            [category],
+            actor=getattr(interaction, "user", None),
+            extra_roles=self._resolved_selected_roles(guild),
+            db=getattr(self.bot, "db", None),
+        )
         
         # Channel names (with emoji) and topics, localized to the guild locale
         channel_data = {
@@ -511,6 +807,49 @@ class LogSetupView(_GuardedSetupView):
             description=t("setup.log.quick_done_body", loc),
             color=discord.Color.green()
         )
+        await interaction.edit_original_response(embed=embed, view=None)
+
+    async def grant_access(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        await interaction.response.defer()
+        guild = interaction.guild
+        db = getattr(self.bot, "db", None)
+        categories, channels = await _collect_log_targets(guild, db)
+        if not categories and not channels:
+            embed = discord.Embed(
+                title=t("setup.log.panel_title", loc),
+                description=t("setup.log.access_no_channels", loc),
+                color=discord.Color.orange(),
+            )
+            await interaction.edit_original_response(embed=embed, view=self)
+            return
+
+        updated, recipients, failures = await _grant_setup_visibility(
+            guild,
+            categories + channels,
+            actor=getattr(interaction, "user", None),
+            extra_roles=self._resolved_selected_roles(guild),
+            db=db,
+            include_admins=True,
+            delay=0.5,
+        )
+        target_labels = []
+        for rec in recipients:
+            mention = getattr(rec, "mention", None)
+            if mention:
+                target_labels.append(mention)
+            elif getattr(rec, "name", None):
+                target_labels.append(str(rec.name))
+        targets_text = ", ".join(target_labels) if target_labels else "—"
+        body = t("setup.log.access_granted_body", loc, count=updated, targets=targets_text)
+        if failures:
+            body += t("setup.log.access_partial_note", loc, failed=len(failures))
+        embed = discord.Embed(
+            title=t("setup.log.access_granted_title", loc),
+            description=body,
+            color=discord.Color.green() if not failures else discord.Color.orange(),
+        )
+        await interaction.edit_original_response(embed=embed, view=self)
 
     async def reset_settings(self, interaction: discord.Interaction):
         guild_id = str(interaction.guild.id)
@@ -641,6 +980,29 @@ class TicketSetupView(_GuardedSetupView):
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
+    async def _configured_ticket_roles(self, guild):
+        roles = []
+        if self.support_role_id:
+            role = _resolve_guild_role(guild, self.support_role_id)
+            if role is not None:
+                roles.append(role)
+        db = getattr(self.bot, "db", None)
+        if db is not None and callable(getattr(db, "fetchone", None)):
+            try:
+                row = await db.fetchone(
+                    "SELECT support_role_id, admin_role_id FROM ticket_settings WHERE guild_id=?",
+                    str(getattr(guild, "id", "")),
+                )
+                if row:
+                    for col, idx in (("support_role_id", 0), ("admin_role_id", 1)):
+                        for rid in _parse_role_id_tokens(_row_cell(row, col, idx)):
+                            role = _resolve_guild_role(guild, rid)
+                            if role is not None:
+                                roles.append(role)
+            except Exception as exc:
+                log.warning("ticket_settings role lookup failed: %s", exc)
+        return roles
+
     async def quick_setup(self, interaction: discord.Interaction):
         loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
@@ -651,6 +1013,13 @@ class TicketSetupView(_GuardedSetupView):
         # to the bot membership + all administrator roles (channels inherit).
         await category.set_permissions(guild.default_role, view_channel=False)
         await _grant_admin_visibility(guild, category)
+        await _grant_setup_visibility(
+            guild,
+            [category],
+            actor=getattr(interaction, "user", None),
+            extra_roles=await self._configured_ticket_roles(guild),
+            db=getattr(self.bot, "db", None),
+        )
         log_channel = await guild.create_text_channel(name=t("setup.ticket.log_channel_name", loc), category=category)
 
         await self.bot.db.execute("INSERT OR IGNORE INTO ticket_settings (guild_id) VALUES (?)", str(guild.id))

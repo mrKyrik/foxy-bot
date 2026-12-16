@@ -4285,6 +4285,10 @@
       "xp_user_placeholder": "🧑 Select a member to add/remove XP..."
     },
     "log": {
+      "access_granted_body": "✅ Updated visibility permissions for {count} channel(s)/category(ies).\n**Granted to:** {targets}",
+      "access_granted_title": "👁️ Log Access Updated",
+      "access_no_channels": "⚠️ No configured log channels were found yet. Run **✨ Quick Setup** first or pick channels in Detailed Settings.",
+      "access_partial_note": "\n\n⚠️ {failed} target(s) could not be updated. Check that the bot has **Manage Channels / Manage Permissions**.",
       "active_channel_line_set": "**Active Channel:** <#{channel}>",
       "active_channel_line_unset": "**Active Channel:** Not set",
       "back_btn": "🔙 Back to Log Panel",
@@ -4318,6 +4322,7 @@
       "channel_uyari_name": "⚠️-warn-log",
       "channel_uyari_topic": "Warning history",
       "factory_btn": "🗑️ Factory Reset",
+      "grant_access_btn": "👁️ Grant Log Access",
       "instruction": "Select a channel from the menu below or toggle the logs with the buttons.",
       "opt_app_desc": "Form application approve/reject logs",
       "opt_app_label": "Application Log",
@@ -4344,7 +4349,9 @@
       "reset_confirm_body": "All log settings and database records will be deleted.",
       "reset_confirm_title": "🗑️ Reset the Log System?",
       "reset_done_body": "🗑️ All log settings and database records have been reset. The server language (guild_preferences) is not deleted — it is stored in a separate table.",
+      "role_placeholder": "🛡️ Select staff roles to view logs (optional)",
       "select_placeholder": "⚙️ Which log toggle do you want to manage?",
+      "selected_roles_line": "**Selected Staff Roles:** {roles}",
       "state_off": "OFF",
       "state_on": "ON",
       "toggle_app_accept_on": "Application Accept",

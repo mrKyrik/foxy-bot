@@ -4285,6 +4285,10 @@
       "xp_user_placeholder": "🧑 Mitglied zum Hinzufügen/Entfernen von XP auswählen..."
     },
     "log": {
+      "access_granted_body": "✅ Sichtbarkeitsrechte für {count} Kanal/Kategorie(n) aktualisiert.\n**Zugriff erteilt für:** {targets}",
+      "access_granted_title": "👁️ Log-Zugriff aktualisiert",
+      "access_no_channels": "⚠️ Es wurden noch keine konfigurierten Log-Kanäle gefunden. Führe zuerst **✨ Schnelleinrichtung** aus oder wähle Kanäle in den Detaileinstellungen.",
+      "access_partial_note": "\n\n⚠️ {failed} Ziel(e) konnten nicht aktualisiert werden. Prüfe, ob der Bot **Kanäle verwalten / Berechtigungen verwalten** hat.",
       "active_channel_line_set": "**Aktiver Kanal:** <#{channel}>",
       "active_channel_line_unset": "**Aktiver Kanal:** Nicht festgelegt",
       "back_btn": "🔙 Zurück zum Log-Panel",
@@ -4318,6 +4322,7 @@
       "channel_uyari_name": "⚠️-warnungs-log",
       "channel_uyari_topic": "Warnverlauf",
       "factory_btn": "🗑️ Werkseinstellungen",
+      "grant_access_btn": "👁️ Log-Zugriff erteilen",
       "instruction": "Wähle einen Kanal aus dem Menü unten oder schalte die Logs mit den Buttons um.",
       "opt_app_desc": "Logs zur Genehmigung/Ablehnung von Formularbewerbungen",
       "opt_app_label": "Bewerbungs-Log",
@@ -4344,7 +4349,9 @@
       "reset_confirm_body": "Alle Log-Einstellungen und Datenbankeinträge werden gelöscht.",
       "reset_confirm_title": "🗑️ Log-System zurücksetzen?",
       "reset_done_body": "🗑️ Alle Log-Einstellungen und Datenbankeinträge wurden zurückgesetzt. Die Server-Sprache (guild_preferences) wird nicht gelöscht — sie wird in einer separaten Tabelle gespeichert.",
+      "role_placeholder": "🛡️ Teamrollen für Log-Zugriff wählen (optional)",
       "select_placeholder": "⚙️ Welchen Log-Schalter möchtest du verwalten?",
+      "selected_roles_line": "**Ausgewählte Teamrollen:** {roles}",
       "state_off": "AUS",
       "state_on": "EIN",
       "toggle_app_accept_on": "Bewerbung akzeptiert",

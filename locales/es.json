@@ -4285,6 +4285,10 @@
       "xp_user_placeholder": "🧑 Selecciona un miembro para agregar/quitar XP..."
     },
     "log": {
+      "access_granted_body": "✅ Permisos de visibilidad actualizados para {count} canal(es)/categoría(s).\n**Acceso otorgado a:** {targets}",
+      "access_granted_title": "👁️ Acceso a los logs actualizado",
+      "access_no_channels": "⚠️ Aún no se encontraron canales de registro configurados. Ejecuta primero **✨ Configuración rápida** o elige canales en Configuración detallada.",
+      "access_partial_note": "\n\n⚠️ No se pudieron actualizar {failed} objetivo(s). Comprueba que el bot tenga **Gestionar canales / Gestionar permisos**.",
       "active_channel_line_set": "**Canal activo:** <#{channel}>",
       "active_channel_line_unset": "**Canal activo:** Sin definir",
       "back_btn": "🔙 Volver al panel de registros",
@@ -4318,6 +4322,7 @@
       "channel_uyari_name": "⚠️-registro-de-advertencias",
       "channel_uyari_topic": "Historial de advertencias",
       "factory_btn": "🗑️ Restablecer a valores de fábrica",
+      "grant_access_btn": "👁️ Dar acceso a los logs",
       "instruction": "Selecciona un canal en el menú de abajo o activa/desactiva los registros con los botones.",
       "opt_app_desc": "Registros de aprobación/rechazo de solicitudes de formularios",
       "opt_app_label": "Registro de Solicitudes",
@@ -4344,7 +4349,9 @@
       "reset_confirm_body": "Se eliminarán todos los ajustes de registros y los registros de la base de datos.",
       "reset_confirm_title": "🗑️ ¿Restablecer el Sistema de Registros?",
       "reset_done_body": "🗑️ Se restablecieron todos los ajustes de registros y los registros de la base de datos. El idioma del servidor (guild_preferences) no se elimina: se guarda en una tabla aparte.",
+      "role_placeholder": "🛡️ Selecciona roles del equipo para ver los logs (opcional)",
       "select_placeholder": "⚙️ ¿Qué interruptor de registro quieres gestionar?",
+      "selected_roles_line": "**Roles seleccionados:** {roles}",
       "state_off": "DESACTIVADO",
       "state_on": "ACTIVADO",
       "toggle_app_accept_on": "Aceptar Solicitud",
