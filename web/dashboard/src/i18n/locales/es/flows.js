@@ -345,6 +345,7 @@ export default {
   'flows.graph_editor.undo_delete': 'Deshacer',
   'flows.graph_editor.node_deleted_undo_hint': 'Pulsa Ctrl+Z para deshacer.',
   'flows.graph_editor.node_restored': 'Nodo restaurado.',
+  'flows.graph_editor.trigger_already_exists': 'Ya existe un activador ({existing}), por lo que no se añadió «{requested}». El activador existente está seleccionado: cambia su tipo en el inspector para cambiarlo.',
   'flows.graph_editor.condition_actor_is': 'La persona es',
   'flows.graph_editor.condition_msg_burst': 'Ráfaga de mensajes',
   'flows.graph_editor.condition_voice_minutes_at_least': 'En voz al menos',

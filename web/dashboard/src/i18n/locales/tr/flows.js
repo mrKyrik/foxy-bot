@@ -345,6 +345,7 @@ export default {
   'flows.graph_editor.undo_delete': 'Geri al',
   'flows.graph_editor.node_deleted_undo_hint': 'Geri almak için Ctrl+Z tuşlarına basın.',
   'flows.graph_editor.node_restored': 'Düğüm geri yüklendi.',
+  'flows.graph_editor.trigger_already_exists': 'Zaten bir tetikleyici var ({existing}), bu yüzden “{requested}” eklenmedi. Mevcut tetikleyici seçildi — değiştirmek için türünü denetçiden değiştirin.',
   'flows.graph_editor.condition_actor_is': 'Kişi şudur',
   'flows.graph_editor.condition_msg_burst': 'Mesaj hızı (patlama)',
   'flows.graph_editor.condition_voice_minutes_at_least': 'Seste en az süre kaldı',

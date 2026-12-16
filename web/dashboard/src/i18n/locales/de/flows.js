@@ -345,6 +345,7 @@ export default {
   'flows.graph_editor.undo_delete': 'Rückgängig',
   'flows.graph_editor.node_deleted_undo_hint': 'Drücken Sie Strg+Z, um dies rückgängig zu machen.',
   'flows.graph_editor.node_restored': 'Knoten wiederhergestellt.',
+  'flows.graph_editor.trigger_already_exists': 'Ein Auslöser existiert bereits ({existing}), daher wurde „{requested}“ nicht hinzugefügt. Der vorhandene Auslöser ist ausgewählt — ändern Sie seinen Typ im Inspektor, um zu wechseln.',
   'flows.graph_editor.condition_actor_is': 'Person ist',
   'flows.graph_editor.condition_msg_burst': 'Nachrichten-Schwall',
   'flows.graph_editor.condition_voice_minutes_at_least': 'Mindestens so lange im Voice',
