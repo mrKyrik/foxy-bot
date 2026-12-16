@@ -323,6 +323,8 @@ export default {
   'settings.automod.read_only': 'Necesita permiso de escritura para cambiar estos ajustes.',
   'settings.automod.not_loaded': 'No se pudieron cargar los ajustes de AutoMod. Actualice la página e inténtelo de nuevo.',
   'settings.automod.limits_invalid': 'Límites fuera de rango (revise umbral/ventana/tiempo de espera).',
+  'settings.automod.timeout_zero_hint': '0 = solo elimina, sin tiempo de espera',
+  'settings.automod.rule_timeout_legacy_hint': 'Ajuste heredado: se ignora mientras haya una sanción definida para este filtro.',
   'settings.levelsettings.title': 'Ajustes de nivel',
   'settings.levelsettings.desc': 'A dónde van los anuncios de subida de nivel, cuánta XP da un mensaje, qué canales no dan XP y los multiplicadores de XP por rol. Puedes gestionar los mismos ajustes en Discord con `level channel_set/xp_rate_set/ignore_add/multiplier_add`.',
   'settings.levelsettings.channel': 'Canal de anuncios de nivel',

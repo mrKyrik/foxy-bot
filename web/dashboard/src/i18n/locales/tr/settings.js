@@ -323,6 +323,8 @@ export default {
   "settings.automod.read_only": "Bu ayarları değiştirmek için yazma iznine ihtiyacınız var.",
   "settings.automod.not_loaded": "AutoMod ayarları yüklenemedi. Sayfayı yenileyip tekrar deneyin.",
   "settings.automod.limits_invalid": "Sınırlar aralık dışında (eşik/pencere/zaman aşımı değerlerini kontrol edin).",
+  "settings.automod.timeout_zero_hint": "0 = yalnızca siler, zaman aşımı yok",
+  "settings.automod.rule_timeout_legacy_hint": "Eski ayar: bu filtre için bir ceza tanımlıyken yok sayılır.",
   'settings.levelsettings.title': 'Seviye Ayarları',
   'settings.levelsettings.desc': 'Seviye atlama duyurularının nereye gideceği, mesaj başına kazanılan XP, XP kazanılmayan kanallar ve rol XP çarpanları. Aynı ayarları Discord\'da `level channel_set/xp_rate_set/ignore_add/multiplier_add` ile de yönetebilirsin.',
   'settings.levelsettings.channel': 'Seviye atlama duyuru kanalı',
