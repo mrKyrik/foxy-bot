@@ -1,4 +1,5 @@
 from __future__ import annotations
+import copy
 import os
 
 import json
@@ -2811,6 +2812,19 @@ class FlowConditionIn(BaseModel):
     voice_minutes: Optional[int] = None
     stream_minutes: Optional[int] = None
     actor_id: Optional[str] = None
+    # FLOW22 five new condition kinds (manager contract — exact param
+    # shapes, no others): content_has_attachment {} /
+    # content_length_at_least {min_chars} / hour_in_window
+    # {start_hour, end_hour} / member_count_at_least {min_count} /
+    # account_age_days_at_least {min_days}. Transport-only here;
+    # ranges are enforced by _flow_validate_rule/_flow_rule22_leaf
+    # (delegating to core once its kinds land), never by inventing a
+    # stricter web model that would surface 422 instead of core's 400.
+    min_chars: Optional[int] = None
+    start_hour: Optional[int] = None
+    end_hour: Optional[int] = None
+    min_count: Optional[int] = None
+    min_days: Optional[int] = None
     # Boolean group fields (design §2.1): {"op": "or", "children": [...]}
     op: Optional[str] = None
     children: Optional[List["FlowConditionIn"]] = Field(default=None, max_length=16)
@@ -2938,6 +2952,547 @@ def _flow_switches(guild_id) -> dict:
     }
 
 
+# ---------------------------------------------------------------------------
+# FLOW22: five new condition kinds mirrored in the web graph API.
+#
+# Manager contract — param shapes exactly (no new kinds beyond these):
+#   content_has_attachment        {}            (no params)
+#   content_length_at_least       {min_chars}
+#   hour_in_window                {start_hour, end_hour}
+#   member_count_at_least         {min_count}
+#   account_age_days_at_least     {min_days}
+# INTEGRATION DEPENDENCY: this base's core.flows does not know these
+# kinds yet (backend sibling night/flow22-corekinds). Following the
+# established web pattern for sibling kinds (see FlowConditionIn
+# above), delegation is the default: once core's CONDITION_KINDS
+# carries a kind, every path below calls core validate_rule /
+# validate_graph / graph_to_rule / dispatch_decisions unchanged and
+# core ranges/semantics are sole authority. Until then, the bounded
+# fallback in this block validates only these five kinds (ranges in
+# _FLOW22_CONDITION_PARAMS, mirroring core's Discord-bound caps:
+# content length is capped by Discord's 2000-char message limit, the
+# mirror of core CONTENT_EXAMINE_MAX_CHARS) by sentinel-substituting
+# them through core's own validators, and evaluates them fail-closed
+# for dry-run dispatch — so acceptance is identical before and after
+# the core slice merges, and the fallback becomes unreachable then.
+# ---------------------------------------------------------------------------
+_FLOW22_CONDITION_KINDS = (
+    "content_has_attachment",
+    "content_length_at_least",
+    "hour_in_window",
+    "member_count_at_least",
+    "account_age_days_at_least",
+)
+_FLOW22_CONDITION_PARAMS = {
+    "content_has_attachment": {},
+    "content_length_at_least": {
+        "min_chars": {"type": "int", "min": 1, "max": 2000, "required": True},
+    },
+    "hour_in_window": {
+        "start_hour": {"type": "int", "min": 0, "max": 23, "required": True},
+        "end_hour": {"type": "int", "min": 0, "max": 23, "required": True},
+    },
+    "member_count_at_least": {
+        "min_count": {"type": "int", "min": 1, "max": None, "required": True},
+    },
+    "account_age_days_at_least": {
+        "min_days": {"type": "int", "min": 0, "max": None, "required": True},
+    },
+}
+# Sentinel level_at_least values standing in for FLOW22 leaves while
+# they travel through a core that does not know them yet. Distinct
+# per leaf so restoration is order-independent; a genuine user leaf
+# at exactly one of these levels would be mistaken for a sentinel
+# only on a payload that also carries FLOW22 kinds (pre-merge).
+_FLOW22_SENTINEL_BASE = 987654321
+# Dry-run context keys (top-level event keys, the voice_minutes
+# pattern). The first key of each group is the primary spelling the
+# synthetic event advertises; the rest are accepted fixture aliases
+# so previews keep matching dispatch however the core slice spells
+# its fact keys — extra keys on the preview-only dict are ignored
+# by every consumer that does not read them.
+_FLOW22_ATTACHMENT_KEYS = ("has_attachment", "_has_attachment",
+                           "has_attachments", "attachments_present")
+_FLOW22_ATTACHMENT_COUNT_KEYS = ("attachment_count", "attachments_count")
+_FLOW22_CONTENT_LENGTH_KEYS = ("content_length", "message_content_length",
+                               "message_length", "_content_length",
+                               "content_len")
+_FLOW22_UTC_HOUR_KEYS = ("event_hour_utc", "utc_hour", "hour_utc",
+                         "event_hour", "current_hour_utc",
+                         "hour_of_day_utc", "current_hour")
+_FLOW22_MEMBER_COUNT_KEYS = ("member_count", "guild_member_count",
+                             "server_member_count", "guild_size")
+_FLOW22_ACCOUNT_AGE_KEYS = ("account_age_days", "actor_account_age_days",
+                            "user_account_age_days")
+
+
+def _flow22_missing_kinds(flow_core=None) -> tuple:
+    """FLOW22 kinds the loaded core does not know yet ({} once merged)."""
+    core = flow_core or _flow_core()
+    known = set(getattr(core, "CONDITION_KINDS", ()) or ())
+    return tuple(k for k in _FLOW22_CONDITION_KINDS if k not in known)
+
+
+def _flow22_effective_condition_kinds(flow_core=None) -> list:
+    """Core kinds plus any FLOW22 kinds not yet merged into core."""
+    core = flow_core or _flow_core()
+    kinds = [str(k) for k in (getattr(core, "CONDITION_KINDS", ()) or ())]
+    for kind in _FLOW22_CONDITION_KINDS:
+        if kind not in kinds:
+            kinds.append(kind)
+    return kinds
+
+
+def _flow22_strict_int(value):
+    """Mirror of core's strict-int coercion: no bools, no floats."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.strip().isascii():
+        try:
+            return int(value.strip())
+        except ValueError:
+            return None
+    return None
+
+
+def _flow22_validate_leaf(raw):
+    """Normalised FLOW22 leaf or None (fallback validator, see block).
+
+    Strict keys: only the contract params for the kind (plus the
+    ``not: True`` alias every core leaf may carry) — an unknown key,
+    a missing param, a bool/float param, or an out-of-range value
+    rejects, exactly the shapes core's _validate_leaf_condition
+    rejects for its own kinds.
+    """
+    if not isinstance(raw, dict):
+        return None
+    kind = str(raw.get("kind") or "").strip()
+    spec = _FLOW22_CONDITION_PARAMS.get(kind)
+    if spec is None:
+        return None
+    if set(raw) - {"kind", "not"} - set(spec):
+        return None
+    if "not" in raw and raw.get("not") is not True:
+        return None
+    normalised = {"kind": kind}
+    for param, rule in spec.items():
+        value = _flow22_strict_int(raw.get(param))
+        if value is None or value < rule["min"] \
+                or (rule["max"] is not None and value > rule["max"]):
+            return None
+        normalised[param] = value
+    if kind == "hour_in_window" \
+            and normalised["start_hour"] == normalised["end_hour"]:
+        # Core rejects the empty window at save (start == end).
+        return None
+    if raw.get("not") is True:
+        normalised["not"] = True
+    return normalised
+
+
+def _flow22_tree_has_kind(node, kinds) -> bool:
+    if isinstance(node, dict):
+        if isinstance(node.get("kind"), str) and node["kind"] in kinds:
+            return True
+        return any(_flow22_tree_has_kind(v, kinds) for v in node.values())
+    if isinstance(node, (list, tuple)):
+        return any(_flow22_tree_has_kind(v, kinds) for v in node)
+    return False
+
+
+def _flow22_sentinel_leaf(normalised, sentinel_map) -> dict:
+    sentinel = _FLOW22_SENTINEL_BASE + len(sentinel_map)
+    sentinel_map[sentinel] = dict(normalised)
+    leaf = {"kind": "level_at_least", "level": sentinel}
+    if normalised.get("not") is True:
+        leaf["not"] = True
+    return leaf
+
+
+def _flow22_substitute_entry(entry, missing, sentinel_map):
+    """(ok, entry) with FLOW22 leaves sentinel-swapped; groups recurse."""
+    if not isinstance(entry, dict):
+        return True, entry
+    kind = entry.get("kind")
+    if kind in missing and "op" not in entry and "any_of" not in entry:
+        normalised = _flow22_validate_leaf(entry)
+        if normalised is None:
+            return False, None
+        return True, _flow22_sentinel_leaf(normalised, sentinel_map)
+    for key in ("children", "any_of"):
+        children = entry.get(key)
+        if isinstance(children, (list, tuple)):
+            swapped = []
+            for child in children:
+                ok, new_child = _flow22_substitute_entry(
+                    child, missing, sentinel_map)
+                if not ok:
+                    return False, None
+                swapped.append(new_child)
+            entry = dict(entry)
+            entry[key] = swapped
+            return True, entry
+    return True, entry
+
+
+def _flow22_restore_entry(node, sentinel_map, *, strip_not):
+    """Undo sentinel substitution in a core-normalised tree/graph."""
+    if isinstance(node, dict):
+        if (node.get("kind") == "level_at_least"
+                and node.get("level") in sentinel_map):
+            saved = dict(sentinel_map[node["level"]])
+            if strip_not:
+                # Core wraps a not-alias sentinel in a not group (or
+                # it already sits in one); the restored leaf itself
+                # must not carry a second negation.
+                saved.pop("not", None)
+            return saved
+        return {k: _flow22_restore_entry(v, sentinel_map, strip_not=strip_not)
+                for k, v in node.items()}
+    if isinstance(node, (list, tuple)):
+        return [_flow22_restore_entry(v, sentinel_map, strip_not=strip_not)
+                for v in node]
+    return node
+
+
+def _flow22_message_context_violation(conditions, event_type) -> bool:
+    """Content-context kinds ride message_created only (core rule,
+    mirrored for the fallback so sentinel substitution through a
+    pre-merge core — which knows no such restriction — cannot
+    accept a shape merged core rejects)."""
+    if str(event_type or "") == "message_created":
+        return False
+    return _flow22_tree_has_kind(
+        conditions, {"content_has_attachment", "content_length_at_least"})
+
+
+def _flow_validate_rule(data):
+    """``core.validate_rule`` with the FLOW22 fallback (see block)."""
+    flow_core = _flow_core()
+    missing = set(_flow22_missing_kinds(flow_core))
+    conditions = data.get("conditions") if isinstance(data, dict) else None
+    if not missing or not _flow22_tree_has_kind(conditions, missing):
+        return flow_core.validate_rule(data)
+    if _flow22_message_context_violation(
+            conditions, data.get("event_type")):
+        return False, "bad_condition", None
+    payload = copy.deepcopy(data)
+    sentinel_map: dict = {}
+    swapped = []
+    for entry in payload.get("conditions") or ():
+        ok, new_entry = _flow22_substitute_entry(entry, missing, sentinel_map)
+        if not ok:
+            return False, "bad_condition", None
+        swapped.append(new_entry)
+    payload["conditions"] = swapped
+    ok, reason, normalised = flow_core.validate_rule(payload)
+    if not ok:
+        return ok, reason, normalised
+    normalised = dict(normalised)
+    normalised["conditions"] = [
+        _flow22_restore_entry(c, sentinel_map, strip_not=True)
+        for c in (normalised.get("conditions") or ())
+    ]
+    return True, "ok", normalised
+
+
+def _flow22_substitute_graph(graph, missing):
+    """(transformed_graph, sentinel_map) or (None, None) on a bad leaf."""
+    if not isinstance(graph, dict):
+        return None, None
+    transformed = copy.deepcopy(graph)
+    sentinel_map: dict = {}
+    for node in transformed.get("nodes") or ():
+        if not isinstance(node, dict) or node.get("type") != "condition":
+            continue
+        kind = node.get("kind")
+        params = node.get("params")
+        if kind in missing:
+            if not isinstance(params, dict):
+                return None, None
+            normalised = _flow22_validate_leaf({"kind": kind, **params})
+            if normalised is None:
+                return None, None
+            leaf = _flow22_sentinel_leaf(normalised, sentinel_map)
+            node["kind"] = leaf["kind"]
+            new_params = {"level": leaf["level"]}
+            if leaf.get("not") is True:
+                new_params["not"] = True
+            node["params"] = new_params
+        elif kind in ("or", "not", "any_of") and isinstance(params, dict):
+            for key in ("children", "any_of"):
+                children = params.get(key)
+                if not isinstance(children, (list, tuple)):
+                    continue
+                swapped = []
+                for child in children:
+                    ok, new_child = _flow22_substitute_entry(
+                        child, missing, sentinel_map)
+                    if not ok:
+                        return None, None
+                    swapped.append(new_child)
+                params[key] = swapped
+    return transformed, sentinel_map
+
+
+def _flow22_missing_in_graph(graph, missing) -> bool:
+    if not isinstance(graph, dict):
+        return False
+    for node in graph.get("nodes") or ():
+        if not isinstance(node, dict) or node.get("type") != "condition":
+            continue
+        if node.get("kind") in missing:
+            return True
+        params = node.get("params")
+        if isinstance(params, dict) and _flow22_tree_has_kind(params, missing):
+            return True
+    return False
+
+
+def _flow_validate_graph(graph):
+    """``core.validate_graph`` with the FLOW22 fallback (see block)."""
+    flow_core = _flow_core()
+    missing = set(_flow22_missing_kinds(flow_core))
+    if not missing or not _flow22_missing_in_graph(graph, missing):
+        return flow_core.validate_graph(graph)
+    transformed, sentinel_map = _flow22_substitute_graph(graph, missing)
+    if transformed is None:
+        return False, "bad_params", None
+    ok, reason, chain = flow_core.validate_graph(transformed)
+    if not ok:
+        return ok, reason, chain
+    restored = []
+    for node in chain or ():
+        node = dict(node)
+        params = node.get("params") or {}
+        if (node.get("kind") == "level_at_least"
+                and isinstance(params, dict)
+                and params.get("level") in sentinel_map):
+            saved = sentinel_map[params["level"]]
+            node["kind"] = saved["kind"]
+            node["params"] = {k: v for k, v in saved.items() if k != "kind"}
+        else:
+            node["params"] = _flow22_restore_entry(
+                params, sentinel_map, strip_not=False)
+        restored.append(node)
+    return True, "ok", restored
+
+
+def _flow_graph_to_rule(graph, name=""):
+    """``core.graph_to_rule`` with the FLOW22 fallback (see block)."""
+    flow_core = _flow_core()
+    missing = set(_flow22_missing_kinds(flow_core))
+    if not missing or not _flow22_missing_in_graph(graph, missing):
+        return flow_core.graph_to_rule(graph, name=name)
+    transformed, sentinel_map = _flow22_substitute_graph(graph, missing)
+    if transformed is None:
+        return False, "bad_params", None
+    _trigger_kind = next(
+        (n.get("kind") for n in (graph.get("nodes") or ())
+         if isinstance(n, dict) and n.get("type") == "trigger"), None)
+    if _flow22_message_context_violation(
+            [n.get("params") if n.get("kind") in ("or", "not", "any_of")
+             else {"kind": n.get("kind")}
+             for n in (graph.get("nodes") or ())
+             if isinstance(n, dict) and n.get("type") == "condition"],
+            _trigger_kind):
+        return False, "bad_condition", None
+    ok, reason, normalised = flow_core.graph_to_rule(transformed, name=name)
+    if not ok:
+        return ok, reason, normalised
+    normalised = dict(normalised)
+    normalised["conditions"] = [
+        _flow22_restore_entry(c, sentinel_map, strip_not=True)
+        for c in (normalised.get("conditions") or ())
+    ]
+    return True, "ok", normalised
+
+
+def _flow22_fact_int(event, keys):
+    """Fact lookup fail-closed: bools/non-numerics read as unavailable."""
+    for key in keys:
+        if key in event:
+            value = event.get(key)
+            if isinstance(value, bool):
+                return None
+            if isinstance(value, int):
+                return value
+            if isinstance(value, str) and value.strip().isascii():
+                try:
+                    return int(value.strip())
+                except ValueError:
+                    return None
+            return None
+    return None
+
+
+def _flow22_leaf_matches(leaf, event) -> bool:
+    """Fallback base match for one validated FLOW22 leaf (fail-closed).
+
+    Mirrors core's content-leaf gates (message_created + guild) for
+    the two content facts and core's missing/non-numeric/bool fact
+    handling for the rest; hour windows are half-open [start, end)
+    in UTC, wrapping past midnight when start > end.
+    """
+    kind = leaf.get("kind")
+    if kind in ("content_has_attachment", "content_length_at_least"):
+        if event.get("type") != "message_created" or not event.get("guild_id"):
+            return False
+        if event.get("is_command_invocation"):
+            return False
+    if kind == "content_has_attachment":
+        for key in _FLOW22_ATTACHMENT_KEYS:
+            if key in event:
+                value = event.get(key)
+                if isinstance(value, bool):
+                    return value
+                if isinstance(value, int):
+                    return value > 0
+                return False
+        count = _flow22_fact_int(event, _FLOW22_ATTACHMENT_COUNT_KEYS)
+        if count is not None:
+            return count > 0
+        attachments = event.get("attachments")
+        if isinstance(attachments, (list, tuple, set)):
+            return len(attachments) > 0
+        return False
+    if kind == "content_length_at_least":
+        length = _flow22_fact_int(event, _FLOW22_CONTENT_LENGTH_KEYS)
+        return length is not None and length >= int(leaf.get("min_chars") or 0)
+    if kind == "hour_in_window":
+        hour = _flow22_fact_int(event, _FLOW22_UTC_HOUR_KEYS)
+        if hour is None or not (0 <= hour <= 23):
+            return False
+        start = int(leaf.get("start_hour"))
+        end = int(leaf.get("end_hour"))
+        if start < end:
+            return start <= hour < end
+        if start > end:
+            return hour >= start or hour < end
+        return False
+    if kind == "member_count_at_least":
+        count = _flow22_fact_int(event, _FLOW22_MEMBER_COUNT_KEYS)
+        return count is not None and count >= int(leaf.get("min_count") or 0)
+    if kind == "account_age_days_at_least":
+        age = _flow22_fact_int(event, _FLOW22_ACCOUNT_AGE_KEYS)
+        return age is not None and age >= int(leaf.get("min_days") or 0)
+    return False
+
+
+def _flow22_eval_entry(entry, event, flow_core, missing, depth=0):
+    """Tri-state tree eval for the fallback (True/False/None=malformed).
+
+    Subtrees without FLOW22 kinds delegate to core's own leaf check
+    so genuine-kind semantics (shape poison included) stay core's;
+    groups mirror core's depth/child-count malformed rules.
+    """
+    if not isinstance(entry, dict):
+        return None
+    max_depth = int(getattr(flow_core, "MAX_BOOL_GROUP_DEPTH", 2) or 2)
+    if "any_of" in entry or "op" in entry:
+        if "any_of" in entry:
+            if set(entry) != {"any_of"}:
+                return None
+            op, children = "or", entry.get("any_of")
+        else:
+            if set(entry) != {"op", "children"}:
+                return None
+            op, children = entry.get("op"), entry.get("children")
+            if op not in (getattr(flow_core, "BOOL_OPS", ("or", "not")) or ()):
+                return None
+        if depth + 1 > max_depth or not isinstance(children, (list, tuple)):
+            return None
+        if op == "not" and len(children) != 1:
+            return None
+        if op == "or" and len(children) < 2:
+            return None
+        results = [
+            _flow22_eval_entry(c, event, flow_core, missing, depth + 1)
+            for c in children
+        ]
+        if any(r is None for r in results):
+            return None
+        return (not results[0]) if op == "not" else any(results)
+    kind = entry.get("kind")
+    if kind in missing:
+        leaf = _flow22_validate_leaf(entry)
+        if leaf is None:
+            return None
+        base = _flow22_leaf_matches(leaf, event)
+        return (not base) if leaf.get("not") is True else base
+    shape_ok = getattr(flow_core, "_leaf_shape_ok", None)
+    if callable(shape_ok) and not shape_ok(entry):
+        return None
+    if "not" in entry and entry.get("not") is not True:
+        return None
+    base_entry = {k: v for k, v in entry.items() if k != "not"}
+    base = bool(flow_core.condition_matches(base_entry, event))
+    return (not base) if entry.get("not") is True else base
+
+
+def _flow22_conditions_match(conditions, event, flow_core, missing) -> bool:
+    """Fallback ``conditions_match`` used only pre-merge (see block)."""
+    if conditions is None:
+        return True
+    if not isinstance(conditions, (list, tuple)):
+        return False
+    max_leaves = int(getattr(flow_core, "MAX_LEAF_CONDITIONS_PER_RULE", 3) or 3)
+    leaves = []
+
+    def _collect(node):
+        if isinstance(node, dict):
+            if "any_of" in node:
+                for c in node.get("any_of") or ():
+                    _collect(c)
+            elif "op" in node:
+                for c in node.get("children") or ():
+                    _collect(c)
+            else:
+                leaves.append(node)
+        else:
+            leaves.append(node)
+
+    for entry in conditions:
+        _collect(entry)
+    if len(leaves) > max_leaves:
+        return False
+    return all(
+        _flow22_eval_entry(entry, event, flow_core, missing) is True
+        for entry in conditions
+    )
+
+
+def _flow22_dispatch_copy_conditions(conditions, event, missing):
+    """Conditions copy core can dispatch: each FLOW22 leaf swapped for
+    a role leaf whose base truth equals the fallback base truth."""
+    actor_roles = {str(r) for r in (event.get("actor_role_ids") or ())}
+    absent_role = next(
+        (c for c in ("999888777666555444", "999888777666555445",
+                     "999888777666555446") if c not in actor_roles),
+        "999888777666555444")
+
+    def _swap(entry):
+        if not isinstance(entry, dict):
+            return copy.deepcopy(entry)
+        if entry.get("kind") in missing and "op" not in entry \
+                and "any_of" not in entry:
+            leaf = _flow22_validate_leaf(entry) or entry
+            base = _flow22_leaf_matches(leaf, event)
+            return {"kind": "actor_lacks_role" if base else "actor_has_role",
+                    "role_id": absent_role}
+        swapped = {}
+        for key, value in entry.items():
+            if key in ("children", "any_of") and isinstance(value, (list, tuple)):
+                swapped[key] = [_swap(c) for c in value]
+            else:
+                swapped[key] = copy.deepcopy(value)
+        return swapped
+
+    return [_swap(c) for c in (conditions or ())]
+
+
 def _flow_condition_payload(cond) -> dict:
     """Shape one condition (leaf or group) for ``validate_rule``.
 
@@ -2965,6 +3520,9 @@ def _flow_condition_payload(cond) -> dict:
         ("literal", cond.literal), ("count", cond.count),
         ("window_seconds", cond.window_seconds), ("minutes", minutes),
         ("actor_id", cond.actor_id),
+        ("min_chars", cond.min_chars), ("start_hour", cond.start_hour),
+        ("end_hour", cond.end_hour), ("min_count", cond.min_count),
+        ("min_days", cond.min_days),
     ) if v is not None}
 
 
@@ -3034,7 +3592,7 @@ def _flow_resolve_rule_payload(req: FlowRuleCreate):
             raise HTTPException(
                 status_code=400, detail=f"Invalid preset ({reason}).")
         expanded_cooldown = expanded.get("cooldown_seconds")
-        ok, reason, normalised = flow_core.validate_rule(expanded)
+        ok, reason, normalised = _flow_validate_rule(expanded)
         if not ok:
             raise HTTPException(
                 status_code=400, detail=f"Invalid rule ({reason}).")
@@ -3045,7 +3603,7 @@ def _flow_resolve_rule_payload(req: FlowRuleCreate):
             except (TypeError, ValueError):
                 cooldown = 0
         return normalised, cooldown
-    ok, reason, normalised = flow_core.validate_rule(_flow_rule_payload(req))
+    ok, reason, normalised = _flow_validate_rule(_flow_rule_payload(req))
     if not ok:
         raise HTTPException(status_code=400, detail=f"Invalid rule ({reason}).")
     return normalised, _flow_cooldown(req)
@@ -3273,6 +3831,109 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
         _message_id = str(req.values.get("message_id"))
     elif record.get("event_type") == "message_created":
         _message_id = _FLOW_SYNTHETIC_MESSAGE_ID
+    # FLOW22 dry-run parity (mirror of the voice/content synthesis
+    # above): synthesize the facts the five new kinds read so a rule
+    # using them can earn its prescribed create -> test -> enable
+    # dry-run — attachment presence, content length, UTC hour,
+    # member count, account age. Positive leaves are targeted (max
+    # wins, hour takes the window start); negated / non-first-OR
+    # leaves are not synthesized, exactly like voice totals. An
+    # explicit req.values fixture (any accepted alias key) still
+    # wins for previewing other branches, presence included (an
+    # explicit None previews the fail-closed branch). Facts live
+    # only on this preview dict under every accepted top-level key
+    # spelling (see _FLOW22_*_KEYS) plus the primary keys in
+    # ``values``; core stays the sole evaluator and fails closed
+    # when a fact is unavailable.
+    _attachment_present = None
+    _content_length = None
+    _utc_hour = None
+    _member_count = None
+    _account_age_days = None
+    for condition in _positive:
+        _kind = condition.get("kind")
+        if _kind == "content_has_attachment":
+            _attachment_present = True
+        elif _kind == "content_length_at_least":
+            _mins = _flow22_strict_int(condition.get("min_chars"))
+            if _mins is not None and _mins > 0:
+                _content_length = max(_content_length or 0, _mins)
+        elif _kind == "hour_in_window" and _utc_hour is None:
+            _start = _flow22_strict_int(condition.get("start_hour"))
+            if _start is not None and 0 <= _start <= 23:
+                _utc_hour = _start
+        elif _kind == "member_count_at_least":
+            _min_count = _flow22_strict_int(condition.get("min_count"))
+            if _min_count is not None and _min_count > 0:
+                _member_count = max(_member_count or 0, _min_count)
+        elif _kind == "account_age_days_at_least":
+            _min_days = _flow22_strict_int(condition.get("min_days"))
+            if _min_days is not None and _min_days >= 0:
+                _account_age_days = max(_account_age_days or 0, _min_days)
+    if _content_length is not None and isinstance(_content_view, str) \
+            and len(_content_view) > _content_length:
+        _content_length = len(_content_view)
+
+    def _flow22_fixture(keys):
+        if isinstance(req.values, dict):
+            for _key in keys:
+                if _key in req.values:
+                    return True, req.values.get(_key)
+        return False, None
+
+    _has_fixture, _value = _flow22_fixture(
+        _FLOW22_ATTACHMENT_KEYS + _FLOW22_ATTACHMENT_COUNT_KEYS
+        + ("attachments",))
+    if _has_fixture:
+        if isinstance(_value, bool):
+            _attachment_present = _value
+        elif isinstance(_value, int):
+            _attachment_present = _value > 0
+        elif isinstance(_value, (list, tuple, set)):
+            _attachment_present = len(_value) > 0
+        else:
+            _attachment_present = None
+    _has_fixture, _value = _flow22_fixture(_FLOW22_CONTENT_LENGTH_KEYS)
+    if _has_fixture:
+        _content_length = _value
+    _has_fixture, _value = _flow22_fixture(_FLOW22_UTC_HOUR_KEYS)
+    if _has_fixture:
+        _utc_hour = _value
+    _has_fixture, _value = _flow22_fixture(_FLOW22_MEMBER_COUNT_KEYS)
+    if _has_fixture:
+        _member_count = _value
+    _has_fixture, _value = _flow22_fixture(_FLOW22_ACCOUNT_AGE_KEYS)
+    if _has_fixture:
+        _account_age_days = _value
+    # An explicit event_timestamp fixture derives the UTC hour the
+    # way core's hour reader does (timestamp wins over a synthesized
+    # window start; an explicit hour-alias fixture above still loses
+    # to it, matching the bot-side synthetic event).
+    _event_timestamp = None
+    if isinstance(req.values, dict) and req.values.get("event_timestamp") \
+            is not None:
+        _event_timestamp = req.values.get("event_timestamp")
+        try:
+            _moment = datetime.fromisoformat(str(_event_timestamp))
+            if _moment.tzinfo is not None:
+                _moment = _moment.astimezone(timezone.utc)
+            _utc_hour = _moment.hour
+        except (TypeError, ValueError):
+            pass
+    if _event_timestamp is None and isinstance(_utc_hour, int) \
+            and not isinstance(_utc_hour, bool) and 0 <= _utc_hour <= 23:
+        _event_timestamp = "2024-01-01T%02d:00:00+00:00" % _utc_hour
+    if _attachment_present is None:
+        _attachment_count = None
+    else:
+        _attachment_count = 1 if _attachment_present else 0
+    values.update({
+        "has_attachment": _attachment_present,
+        "content_length": _content_length,
+        "utc_hour": _utc_hour,
+        "member_count": _member_count,
+        "account_age_days": _account_age_days,
+    })
     return {
         "type": record.get("event_type"),
         "guild_id": str(guild_id),
@@ -3285,6 +3946,37 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
         "old_level": old_level,
         "voice_minutes": _voice_minutes,
         "stream_minutes": _stream_minutes,
+        # FLOW22 preview facts (synthesized/fixture values above):
+        # every accepted top-level spelling carries the same fact so
+        # dispatch reads the preview exactly as seeded.
+        "has_attachment": _attachment_present,
+        "_has_attachment": _attachment_present,
+        "has_attachments": _attachment_present,
+        "attachments_present": _attachment_present,
+        "attachment_count": _attachment_count,
+        "attachments_count": _attachment_count,
+        "attachments": (None if _attachment_present is None
+                        else [{}] if _attachment_present else []),
+        "content_length": _content_length,
+        "message_content_length": _content_length,
+        "message_length": _content_length,
+        "_content_length": _content_length,
+        "content_len": _content_length,
+        "utc_hour": _utc_hour,
+        "event_hour_utc": _utc_hour,
+        "event_hour": _utc_hour,
+        "event_timestamp": _event_timestamp,
+        "hour_utc": _utc_hour,
+        "current_hour_utc": _utc_hour,
+        "hour_of_day_utc": _utc_hour,
+        "current_hour": _utc_hour,
+        "member_count": _member_count,
+        "guild_member_count": _member_count,
+        "server_member_count": _member_count,
+        "guild_size": _member_count,
+        "account_age_days": _account_age_days,
+        "actor_account_age_days": _account_age_days,
+        "user_account_age_days": _account_age_days,
         "trace_id": f"test:{record.get('id')}",
         "depth": 0,
         "origin": "user",
@@ -3765,6 +4457,21 @@ def _flow_preview_message(flow_core, record, decisions):
 
 
 def _flow_dispatch_or_503(flow_core, event, eval_record, ctx_for, switches):
+    # FLOW22 pre-merge fallback (see the FLOW22 block): when the
+    # loaded core does not know a kind this rule carries, evaluate
+    # the tree fail-closed here and dispatch a copy whose FLOW22
+    # leaves carry the same base truth — core still owns ceiling,
+    # limiter, rendering and audit shape. Once core merges the
+    # kinds this branch is unreachable and dispatch is pure core.
+    _missing = set(_flow22_missing_kinds(flow_core))
+    if _missing and _flow22_tree_has_kind(
+            eval_record.get("conditions"), _missing):
+        if not _flow22_conditions_match(
+                eval_record.get("conditions"), event, flow_core, _missing):
+            return []
+        eval_record = dict(eval_record)
+        eval_record["conditions"] = _flow22_dispatch_copy_conditions(
+            eval_record.get("conditions"), event, _missing)
     try:
         decisions, _visited = flow_core.dispatch_decisions(
             event, [eval_record], ctx_for=ctx_for,
@@ -3880,7 +4587,7 @@ def _flow_graph_for_record(record, stored):
     """
     flow_core = _flow_core()
     if stored:
-        ok, _reason, normalised = flow_core.graph_to_rule(
+        ok, _reason, normalised = _flow_graph_to_rule(
             stored, name=record.get("name") or "")
         # M-8: rule_version also covers cooldown/created_by/guild/
         # snapshot, which the graph-normalised dict does not carry —
@@ -4057,7 +4764,16 @@ async def get_flow_catalog(guild_id: str, _: dict = Depends(verify_guild_access)
         "events": list(flow_core.EVENTS),
         "actions": [{"kind": kind, "tier": flow_core.ACTION_TIERS.get(kind)}
                     for kind in flow_core.ACTIONS],
-        "condition_kinds": list(flow_core.CONDITION_KINDS),
+        # FLOW22: union with the five contract kinds (no-ops once
+        # core carries them) plus their advertised param schemas —
+        # the catalog shape the dashboard editor consumes. Ranges
+        # mirror the fallback table; once core merges its kinds,
+        # core validation stays sole authority for acceptance.
+        "condition_kinds": _flow22_effective_condition_kinds(flow_core),
+        "condition_params": {
+            kind: {param: dict(rule) for param, rule in spec.items()}
+            for kind, spec in _FLOW22_CONDITION_PARAMS.items()
+        },
         "template_vars": list(flow_core.TEMPLATE_VARS),
         "rule_states": list(flow_core.RULE_STATES),
         "invoke_keys": list(invoke_registry),
@@ -4503,11 +5219,11 @@ async def put_flow_graph(guild_id: str, rule_id: str, req: FlowGraphIn,
     existing = await _flow_load_rule(guild_id, rule_id)
     name = req.name if req.name is not None else (existing.get("name") or "")
     graph_dict = _flow_graph_dict(req)
-    ok, reason, normalised = flow_core.graph_to_rule(graph_dict, name=name)
+    ok, reason, normalised = _flow_graph_to_rule(graph_dict, name=name)
     if not ok:
         raise HTTPException(status_code=400,
                             detail=f"Invalid graph ({reason}).")
-    _ok, _reason, chain = flow_core.validate_graph(graph_dict)
+    _ok, _reason, chain = _flow_validate_graph(graph_dict)
     candidate = dict(existing)
     candidate.update({
         "name": normalised["name"],
@@ -4549,12 +5265,12 @@ async def convert_flow_graph(guild_id: str, req: FlowGraphIn,
     """
     flow_core = _flow_core()
     graph_dict = _flow_graph_dict(req)
-    ok, reason, normalised = flow_core.graph_to_rule(
+    ok, reason, normalised = _flow_graph_to_rule(
         graph_dict, name=req.name or "")
     if not ok:
         raise HTTPException(status_code=400,
                             detail=f"Invalid graph ({reason}).")
-    _ok, _reason, chain = flow_core.validate_graph(graph_dict)
+    _ok, _reason, chain = _flow_validate_graph(graph_dict)
     await _ensure_shared_db_pool()
     existing_count = await shared_db.count_flow_rules(str(guild_id))
     if existing_count >= flow_core.MAX_RULES_PER_GUILD:
@@ -4624,7 +5340,7 @@ async def dry_run_flow_graph(guild_id: str, rule_id: str,
     graph_applied = False
     if req.graph is not None:
         graph_dict = _flow_graph_dict(req.graph)
-        ok, reason, normalised = flow_core.graph_to_rule(
+        ok, reason, normalised = _flow_graph_to_rule(
             graph_dict, name=record.get("name") or "")
         if not ok:
             raise HTTPException(status_code=400,
