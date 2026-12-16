@@ -30,6 +30,45 @@
   box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
 
+/* First-glance clarity: plain intro, word state labels (never colour alone),
+   and disabled cards muted but still readable. */
+.cmdmgmt-intro {
+  max-width: 680px;
+  line-height: 1.5;
+}
+.cmdmgmt-toggle-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.cmdmgmt-state-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  color: var(--text-primary);
+  background: #fff;
+  white-space: nowrap;
+}
+.cmdmgmt-state-label.is-off {
+  border-style: dashed;
+  color: var(--text-secondary);
+}
+.cmd-card-disabled {
+  /* Motion animate sets the live opacity (0.78); this keeps the class
+     meaningful if the motion values are ever removed. */
+  opacity: 0.78;
+}
+.cmdmgmt-empty {
+  max-width: 560px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
 /* Mobile: category rail stays above the grid (block order), full width
    with its own horizontal scroll; page padding tightens so the
    minmax(min(320px,100%),1fr) grid fits instead of overflowing. */
