@@ -247,6 +247,7 @@ const FormManagementPage = () => {
           <FileText size={48} color="var(--text-muted)" style={{ marginBottom: '16px', opacity: 0.5 }} />
           <h3 style={{ color: 'var(--text-primary)', fontSize: '1.25rem', marginBottom: '8px' }}>{t('pages.formmgmt.empty_title')}</h3>
           <p style={{ color: 'var(--text-secondary)' }}>{t('pages.formmgmt.empty_desc')}</p>
+          <p style={{ color: 'var(--text-secondary)', marginTop: '12px' }}>{t('pages.formmgmt.empty_how')}</p>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '24px' }}>
@@ -302,6 +303,7 @@ const FormManagementPage = () => {
                   </button>
                 )}
               </div>
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '8px', marginBottom: 0 }}>{t('pages.formmgmt.summon_hint')}</p>
             </motion.div>
           ))}
         </div>
