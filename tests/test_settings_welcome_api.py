@@ -32,6 +32,14 @@ USER_ID = "111222333444555666"
 
 WRITE_REQUIRED_DETAIL = "You do not have write permission to perform this action."
 
+# Additive card block on the welcome payload (flow16-welcomecard-web):
+# no Data/welcome_cards store for this guild in tests -> defaults.
+DEFAULT_CARD = {
+    "welcome_enabled": False, "goodbye_enabled": False,
+    "welcome_phrase": "", "goodbye_phrase": "",
+    "has_background": False, "background_media_type": None,
+}
+
 
 def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
     payload = {
@@ -183,7 +191,7 @@ class TestSettingsWelcomeAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {
             "guild_id": GUILD_ID, "enabled": False,
-            "channel_id": None, "message": "",
+            "channel_id": None, "message": "", "card": DEFAULT_CARD,
         })
 
     # ------------------------------------------------------------ round-trip
@@ -201,6 +209,7 @@ class TestSettingsWelcomeAPI(unittest.IsolatedAsyncioTestCase):
             "guild_id": GUILD_ID, "enabled": True,
             "channel_id": "123456789",
             "message": "Hos geldin {member} -> {guild} ({mention})!",
+            "card": DEFAULT_CARD,
         }
         self.assertEqual(put_res.status_code, 200)
         self.assertEqual(put_res.json(), expected)
@@ -221,7 +230,7 @@ class TestSettingsWelcomeAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(put_res.status_code, 200)
         self.assertEqual(put_res.json(), {
             "guild_id": GUILD_ID, "enabled": True,
-            "channel_id": None, "message": "",
+            "channel_id": None, "message": "", "card": DEFAULT_CARD,
         })
         self.assertEqual(get_res.json(), put_res.json())
         self.assertEqual(shared.rows[GUILD_ID], (None, None))
@@ -236,7 +245,7 @@ class TestSettingsWelcomeAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(put_res.status_code, 200)
         self.assertEqual(put_res.json(), {
             "guild_id": GUILD_ID, "enabled": False,
-            "channel_id": None, "message": "",
+            "channel_id": None, "message": "", "card": DEFAULT_CARD,
         })
         self.assertEqual(get_res.json(), put_res.json())
         self.assertNotIn(GUILD_ID, shared.rows)

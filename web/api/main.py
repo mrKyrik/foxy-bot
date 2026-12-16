@@ -11,6 +11,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Depends, UploadFile, File, Form
+from fastapi.responses import FileResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import aiohttp
 from fastapi.middleware.cors import CORSMiddleware
@@ -5599,6 +5600,159 @@ class WelcomeSettingsUpdate(BaseModel):
     message: Optional[str] = None
 
 
+class WelcomeCardSettingsUpdate(BaseModel):
+    welcome_enabled: Optional[bool] = None
+    goodbye_enabled: Optional[bool] = None
+    welcome_phrase: Optional[str] = None
+    goodbye_phrase: Optional[str] = None
+
+
+# Welcome/goodbye card backgrounds (shared seam with the bot renderer):
+# Data/welcome_cards/<guild_id>.<png|jpg|webp> is the background image and
+# Data/welcome_cards/<guild_id>.json is the same-name sidecar holding
+# welcome_enabled / goodbye_enabled / welcome_phrase / goodbye_phrase.
+# This API reads and writes exactly that store -- never a second one.
+# Validation mirrors the rank-background upload (/api/upload-banner):
+# 5MB cap, magic-byte sniff, 4000x4000 and 10-megapixel caps (GIF is not
+# accepted here; only png/jpg/webp). Phrase caps mirror the welcome
+# message cap (1000 chars, above).
+WELCOME_CARD_MAX_BYTES = 5 * 1024 * 1024
+WELCOME_CARD_MAX_DIMENSION = 4000
+WELCOME_CARD_MAX_PIXELS = 10_000_000
+WELCOME_CARD_PHRASE_MAX = 1000
+_WELCOME_CARD_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
+_WELCOME_CARD_MEDIA_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+_WELCOME_CARD_CONTENT_TYPES = {
+    "image/png": (".png", "image/png", "PNG"),
+    "image/jpeg": (".jpg", "image/jpeg", "JPEG"),
+    "image/jpg": (".jpg", "image/jpeg", "JPEG"),
+    "image/webp": (".webp", "image/webp", "WEBP"),
+}
+
+
+def _welcome_card_dir() -> Path:
+    override = os.getenv("WELCOME_CARD_DIR") or os.getenv("WELCOME_CARDS_DIR")
+    if override:
+        return Path(override)
+    return Path(BASE_DIR) / "Data" / "welcome_cards"
+
+
+def _welcome_card_guild_id(guild_id: str) -> str:
+    # The guild id becomes a filename; keep it a plain snowflake so no
+    # path traversal or separator can ever reach the filesystem.
+    guild_str = str(guild_id)
+    if not re.fullmatch(r"\d{1,20}", guild_str):
+        raise HTTPException(status_code=400, detail="Invalid guild_id.")
+    return guild_str
+
+
+def _welcome_card_defaults() -> dict:
+    return {
+        "welcome_enabled": False,
+        "goodbye_enabled": False,
+        "welcome_phrase": "",
+        "goodbye_phrase": "",
+    }
+
+
+def _read_welcome_card_sidecar(guild_id: str) -> dict:
+    """Raw sidecar dict (unknown keys preserved on write), {} if absent."""
+    path = _welcome_card_dir() / f"bg-{guild_id}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _normalized_welcome_card(sidecar: dict) -> dict:
+    card = _welcome_card_defaults()
+    for key in ("welcome_enabled", "goodbye_enabled"):
+        if key in sidecar:
+            card[key] = bool(sidecar[key])
+    for key in ("welcome_phrase", "goodbye_phrase"):
+        if key in sidecar and sidecar[key] is not None:
+            card[key] = str(sidecar[key])
+    return card
+
+
+def _find_welcome_card_background(guild_id: str):
+    directory = _welcome_card_dir()
+    for ext in _WELCOME_CARD_EXTENSIONS:
+        candidate = directory / f"bg-{guild_id}{ext}"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _welcome_card_payload(guild_id: str) -> dict:
+    if not re.fullmatch(r"\d{1,20}", str(guild_id)):
+        card = _welcome_card_defaults()
+        card["has_background"] = False
+        card["background_media_type"] = None
+        return card
+    background = _find_welcome_card_background(guild_id)
+    card = _normalized_welcome_card(_read_welcome_card_sidecar(guild_id))
+    card["has_background"] = background is not None
+    card["background_media_type"] = (
+        _WELCOME_CARD_MEDIA_TYPES.get(background.suffix.lower())
+        if background is not None else None
+    )
+    return card
+
+
+def _atomic_write_file(path: Path, content: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        tmp_path.write_bytes(content)
+        os.replace(tmp_path, path)
+    finally:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
+def _write_welcome_card_sidecar(guild_id: str, card: dict) -> dict:
+    # Preserve any keys this API does not own; the four card keys win.
+    raw = _read_welcome_card_sidecar(guild_id)
+    normalized = _normalized_welcome_card(card)
+    raw.update(normalized)
+    path = _welcome_card_dir() / f"bg-{guild_id}.json"
+    _atomic_write_file(
+        path, json.dumps(raw, ensure_ascii=False, indent=2).encode("utf-8"))
+    return normalized
+
+
+def _sniff_welcome_card_image(content: bytes, content_type) -> tuple:
+    """(extension, media_type, PIL format) from magic bytes; the declared
+    content-type must agree (png/jpg/webp only -- no GIF here)."""
+    detected = None
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        detected = (".png", "image/png", "PNG")
+    elif content.startswith(b"\xff\xd8\xff"):
+        detected = (".jpg", "image/jpeg", "JPEG")
+    elif content.startswith(b"RIFF") and b"WEBP" in content[:16]:
+        detected = (".webp", "image/webp", "WEBP")
+    if detected is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid file format. Only PNG, JPG and WEBP images are accepted.")
+    declared = str(content_type or "").split(";")[0].strip().lower()
+    expected = _WELCOME_CARD_CONTENT_TYPES.get(declared)
+    if expected is None or expected[1] != detected[1]:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid file format. Only PNG, JPG and WEBP images are accepted.")
+    return detected
+
+
 def _welcome_payload(guild_id: str, row) -> dict:
     # row is Database.get_welcome_settings' (channel_id, message) tuple or
     # None. There is no `enabled` column: a saved row (even both NULLs, the
@@ -5617,6 +5771,9 @@ def _welcome_payload(guild_id: str, row) -> dict:
         "enabled": row is not None,
         "channel_id": str(channel_id) if channel_id else None,
         "message": str(message) if message else "",
+        # Additive card block (welcome/goodbye card backgrounds + sidecar
+        # flags/phrases from Data/welcome_cards/); older clients ignore it.
+        "card": _welcome_card_payload(str(guild_id)),
     }
 
 
@@ -5672,6 +5829,118 @@ async def mint_welcome_card_token_endpoint(guild_id: str, payload: dict = Depend
         logger.exception("welcome card token mint failed guild_id=%s", guild_id)
         raise HTTPException(status_code=500, detail="Could not create the upload token.")
     return {"token": token, "expires_at": expires_at}
+@app.post("/api/settings/welcome/{guild_id}/card/background")
+async def upload_welcome_card_background(
+        guild_id: str, file: UploadFile = File(...),
+        _: dict = Depends(verify_write_access)):
+    guild_str = _welcome_card_guild_id(guild_id)
+    if not Image:
+        raise HTTPException(status_code=500, detail="Pillow not installed on server")
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Empty file.")
+    if len(content) > WELCOME_CARD_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="File is too large (max 5MB).")
+    ext, media_type, expected_format = _sniff_welcome_card_image(
+        content, file.content_type)
+    try:
+        Image.MAX_IMAGE_PIXELS = WELCOME_CARD_MAX_PIXELS
+        with Image.open(io.BytesIO(content)) as img:
+            if (img.format or "").upper() != expected_format:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Invalid file format. Only PNG, JPG and WEBP images are accepted.")
+            if img.width > WELCOME_CARD_MAX_DIMENSION or img.height > WELCOME_CARD_MAX_DIMENSION:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Image resolution is too high. You can upload at most 4000x4000 pixels.")
+            if img.width * img.height > WELCOME_CARD_MAX_PIXELS:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Image resolution is too high. You can upload at most 4000x4000 pixels.")
+            img.verify()
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Welcome card background could not be processed guild_id=%s", guild_str)
+        raise HTTPException(
+            status_code=400,
+            detail="The image could not be processed. Please upload a valid PNG, JPG or WEBP file.")
+    directory = _welcome_card_dir()
+    destination = directory / f"bg-{guild_str}{ext}"
+    _atomic_write_file(destination, content)
+    # Replace any prior background stored under a different extension.
+    for other_ext in _WELCOME_CARD_EXTENSIONS:
+        if other_ext == ext:
+            continue
+        try:
+            (directory / f"bg-{guild_str}{other_ext}").unlink(missing_ok=True)
+        except Exception:
+            pass
+    # Sidecar defaults on first upload; existing flags/phrases preserved.
+    _write_welcome_card_sidecar(
+        guild_str, _normalized_welcome_card(_read_welcome_card_sidecar(guild_str)))
+    return {"status": "success", "card": _welcome_card_payload(guild_str)}
+
+
+@app.delete("/api/settings/welcome/{guild_id}/card/background")
+async def delete_welcome_card_background(
+        guild_id: str, _: dict = Depends(verify_write_access)):
+    guild_str = _welcome_card_guild_id(guild_id)
+    directory = _welcome_card_dir()
+    for ext in _WELCOME_CARD_EXTENSIONS:
+        try:
+            (directory / f"bg-{guild_str}{ext}").unlink(missing_ok=True)
+        except Exception:
+            pass
+    # Card mode off for both directions until a new background is uploaded;
+    # phrases are kept so re-uploading restores the previous wording.
+    card = _normalized_welcome_card(_read_welcome_card_sidecar(guild_str))
+    card["welcome_enabled"] = False
+    card["goodbye_enabled"] = False
+    _write_welcome_card_sidecar(guild_str, card)
+    return {"status": "success", "card": _welcome_card_payload(guild_str)}
+
+
+@app.get("/api/settings/welcome/{guild_id}/card/background")
+async def get_welcome_card_background(
+        guild_id: str, _: dict = Depends(verify_guild_access)):
+    guild_str = _welcome_card_guild_id(guild_id)
+    background = _find_welcome_card_background(guild_str)
+    if background is None:
+        raise HTTPException(
+            status_code=404, detail="No welcome card background for this server.")
+    media_type = _WELCOME_CARD_MEDIA_TYPES.get(
+        background.suffix.lower(), "application/octet-stream")
+    return FileResponse(background, media_type=media_type)
+
+
+@app.put("/api/settings/welcome/{guild_id}/card")
+async def update_welcome_card_settings(
+        guild_id: str, req: WelcomeCardSettingsUpdate,
+        _: dict = Depends(verify_write_access)):
+    guild_str = _welcome_card_guild_id(guild_id)
+    card = _normalized_welcome_card(_read_welcome_card_sidecar(guild_str))
+    if req.welcome_enabled is not None:
+        card["welcome_enabled"] = bool(req.welcome_enabled)
+    if req.goodbye_enabled is not None:
+        card["goodbye_enabled"] = bool(req.goodbye_enabled)
+    for field in ("welcome_phrase", "goodbye_phrase"):
+        value = getattr(req, field)
+        if value is not None:
+            cleaned = str(value).strip()
+            if len(cleaned) > WELCOME_CARD_PHRASE_MAX:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Invalid {field} (at most {WELCOME_CARD_PHRASE_MAX} characters).")
+            card[field] = cleaned
+    if (card["welcome_enabled"] or card["goodbye_enabled"]) \
+            and _find_welcome_card_background(guild_str) is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Upload a card background before enabling a card direction.")
+    _write_welcome_card_sidecar(guild_str, card)
+    return {"status": "success", "card": _welcome_card_payload(guild_str)}
 
 
 # Join auto-role (Discord: f.setup -> Role Menu -> Save auto-role,
