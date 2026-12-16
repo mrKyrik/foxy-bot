@@ -10,6 +10,38 @@ import { useLocale } from '../i18n/LocaleContext.jsx';
 // strings (core/string_overrides.OVERRIDABLE_KEYS). Blank text falls
 // back to the locale default. The same overrides are manageable in
 // Discord via Welcome -> Custom texts.
+//
+// Each raw key is shown with a human label + hint describing WHEN the
+// text appears in the bot (source: core/onboarding.py
+// build_welcome_embed / build_landing_embed and
+// Events/onboarding.py's welcome ping line; the short labels mirror
+// core/string_overrides.OVERRIDABLE_KEYS -> setup.welcome_override.*).
+// The raw key itself is demoted to a small caption, and the current
+// default text (API default_text, resolved from the bot locale
+// catalog) is shown as a preview instead of a bare "(default text)".
+const STRINGOVR_META = {
+  'tour.welcome_title': {
+    labelKey: 'pages.stringovr.label_tour_welcome_title',
+    hintKey: 'pages.stringovr.hint_tour_welcome_title',
+  },
+  'tour.welcome_body': {
+    labelKey: 'pages.stringovr.label_tour_welcome_body',
+    hintKey: 'pages.stringovr.hint_tour_welcome_body',
+  },
+  'tour.welcome_guidance': {
+    labelKey: 'pages.stringovr.label_tour_welcome_guidance',
+    hintKey: 'pages.stringovr.hint_tour_welcome_guidance',
+  },
+  'tour.footer_private': {
+    labelKey: 'pages.stringovr.label_tour_footer_private',
+    hintKey: 'pages.stringovr.hint_tour_footer_private',
+  },
+  'events.welcome_ping': {
+    labelKey: 'pages.stringovr.label_events_welcome_ping',
+    hintKey: 'pages.stringovr.hint_events_welcome_ping',
+  },
+};
+
 const StringOverridesPage = () => {
   const { activeGuildId, guildPermission } = useContext(GuildContext);
   const { t } = useLocale();
@@ -88,20 +120,42 @@ const StringOverridesPage = () => {
         <p style={{ color: 'var(--text-muted)' }}>{t('pages.stringovr.empty')}</p>
       ) : (
         <div style={{ display: 'grid', gap: '16px', maxWidth: '760px' }}>
-          {keys.map((entry) => (
+          {keys.map((entry) => {
+            const meta = STRINGOVR_META[entry.key];
+            const label = meta ? t(meta.labelKey) : entry.key;
+            const hintId = `stringovr-hint-${entry.key}`;
+            const defaultId = `stringovr-default-${entry.key}`;
+            const defaultText = entry.default_text || '';
+            return (
             <div key={entry.key} style={{ background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '16px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <strong><code>{entry.key}</code></strong>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px' }}>
+                <label htmlFor={`stringovr-${entry.key}`} style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '1rem' }}>
+                  {label}
+                </label>
                 {savedKey === entry.key && <span style={{ color: '#16a34a', fontSize: '13px' }}>{t('common.saved')}</span>}
               </div>
+              {meta && (
+                <p id={hintId} style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginTop: '6px', marginBottom: 0 }}>
+                  {t(meta.hintKey)}
+                </p>
+              )}
               <textarea
+                id={`stringovr-${entry.key}`}
+                aria-describedby={meta ? `${hintId} ${defaultId}` : defaultId}
                 style={{ ...inputStyle, marginTop: '10px', resize: 'vertical' }}
                 rows={3}
                 value={drafts[entry.key] || ''}
                 disabled={!canWrite}
                 onChange={(e) => setDrafts({ ...drafts, [entry.key]: e.target.value })}
-                placeholder={t('pages.stringovr.default_placeholder')}
+                placeholder={defaultText || t('pages.stringovr.default_placeholder')}
               />
+              <p id={defaultId} style={{ color: 'var(--text-muted)', fontSize: '0.8125rem', marginTop: '8px', marginBottom: 0, whiteSpace: 'pre-wrap' }}>
+                <span style={{ fontWeight: 600 }}>{t('pages.stringovr.current_default_label')}</span>{' '}
+                {defaultText || t('pages.stringovr.default_placeholder')}
+              </p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '6px', marginBottom: 0 }}>
+                <code>{entry.key}</code>
+              </p>
               {canWrite && (
                 <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
                   <button style={buttonStyle} onClick={() => handleSave(entry.key)}>{t('common.save')}</button>
@@ -111,7 +165,8 @@ const StringOverridesPage = () => {
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
       {!canWrite && <p style={{ color: 'var(--text-muted)', marginTop: '12px' }}>{t('pages.stringovr.no_write')}</p>}

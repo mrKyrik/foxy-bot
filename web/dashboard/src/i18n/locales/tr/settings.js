@@ -135,6 +135,7 @@ export default {
   'settings.role_menus.publish_invalid_mode': 'Geçerli bir menü modu seçin (açılır menü veya düğmeler).',
   'settings.role_menus.publish_failed': 'Rol menüsü yayımlama isteği gönderilemedi. Lütfen tekrar deneyin.',
   'settings.page.title': 'Sistem Ayarları',
+  'settings.page.sections_nav': 'Bu sayfadaki bölümler',
   'settings.page.subtitle': 'Botun genel ayarlarını ve loglama kurallarını yönetin.',
   'settings.page.discord_only_note': "Bazı ayarlar yalnızca Discord’da var: seviye ve rol menüsü yayınlama (`f.setup`). Bu sayfadaki kamera ve özel oda log anahtarları ise yalnızca web panelindedir.",
   'settings.page.settings_loading': 'Ayarlar Yükleniyor...',

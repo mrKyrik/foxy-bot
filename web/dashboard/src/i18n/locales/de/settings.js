@@ -135,6 +135,7 @@ export default {
   'settings.role_menus.publish_invalid_mode': 'Wähle einen gültigen Menümodus (Dropdown oder Schaltflächen).',
   'settings.role_menus.publish_failed': 'Die Anforderung konnte nicht gesendet werden. Bitte versuche es erneut.',
   'settings.page.title': 'Systemeinstellungen',
+  'settings.page.sections_nav': 'Abschnitte auf dieser Seite',
   'settings.page.subtitle': 'Verwalten Sie die allgemeinen Einstellungen und die Protokollregeln des Bots.',
   'settings.page.discord_only_note': "Manche Einstellungen gibt es nur in Discord: Level- und Rollenmenü-Veröffentlichung (`f.setup`). Die Kamera- und Privatraum-Log-Schalter auf dieser Seite gibt es nur im Web-Panel.",
   'settings.page.settings_loading': 'Einstellungen werden geladen...',

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { motion } from 'framer-motion';
-import { Settings, MessageSquare, Mic, Shield, Server, AlertTriangle, Ticket, UserCheck, UserPlus, Users, Hash, Loader, Headphones, Trash2, CheckCircle, FileText, Trophy, Plus } from 'lucide-react';
+import { Settings, MessageSquare, Mic, Shield, Server, AlertTriangle, Ticket, UserCheck, UserPlus, Users, Hash, Loader, Headphones, Trash2, CheckCircle, FileText, Trophy, Plus, Sparkles } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getRequestError } from '../utils/apiError';
@@ -93,6 +93,21 @@ const CATEGORIES = [
   { id: 'rol',     labelKey: 'settings.category.rol',            icon: <Users size={18} />,        channelKey: 'rol_channel'      },
   { id: 'oda',     labelKey: 'settings.category.oda',       icon: <Headphones size={18} />,   channelKey: 'oda_channel'      },
   { id: 'seviye',  labelKey: 'settings.category.seviye',    icon: <Trophy size={18} />,        channelKey: null               },
+];
+
+// Always-visible sections stacked above the log-switch categories. The
+// category nav only switches the right-hand pane, so these panels need
+// their own jump links; the page root is their scroll container.
+const SETTINGS_SECTION_LINKS = [
+  { id: 'settings-section-language', labelKey: 'settings.language.title' },
+  { id: 'settings-section-welcome', labelKey: 'settings.welcome.title' },
+  { id: 'settings-section-join-verify', labelKey: 'settings.join_verify.title' },
+  { id: 'settings-section-auto-role', labelKey: 'settings.auto_role.title' },
+  { id: 'settings-section-automod', labelKey: 'settings.automod.title' },
+  { id: 'settings-section-giveaways', labelKey: 'settings.giveaways.title' },
+  { id: 'settings-section-role-menus', labelKey: 'settings.role_menus.title' },
+  { id: 'settings-section-polls', labelKey: 'settings.polls.title' },
+  { id: 'settings-section-log-switches', labelKey: 'settings.page.log_switches' },
 ];
 
 // AutoMod filters (core.automod_rules RULE_KEYS order). Depth rules
@@ -1170,6 +1185,11 @@ const SettingsPage = () => {
 
   const activeCat = CATEGORIES.find(c => c.id === activeCategory);
 
+  const scrollToSettingsSection = (sectionId) => {
+    const el = document.getElementById(sectionId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const isReadOnlyLanguage = guildPermission !== 'write' && guildPermission !== 'owner';
   const languageDirty = languageLoaded && !!selectedLanguage && selectedLanguage !== (serverLanguage ?? "");
   const canSaveLanguage = languageLoaded && !isReadOnlyLanguage && languageDirty && !languageSaving;
@@ -1205,8 +1225,13 @@ const SettingsPage = () => {
   const isReadOnlyGiveawayStart = guildPermission !== 'write' && guildPermission !== 'owner';
   const isReadOnlyRoleMenuPublish = guildPermission !== 'write' && guildPermission !== 'owner';
 
+  // Root cause of the unreachable Welcome panel: this column used to be
+  // height:100% with no overflow, nested inside LogSystemLayout's
+  // overflow:hidden route wrapper, so the stacked always-visible panels
+  // (language, welcome, ...) were clipped at the viewport bottom with
+  // no way to scroll to them. The root is now the scroll container.
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
+    <div className="settings-page-scroll" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', padding: '24px', boxSizing: 'border-box' }}>
       <header style={{ marginBottom: '24px' }}>
         <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Settings size={32} color="var(--accent-blue)" /> {t('settings.page.title')}
@@ -1215,6 +1240,20 @@ const SettingsPage = () => {
         <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('settings.page.discord_only_note')}</p>
       </header>
 
+      <nav aria-label={t('settings.page.sections_nav')} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '24px' }}>
+        {SETTINGS_SECTION_LINKS.map((section) => (
+          <button
+            key={section.id}
+            type="button"
+            onClick={() => scrollToSettingsSection(section.id)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '999px', border: '1px solid var(--panel-border)', background: 'rgba(17, 21, 8, 0.03)', color: 'var(--text-secondary)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit' }}
+          >
+            {section.id === 'settings-section-welcome' && <Sparkles size={14} aria-hidden="true" />}
+            {t(section.labelKey)}
+          </button>
+        ))}
+      </nav>
+
       {loadError && (
         <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
           {loadError}
@@ -1222,7 +1261,7 @@ const SettingsPage = () => {
       )}
 
       {/* ── Server language (independent of category, always visible) ── */}
-      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+      <div id="settings-section-language" className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px', scrollMarginTop: '16px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.language.title')}
         </h2>
@@ -1312,7 +1351,7 @@ const SettingsPage = () => {
       </div>
 
       {/* ── Welcome channel (independent of category, always visible) ── */}
-      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+      <div id="settings-section-welcome" className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px', scrollMarginTop: '16px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.welcome.title')}
         </h2>
@@ -1435,7 +1474,7 @@ const SettingsPage = () => {
       </div>
 
       {/* ── Join verification (independent of category, always visible) ── */}
-      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+      <div id="settings-section-join-verify" className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px', scrollMarginTop: '16px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.join_verify.title')}
         </h2>
@@ -1540,7 +1579,7 @@ const SettingsPage = () => {
       </div>
 
       {/* ── Join auto-role (independent of category, always visible) ── */}
-      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+      <div id="settings-section-auto-role" className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px', scrollMarginTop: '16px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.auto_role.title')}
         </h2>
@@ -1615,7 +1654,7 @@ const SettingsPage = () => {
       </div>
 
       {/* ── AutoMod (independent of category, always visible) ── */}
-      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+      <div id="settings-section-automod" className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px', scrollMarginTop: '16px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Shield size={20} color="var(--color-cyan)" /> {t('settings.automod.title')}
         </h2>
@@ -1776,7 +1815,7 @@ const SettingsPage = () => {
       </div>
       {/* ── Active giveaways (list + web cancel; independent of category) ── */}
       {/* ── Active giveaways (independent of category) ── */}
-      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+      <div id="settings-section-giveaways" className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px', scrollMarginTop: '16px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.giveaways.title')}
         </h2>
@@ -2039,7 +2078,7 @@ const SettingsPage = () => {
       </div>
 
       {/* ── Role menus (list + web publish; independent of category) ── */}
-      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+      <div id="settings-section-role-menus" className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px', scrollMarginTop: '16px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.role_menus.title')}
         </h2>
@@ -2158,7 +2197,7 @@ const SettingsPage = () => {
       </div>
 
       {/* ── Active polls (list + web end; independent of category) ── */}
-      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+      <div id="settings-section-polls" className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px', scrollMarginTop: '16px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.polls.title')}
         </h2>
@@ -2257,12 +2296,31 @@ const SettingsPage = () => {
         </p>
       </div>
 
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden', gap: '24px' }}>
+      <div id="settings-section-log-switches" className="settings-category-row" style={{ scrollMarginTop: '16px' }}>
         {/* Left menu (categories) */}
-        <div className="glass-panel" style={{ width: '280px', borderRadius: '16px', padding: '20px 12px', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto' }}>
+        <div className="glass-panel settings-category-nav" style={{ borderRadius: '16px', padding: '20px 12px', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto' }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '12px', paddingLeft: '12px', textTransform: 'uppercase', letterSpacing: '1px' }}>
             {t('settings.page.log_switches')}
           </div>
+          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px', paddingLeft: '12px', textTransform: 'uppercase', letterSpacing: '1px' }}>
+            {t('settings.page.sections_nav')}
+          </div>
+          <motion.div
+            whileHover={{ scale: 1.02, x: 4 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => scrollToSettingsSection('settings-section-welcome')}
+            style={{ padding: '12px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px', fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-secondary)', background: 'transparent', border: '1px solid transparent', transition: 'background 0.2s, color 0.2s' }}
+          >
+            <Sparkles size={18} /> {t('settings.welcome.title')}
+          </motion.div>
+          <motion.div
+            whileHover={{ scale: 1.02, x: 4 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => scrollToSettingsSection('settings-section-language')}
+            style={{ padding: '12px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px', fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-secondary)', background: 'transparent', border: '1px solid transparent', transition: 'background 0.2s, color 0.2s' }}
+          >
+            <Server size={18} /> {t('settings.language.title')}
+          </motion.div>
           {CATEGORIES.map(cat => {
             const isActive = activeCategory === cat.id;
             return (
@@ -2286,7 +2344,7 @@ const SettingsPage = () => {
         </div>
 
         {/* Main content */}
-        <div className="glass-panel" style={{ flex: 1, borderRadius: '16px', padding: '32px', overflowY: 'auto' }}>
+        <div className="glass-panel settings-category-pane" style={{ flex: 1, borderRadius: '16px', padding: '32px' }}>
           {loading ? (
             <div style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> {t('settings.page.settings_loading')}

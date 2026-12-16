@@ -4838,15 +4838,44 @@ class SuggestionSettingsUpdate(BaseModel):
 
 @app.get("/api/string-overrides/{guild_id}")
 async def get_string_overrides(guild_id: str, _: dict = Depends(verify_guild_access)):
+    from core.i18n import DEFAULT_LOCALE as BOT_DEFAULT_LOCALE
+    from core.i18n import normalize_locale as _normalize_bot_locale
+    from core.i18n import t as bot_t
     from core.string_overrides import OVERRIDABLE_KEYS
 
     await _ensure_shared_db_pool()
     overrides = await shared_db.get_guild_string_overrides(guild_id)
+    # Current default text per key, resolved from the bot locale
+    # catalog in the guild's language (falling back to the bot default
+    # locale on any failure) so the panel can preview what blank text
+    # falls back to instead of a bare "(default text)" placeholder.
+    default_locale = BOT_DEFAULT_LOCALE
+    conn = None
+    try:
+        conn = await get_db_connection()
+        if conn:
+            raw_locale = await _read_guild_language(conn.cursor(), guild_id)
+            default_locale = _normalize_bot_locale(raw_locale) or BOT_DEFAULT_LOCALE
+    except Exception as exc:
+        logger.warning("string-overrides: guild language read failed (%s); using default locale", exc, exc_info=True)
+        default_locale = BOT_DEFAULT_LOCALE
+    finally:
+        if conn:
+            try:
+                await conn.close()
+            except Exception:
+                pass
     keys = [
-        {"key": key, "label_key": label, "text": (overrides or {}).get(key, "")}
+        {
+            "key": key,
+            "label_key": label,
+            "text": (overrides or {}).get(key, ""),
+            "default_text": bot_t(key, default_locale),
+            "default_locale": default_locale,
+        }
         for key, label in OVERRIDABLE_KEYS.items()
     ]
-    return {"keys": keys, "overrides": overrides or {}}
+    return {"keys": keys, "overrides": overrides or {}, "default_locale": default_locale}
 
 @app.post("/api/string-overrides/{guild_id}")
 async def set_string_override(guild_id: str, req: StringOverrideUpdate, _: dict = Depends(verify_write_access)):

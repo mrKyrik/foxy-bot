@@ -12,6 +12,7 @@ export default {
   'settings.language.read_only': 'Necesitas permiso de escritura para cambiar este ajuste.',
   'settings.language.not_loaded': 'No se pudo cargar el idioma del servidor. Actualiza la página e inténtalo de nuevo.',
   'settings.page.title': 'Ajustes del sistema',
+  'settings.page.sections_nav': 'Secciones de esta página',
   'settings.page.subtitle': 'Gestiona los ajustes generales del bot y sus reglas de registro.',
   'settings.page.discord_only_note': 'Algunos ajustes solo existen en Discord: la configuración de niveles y la publicación de menús de roles (`f.setup`). Los interruptores de registro de cámara y salas privadas de esta página solo existen en el panel web.',
   'settings.page.settings_loading': 'Cargando ajustes...',

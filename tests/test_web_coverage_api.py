@@ -164,6 +164,25 @@ class TestStringOverrides(WebCoverageBase):
         self.assertEqual(keys["tour.welcome_title"], "Selam")
         self.assertEqual(keys["tour.welcome_body"], "")
 
+    def test_get_includes_current_default_text_from_bot_locale(self):
+        # The panel previews what blank text falls back to: every key
+        # carries default_text resolved from the bot locale catalog
+        # (guild language, else the bot default locale) plus its
+        # setup-panel label_key, never the raw key itself.
+        from core.i18n import t as bot_t
+
+        r = self.client.get(f"/api/string-overrides/{GUILD}")
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertIn(body["default_locale"], ("en", "tr", "de", "fr", "es"))
+        by_key = {k["key"]: k for k in body["keys"]}
+        for key, entry in by_key.items():
+            self.assertEqual(entry["default_text"], bot_t(key, body["default_locale"]), key)
+            self.assertNotEqual(entry["default_text"], key, key)
+            self.assertTrue(entry["label_key"].startswith("setup.welcome_override.label_"), key)
+        self.assertIn("{guild}", by_key["tour.welcome_title"]["default_text"])
+        self.assertIn("{mention}", by_key["events.welcome_ping"]["default_text"])
+
     def test_post_set_and_blank_deletes(self):
         r = self.client.post(f"/api/string-overrides/{GUILD}",
                              json={"key": "tour.welcome_body", "text": "Hoş geldin"})
