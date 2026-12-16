@@ -13,7 +13,7 @@ test('main nav includes Settings linked to /logs/settings in the system group', 
   assert.equal(settings.group, 'system');
 });
 
-test('main nav keeps every pre-existing route unchanged (plus settings)', () => {
+test('main nav keeps every pre-existing route (panel-access replaces /auth; /auth stays a route alias in App.jsx)', () => {
   const groups = buildMainNavGroups({ hasGuild: true });
   const routes = allRoutes(groups);
   const expected = [
@@ -29,7 +29,7 @@ test('main nav keeps every pre-existing route unchanged (plus settings)', () => 
     '/anti-nuke',
     '/logs/ses',
     '/logs/settings',
-    '/auth',
+    '/panel-access',
   ];
   assert.deepEqual([...routes].sort(), [...expected].sort());
   assert.equal(new Set(routes).size, routes.length, 'no duplicate routes');
@@ -45,17 +45,17 @@ test('groups render in main -> manage -> community -> system order', () => {
   }
 });
 
-test('Authorization is visible to non-owner managers (any guild), hidden without a guild', () => {
-  const authItem = MAIN_NAV_ITEMS.find((i) => i.to === '/auth');
+test('Panel Access is visible to non-owner managers (any guild), hidden without a guild', () => {
+  const authItem = MAIN_NAV_ITEMS.find((i) => i.to === '/panel-access');
   assert.ok(authItem);
   assert.equal(authItem.requiresGuild, true);
   assert.equal(authItem.ownerOnly, undefined, 'auth must not be owner-gated');
 
   const withGuild = allItems(buildMainNavGroups({ hasGuild: true }));
-  assert.ok(withGuild.some((i) => i.to === '/auth'), 'visible when a guild is selected');
+  assert.ok(withGuild.some((i) => i.to === '/panel-access'), 'visible when a guild is selected');
 
   const withoutGuild = allItems(buildMainNavGroups({ hasGuild: false }));
-  assert.ok(!withoutGuild.some((i) => i.to === '/auth'), 'hidden with no guild to authorize');
+  assert.ok(!withoutGuild.some((i) => i.to === '/panel-access'), 'hidden with no guild to authorize');
   // Settings stays reachable regardless; the log layout shows the
   // explanatory zero-guild screen instead of a blank panel.
   assert.ok(withoutGuild.some((i) => i.to === '/logs/settings'));

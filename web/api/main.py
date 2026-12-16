@@ -575,12 +575,20 @@ async def verify_guild_access(guild_id: str, payload: dict = Depends(verify_toke
                         elif "read" in role_perms:
                             role_perm_level = "read"
                     
-                    # Resolve highest permission: write > read
+                    # Resolve highest permission across user+role rows: write > read
+                    # (flow13-panelperm C4: a user 'read' row no longer silently
+                    # shadows a role 'write' row; previously the elif made the
+                    # user row win outright regardless of level).
                     final_perm = "read" # Default to read
+                    candidate_levels = []
                     if user_perm:
-                        final_perm = user_perm["permission_level"]
-                    elif role_perm_level:
-                        final_perm = role_perm_level
+                        candidate_levels.append(user_perm["permission_level"])
+                    if role_perm_level:
+                        candidate_levels.append(role_perm_level)
+                    if "write" in candidate_levels:
+                        final_perm = "write"
+                    elif candidate_levels:
+                        final_perm = candidate_levels[0]
                         
                     payload["guild_permission"] = final_perm
                 except Exception as e:
@@ -4735,7 +4743,8 @@ async def create_action(guild_id: str, req: ActionCreate, _: dict = Depends(veri
         await conn.commit()
         return {"status": "success"}
 
-# --- PANEL AUTHENTICATION / RBAC ---
+# --- PANEL ACCESS PERMISSIONS / RBAC (grant/revoke of read/write tiers;
+# not login authentication — entry is gated by the JWT allowed_guilds tier) ---
 
 class PanelAuthUpdate(BaseModel):
     target_id: str

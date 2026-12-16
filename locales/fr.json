@@ -3898,7 +3898,7 @@
     "list_title": "🛡️ Permissions de commandes personnalisées",
     "no_special_role": "Aucun rôle spécial n'est attribué pour cette commande.",
     "not_a_category": "Le salon sélectionné n'est pas une catégorie. Veuillez sélectionner une catégorie.",
-    "panel_granted_body": "L'accès au panneau web a été accordé à {target}.\n**Niveau :** `{level}`",
+    "panel_granted_body": "L'accès au panneau web a été accordé à {target}.\n**Niveau :** `{level}`\n**Remarque (deux niveaux) :** cette attribution définit uniquement le niveau lecture/écriture *dans* les serveurs que la personne peut déjà rejoindre. L'entrée exige toujours Administrateur/Gérer le serveur sur Discord (ou un rôle de modération) à la connexion — une attribution seule ne laisse entrer personne.",
     "panel_granted_title": "🛡️ Accès au panneau accordé",
     "panel_invalid_level": "Niveau invalide. Utilisez `read` ou `write`.",
     "panel_level_field": "Niveau : {level}",
@@ -3906,7 +3906,7 @@
     "panel_list_title_full": "🛡️ Permissions du panneau web",
     "panel_none": "ℹ️ Aucune permission spéciale de panneau web n'est configurée pour ce serveur.",
     "panel_prefix_body": "Sous-commandes : `add`, `remove`, `list` (par ex. `f.panel-permission add Modérateurs read`). Utilisez le nom de rôle simple, ou une mention `<@&snowflake>` portant un ID de rôle réel.",
-    "panel_removed_body": "L'accès au panneau web de {target} a été retiré avec succès.",
+    "panel_removed_body": "L'attribution de panneau de {target} a été retirée. **Cela le ramène au niveau par défaut `read` — cela ne supprime pas l'accès au panneau et ne le déconnecte pas.** Pour bloquer complètement l'entrée, retirez aussi sa permission Discord Administrateur/Gérer le serveur (ou son rôle de modération).",
     "panel_removed_title": "🗑️ Accès au panneau retiré",
     "param_category_set": "Catégorie à laquelle la visibilité sera appliquée",
     "param_category_sync": "Catégorie dont les permissions seront copiées",
@@ -3924,7 +3924,8 @@
     "revoked_body": "La permission pour `{command}` a été retirée du rôle {role}.",
     "revoked_title": "✅ Permission retirée",
     "visibility_hide": "masquer",
-    "visibility_show": "afficher"
+    "visibility_show": "afficher",
+    "panel_owner_only": "Seul le véritable propriétaire du serveur (ou le propriétaire du bot) peut modifier les autorisations d'accès au panneau. Les administrateurs du serveur ne le peuvent pas — comme dans le panneau web."
   },
   "poll": {
     "already_voted_body": "Tu as déjà voté pour **{option}**. Une voix par membre — les votes ne peuvent pas être modifiés.",

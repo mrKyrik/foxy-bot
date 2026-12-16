@@ -3898,7 +3898,7 @@
     "list_title": "🛡️ Permisos de comandos personalizados",
     "no_special_role": "No hay ningún rol especial asignado para este comando.",
     "not_a_category": "El canal seleccionado no es una categoría. Selecciona una categoría.",
-    "panel_granted_body": "Se concedió acceso al panel web a {target}.\n**Nivel:** `{level}`",
+    "panel_granted_body": "Se concedió acceso al panel web a {target}.\n**Nivel:** `{level}`\n**Nota (dos niveles):** esta concesión solo fija el nivel de lectura/escritura *dentro* de los servidores a los que la persona ya puede entrar. La entrada sigue requiriendo Administrador/Administrar servidor de Discord (o un rol de moderación) al iniciar sesión; la concesión por sí sola no deja entrar a nadie.",
     "panel_granted_title": "🛡️ Acceso al panel concedido",
     "panel_invalid_level": "Nivel no válido. Usa `read` o `write`.",
     "panel_level_field": "Nivel: {level}",
@@ -3906,7 +3906,7 @@
     "panel_list_title_full": "🛡️ Permisos del panel web",
     "panel_none": "ℹ️ No hay ningún permiso especial del panel web configurado para este servidor.",
     "panel_prefix_body": "Subcomandos: `add`, `remove`, `list` (ej.: `f.panel-permission add Moderators read`). Usa el nombre simple del rol, o una mención real `<@&snowflake>` con un ID de rol real.",
-    "panel_removed_body": "Se quitó correctamente el acceso al panel web de {target}.",
+    "panel_removed_body": "Se quitó la concesión de panel de {target}. **Esto lo baja al nivel predeterminado `read`: no quita el acceso al panel ni cierra su sesión.** Para bloquear la entrada por completo, quite también su permiso de Administrador/Administrar servidor de Discord (o su rol de moderación).",
     "panel_removed_title": "🗑️ Acceso al panel quitado",
     "param_category_set": "Categoría a la que se aplicará la visibilidad",
     "param_category_sync": "Categoría cuyos permisos se copiarán",
@@ -3924,7 +3924,8 @@
     "revoked_body": "Se quitó el permiso de `{command}` del rol {role}.",
     "revoked_title": "✅ Permiso quitado",
     "visibility_hide": "ocultar",
-    "visibility_show": "mostrar"
+    "visibility_show": "mostrar",
+    "panel_owner_only": "Solo el propietario real del servidor (o el propietario del bot) puede cambiar los permisos de acceso al panel. Los administradores del servidor no pueden: igual que en el panel web."
   },
   "poll": {
     "already_voted_body": "Ya votaste por **{option}**. Un voto por miembro; los votos no se pueden cambiar.",

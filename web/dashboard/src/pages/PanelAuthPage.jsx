@@ -368,6 +368,7 @@ const PanelAuthPage = () => {
             {t('pages.panelauth.description')}
           </p>
           <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('pages.panelauth.discord_note')}</p>
+          <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('pages.panelauth.entry_gate_note')}</p>
         </div>
       </header>
 
@@ -558,9 +559,10 @@ const PanelAuthPage = () => {
             </tbody>
           </table>
         </div>
-        <div style={{ padding: '16px 24px', background: 'rgba(0,0,0,0.1)', borderTop: '1px solid var(--panel-border)', fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ padding: '16px 24px', background: 'rgba(0,0,0,0.1)', borderTop: '1px solid var(--panel-border)', fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
           <Shield size={16} color="var(--accent-orange)" />
           <span><strong>{t('pages.panelauth.note_label')}</strong>{t('pages.panelauth.note_before_full')}<strong>{t('pages.panelauth.note_full_permission')}</strong>{t('pages.panelauth.note_after_full')}</span>
+          <span style={{ flexBasis: '100%' }}>{t('pages.panelauth.revoke_note')}</span>
         </div>
       </motion.div>
     </div>

@@ -259,6 +259,66 @@ def kumiho_check(default_access="public"):
     return decorator
 
 
+def is_guild_or_bot_owner(user_id, guild_owner_id=None) -> bool:
+    """True-owner test mirroring the web/API ``verify_owner_access``.
+
+    The web panel reaches "owner" only when Discord reports the user as
+    the guild owner (``owned_guilds``) or the user is the bot owner
+    (``OWNER_ID``). A guild Administrator does NOT qualify. This helper
+    is the Discord-side equivalent for panel-permission management
+    (flow13-panelperm C1): ``guild.owner_id`` is the Discord owner, and
+    the bot-owner list is the same ``OWNER_ID`` env the checks above use.
+    """
+    if user_id is None:
+        return False
+    bot_owners = [o.strip() for o in OWNER_IDS_RAW.split(",") if o.strip()]
+    if str(user_id) in bot_owners:
+        return True
+    return guild_owner_id is not None and str(user_id) == str(guild_owner_id)
+
+
+def _ctx_principal(ctx_or_interaction):
+    user = getattr(ctx_or_interaction, "user", None) or getattr(ctx_or_interaction, "author", None)
+    guild = getattr(ctx_or_interaction, "guild", None)
+    return user, guild
+
+
+def check_panel_owner_access(ctx_or_interaction) -> bool:
+    """True only for the true guild owner or a bot owner (see above).
+
+    Accepts a commands.Context (``author``/``guild``) or an
+    app_commands Interaction (``user``/``guild``). In DMs only a bot
+    owner passes (``guild_owner_id`` is None there).
+    """
+    user, guild = _ctx_principal(ctx_or_interaction)
+    if user is None:
+        return False
+    return is_guild_or_bot_owner(
+        getattr(user, "id", None),
+        getattr(guild, "owner_id", None) if guild is not None else None,
+    )
+
+
+def panel_owner_only_check():
+    """Decorator: restrict a (hybrid/prefix) command to true guild/bot owners.
+
+    Unlike ``kumiho_check("owner")`` — where any Administrator passes the
+    default-access fallback — this check never lets an Administrator
+    through. Use it, in addition to ``kumiho_check("owner")``, on the
+    panel-permission leaves so Discord parity matches the web panel's
+    ``verify_owner_access`` (owner-only grant/revoke/list).
+    """
+    def decorator(func):
+        async def predicate(ctx):
+            if check_panel_owner_access(ctx):
+                return True
+            raise CommandNotAllowed(key="perm.panel_owner_only")
+
+        return commands.check(predicate)(func)
+
+    return decorator
+
+
 def kumiho_app_check(default_access="public"):
     """
     Central permission-check decorator for slash (app) commands.

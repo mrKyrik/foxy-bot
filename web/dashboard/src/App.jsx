@@ -78,7 +78,11 @@ function App() {
           <Route path="rep" element={suspended(<RepRewardsPage />)} />
           <Route path="ticket-depth" element={suspended(<TicketDepthPage />)} />
           <Route path="flows" element={suspended(<FlowsPage />)} />
+          {/* Panel-access permissions (not login auth): primary route is
+              /panel-access; /auth stays as a working alias so existing
+              links/bookmarks keep working (flow13-panelperm C5). */}
           <Route path="auth" element={suspended(<PanelAuthPage />)} />
+          <Route path="panel-access" element={suspended(<PanelAuthPage />)} />
         </Route>
 
         {/* Log Sistemi (Log Layout) */}

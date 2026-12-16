@@ -3884,7 +3884,7 @@
     "list_title": "🛡️ Özel Komut Yetkileri",
     "no_special_role": "Bu komut için atanmış özel bir rol bulunamadı.",
     "not_a_category": "Seçtiğiniz kanal bir kategori değil. Lütfen bir kategori seçin.",
-    "panel_granted_body": "{target} için web paneli yetkisi tanımlandı.\n**Seviye:** `{level}`",
+    "panel_granted_body": "{target} için web paneli yetkisi tanımlandı.\n**Seviye:** `{level}`\n**Not (iki katman):** bu izin yalnızca hedefin zaten girebildiği sunucularda okuma/yazma seviyesini belirler. Giriş için hâlâ Discord'da Yönetici/Sunucuyu Yönet (veya mod rolü) gerekir — izin tek başına kimseyi içeri almaz.",
     "panel_granted_title": "🛡️ Panel Yetkisi Verildi",
     "panel_invalid_level": "Geçersiz seviye. `read` veya `write` kullanın.",
     "panel_level_field": "Yetki: {level}",
@@ -3892,7 +3892,7 @@
     "panel_list_title_full": "🛡️ Web Paneli Yetkileri",
     "panel_none": "ℹ️ Bu sunucu için ayarlanmış özel bir web paneli yetkisi bulunmuyor.",
     "panel_prefix_body": "Alt komutlar: `add`, `remove`, `list` (örn. `f.panel-permission add Moderatörler read`). Düz rol adını ya da gerçek bir rol ID'si taşıyan `<@&snowflake>` etiketini kullanın.",
-    "panel_removed_body": "{target} için web paneli yetkisi başarıyla silindi.",
+    "panel_removed_body": "{target} için panel izni kaldırıldı. **Bu, kişiyi varsayılan `read` seviyesine düşürür — panel erişimini kaldırmaz ve oturumu kapatmaz.** Girişi tamamen kesmek için Discord Yönetici/Sunucuyu Yönet yetkisini (veya mod rolünü) de kaldırın.",
     "panel_removed_title": "🗑️ Panel Yetkisi Kaldırıldı",
     "param_category_set": "Görünürlüğün uygulanacağı kategori",
     "param_category_sync": "İzinleri kopyalanacak kategori",
@@ -3910,7 +3910,8 @@
     "revoked_body": "`{command}` komutu için {role} yetkisi kaldırıldı.",
     "revoked_title": "✅ Yetki Kaldırıldı",
     "visibility_hide": "kapat",
-    "visibility_show": "aç"
+    "visibility_show": "aç",
+    "panel_owner_only": "Panel erişim izinlerini yalnızca gerçek sunucu sahibi (veya bot sahibi) değiştirebilir. Sunucu yöneticileri değiştiremez — bu, web paneliyle aynı kuraldır."
   },
   "poll": {
     "already_voted_body": "Zaten **{option}** için oy kullandın. Üye başına tek oy — oylar değiştirilemez.",
