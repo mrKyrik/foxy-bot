@@ -59,8 +59,8 @@ test('every SETTINGS_MAP toggle has a Discord hint or an explicit web-only marke
     if (entry.discordHint) hinted += 1;
     else webOnly.push(id);
   }
-  assert.equal(hinted, 26);
-  assert.deepEqual(webOnly.sort(), ['oda_create_on', 'oda_delete_on', 'oda_update_on', 'ses_camera_on']);
+  assert.equal(hinted, 30);
+  assert.deepEqual(webOnly.sort(), []);
 });
 
 test('every hinted command exists in the bot registry and toggles the same column', () => {
@@ -68,7 +68,7 @@ test('every hinted command exists in the bot registry and toggles the same colum
   assert.match(botSettingsSource, /UPDATE log_settings SET \{column_name\}=\?/);
   assert.match(botSettingsSource, /UPDATE db_log_settings SET \{column_name\}=\?/);
   const byColumn = parseBotLogCommands();
-  assert.equal(byColumn.size, 26, 'bot f.log toggle subcommands');
+  assert.equal(byColumn.size, 30, 'bot f.log toggle subcommands');
   for (const [id, entry] of parseSettingsMap()) {
     if (entry.discordHint) {
       assert.equal(entry.discordHint, byColumn.get(id), `${id} hint matches bot command for its column`);

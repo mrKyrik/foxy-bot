@@ -208,7 +208,7 @@ const SETTINGS_MAP = {
     { id: 'ses_join_on', labelKey: 'settings.toggle.ses_join_on.label', descKey: 'settings.toggle.ses_join_on.desc', discordHint: 'f.log voice join on/off' },
     { id: 'ses_switch_on', labelKey: 'settings.toggle.ses_switch_on.label', descKey: 'settings.toggle.ses_switch_on.desc', discordHint: 'f.log voice switch on/off' },
     { id: 'ses_stream_on', labelKey: 'settings.toggle.ses_stream_on.label', descKey: 'settings.toggle.ses_stream_on.desc', discordHint: 'f.log voice stream on/off' },
-    { id: 'ses_camera_on', labelKey: 'settings.toggle.ses_camera_on.label', descKey: 'settings.toggle.ses_camera_on.desc', webOnly: true },
+    { id: 'ses_camera_on', labelKey: 'settings.toggle.ses_camera_on.label', descKey: 'settings.toggle.ses_camera_on.desc', discordHint: 'f.log voice camera on/off' },
   ],
   'mod': [
     { id: 'mod_role_on', labelKey: 'settings.toggle.mod_role_on.label', descKey: 'settings.toggle.mod_role_on.desc', discordHint: 'f.log mod role on/off' },
@@ -246,9 +246,9 @@ const SETTINGS_MAP = {
     { id: 'role_remove_on', labelKey: 'settings.toggle.role_remove_on.label', descKey: 'settings.toggle.role_remove_on.desc', discordHint: 'f.log role remove on/off' },
   ],
   'oda': [
-    { id: 'oda_create_on', labelKey: 'settings.toggle.oda_create_on.label', descKey: 'settings.toggle.oda_create_on.desc', webOnly: true },
-    { id: 'oda_delete_on', labelKey: 'settings.toggle.oda_delete_on.label', descKey: 'settings.toggle.oda_delete_on.desc', webOnly: true },
-    { id: 'oda_update_on', labelKey: 'settings.toggle.oda_update_on.label', descKey: 'settings.toggle.oda_update_on.desc', webOnly: true },
+    { id: 'oda_create_on', labelKey: 'settings.toggle.oda_create_on.label', descKey: 'settings.toggle.oda_create_on.desc', discordHint: 'f.log oda create on/off' },
+    { id: 'oda_delete_on', labelKey: 'settings.toggle.oda_delete_on.label', descKey: 'settings.toggle.oda_delete_on.desc', discordHint: 'f.log oda delete on/off' },
+    { id: 'oda_update_on', labelKey: 'settings.toggle.oda_update_on.label', descKey: 'settings.toggle.oda_update_on.desc', discordHint: 'f.log oda update on/off' },
   ],
 };
 
