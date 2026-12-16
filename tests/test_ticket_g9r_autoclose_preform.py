@@ -47,7 +47,8 @@ from core.database import TABLE_PRIMARY_KEYS, Database  # noqa: E402
 class StubG9RDB:
     def __init__(self):
         self.archive = {}
-        self.autoclose_reminders = set()
+        # (guild_id, ticket_id) -> reminded_at_epoch (real DB semantics)
+        self.autoclose_reminders = {}
         self.settings = {}
         self.pre_forms = {}  # (guild_id, category_id) -> form_id
         self.forms = {}      # form_id -> {"title": ..., "questions": [...]}
@@ -97,7 +98,7 @@ class StubG9RDB:
         key = (str(guild_id), str(ticket_id))
         if key in self.autoclose_reminders:
             return False
-        self.autoclose_reminders.add(key)
+        self.autoclose_reminders[key] = float(epoch)
         return True
 
     async def get_ticket_pre_form(self, guild_id, category_id):
@@ -111,6 +112,11 @@ class StubG9RDB:
             self.pre_forms[key] = str(form_id)
 
     async def fetchone(self, query, *args):
+        if "ticket_autoclose_reminders" in query:
+            epoch = self.autoclose_reminders.get((str(args[0]), str(args[1])))
+            if epoch is None:
+                return None
+            return {"reminded_at_epoch": epoch}
         if "custom_forms" in query:
             form = self.forms.get(str(args[0]))
             if form is None:
@@ -136,6 +142,8 @@ class StubG9RDB:
 
     async def execute(self, query, *args):
         self.executed.append((query, args))
+        if "DELETE FROM ticket_autoclose_reminders" in query:
+            self.autoclose_reminders.pop((str(args[0]), str(args[1])), None)
         return SimpleNamespace(rowcount=1)
 
     async def log_db_event(self, **kwargs):
@@ -165,19 +173,28 @@ def _db_with_database_stub():
     return db, calls, state
 
 
-def _fake_message(epoch):
+def _fake_message(epoch, *, author_id=111, bot=False):
     message = Mock()
     message.created_at.timestamp = Mock(return_value=epoch)
+    message.author.id = author_id
+    message.author.bot = bot
     return message
 
 
 def _fake_channel(*, channel_id=555, last_activity_epoch=None,
                   created_epoch=None, category_name="Destek",
-                  history_raises=False):
+                  history_raises=False, messages=None, bot_id=9999):
     channel = Mock()
     channel.id = channel_id
     channel.name = "ticket-42"
     channel.topic = "111"
+    channel.guild.me.id = bot_id
+    if messages is None:
+        messages = ([_fake_message(last_activity_epoch)]
+                    if last_activity_epoch is not None else [])
+    # Newest-first, mutable: channel.send appends a bot message the
+    # way real Discord history would show it on the next pass.
+    channel.test_messages = messages
     category = Mock()
     category.name = category_name
     channel.category = category
@@ -190,12 +207,19 @@ def _fake_channel(*, channel_id=555, last_activity_epoch=None,
         async def _gen():
             if history_raises:
                 raise RuntimeError("history unavailable")
-            if last_activity_epoch is not None:
-                yield _fake_message(last_activity_epoch)
+            ordered = list(messages) if not oldest_first else list(reversed(messages))
+            for message in ordered[:limit]:
+                yield message
         return _gen()
 
     channel.history = _history
-    channel.send = AsyncMock()
+
+    async def _send(*args, **kwargs):
+        sent = _fake_message(time.time(), author_id=bot_id, bot=True)
+        messages.insert(0, sent)
+        return sent
+
+    channel.send = AsyncMock(side_effect=_send)
     channel.delete = AsyncMock()
     return channel
 
@@ -219,6 +243,26 @@ def test_last_activity_from_history_and_fail_closed():
 
     broken = _fake_channel(history_raises=True, created_epoch=100.0)
     assert asyncio.run(_channel_last_activity_epoch(broken)) is None
+
+
+def test_last_activity_skips_bot_warning_and_pin_messages():
+    # Newest-first: bot warning (bot flag), bot pin (bot id only),
+    # then the last human message. Bot messages must not reset
+    # the inactivity clock.
+    channel = _fake_channel(created_epoch=100.0, messages=[
+        _fake_message(3000.0, author_id=9999, bot=True),
+        _fake_message(2900.0, author_id=9999, bot=False),
+        _fake_message(2000.0, author_id=111, bot=False),
+        _fake_message(1000.0, author_id=111, bot=False),
+    ])
+    assert asyncio.run(_channel_last_activity_epoch(channel)) == 2000.0
+    assert asyncio.run(
+        _channel_last_activity_epoch(channel, bot_id=9999)) == 2000.0
+
+    # Bot-only history falls back to channel creation, like empty.
+    bot_only = _fake_channel(created_epoch=100.0, messages=[
+        _fake_message(3000.0, author_id=9999, bot=True)])
+    assert asyncio.run(_channel_last_activity_epoch(bot_only)) == 100.0
 
 
 # ── Real Database accessors ───────────────────────────────────────────────────
@@ -468,13 +512,32 @@ def test_autoclose_warns_once_then_closes_after_grace_with_archive():
     stub, cog, guild, channel, owner = _autoclose_setup(idle_hours=200)
     with patch("Commands.tickets.asyncio.sleep", AsyncMock()):
         # Pass 1: warning only, never a close on the warning pass.
+        # The fake send appends the bot warning to history, exactly
+        # like real Discord would show it on the next pass.
         asyncio.run(cog._autoclose_inactive_tickets())
         assert channel.send.await_count == 1
         assert "72" in channel.send.await_args.args[0]
         channel.delete.assert_not_awaited()
         assert stub.archive == {}
+        assert channel.test_messages[0].author.bot is True
 
-        # Pass 2: still idle past 72+24 -> closed, archived, reaped.
+        # Pass 2 immediately: 200h idle already exceeds 72+24, but
+        # grace runs from the warning timestamp, so no close yet
+        # (and the bot warning in history neither resets the clock
+        # nor earns a second warning).
+        asyncio.run(cog._autoclose_inactive_tickets())
+        channel.delete.assert_not_awaited()
+        assert stub.archive == {}
+        assert channel.send.await_count == 1
+
+        # Simulate grace elapsing since the warning: warned 25h ago
+        # (> 24h grace), last human message 200h ago. The bot
+        # warning sits newest in history and must be skipped.
+        warned_at = time.time() - 25 * 3600
+        stub.autoclose_reminders[("999", "T-42")] = warned_at
+        channel.test_messages[0].created_at.timestamp.return_value = warned_at
+
+        # Pass 3: grace from warning elapsed -> closed/archived/reaped.
         asyncio.run(cog._autoclose_inactive_tickets())
         assert ("999", "T-42") in stub.archive
         row = stub.archive[("999", "T-42")]
@@ -498,18 +561,32 @@ def test_autoclose_warning_never_repeats_and_grace_not_reached():
         assert stub.archive == {}
 
 
-def test_autoclose_fresh_activity_resets_the_clock():
+def test_autoclose_fresh_activity_resets_the_clock_and_rearms_warning():
     stub, cog, guild, channel, owner = _autoclose_setup(idle_hours=200)
     with patch("Commands.tickets.asyncio.sleep", AsyncMock()):
         asyncio.run(cog._autoclose_inactive_tickets())
         assert channel.send.await_count == 1
-        # A reply lands: the owner is active again, no close follows.
-        channel.history = _fake_channel(
-            last_activity_epoch=time.time() - 60).history
+        assert ("999", "T-42") in stub.autoclose_reminders
+
+        # A human reply lands after the warning: no close, and the
+        # warning claim is cleared (new silence episode).
+        reply = _fake_message(time.time() + 1, author_id=111, bot=False)
+        channel.test_messages.insert(0, reply)
         asyncio.run(cog._autoclose_inactive_tickets())
         channel.delete.assert_not_awaited()
         assert stub.archive == {}
-        assert channel.send.await_count == 1  # and no second warning
+        assert channel.send.await_count == 1  # no second warning yet
+        assert ("999", "T-42") not in stub.autoclose_reminders
+
+        # The reply goes silent again for 100h (time travel via the
+        # fake timestamp): a fresh warning is sent for the new
+        # episode, and still no close on the warning pass.
+        reply.created_at.timestamp.return_value = time.time() - 100 * 3600
+        asyncio.run(cog._autoclose_inactive_tickets())
+        channel.delete.assert_not_awaited()
+        assert stub.archive == {}
+        assert channel.send.await_count == 2  # second episode warned
+        assert ("999", "T-42") in stub.autoclose_reminders
 
 
 def test_autoclose_disabled_by_default_and_unknown_activity_safe():

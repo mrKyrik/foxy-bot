@@ -267,31 +267,73 @@ def is_inactive_ticket(last_activity_epoch, now_epoch, inactive_hours) -> bool:
         return False
 
 
-async def _channel_last_activity_epoch(channel):
-    """Epoch of the newest channel message, or None when unknown.
+def _is_digit_id(value) -> bool:
+    """True for real int/str ids (never for Mock auto-attributes)."""
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return True
+    return isinstance(value, str) and value.isdigit()
 
-    Fails closed: any history error returns None, and callers must
-    never auto-close a ticket whose activity time is unknown. An
-    empty history falls back to the channel creation time.
+
+def _message_is_bot_author(message, bot_id=None) -> bool:
+    """True when a message was authored by a bot (for activity scans).
+
+    Follows the existing ``message.author.bot`` pattern used across
+    the codebase, plus an explicit bot-id check (the bot's own
+    warning/pin messages). The flag must be the literal ``True``:
+    plain test doubles leave ``author.bot`` as a Mock attribute,
+    which must not be mistaken for a bot author.
     """
+    author = getattr(message, "author", None)
+    if author is None:
+        return False
+    if getattr(author, "bot", False) is True:
+        return True
+    if bot_id is not None and _is_digit_id(bot_id):
+        author_id = getattr(author, "id", None)
+        if _is_digit_id(author_id) and str(author_id) == str(bot_id):
+            return True
+    return False
+
+
+async def _channel_last_activity_epoch(channel, bot_id=None):
+    """Epoch of the newest *human* channel message, or None when unknown.
+
+    Bot-authored messages (the bot's own auto-close warning, pins,
+    opening embeds) are skipped: they must not reset the inactivity
+    clock. Fails closed: any history error returns None, and
+    callers must never auto-close a ticket whose activity time is
+    unknown. An empty (or bot-only) history falls back to the
+    channel creation time.
+    """
+    if bot_id is None:
+        guild = getattr(channel, "guild", None)
+        me_id = getattr(getattr(guild, "me", None), "id", None)
+        if _is_digit_id(me_id):
+            bot_id = me_id
     history = getattr(channel, "history", None)
     if not callable(history):
         return _channel_opened_epoch(channel)
     try:
-        iterator = history(limit=1, oldest_first=False)
-        message = await iterator.__anext__()
-    except StopAsyncIteration:
-        return _channel_opened_epoch(channel)
+        iterator = history(limit=100, oldest_first=False)
+        while True:
+            try:
+                message = await iterator.__anext__()
+            except StopAsyncIteration:
+                return _channel_opened_epoch(channel)
+            if _message_is_bot_author(message, bot_id):
+                continue
+            timestamp = getattr(getattr(message, "created_at", None), "timestamp", None)
+            if not callable(timestamp):
+                return None
+            try:
+                return float(timestamp())
+            except (TypeError, ValueError, OSError, OverflowError):
+                return None
     except Exception:
         log.debug("ticket last-activity lookup failed (channel=%s)",
                   getattr(channel, "id", "?"), exc_info=True)
-        return None
-    timestamp = getattr(getattr(message, "created_at", None), "timestamp", None)
-    if not callable(timestamp):
-        return None
-    try:
-        return float(timestamp())
-    except (TypeError, ValueError, OSError, OverflowError):
         return None
 
 
@@ -306,6 +348,95 @@ async def _record_autoclose_reminder_once(db, guild_id, ticket_id, channel_id,
                                    str(channel_id), float(now_epoch)))
     except Exception:
         log.debug("ticket autoclose reminder record failed (ticket=%s)",
+                  ticket_id, exc_info=True)
+        return False
+
+
+def _coerce_epoch(value):
+    """Float epoch from a number/numeric string, else None (never a Mock)."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return None
+    return None
+
+
+async def _get_autoclose_warned_at(db, guild_id, ticket_id):
+    """Warning timestamp (``reminded_at_epoch``) for a ticket, or None.
+
+    Prefers a dedicated accessor when the DB provides one; otherwise
+    reads the existing ``ticket_autoclose_reminders`` row directly
+    (storage unchanged). Unknown/unavailable reads return None and
+    the caller must not close on grace grounds it cannot prove.
+    """
+    getter = _coroutine_accessor(db, "get_ticket_autoclose_reminder")
+    if getter is not None:
+        try:
+            result = await getter(str(guild_id), str(ticket_id))
+        except Exception:
+            log.debug("ticket autoclose warning lookup failed (ticket=%s)",
+                      ticket_id, exc_info=True)
+            return None
+        epoch = _coerce_epoch(result)
+        if epoch is not None:
+            return epoch
+        epoch = _coerce_epoch(_col(result, "reminded_at_epoch"))
+        if epoch is not None:
+            return epoch
+        if result is not None:
+            return None
+    fetcher = getattr(db, "fetchone", None)
+    if not inspect.iscoroutinefunction(fetcher):
+        return None
+    try:
+        row = await fetcher(
+            "SELECT reminded_at_epoch FROM ticket_autoclose_reminders "
+            "WHERE guild_id=? AND ticket_id=?",
+            str(guild_id), str(ticket_id),
+        )
+    except Exception:
+        log.debug("ticket autoclose warning lookup failed (ticket=%s)",
+                  ticket_id, exc_info=True)
+        return None
+    return _coerce_epoch(_col(row, "reminded_at_epoch"))
+
+
+async def _clear_autoclose_warning(db, guild_id, ticket_id) -> bool:
+    """Drop a ticket's auto-close warning claim; True when cleared.
+
+    Called when a human replies after the warning, so a later
+    silence episode earns a fresh warning instead of closing on
+    the strength of the superseded one. Best-effort, never raises.
+    """
+    for name in ("clear_ticket_autoclose_reminder",
+                 "reset_ticket_autoclose_reminder",
+                 "delete_ticket_autoclose_reminder"):
+        clearer = _coroutine_accessor(db, name)
+        if clearer is not None:
+            try:
+                await clearer(str(guild_id), str(ticket_id))
+                return True
+            except Exception:
+                log.debug("ticket autoclose warning clear failed (ticket=%s)",
+                          ticket_id, exc_info=True)
+                return False
+    executor = getattr(db, "execute", None)
+    if not inspect.iscoroutinefunction(executor):
+        return False
+    try:
+        await executor(
+            "DELETE FROM ticket_autoclose_reminders "
+            "WHERE guild_id=? AND ticket_id=?",
+            str(guild_id), str(ticket_id),
+        )
+        return True
+    except Exception:
+        log.debug("ticket autoclose warning clear failed (ticket=%s)",
                   ticket_id, exc_info=True)
         return False
 
@@ -1438,15 +1569,22 @@ class Tickets(commands.Cog):
                           _col(row, "ticket_id"), exc_info=True)
 
     async def _autoclose_inactive_tickets(self) -> None:
-        """Warn once, then auto-close tickets idle past the grace window.
+        """Warn once per silence episode, then auto-close after grace.
 
-        Narrative: a ticket whose newest message is at least
-        ``autoclose_hours`` old first gets exactly one warning
-        (claimed in ``ticket_autoclose_reminders`` before sending).
-        On a later pass, if it is still idle for at least
-        ``autoclose_hours + autoclose_grace_hours`` it is closed
-        through the existing archive flow. Any fresh message resets
-        the inactivity clock, and unknown activity never closes.
+        Timing semantics:
+        * Inactivity is measured from the last *human* message
+          (bot-authored warning/pin messages never count).
+        * A ticket idle at least ``autoclose_hours`` first gets one
+          warning for that episode (claimed in
+          ``ticket_autoclose_reminders`` before sending) and is
+          never closed on the warning pass itself.
+        * It closes only when ``now >= last_human +
+          autoclose_hours`` *and* ``now >= warned_at +
+          autoclose_grace_hours`` (grace runs from the warning
+          timestamp, not from absolute inactivity).
+        * A human reply after the warning clears the claim, so a
+          later silence episode gets a fresh warning.
+        Unknown activity/warning time never closes.
         """
         db = getattr(self.bot, "db", None)
         if db is None or _coroutine_accessor(db, "record_ticket_autoclose_reminder") is None:
@@ -1472,38 +1610,68 @@ class Tickets(commands.Cog):
                 continue
             if guild is None or channel is None:
                 continue
-            last_activity = await _channel_last_activity_epoch(channel)
+            bot_id = getattr(getattr(guild, "me", None), "id", None)
+            if not _is_digit_id(bot_id):
+                bot_id = getattr(getattr(self.bot, "user", None), "id", None)
+            if not _is_digit_id(bot_id):
+                bot_id = None
+            last_activity = await _channel_last_activity_epoch(channel, bot_id=bot_id)
+            ticket_id = _col(row, "ticket_id")
+            warned_at = await _get_autoclose_warned_at(db, g_id, ticket_id)
+            if warned_at is not None and last_activity is not None \
+                    and last_activity > warned_at:
+                # A human replied after the warning: this silence
+                # episode is over. Clear the claim so the next
+                # episode gets its own warning.
+                await _clear_autoclose_warning(db, g_id, ticket_id)
+                warned_at = None
             if not is_inactive_ticket(last_activity, now_epoch, inactive_hours):
                 continue
             loc = await _resolve_loc(db, guild_id=g_id, fallback="tr")
-            claimed = await _record_autoclose_reminder_once(
-                db, g_id, _col(row, "ticket_id"), _col(row, "channel_id"), now_epoch
-            )
-            if claimed:
-                support_mention = ""
-                try:
-                    ticket_settings = await db.fetchone(
-                        "SELECT support_role_id FROM ticket_settings WHERE guild_id=?", g_id
-                    )
-                    role_ids = _parse_id_list(_col(ticket_settings, "support_role_id"))
-                    if role_ids:
-                        support_mention = f"<@&{role_ids[0]}>"
-                except Exception:
-                    log.debug("ticket autoclose support lookup failed (guild=%s)", g_id, exc_info=True)
-                try:
-                    await channel.send(t(
-                        "ticket.autoclose_warning_message", loc,
-                        owner=f"<@{_col(row, 'owner_id')}>",
-                        support=support_mention,
-                        hours=inactive_hours,
-                        grace=settings["autoclose_grace_hours"],
-                    ))
-                except Exception:
-                    log.debug("ticket autoclose warning send failed (ticket=%s)",
-                              _col(row, "ticket_id"), exc_info=True)
-                continue
-            close_hours = inactive_hours + settings["autoclose_grace_hours"]
-            if not is_inactive_ticket(last_activity, now_epoch, close_hours):
+            if warned_at is None:
+                claimed = await _record_autoclose_reminder_once(
+                    db, g_id, ticket_id, _col(row, "channel_id"), now_epoch
+                )
+                if claimed:
+                    support_mention = ""
+                    try:
+                        ticket_settings = await db.fetchone(
+                            "SELECT support_role_id FROM ticket_settings WHERE guild_id=?", g_id
+                        )
+                        role_ids = _parse_id_list(_col(ticket_settings, "support_role_id"))
+                        if role_ids:
+                            support_mention = f"<@&{role_ids[0]}>"
+                    except Exception:
+                        log.debug("ticket autoclose support lookup failed (guild=%s)", g_id, exc_info=True)
+                    try:
+                        await channel.send(t(
+                            "ticket.autoclose_warning_message", loc,
+                            owner=f"<@{_col(row, 'owner_id')}>",
+                            support=support_mention,
+                            hours=inactive_hours,
+                            grace=settings["autoclose_grace_hours"],
+                        ))
+                    except Exception:
+                        log.debug("ticket autoclose warning send failed (ticket=%s)",
+                                  _col(row, "ticket_id"), exc_info=True)
+                    # Never close on the pass that sends the warning,
+                    # however long the ticket was already idle.
+                    continue
+                # Claim already existed but its timestamp was not
+                # readable above: re-read once. Still unknown means
+                # grace cannot be proven — fail closed this pass.
+                warned_at = await _get_autoclose_warned_at(db, g_id, ticket_id)
+                if warned_at is None:
+                    continue
+                if last_activity is not None and last_activity > warned_at:
+                    await _clear_autoclose_warning(db, g_id, ticket_id)
+                    continue
+            # Already warned for this episode and no human message
+            # since (bot messages do not count): close only once
+            # the grace window measured from the warning has elapsed.
+            # The inactivity condition above already guarantees
+            # now >= last_human + autoclose_hours.
+            if now_epoch < warned_at + settings["autoclose_grace_hours"] * 3600:
                 continue
             await self._close_ticket_automatically(db, guild, channel, row, loc)
 
