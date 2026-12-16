@@ -3,6 +3,7 @@ import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import UserAvatar from './UserAvatar';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { parseTimestamp } from '../utils/time';
+import { ganttBarColors, resolveGanttColor } from './ganttColors.js';
 
 /** EVENT_OPTIONS ({value,label,color}) → kind config (Bklit-shaped). */
 // eslint-disable-next-line react-refresh/only-export-components -- Fast Refresh ipucu; context/sabitler bilerek ayni dosyada
@@ -10,7 +11,9 @@ export const configFromOptions = (options = []) =>
   Object.fromEntries(
     options.map((o, i) => [
       o.value,
-      { label: o.label, color: o.color || `var(--chart-${(i % 5) + 1})` },
+      // Resolved locally (ganttColors.js): same string the legend dot and
+      // the bar use, with pale gray tokens lifted to a visible blue/slate.
+      { label: o.label, color: resolveGanttColor(o.value, o.color || `var(--chart-${(i % 5) + 1})`) },
     ])
   );
 
@@ -75,9 +78,11 @@ const fmtBottom = (t, span) => {
   return fmtDay.format(t);
 };
 
+// Weekend hatch toned down (was 0.07 alpha / 4px stripes): it sat behind
+// every bar and fought pale fills. Bars are opaque with a darker edge now.
 const hatch = {
   backgroundImage:
-    'repeating-linear-gradient(45deg, rgba(17,21,8,0.07) 0 4px, transparent 4px 9px)',
+    'repeating-linear-gradient(45deg, rgba(17,21,8,0.025) 0 3px, transparent 3px 12px)',
 };
 
 /**
@@ -258,15 +263,24 @@ const LogGanttChart = ({
   const showToday = now >= d0 && now <= d1;
   const freezeMs = deadline ? (deadline instanceof Date ? deadline.getTime() : new Date(deadline).getTime()) : null;
 
-  const segStyle = (s) => {
+  const segStyle = (s, isActive = false) => {
     const look = config?.[s.kind];
-    const color = look?.color || look?.gradient?.from || 'var(--chart-1)';
+    const { fill, edge } = ganttBarColors(s.kind, look?.color || look?.gradient?.from || 'var(--chart-1)');
     const grad = look?.gradient
-      ? `linear-gradient(90deg, ${look.gradient.from}, ${look.gradient.to})`
-      : color;
+      ? `linear-gradient(90deg, ${resolveGanttColor(s.kind, look.gradient.from)}, ${resolveGanttColor(s.kind, look.gradient.to)})`
+      : fill;
     const left = pctOf(s.start);
     const width = `calc(${pctOf(s.end)} - ${left})`;
-    return { left, width, background: grad };
+    return {
+      left,
+      width,
+      background: grad,
+      border: `${isActive ? 2 : 1.5}px solid ${edge}`,
+      boxShadow: isActive
+        ? `0 0 0 2px ${edge}, 0 3px 10px rgba(17,21,8,0.35)`
+        : `0 1px 3px rgba(17,21,8,0.22), inset 0 0 0 1px ${edge}`,
+      filter: isActive ? 'brightness(1.08) saturate(1.1)' : undefined,
+    };
   };
 
   const computeHover = (clientX, clientY) => {
@@ -350,7 +364,7 @@ const LogGanttChart = ({
         <div style={{ position: 'absolute', top: 0, bottom: 0, left: pctOf(now), width: 1, background: 'var(--chart-foreground)', opacity: 0.65 }} />
       )}
       {freezeMs != null && freezeMs >= d0 && freezeMs <= d1 && (
-        <div style={{ position: 'absolute', top: 0, bottom: 0, left: pctOf(freezeMs), right: 0, ...hatch, backgroundImage: 'repeating-linear-gradient(45deg, rgba(220,38,38,0.28) 0 5px, transparent 5px 10px)', borderLeft: '1px solid var(--accent-red)' }} />
+        <div style={{ position: 'absolute', top: 0, bottom: 0, left: pctOf(freezeMs), right: 0, ...hatch, backgroundImage: 'repeating-linear-gradient(45deg, rgba(220,38,38,0.18) 0 5px, transparent 5px 10px)', borderLeft: '1px solid var(--accent-red)' }} />
       )}
     </>
   );
@@ -413,17 +427,22 @@ const LogGanttChart = ({
                   {plotLayers(row)}
                   {/* track */}
                   {first && last && (
-                    <div style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', height: BAR_H + 8, left: pctOf(first.start), width: `calc(${pctOf(last.end)} - ${pctOf(first.start)})`, background: 'rgba(17,21,8,0.035)', borderRadius: (BAR_H + 8) / 2 }} />
+                    <div style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', height: BAR_H + 8, left: pctOf(first.start), width: `calc(${pctOf(last.end)} - ${pctOf(first.start)})`, background: 'rgba(17,21,8,0.035)', border: '1px solid rgba(17,21,8,0.10)', borderRadius: (BAR_H + 8) / 2 }} />
                   )}
                   {row.segments.map((s, i) => {
-                    const st = segStyle(s);
+                    const isActiveSeg = (cand) =>
+                      !!cand?.row && !!cand?.seg && cand.row.id === row.id &&
+                      cand.seg.start === s.start && cand.seg.kind === s.kind;
+                    const isActive = isActiveSeg(hover) || isActiveSeg(pinned);
+                    const st = segStyle(s, isActive);
                     const prog = s.progress;
                     const thin = /camera|stream|cam$/.test(s.kind || '');
-                    const h = thin ? 8 : BAR_H;
+                    const hBase = thin ? 10 : BAR_H;
+                    const h = isActive ? hBase + 4 : hBase;
                     return (
-                      <div key={i} style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', height: h, borderRadius: h / 2, overflow: 'hidden', ...st, boxShadow: 'inset 0 0 0 1px rgba(17,21,8,0.08)' }}>
+                      <div key={i} style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', height: h, minHeight: thin ? 10 : BAR_H, minWidth: thin ? 4 : 6, borderRadius: h / 2, overflow: 'hidden', zIndex: isActive ? 5 : undefined, ...st }}>
                         {prog != null && prog < 1 && (
-                          <div style={{ position: 'absolute', inset: 0, right: `${(1 - prog) * 100}%`, background: 'rgba(255,255,255,0.45)' }} />
+                          <div style={{ position: 'absolute', inset: 0, right: `${(1 - prog) * 100}%`, background: 'rgba(255,255,255,0.22)' }} />
                         )}
                       </div>
                     );
