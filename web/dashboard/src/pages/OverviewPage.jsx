@@ -187,6 +187,38 @@ const OverviewPage = () => {
   // Kart yalniz dogrulanabilir maddelerden biri eksikse gorunur; hepsi tamamsa gizlenir.
   const showSetupCard = Boolean(setup && (!setup.logChannelsConfigured || !setup.languageSet || setup.welcomeSet === false));
 
+  // First-glance layer (plain-language status + one next action), derived
+  // only from payloads already loaded above: `setup` (essentials summary)
+  // and `stats.recent_logs`. No new fetch. Verifiably-missing essentials
+  // are the setupItems with done === false (logs, language, welcome), in
+  // checklist order; null items (panel access, flows) are never claimed
+  // missing. With nothing missing the action goes to this page's strongest
+  // card (Recent Activities, when it has records) or to Flows.
+  const missingEssentials = setup ? setupItems.filter((item) => item.done === false) : [];
+  const missingNames = missingEssentials.map((item) => t(`overview.first_glance.item_${item.key}`));
+  const firstGlanceStatus = !setup
+    ? t('overview.first_glance.checking')
+    : setup.allSet
+      ? t('overview.first_glance.ready')
+      : missingEssentials.length === 1
+        ? t('overview.first_glance.missing_one', { item: missingNames[0] })
+        : missingEssentials.length > 1
+          ? t('overview.first_glance.missing_many', {
+              count: missingEssentials.length,
+              items: new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(missingNames),
+            })
+          : t('overview.first_glance.unverified_welcome');
+  const firstMissingEssential = missingEssentials[0] || null;
+  const primaryAction = !setup
+    ? null
+    : firstMissingEssential
+      ? { to: firstMissingEssential.to, labelKey: `overview.first_glance.action_${firstMissingEssential.key}` }
+      : setup.allSet
+        ? (stats?.recent_logs?.length
+            ? { to: '#overview-recent-activity', labelKey: 'overview.first_glance.action_recent_activity' }
+            : { to: '/flows', labelKey: 'overview.first_glance.action_flows' })
+        : { to: ESSENTIAL_LINKS.welcome, labelKey: 'overview.first_glance.action_check_welcome' };
+
   return (
     <div style={{ height: '100%', overflowY: 'auto', maxWidth: '1120px' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '24px', marginBottom: '28px', flexWrap: 'wrap' }}>
@@ -210,6 +242,27 @@ const OverviewPage = () => {
           {t('common.refresh')}
         </button>
       </header>
+
+      <motion.section
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="glass-panel"
+        style={{ marginBottom: '26px', padding: '18px 26px', display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}
+        aria-label={t('overview.first_glance.aria')}
+      >
+        <p role="status" style={{ flex: '1 1 320px', margin: 0, fontSize: '1.05rem', lineHeight: 1.45, color: 'var(--text-primary)', fontWeight: setup?.allSet ? 600 : 400 }}>
+          {firstGlanceStatus}
+        </p>
+        {primaryAction && (
+          <Link
+            to={primaryAction.to}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'var(--accent-fill, #C8FF2E)', color: 'var(--text-primary)', fontWeight: 700, textDecoration: 'none', padding: '10px 18px', borderRadius: '999px', flex: 'none' }}
+          >
+            {t(primaryAction.labelKey)} <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        )}
+      </motion.section>
 
       {loadError && stats && (
         <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
@@ -338,6 +391,7 @@ const OverviewPage = () => {
 
           {stats.recent_logs && stats.recent_logs.length > 0 ? (
             <motion.section
+              id="overview-recent-activity"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.12, duration: 0.3 }}
