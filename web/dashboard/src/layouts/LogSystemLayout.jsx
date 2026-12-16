@@ -31,6 +31,7 @@ import { GuildContext } from '../GuildContext';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { getRequestError } from '../utils/apiError';
 import { useModalDialog } from '../hooks/useModalDialog';
+import { useMobileDrawer } from '../hooks/useMobileDrawer';
 
 const LogSystemLayout = () => {
   const { guilds, activeGuildId, changeGuild, refreshGuilds, guildsLoading } = useContext(GuildContext);
@@ -54,6 +55,9 @@ const LogSystemLayout = () => {
   // open, Tab trapped while open, Escape closes, focus returns to the
   // hamburger toggle on close (hook restores the pre-open element).
   const drawerRef = useModalDialog(navOpen, closeNav);
+  // Crossing >860px (resize/rotation) closes the drawer, releasing the
+  // focus trap, and locks background scroll while open (P25 F7).
+  useMobileDrawer(navOpen, closeNav);
   
   // Zaman State'leri
   const [fetchRange, setFetchRange] = useState(() => {
