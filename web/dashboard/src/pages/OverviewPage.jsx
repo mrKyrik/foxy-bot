@@ -11,6 +11,8 @@ import DitherFox from '../components/DitherFox';
 import { getRequestError } from '../utils/apiError';
 import { analyticsChannelLabel } from '../utils/analyticsLabels';
 import { classifyOverview } from '../utils/overviewState';
+import { summarizeEssentials, ESSENTIAL_LINKS } from '../utils/overviewEssentials';
+import { LANGUAGE_NAMES } from '../i18n/i18n.js';
 
 const EVENT_TYPE_MAP = {
   ses_join: { labelKey: 'overview.event.joined_channel', color: 'var(--accent-green, #556B2F)', icon: Volume2 },
@@ -80,11 +82,15 @@ const OverviewPage = () => {
         axios.get(`${API_BASE_URL}/settings/welcome/${activeGuildId}`).catch(() => null),
       ]);
       const channels = res.data?.channels || {};
-      const logChannelsConfigured = Object.values(channels).some(
-        (v) => v !== null && v !== undefined && String(v).trim() !== ''
-      );
-      const welcomeSet = welcomeRes ? Boolean(welcomeRes.data?.enabled) : null;
-      setSetup({ logChannelsConfigured, languageSet: Boolean(res.data?.language), welcomeSet });
+      // Essentials summary (log count, welcome channel, language value) from
+      // the same two payloads; summarizeEssentials keeps welcomeSet null
+      // when the welcome fetch failed so no status is invented.
+      const essentials = summarizeEssentials({
+        channels,
+        language: res.data?.language,
+        welcome: welcomeRes ? welcomeRes.data : null,
+      });
+      setSetup(essentials);
     } catch {
       setSetup(null);
     }
@@ -155,11 +161,27 @@ const OverviewPage = () => {
   // uretilebilenler icin; done=null = bu veri sozlesmesinden dogrulanamaz (panel
   // erisimi, akis varligi): madde yol gosterme olarak durur, "yapilmadi" diye
   // isaretlenmez ve karti gizlemez. Hosgeldin maddesi Settings welcome bloguna gider.
+  // Getting-started essentials: status text is derived from the loaded
+  // payloads (welcome enabled/channel, log-channel count, language code);
+  // each row deep-links to its SettingsPage anchor (logs to log switches).
+  const welcomeStatus = !setup || setup.welcomeSet === null
+    ? t('overview.essentials.status_unknown')
+    : setup.welcomeSet
+      ? (setup.welcomeChannelId
+        ? t('overview.essentials.welcome_set_channel', { channel: analyticsChannelLabel({ channel_id: setup.welcomeChannelId }, channelMap) })
+        : t('overview.essentials.welcome_set_auto'))
+      : t('overview.essentials.status_not_set');
+  const logStatus = setup && setup.logChannelCount > 0
+    ? t('overview.essentials.logs_count', { count: setup.logChannelCount })
+    : t('overview.essentials.status_not_set');
+  const languageStatus = setup && setup.languageCode
+    ? t('overview.essentials.language_value', { language: LANGUAGE_NAMES[setup.languageCode] || setup.languageCode })
+    : t('overview.essentials.language_default');
   const setupItems = setup ? [
-    { key: 'log_channels', done: setup.logChannelsConfigured, to: '/logs/settings' },
-    { key: 'language', done: setup.languageSet, to: '/logs/settings' },
+    { key: 'log_channels', done: setup.logChannelsConfigured, to: ESSENTIAL_LINKS.logs, status: logStatus },
+    { key: 'language', done: setup.languageSet, to: ESSENTIAL_LINKS.language, status: languageStatus },
     { key: 'panel_access', done: null, to: '/panel-access' },
-    { key: 'welcome', done: setup.welcomeSet ?? null, to: '/logs/settings' },
+    { key: 'welcome', done: setup.welcomeSet ?? null, to: ESSENTIAL_LINKS.welcome, status: welcomeStatus },
     { key: 'flows', done: null, to: '/flows' },
   ] : [];
   // Kart yalniz dogrulanabilir maddelerden biri eksikse gorunur; hepsi tamamsa gizlenir.
@@ -195,21 +217,34 @@ const OverviewPage = () => {
         </div>
       )}
 
-      {showSetupCard && (
+      {setup?.allSet ? (
+        <motion.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="glass-panel"
+          style={{ marginBottom: '26px', padding: '14px 26px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}
+          aria-label={t('overview.essentials.all_set')}
+        >
+          <CheckCircle2 size={16} color="var(--accent-green, #556B2F)" aria-hidden="true" />
+          <strong style={{ color: 'var(--text-primary)', fontSize: '0.95rem' }}>{t('overview.essentials.all_set')}</strong>
+          <span style={{ color: 'var(--text-muted)', fontSize: '0.83rem' }}>{welcomeStatus} · {logStatus} · {languageStatus}</span>
+        </motion.section>
+      ) : showSetupCard && (
         <motion.section
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
           className="glass-panel"
           style={{ marginBottom: '26px', padding: '10px 26px 14px' }}
-          aria-label={t('overview.setup.title')}
+          aria-label={t('overview.essentials.title')}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 0 6px', gap: '12px', flexWrap: 'wrap' }}>
             <h2 style={{ fontSize: '1.35rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <ListChecks size={18} color="var(--accent)" /> {t('overview.setup.title')}
+              <ListChecks size={18} color="var(--accent)" /> {t('overview.essentials.title')}
             </h2>
           </div>
-          <p style={{ color: 'var(--text-secondary)', margin: '0 0 8px' }}>{t('overview.setup.subtitle')}</p>
+          <p style={{ color: 'var(--text-secondary)', margin: '0 0 8px' }}>{t('overview.essentials.subtitle')}</p>
           <div>
             {setupItems.map((item) => {
               const inner = (
@@ -227,6 +262,11 @@ const OverviewPage = () => {
                     <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.83rem' }}>
                       {t(`overview.setup.${item.key}.desc`)}
                     </span>
+                    {item.status && (
+                      <span style={{ display: 'block', color: item.done === true ? 'var(--accent-green, #556B2F)' : 'var(--text-secondary)', fontSize: '0.83rem', fontWeight: 600 }}>
+                        {item.status}
+                      </span>
+                    )}
                   </span>
                   {item.to && <ArrowRight size={15} color="var(--text-muted)" aria-hidden="true" />}
                 </>

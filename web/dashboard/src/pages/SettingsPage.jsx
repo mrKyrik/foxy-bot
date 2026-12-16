@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { motion } from 'framer-motion';
-import { Settings, MessageSquare, Mic, Shield, Server, AlertTriangle, Ticket, UserCheck, UserPlus, Users, Hash, Loader, Headphones, Trash2, CheckCircle, FileText, Trophy, Plus, Sparkles } from 'lucide-react';
+import { Settings, MessageSquare, Mic, Shield, Server, AlertTriangle, Ticket, UserCheck, UserPlus, Users, Hash, Loader, Headphones, Trash2, CheckCircle, FileText, Trophy, Plus, Sparkles, Search } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { SUPPORTED_LOCALES, LANGUAGE_NAMES } from '../i18n/i18n.js';
+import { SETTINGS_SEARCH_INDEX, filterSettingsSearch, SETTINGS_CATEGORY_ANCHOR } from '../utils/settingsSearch.js';
 
 const MultiSelectDropdown = ({ options, selected, onChange, placeholder, ariaLabel, id, disabled = false }) => {
   const { t } = useLocale();
@@ -225,6 +226,10 @@ const SettingsPage = () => {
   const [logStatus, setLogStatus] = useState(null);
   const { t } = useLocale();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [settingsSearchQuery, setSettingsSearchQuery] = useState('');
+  const [settingsSearchOpen, setSettingsSearchOpen] = useState(false);
+  const sectionHighlightTimerRef = useRef(null);
   // Cross-guild stale-response guard (P17): every load/save captures the
   // current epoch (bumped on each guild switch by the effect below, which
   // is declared before the load effect so it runs first) and drops its
@@ -483,6 +488,8 @@ const SettingsPage = () => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
     setLoadError("");
+    setSettingsSearchQuery("");
+    setSettingsSearchOpen(false);
     setSettings({});
     setChannelSettings({});
     setAvailableChannels([]);
@@ -1567,8 +1574,38 @@ const SettingsPage = () => {
 
   const scrollToSettingsSection = (sectionId) => {
     const el = document.getElementById(sectionId);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Brief highlight ring so a search/deep-link jump is locatable.
+      el.style.boxShadow = '0 0 0 2px var(--accent, #4D7C0F)';
+      if (sectionHighlightTimerRef.current) window.clearTimeout(sectionHighlightTimerRef.current);
+      sectionHighlightTimerRef.current = window.setTimeout(() => { el.style.boxShadow = ''; }, 2000);
+    }
   };
+
+  const settingsSearchResults = filterSettingsSearch(SETTINGS_SEARCH_INDEX, settingsSearchQuery, t);
+
+  const jumpToSettingsSearchResult = (entry) => {
+    if (!entry) return;
+    setSettingsSearchOpen(false);
+    if (entry.kind === 'category') {
+      setActiveCategory(entry.categoryId);
+      window.setTimeout(() => scrollToSettingsSection(SETTINGS_CATEGORY_ANCHOR), 50);
+    } else {
+      scrollToSettingsSection(entry.id);
+    }
+  };
+
+  // Deep links from Overview essentials (e.g. /logs/settings#settings-section-welcome):
+  // on arrival, scroll to the named section anchor and highlight it.
+  useEffect(() => {
+    const id = (location.hash || '').replace(/^#/, '');
+    if (id && SETTINGS_SECTION_LINKS.some((section) => section.id === id)) {
+      const timer = window.setTimeout(() => scrollToSettingsSection(id), 80);
+      return () => window.clearTimeout(timer);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scroll helper is recreated per render; hash is the trigger
+  }, [location.hash]);
 
   const isReadOnlyLanguage = !canWrite;
   const languageDirty = languageLoaded && !!selectedLanguage && selectedLanguage !== (serverLanguage ?? "");
@@ -1662,6 +1699,47 @@ const SettingsPage = () => {
         <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>{t('settings.page.subtitle')}</p>
         <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('settings.page.discord_only_note')}</p>
       </header>
+
+      <div style={{ position: 'relative', marginBottom: '16px' }}>
+        <label htmlFor="settings-search-input" style={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{t('settings.page.search_label')}</label>
+        <Search size={16} aria-hidden="true" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+        <input
+          id="settings-search-input"
+          type="search"
+          role="combobox"
+          aria-expanded={settingsSearchOpen}
+          aria-controls="settings-search-results"
+          aria-label={t('settings.page.search_label')}
+          value={settingsSearchQuery}
+          placeholder={t('settings.page.search_placeholder')}
+          onChange={(e) => { setSettingsSearchQuery(e.target.value); setSettingsSearchOpen(true); }}
+          onFocus={() => setSettingsSearchOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') { setSettingsSearchQuery(''); setSettingsSearchOpen(false); }
+            else if (e.key === 'Enter') { e.preventDefault(); jumpToSettingsSearchResult(settingsSearchResults[0]); }
+          }}
+          style={{ width: '100%', boxSizing: 'border-box', padding: '10px 14px 10px 38px', borderRadius: '12px', border: '1px solid var(--panel-border)', background: 'rgba(17, 21, 8, 0.03)', color: 'var(--text-primary)', fontSize: '0.95rem', fontFamily: 'inherit' }}
+        />
+        {settingsSearchOpen && settingsSearchQuery.trim() !== '' && (
+          <div id="settings-search-results" role="listbox" aria-label={t('settings.page.search_label')} style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '8px', zIndex: 60, background: 'var(--panel-bg)', border: '1px solid var(--panel-border)', borderRadius: '12px', maxHeight: '320px', overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+            {settingsSearchResults.length === 0 ? (
+              <div style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{t('settings.page.search_no_results')}</div>
+            ) : settingsSearchResults.map((entry) => (
+              <button
+                key={`${entry.kind}-${entry.categoryId || entry.id}`}
+                type="button"
+                role="option"
+                aria-selected="false"
+                onMouseDown={(e) => { e.preventDefault(); jumpToSettingsSearchResult(entry); }}
+                style={{ width: '100%', border: 'none', fontFamily: 'inherit', textAlign: 'left', padding: '10px 16px', cursor: 'pointer', background: 'transparent', color: 'var(--text-primary)' }}
+              >
+                <span style={{ display: 'block', fontWeight: 600, fontSize: '0.92rem' }}>{entry.label}</span>
+                {entry.desc && <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.83rem', marginTop: '2px' }}>{entry.desc}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Pre-mounted live regions: rendered unconditionally so a save
           result set in the same render is announced (flow9 lesson). */}
