@@ -1,5 +1,6 @@
 from __future__ import annotations
 import os
+import asyncio
 
 import json
 import logging
@@ -539,6 +540,16 @@ async def verify_token(creds: HTTPAuthorizationCredentials = Depends(security)):
         raise HTTPException(status_code=401, detail="Invalid token type.")
     return payload
 
+# Bound for the DB work behind the stats/permission chain
+# (verify_guild_access + GET /api/stats/{guild_id}). That chain makes no
+# Discord REST calls; its unbounded awaits are the Oracle pool acquire and
+# cursor executes, so a hung DB must degrade (fail-safe 'read' / zeroed
+# stats) within this budget instead of pinning the request — and with it
+# the dashboard's "Checking your permission..." state — forever. Kept
+# below the dashboard's 10s fetch timeout so the endpoint answers first.
+STATS_PERMISSION_DB_TIMEOUT_SECONDS = 4.0
+
+
 async def verify_guild_access(guild_id: str, payload: dict = Depends(verify_token)):
     allowed_guilds = payload.get("allowed_guilds", [])
     if guild_id not in allowed_guilds:
@@ -552,52 +563,58 @@ async def verify_guild_access(guild_id: str, payload: dict = Depends(verify_toke
         payload["guild_permission"] = "owner"
     else:
         # Check panel_access_controls using user_id and user_current_roles
-        async with await get_db_connection() as conn:
-            if conn and conn.conn:
-                try:
-                    c = conn.cursor()
-                    
-                    # 1. Check user_id explicitly
-                    await c.execute("SELECT permission_level FROM panel_access_controls WHERE guild_id = ? AND target_id = ? AND target_type = 'user'", (guild_id, user_id))
-                    user_perm = await c.fetchone()
-                    
-                    # 2. Check roles
-                    await c.execute("SELECT role_id FROM user_current_roles WHERE guild_id = ? AND user_id = ?", (guild_id, user_id))
-                    user_roles = [r["role_id"] for r in await c.fetchall()]
-                    
-                    role_perm_level = None
-                    if user_roles:
-                        placeholders = ",".join("?" * len(user_roles))
-                        query = f"SELECT permission_level FROM panel_access_controls WHERE guild_id = ? AND target_type = 'role' AND target_id IN ({placeholders})"
-                        await c.execute(query, [guild_id] + user_roles)
-                        role_perms = [row["permission_level"] for row in await c.fetchall()]
-                        if "write" in role_perms:
-                            role_perm_level = "write"
-                        elif "read" in role_perms:
-                            role_perm_level = "read"
-                    
-                    # Resolve highest permission across user+role rows: write > read
-                    # (flow13-panelperm C4: a user 'read' row no longer silently
-                    # shadows a role 'write' row; previously the elif made the
-                    # user row win outright regardless of level).
-                    final_perm = "read" # Default to read
-                    candidate_levels = []
-                    if user_perm:
-                        candidate_levels.append(user_perm["permission_level"])
-                    if role_perm_level:
-                        candidate_levels.append(role_perm_level)
-                    if "write" in candidate_levels:
-                        final_perm = "write"
-                    elif candidate_levels:
-                        final_perm = candidate_levels[0]
-                        
-                    payload["guild_permission"] = final_perm
-                except Exception as e:
-                    print(f"Error checking panel_access_controls: {e}")
-                    payload["guild_permission"] = "read"
-            else:
-                payload["guild_permission"] = "read" # Fallback
-            
+        async def _resolve_permission():
+            async with await get_db_connection() as conn:
+                if conn and conn.conn:
+                    try:
+                        c = conn.cursor()
+
+                        # 1. Check user_id explicitly
+                        await c.execute("SELECT permission_level FROM panel_access_controls WHERE guild_id = ? AND target_id = ? AND target_type = 'user'", (guild_id, user_id))
+                        user_perm = await c.fetchone()
+
+                        # 2. Check roles
+                        await c.execute("SELECT role_id FROM user_current_roles WHERE guild_id = ? AND user_id = ?", (guild_id, user_id))
+                        user_roles = [r["role_id"] for r in await c.fetchall()]
+
+                        role_perm_level = None
+                        if user_roles:
+                            placeholders = ",".join("?" * len(user_roles))
+                            query = f"SELECT permission_level FROM panel_access_controls WHERE guild_id = ? AND target_type = 'role' AND target_id IN ({placeholders})"
+                            await c.execute(query, [guild_id] + user_roles)
+                            role_perms = [row["permission_level"] for row in await c.fetchall()]
+                            if "write" in role_perms:
+                                role_perm_level = "write"
+                            elif "read" in role_perms:
+                                role_perm_level = "read"
+
+                        # Resolve highest permission across user+role rows: write > read
+                        # (flow13-panelperm C4: a user 'read' row no longer silently
+                        # shadows a role 'write' row; previously the elif made the
+                        # user row win outright regardless of level).
+                        final_perm = "read" # Default to read
+                        candidate_levels = []
+                        if user_perm:
+                            candidate_levels.append(user_perm["permission_level"])
+                        if role_perm_level:
+                            candidate_levels.append(role_perm_level)
+                        if "write" in candidate_levels:
+                            final_perm = "write"
+                        elif candidate_levels:
+                            final_perm = candidate_levels[0]
+
+                        payload["guild_permission"] = final_perm
+                    except Exception as e:
+                        print(f"Error checking panel_access_controls: {e}")
+                        payload["guild_permission"] = "read"
+                else:
+                    payload["guild_permission"] = "read" # Fallback
+
+        try:
+            await asyncio.wait_for(_resolve_permission(), timeout=STATS_PERMISSION_DB_TIMEOUT_SECONDS)
+        except Exception:
+            # Hung DB acquire/query: same fail-safe read as the DB-error fallback.
+            payload["guild_permission"] = "read"
     return payload
 
 async def verify_write_access(payload: dict = Depends(verify_guild_access)):
@@ -1325,7 +1342,11 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
     recent_logs = []
     top_channels = []
 
-    conn = await get_db_connection()
+    try:
+        conn = await asyncio.wait_for(get_db_connection(), timeout=STATS_PERMISSION_DB_TIMEOUT_SECONDS)
+    except Exception:
+        logger.warning("stats: no Oracle connection (acquire timed out)")
+        conn = None
     if not conn or not getattr(conn, "conn", None):
         logger.warning("stats: no Oracle connection")
         return {
@@ -1337,7 +1358,8 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
             "guild_permission": guild_permission,
         }
 
-    try:
+    async def _run_queries():
+        nonlocal total_logs, total_warns, total_admin_actions, recent_logs, top_channels
         c = conn.cursor()
 
         # Note: a named bind (:1) is used; same connection path as the logs endpoint.
@@ -1432,11 +1454,13 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
                     pass
             recent_logs.append(r_dict)
 
+    try:
+        await asyncio.wait_for(_run_queries(), timeout=STATS_PERMISSION_DB_TIMEOUT_SECONDS)
     except Exception as e:
         logger.error(f"Error in get_guild_stats: {e}", exc_info=True)
     finally:
         try:
-            await conn.close()
+            await asyncio.wait_for(conn.close(), timeout=STATS_PERMISSION_DB_TIMEOUT_SECONDS)
         except Exception:
             pass
 

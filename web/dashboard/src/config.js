@@ -53,11 +53,12 @@ export async function refreshAccessTokenAndGuilds() {
   const res = await axios.post(`${API_BASE_URL}/auth/refresh`, {}, {
     headers: { 'X-Kumiho-Refresh': '1' },
     withCredentials: true,
+    timeout: 10000,
   });
   if (res.data?.token) {
     localStorage.setItem('kumiho_token', res.data.token);
   }
-  const guildsRes = await axios.get(`${API_BASE_URL}/guilds`);
+  const guildsRes = await axios.get(`${API_BASE_URL}/guilds`, { timeout: 10000 });
   return guildsRes.data?.guilds || [];
 }
 axios.interceptors.request.use(

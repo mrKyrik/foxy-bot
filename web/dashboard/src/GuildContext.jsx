@@ -7,6 +7,12 @@ import { t } from './i18n/i18n.js';
 // eslint-disable-next-line react-refresh/only-export-components -- Fast Refresh ipucu; context/sabitler bilerek ayni dosyada
 export const GuildContext = createContext();
 
+// Per-call bound for every GuildContext fetch (matches the axios global
+// default in config.js): a hung backend/DB must settle the loading flags
+// via the existing catch/finally paths instead of pinning the UI forever
+// ("Checking your permission..." never clearing on Settings).
+const GUILD_FETCH_TIMEOUT_MS = 10000;
+
 export const GuildProvider = ({ children }) => {
   const [guilds, setGuilds] = useState([]);
   const [activeGuildId, setActiveGuildId] = useState(localStorage.getItem('kumiho_active_guild') || null);
@@ -60,7 +66,7 @@ export const GuildProvider = ({ children }) => {
     try {
       const fresh = full
         ? await refreshAccessTokenAndGuilds()
-        : (await axios.get(`${API_BASE_URL}/guilds`)).data?.guilds || [];
+        : (await axios.get(`${API_BASE_URL}/guilds`, { timeout: GUILD_FETCH_TIMEOUT_MS })).data?.guilds || [];
       clearLoadError('guilds');
       setGuilds(fresh);
       if (fresh.length > 0 && (!activeGuildId || !fresh.find(g => g.id === activeGuildId))) {
@@ -96,7 +102,7 @@ export const GuildProvider = ({ children }) => {
     setGuildPermission('read');
     setGuildPermissionLoading(true);
     let cancelled = false;
-    axios.get(`${API_BASE_URL}/stats/${activeGuildId}`)
+    axios.get(`${API_BASE_URL}/stats/${activeGuildId}`, { timeout: GUILD_FETCH_TIMEOUT_MS })
       .then(res => {
         if (cancelled) return;
         setGuildPermission(res.data.guild_permission || 'read');
@@ -120,7 +126,7 @@ export const GuildProvider = ({ children }) => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await axios.get(`${API_BASE_URL}/channels/${activeGuildId}`);
+        const res = await axios.get(`${API_BASE_URL}/channels/${activeGuildId}`, { timeout: GUILD_FETCH_TIMEOUT_MS });
         if (!cancelled && Array.isArray(res.data?.channels)) {
           const m = {};
           res.data.channels.forEach(c => {
@@ -132,7 +138,7 @@ export const GuildProvider = ({ children }) => {
         }
       } catch { /* kanal adi opsiyonel, sessiz gec */ }
       try {
-        const res = await axios.get(`${API_BASE_URL}/roles/${activeGuildId}`);
+        const res = await axios.get(`${API_BASE_URL}/roles/${activeGuildId}`, { timeout: GUILD_FETCH_TIMEOUT_MS });
         if (!cancelled && Array.isArray(res.data?.roles)) {
           const m = {};
           res.data.roles.forEach(r => {
