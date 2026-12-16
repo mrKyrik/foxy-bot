@@ -2,16 +2,23 @@ import React from 'react'
 import { motion } from 'framer-motion'
 import { Settings, BarChart3, Terminal, Wallet, Gift } from 'lucide-react'
 import TypedCommand from './TypedCommand'
+import { useLocale } from '../i18n/LocaleContext.jsx'
+
+/* Locale strings may carry <b>...</b> around interpolated mock values; render those as bold nodes (no dangerouslySetInnerHTML). */
+const BoldText = ({ text }) => (
+  <>{text.split(/<b>(.*?)<\/b>/g).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}</>
+)
 
 const CommandsPreview = () => {
+  const { t } = useLocale()
   return (
     <section id="commands" className="panel panel-light">
       <div className="container">
         <div className="commands-section-inner">
         <div style={{ marginBottom: '2rem' }}>
-          <div className="hero-subtitle">Easy and powerful</div>
-          <h2 className="section-title">Core commands</h2>
-          <p className="hero-desc">Using Kumiho in your server is only a few clicks away.</p>
+          <div className="hero-subtitle">{t('commands.eyebrow')}</div>
+          <h2 className="section-title">{t('commands.title')}</h2>
+          <p className="hero-desc">{t('commands.desc')}</p>
         </div>
         
         <div className="commands-showcase">
@@ -26,8 +33,8 @@ const CommandsPreview = () => {
             <div className="command-header">
               <Settings size={24} className="command-icon" />
               <div className="command-title-area">
-                <h3>Server setup</h3>
-                <p>Get everything ready in seconds.</p>
+                <h3>{t('commands.setup.title')}</h3>
+                                <p>{t('commands.setup.desc')}</p>
               </div>
             </div>
             <div className="terminal-window">
@@ -35,11 +42,11 @@ const CommandsPreview = () => {
                 <span className="dot dot-red"></span>
                 <span className="dot dot-yellow"></span>
                 <span className="dot dot-green"></span>
-                <span>Discord</span><span className="term-status">Connected</span>
+                <span>Discord</span><span className="term-status">{t('commands.connected')}</span>
               </div>
               <div className="terminal-body">
                 <TypedCommand command="setup">
-                  <BotIcon /> <span>Kumiho setup wizard started. Please mention your log channel...</span>
+                  <BotIcon /> <span>{t('commands.setup.response')}</span>
                 </TypedCommand>
               </div>
             </div>
@@ -56,8 +63,8 @@ const CommandsPreview = () => {
             <div className="command-header">
               <BarChart3 size={24} className="command-icon" style={{ color: 'var(--color-cyan)' }} />
               <div className="command-title-area">
-                <h3>Leveling system</h3>
-                <p>See where your members stand, instantly.</p>
+                <h3>{t('commands.rank.title')}</h3>
+                                <p>{t('commands.rank.desc')}</p>
               </div>
             </div>
             <div className="terminal-window">
@@ -65,7 +72,7 @@ const CommandsPreview = () => {
                 <span className="dot dot-red"></span>
                 <span className="dot dot-yellow"></span>
                 <span className="dot dot-green"></span>
-                <span>Discord</span><span className="term-status">Connected</span>
+                <span>Discord</span><span className="term-status">{t('commands.connected')}</span>
               </div>
               <div className="terminal-body">
                 <TypedCommand command="rank" responseClass="rank-response">
@@ -74,7 +81,7 @@ const CommandsPreview = () => {
                     <div className="rank-info">
                       <div className="rank-name">user_42</div>
                       <div className="rank-bar"><div className="rank-fill" style={{width: '75%'}}></div></div>
-                      <div className="rank-level">Level 12 • Rank #3</div>
+                      <div className="rank-level">{t('commands.rank.level', { level: 12, rank: 3 })}</div>
                     </div>
                   </div>
                 </TypedCommand>
@@ -92,8 +99,8 @@ const CommandsPreview = () => {
             <div className="command-header">
               <Wallet size={24} className="command-icon" style={{ color: 'var(--color-primary)' }} />
               <div className="command-title-area">
-                <h3>Economy system</h3>
-                <p>Balances, inventory and shop to bring your server to life.</p>
+                <h3>{t('commands.bal.title')}</h3>
+                                <p>{t('commands.bal.desc')}</p>
               </div>
             </div>
             <div className="terminal-window">
@@ -101,11 +108,11 @@ const CommandsPreview = () => {
                 <span className="dot dot-red"></span>
                 <span className="dot dot-yellow"></span>
                 <span className="dot dot-green"></span>
-                <span>Discord</span><span className="term-status">Connected</span>
+                <span>Discord</span><span className="term-status">{t('commands.connected')}</span>
               </div>
               <div className="terminal-body">
                 <TypedCommand command="bal">
-                  <BotIcon /> <span><b>User#1234</b>'s wallet holds <b>1,500</b> coins.</span>
+                  <BotIcon /> <span><BoldText text={t('commands.bal.wallet', { amount: '1,500' })} /></span>
                 </TypedCommand>
               </div>
             </div>
@@ -122,8 +129,8 @@ const CommandsPreview = () => {
             <div className="command-header">
               <Gift size={24} className="command-icon" style={{ color: 'var(--lime-ink)' }} />
               <div className="command-title-area">
-                <h3>Daily reward</h3>
-                <p>Come back every day, claim your reward and keep your streak.</p>
+                <h3>{t('commands.daily.title')}</h3>
+                                <p>{t('commands.daily.desc')}</p>
               </div>
             </div>
             <div className="terminal-window">
@@ -131,11 +138,11 @@ const CommandsPreview = () => {
                 <span className="dot dot-red"></span>
                 <span className="dot dot-yellow"></span>
                 <span className="dot dot-green"></span>
-                <span>Discord</span><span className="term-status">Connected</span>
+                <span>Discord</span><span className="term-status">{t('commands.connected')}</span>
               </div>
               <div className="terminal-body">
                 <TypedCommand command="daily">
-                  <BotIcon /> <span>Daily reward added to your account: <b>2,500</b> coins. Streak: <b>4 days</b></span>
+                  <BotIcon /> <span><BoldText text={t('commands.daily.reward', { amount: '2,500', days: 4 })} /></span>
                 </TypedCommand>
               </div>
             </div>
