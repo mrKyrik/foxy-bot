@@ -157,17 +157,17 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder, ariaLab
 
 // ─── Category list ──────────────────────────────────────────────────────────
 const CATEGORIES = [
-  { id: 'mesaj',   labelKey: 'settings.category.mesaj',      icon: <MessageSquare size={18} />, channelKey: 'msg_channel'      },
-  { id: 'ses',     labelKey: 'settings.category.ses',         icon: <Mic size={18} />,          channelKey: 'ses_channel'      },
-  { id: 'mod',     labelKey: 'settings.category.mod',   icon: <Shield size={18} />,       channelKey: 'mod_channel'      },
-  { id: 'sunucu',  labelKey: 'settings.category.sunucu',      icon: <Server size={18} />,       channelKey: 'sunucu_channel'   },
-  { id: 'uyari',   labelKey: 'settings.category.uyari',       icon: <AlertTriangle size={18} />,channelKey: 'uyari_channel'   },
-  { id: 'ticket',  labelKey: 'settings.category.ticket',      icon: <Ticket size={18} />,       channelKey: 'ticket_channel'   },
-  { id: 'basvuru', labelKey: 'settings.category.basvuru',     icon: <UserCheck size={18} />,    channelKey: 'basvuru_channel'  },
-  { id: 'davet',   labelKey: 'settings.category.davet',       icon: <UserPlus size={18} />,     channelKey: 'davet_channel'    },
-  { id: 'rol',     labelKey: 'settings.category.rol',            icon: <Users size={18} />,        channelKey: 'rol_channel'      },
-  { id: 'oda',     labelKey: 'settings.category.oda',       icon: <Headphones size={18} />,   channelKey: 'oda_channel'      },
-  { id: 'seviye',  labelKey: 'settings.category.seviye',    icon: <Trophy size={18} />,        channelKey: null               },
+  { id: 'mesaj', subtitleKey: 'settings.category.mesaj.subtitle',   labelKey: 'settings.category.mesaj',      icon: <MessageSquare size={18} />, channelKey: 'msg_channel'      },
+  { id: 'ses', subtitleKey: 'settings.category.ses.subtitle',     labelKey: 'settings.category.ses',         icon: <Mic size={18} />,          channelKey: 'ses_channel'      },
+  { id: 'mod', subtitleKey: 'settings.category.mod.subtitle',     labelKey: 'settings.category.mod',   icon: <Shield size={18} />,       channelKey: 'mod_channel'      },
+  { id: 'sunucu', subtitleKey: 'settings.category.sunucu.subtitle',  labelKey: 'settings.category.sunucu',      icon: <Server size={18} />,       channelKey: 'sunucu_channel'   },
+  { id: 'uyari', subtitleKey: 'settings.category.uyari.subtitle',   labelKey: 'settings.category.uyari',       icon: <AlertTriangle size={18} />,channelKey: 'uyari_channel'   },
+  { id: 'ticket', subtitleKey: 'settings.category.ticket.subtitle',  labelKey: 'settings.category.ticket',      icon: <Ticket size={18} />,       channelKey: 'ticket_channel'   },
+  { id: 'basvuru', subtitleKey: 'settings.category.basvuru.subtitle', labelKey: 'settings.category.basvuru',     icon: <UserCheck size={18} />,    channelKey: 'basvuru_channel'  },
+  { id: 'davet', subtitleKey: 'settings.category.davet.subtitle',   labelKey: 'settings.category.davet',       icon: <UserPlus size={18} />,     channelKey: 'davet_channel'    },
+  { id: 'rol', subtitleKey: 'settings.category.rol.subtitle',     labelKey: 'settings.category.rol',            icon: <Users size={18} />,        channelKey: 'rol_channel'      },
+  { id: 'oda', subtitleKey: 'settings.category.oda.subtitle',     labelKey: 'settings.category.oda',       icon: <Headphones size={18} />,   channelKey: 'oda_channel'      },
+  { id: 'seviye', subtitleKey: 'settings.category.seviye.subtitle',  labelKey: 'settings.category.seviye',    icon: <Trophy size={18} />,        channelKey: null               },
 ];
 
 // Always-visible sections stacked above the log-switch categories. The
@@ -273,6 +273,18 @@ const ToggleHint = ({ item }) => {
     );
   }
   return null;
+};
+
+// One-line plain-language purpose subtitle shown under a section/category
+// title: muted, single sentence, says what the section controls. Pure
+// rendering; reused desc paragraphs below carry the same class.
+const SectionSubtitle = ({ subtitleKey }) => {
+  const { t } = useLocale();
+  return (
+    <p className="settings-section-subtitle" style={{ color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1.5, marginBottom: '16px' }}>
+      {t(subtitleKey)}
+    </p>
+  );
 };
 
 const MotionToggle = ({ isOn, toggle, label, disabled = false, disabledReason }) => {
@@ -1948,7 +1960,7 @@ const SettingsPage = () => {
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.language.title')}
         </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '4px' }}>
+        <p className="settings-section-subtitle" style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '4px' }}>
           {t('settings.language.desc')}
         </p>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
@@ -2036,7 +2048,7 @@ const SettingsPage = () => {
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.welcome.title')}
         </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+        <p className="settings-section-subtitle" style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
           {t('settings.welcome.desc')}
         </p>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '16px' }}>{t('settings.welcome.discord_note')}</p>
@@ -2162,7 +2174,7 @@ const SettingsPage = () => {
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.join_verify.title')}
         </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+        <p className="settings-section-subtitle" style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
           {t('settings.join_verify.desc')}
         </p>
 
@@ -2294,7 +2306,7 @@ const SettingsPage = () => {
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.auto_role.title')}
         </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+        <p className="settings-section-subtitle" style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
           {t('settings.auto_role.desc')}
         </p>
 
@@ -2372,7 +2384,7 @@ const SettingsPage = () => {
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Shield size={20} color="var(--color-cyan)" /> {t('settings.automod.title')}
         </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '4px' }}>
+        <p className="settings-section-subtitle" style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '4px' }}>
           {t('settings.automod.desc')}
         </p>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
@@ -2546,6 +2558,7 @@ const SettingsPage = () => {
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.giveaways.title')}
         </h2>
+        <SectionSubtitle subtitleKey="settings.giveaways.subtitle" />
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
           {t('settings.giveaways.desc')}
         </p>
@@ -2818,6 +2831,7 @@ const SettingsPage = () => {
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.role_menus.title')}
         </h2>
+        <SectionSubtitle subtitleKey="settings.role_menus.subtitle" />
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
           {t('settings.role_menus.desc')}
         </p>
@@ -3030,6 +3044,7 @@ const SettingsPage = () => {
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
           {t('settings.polls.title')}
         </h2>
+        <SectionSubtitle subtitleKey="settings.polls.subtitle" />
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
           {t('settings.polls.desc')}
         </p>
@@ -3184,10 +3199,11 @@ const SettingsPage = () => {
             </div>
           ) : activeCategory === 'seviye' ? (
             <motion.div key="seviye" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
-              <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <Trophy size={28} color="var(--color-cyan)" />
                 {t('settings.category.seviye')}
               </h2>
+              <SectionSubtitle subtitleKey="settings.category.seviye.subtitle" />
 
               {/* Leveling settings: channel/XP/ignores/multipliers (PUT replace-all) */}
               <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
@@ -3665,10 +3681,12 @@ const SettingsPage = () => {
             </motion.div>
           ) : (
             <motion.div key={activeCategory} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
-              <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '32px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 {React.cloneElement(activeCat.icon, { size: 28, color: 'var(--color-cyan)' })}
                 {t(activeCat.labelKey)}
               </h2>
+              <SectionSubtitle subtitleKey="settings.page.switches_desc" />
+              {activeCat.subtitleKey && <SectionSubtitle subtitleKey={activeCat.subtitleKey} />}
 
               {/* ── Discord channel picker ── */}
               <div style={{ marginBottom: '40px', background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '16px', border: '1px solid var(--panel-border)' }}>
@@ -3724,11 +3742,8 @@ const SettingsPage = () => {
               
               {/* ── Switches ── */}
               <div>
-                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   {t('settings.page.switches_heading')}
-                </div>
-                <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-                  {t('settings.page.switches_desc')}
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
