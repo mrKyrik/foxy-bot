@@ -4330,7 +4330,7 @@
       "opt_invite_label": "Einladungs-Log",
       "opt_mod_desc": "Logs zu Mitarbeiteraktionen",
       "opt_mod_label": "Moderations-Log",
-      "opt_role_desc": "Rollen geben/entfernen. Wenn ein Mitglied den Server verlässt, werden sein Austritt und seine Rollen hier eingetragen",
+      "opt_role_desc": "Rollen geben/entfernen sowie Austritts- und Rollenverlauf",
       "opt_role_label": "Rollen-Log",
       "opt_server_desc": "Logs zu Rollen, Berechtigungen und Servereinstellungen",
       "opt_server_label": "Server-Log",

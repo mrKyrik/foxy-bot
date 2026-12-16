@@ -4316,7 +4316,7 @@
       "opt_invite_label": "Davet Log",
       "opt_mod_desc": "Yetkili işlemleri logları",
       "opt_mod_label": "Moderasyon Log",
-      "opt_role_desc": "Kullanıcı rol alma/verme logları. Bir üye sunucudan ayrıldığında üyenin ayrılışı ve rolleri buraya yazılır",
+      "opt_role_desc": "Rol alma/verme ve sunucudan ayrılan üyelerin rol geçmişi logları",
       "opt_role_label": "Rol Log",
       "opt_server_desc": "Rol, izin ve sunucu ayar logları",
       "opt_server_label": "Sunucu Log",

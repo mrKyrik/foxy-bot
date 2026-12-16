@@ -360,6 +360,28 @@ class TestLogSetupViewVisibility(unittest.IsolatedAsyncioTestCase):
         self.assertIn(support_role, targets_called)
         self.assertIn(actor, targets_called)
 
+    async def test_log_setup_view_discord_component_limits_all_locales(self):
+        from core.i18n import SUPPORTED_LOCALES
+
+        for loc in SUPPORTED_LOCALES:
+            view = setup_mod.LogSetupView(SimpleNamespace(), loc=loc)
+            for item in view.children:
+                if isinstance(item, discord.ui.Select):
+                    if item.placeholder:
+                        self.assertLessEqual(len(item.placeholder), 150, (loc, item.placeholder))
+                    for opt in item.options:
+                        self.assertLessEqual(len(opt.label), 100, (loc, opt.value, opt.label))
+                        if opt.description:
+                            self.assertLessEqual(
+                                len(opt.description), 100, (loc, opt.value, opt.description)
+                            )
+                elif isinstance(item, discord.ui.RoleSelect):
+                    if item.placeholder:
+                        self.assertLessEqual(len(item.placeholder), 150, (loc, item.placeholder))
+                elif isinstance(item, discord.ui.Button):
+                    if item.label:
+                        self.assertLessEqual(len(item.label), 80, (loc, item.label))
+
 
 if __name__ == "__main__":
     unittest.main()

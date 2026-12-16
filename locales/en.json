@@ -4330,7 +4330,7 @@
       "opt_invite_label": "Invite Log",
       "opt_mod_desc": "Staff action logs",
       "opt_mod_label": "Moderation Log",
-      "opt_role_desc": "Member role give/take logs. When a member leaves the server, their departure and roles are written here",
+      "opt_role_desc": "Member role give/take logs and departing member role history",
       "opt_role_label": "Role Log",
       "opt_server_desc": "Role, permission and server setting logs",
       "opt_server_label": "Server Log",
