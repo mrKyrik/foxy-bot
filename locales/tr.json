@@ -888,6 +888,18 @@
     "log-mod-role": {
       "help": "Yetkili rol verme/alma şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
+    "log-oda": {
+      "help": "Oda logları şalterlerini aç/kapat (alt komutlar: create/delete/update)."
+    },
+    "log-oda-create": {
+      "help": "Oda oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`."
+    },
+    "log-oda-delete": {
+      "help": "Oda silinme şalterini aç/kapat. Kabul değeri: `on`/`off`."
+    },
+    "log-oda-update": {
+      "help": "Oda güncelleme şalterini aç/kapat. Kabul değeri: `on`/`off`."
+    },
     "log-role": {
       "help": "Rol logları şalterlerini aç/kapat (alt komutlar: add/remove)."
     },
@@ -935,7 +947,10 @@
       "help": "Ticket oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "log-voice": {
-      "help": "Ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch)."
+      "help": "Ses logları şalterlerini aç/kapat (alt komutlar: camera/join/stream/switch)."
+    },
+    "log-voice-camera": {
+      "help": "Kamera şalterini aç/kapat. Kabul değeri: `on`/`off`."
     },
     "log-voice-join": {
       "help": "Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`."
@@ -3436,6 +3451,9 @@
     "label_mod_role": "Yetkili rol verme/alma",
     "label_msg_delete": "Silinen mesaj",
     "label_msg_edit": "Düzenlenen mesaj",
+    "label_oda_create": "Oda oluşturma",
+    "label_oda_delete": "Oda silinme",
+    "label_oda_update": "Oda güncelleme",
     "label_role_add": "Rol verilme",
     "label_role_remove": "Rol alınma",
     "label_ses_camera": "Kamera",
@@ -3491,11 +3509,12 @@
     "usage_app": "Kullanım: `{cmd} app create/accept/reject <on|off>`",
     "usage_invite": "Kullanım: `{cmd} invite create/use <on|off>`",
     "usage_mod": "Kullanım: `{cmd} mod role/channel/msg/nick/avatar/thread <on|off>`",
+    "usage_oda": "Kullanım: `{cmd} oda create/delete/update <on|off>`",
     "usage_role": "Kullanım: `{cmd} role add/remove <on|off>`",
     "usage_server": "Kullanım: `{cmd} server update/emoji/role/perm <on|off>`",
     "usage_text": "Kullanım: `{cmd} text delete <on|off>` veya `{cmd} text edit <on|off>`",
     "usage_ticket": "Kullanım: `{cmd} ticket create/close <on|off>`",
-    "usage_voice": "Kullanım: `{cmd} voice join/switch/stream <on|off>`",
+    "usage_voice": "Kullanım: `{cmd} voice join/switch/stream/camera <on|off>`",
     "usage_warn": "Kullanım: `{cmd} warn add/remove <on|off>`"
   },
   "mod": {

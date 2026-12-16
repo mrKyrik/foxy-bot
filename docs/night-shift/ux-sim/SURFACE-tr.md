@@ -884,12 +884,13 @@ f.log ```
 - Kullanılabilir Alt Komutlar: `log app` - Başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
 `log invite` - Davet logları şalterlerini aç/kapat (alt komutlar: create/use).
 `log mod` - Moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
+`log oda` - Oda logları şalterlerini aç/kapat (alt komutlar: create/delete/update).
 `log role` - Rol logları şalterlerini aç/kapat (alt komutlar: add/remove).
 `log server` - Sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update).
 `log set` - Bir log türü için kanal ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit).
 `log ticket` - Ticket logları şalterlerini aç/kapat (alt komutlar: close/create).
-`log voice` - Ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
+`log voice` - Ses logları şalterlerini aç/kapat (alt komutlar: camera/join/stream/switch).
 `log warn` - Uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove).
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -4098,12 +4099,13 @@ f.log ```
 - Kullanılabilir Alt Komutlar: `log app` - Başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
 `log invite` - Davet logları şalterlerini aç/kapat (alt komutlar: create/use).
 `log mod` - Moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
+`log oda` - Oda logları şalterlerini aç/kapat (alt komutlar: create/delete/update).
 `log role` - Rol logları şalterlerini aç/kapat (alt komutlar: add/remove).
 `log server` - Sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update).
 `log set` - Bir log türü için kanal ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit).
 `log ticket` - Ticket logları şalterlerini aç/kapat (alt komutlar: close/create).
-`log voice` - Ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
+`log voice` - Ses logları şalterlerini aç/kapat (alt komutlar: camera/join/stream/switch).
 `log warn` - Uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove).
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -4231,6 +4233,41 @@ f.log mod role <state>```
 Kapsamlı bir açıklama belirtilmemiş.
 - Sözdizimi Biçimi: ```
 f.log mod thread <state>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.log oda`
+**⚙️ LOG ODA ⚙️**
+Oda logları şalterlerini aç/kapat (alt komutlar: create/delete/update).
+- Grup Temel İmzası: ```json
+f.log oda ```
+- Kullanılabilir Alt Komutlar: `log oda create` - Oda oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log oda delete` - Oda silinme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log oda update` - Oda güncelleme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
+#### `f.log oda create`
+**⚙️ log oda create ⚙️**
+Oda oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+- Sözdizimi Biçimi: ```
+f.log oda create <state>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.log oda delete`
+**⚙️ log oda delete ⚙️**
+Oda silinme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+- Sözdizimi Biçimi: ```
+f.log oda delete <state>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+
+#### `f.log oda update`
+**⚙️ log oda update ⚙️**
+Oda güncelleme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+- Sözdizimi Biçimi: ```
+f.log oda update <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 
@@ -4369,14 +4406,23 @@ f.log ticket create <state>```
 
 #### `f.log voice`
 **⚙️ LOG VOICE ⚙️**
-Ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
+Ses logları şalterlerini aç/kapat (alt komutlar: camera/join/stream/switch).
 - Grup Temel İmzası: ```json
 f.log voice ```
-- Kullanılabilir Alt Komutlar: `log voice join` - Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`.
+- Kullanılabilir Alt Komutlar: `log voice camera` - Kamera şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log voice join` - Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`.
 `log voice stream` - Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
 `log voice switch` - Kanal değiştirme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
+
+#### `f.log voice camera`
+**⚙️ log voice camera ⚙️**
+Kamera şalterini aç/kapat. Kabul değeri: `on`/`off`.
+- Sözdizimi Biçimi: ```
+f.log voice camera <state>```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 
 #### `f.log voice join`
 **⚙️ log voice join ⚙️**

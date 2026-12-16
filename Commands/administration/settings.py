@@ -158,6 +158,10 @@ class Settings(commands.Cog):
     async def log_voice_stream(self, ctx: commands.Context, state: str) -> None:
         await self._toggle_log(ctx, "ses_stream_on", state, "logsys.label_ses_stream")
 
+    @log_voice.command(name="camera")
+    async def log_voice_camera(self, ctx: commands.Context, state: str) -> None:
+        await self._toggle_log(ctx, "ses_camera_on", state, "logsys.label_ses_camera")
+
     # MOD
     @log.group(name="mod", invoke_without_command=True)
     async def log_mod(self, ctx: commands.Context) -> None:
@@ -276,6 +280,23 @@ class Settings(commands.Cog):
     @log_role.command(name="remove")
     async def log_role_remove(self, ctx: commands.Context, state: str) -> None:
         await self._toggle_log(ctx, "role_remove_on", state, "logsys.label_role_remove")
+
+    # ODA (private voice room)
+    @log.group(name="oda", invoke_without_command=True)
+    async def log_oda(self, ctx: commands.Context) -> None:
+        await ctx.send(t("logsys.usage_oda", await _resolve_ctx_loc(ctx), cmd="f.log"))
+
+    @log_oda.command(name="create")
+    async def log_oda_create(self, ctx: commands.Context, state: str) -> None:
+        await self._toggle_log(ctx, "oda_create_on", state, "logsys.label_oda_create")
+
+    @log_oda.command(name="delete")
+    async def log_oda_delete(self, ctx: commands.Context, state: str) -> None:
+        await self._toggle_log(ctx, "oda_delete_on", state, "logsys.label_oda_delete")
+
+    @log_oda.command(name="update")
+    async def log_oda_update(self, ctx: commands.Context, state: str) -> None:
+        await self._toggle_log(ctx, "oda_update_on", state, "logsys.label_oda_update")
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(Settings(bot))
