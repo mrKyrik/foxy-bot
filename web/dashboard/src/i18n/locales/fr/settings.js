@@ -167,6 +167,7 @@ export default {
   'settings.page.save_reason_loading': 'Vérification de votre autorisation...',
   'settings.page.save_reason_read_only': 'Vous avez besoin d’une autorisation d’écriture pour modifier ce paramètre.',
   'settings.page.save_reason_untouched': 'Modifiez un champ pour enregistrer.',
+  'settings.page.dirty_leave_confirm': 'Vous avez des modifications non enregistrées sur cette page. Quitter sans enregistrer ? Vos modifications seront perdues.',
   'settings.page.log_saved': 'Enregistré.',
   'settings.page.read_only_note': 'Vous avez besoin d’une autorisation d’écriture pour modifier ces paramètres.',
   'settings.ticket.read_only': 'Vous avez besoin d’une autorisation d’écriture pour modifier ces paramètres.',

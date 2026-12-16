@@ -30,7 +30,7 @@ const NAV_ICONS = {
 };
 
 const MainSidebar = ({ setAuthToken, isOpen = false, onClose, drawerRef }) => {
-  const { guilds, activeGuildId, changeGuild, refreshGuilds, guildPermission, guildPermissionLoading } = useContext(GuildContext);
+  const { guilds, activeGuildId, changeGuild, refreshGuilds, guildPermission, guildPermissionLoading, requestGuildChange } = useContext(GuildContext);
   const { t } = useLocale();
   const getNavClass = ({ isActive }) => isActive ? "nav-item active" : "nav-item";
 
@@ -78,7 +78,13 @@ const MainSidebar = ({ setAuthToken, isOpen = false, onClose, drawerRef }) => {
             className="guild-select"
             value={activeGuildId || ''}
             onFocus={() => refreshGuilds?.()}
-            onChange={(e) => changeGuild(e.target.value)}
+            onChange={(e) => {
+              const requestChange = requestGuildChange || changeGuild;
+              // A dirty-page guard may veto the switch; snap the select
+              // back to the still-active guild so it never shows a guild
+              // the panel did not actually switch to.
+              if (requestChange(e.target.value) === false) e.target.value = activeGuildId || '';
+            }}
             aria-label={t('nav.selected_server')}
           >
             {guilds.map(g => (

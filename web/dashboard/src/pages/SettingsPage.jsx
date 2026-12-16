@@ -13,7 +13,15 @@ import { SETTINGS_SEARCH_INDEX, filterSettingsSearch, SETTINGS_CATEGORY_ANCHOR }
 const MultiSelectDropdown = ({ options, selected, onChange, placeholder, ariaLabel, id, disabled = false }) => {
   const { t } = useLocale();
   const [open, setOpen] = React.useState(false);
+  const [activeIndex, setActiveIndex] = React.useState(0);
   const dropdownRef = React.useRef(null);
+  const triggerRef = React.useRef(null);
+  const listboxRef = React.useRef(null);
+  // Stable ids: caller id when given (all current callers pass one), else a
+  // React-generated id that survives re-renders of this instance.
+  const fallbackId = React.useId();
+  const listboxId = `${id || fallbackId}-listbox`;
+  const optionIdFor = (value) => `${listboxId}-option-${String(value).replace(/[^A-Za-z0-9_-]/g, '-')}`;
 
   React.useEffect(() => {
     const handleClickOutside = (event) => {
@@ -25,6 +33,12 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder, ariaLab
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // The listbox is the keyboard surface (aria-activedescendant): focus it
+  // whenever the popup opens, however it was opened.
+  React.useEffect(() => {
+    if (open) listboxRef.current?.focus();
+  }, [open]);
+
   const toggle = (val) => {
     if (disabled) return;
     if (selected.includes(val)) {
@@ -34,47 +48,105 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder, ariaLab
     }
   };
 
+  const firstActiveIndex = () => {
+    const idx = options.findIndex(o => selected.includes(o.value));
+    return idx >= 0 ? idx : 0;
+  };
+
+  const openListbox = (index) => {
+    if (disabled) return;
+    setActiveIndex(index ?? firstActiveIndex());
+    setOpen(true);
+  };
+
+  const closeListbox = (refocusTrigger = false) => {
+    setOpen(false);
+    if (refocusTrigger) triggerRef.current?.focus();
+  };
+
+  const moveActive = (nextIndex) => {
+    if (options.length === 0) return;
+    setActiveIndex(((nextIndex % options.length) + options.length) % options.length);
+  };
+
+  const handleListboxKeyDown = (event) => {
+    if (disabled) return;
+    if (event.key === 'ArrowDown') { event.preventDefault(); moveActive(activeIndex + 1); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); moveActive(activeIndex - 1); }
+    else if (event.key === 'Home') { event.preventDefault(); moveActive(0); }
+    else if (event.key === 'End') { event.preventDefault(); moveActive(options.length - 1); }
+    else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      const opt = options[activeIndex];
+      if (opt) toggle(opt.value);
+    }
+    else if (event.key === 'Escape') { event.preventDefault(); closeListbox(true); }
+    else if (event.key === 'Tab') { setOpen(false); }
+  };
+
+  const handleTriggerKeyDown = (event) => {
+    if (disabled) return;
+    if (event.key === 'ArrowDown') { event.preventDefault(); openListbox(open ? activeIndex : firstActiveIndex()); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); openListbox(open ? activeIndex : options.length - 1); }
+    else if (event.key === 'Escape' && open) { event.preventDefault(); closeListbox(true); }
+  };
+
   return (
     <div style={{ position: 'relative' }} ref={dropdownRef}>
       <button
         type="button"
+        ref={triggerRef}
         id={id}
         aria-label={ariaLabel || placeholder}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
         disabled={disabled}
-        onClick={() => setOpen(!open)}
+        onClick={() => { if (!disabled) { if (open) closeListbox(); else openListbox(); } }}
+        onKeyDown={handleTriggerKeyDown}
         style={{ opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer', width: '100%', minHeight: '52px', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', fontFamily: 'inherit', textAlign: 'left', padding: '10px 16px', borderRadius: '12px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}
       >
         {selected.length === 0 && <span style={{color: 'var(--text-muted)'}}>{placeholder}</span>}
+        {/* Chips are plain non-interactive text inside the trigger; removal
+            happens by toggling the option in the listbox, never by a
+            nested control inside this button. */}
         {selected.map(val => {
            const opt = options.find(o => o.value === val);
            return (
              <span key={val} style={{ background: 'rgba(17,21,8,0.1)', border: '1px solid rgba(17,21,8,0.2)', padding: '4px 10px', borderRadius: '8px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                {opt ? opt.label : val}
-               <span aria-hidden="true" style={{ color: '#b91c1c', fontWeight: 'bold' }}>×</span>
              </span>
            );
         })}
       </button>
       {open && (
-        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--panel-bg)', border: '1px solid var(--panel-border)', borderRadius: '12px', marginTop: '8px', zIndex: 50, maxHeight: '250px', overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+        <div
+          ref={listboxRef}
+          id={listboxId}
+          role="listbox"
+          aria-multiselectable="true"
+          aria-label={ariaLabel || placeholder}
+          aria-activedescendant={options[activeIndex] ? optionIdFor(options[activeIndex].value) : undefined}
+          tabIndex={0}
+          onKeyDown={handleListboxKeyDown}
+          style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--panel-bg)', border: '1px solid var(--panel-border)', borderRadius: '12px', marginTop: '8px', zIndex: 50, maxHeight: '250px', overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}
+        >
           {options.length === 0 ? (
             <div style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{t('common.not_found_or_loading')}</div>
           ) : (
-            options.map(opt => (
-              <button
-                type="button"
+            options.map((opt, index) => (
+              <div
                 key={opt.value}
-                aria-pressed={selected.includes(opt.value)}
+                id={optionIdFor(opt.value)}
+                role="option"
+                aria-selected={selected.includes(opt.value)}
+                onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => toggle(opt.value)}
-                style={{ width: '100%', border: 'none', fontFamily: 'inherit', textAlign: 'left', padding: '12px 16px', cursor: 'pointer', background: selected.includes(opt.value) ? 'rgba(17,21,8,0.08)' : 'transparent', color: opt.color || 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
-                onMouseOver={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.05)'}
-                onMouseOut={(e) => e.currentTarget.style.background = selected.includes(opt.value) ? 'rgba(17,21,8,0.08)' : 'transparent'}
+                style={{ width: '100%', boxSizing: 'border-box', border: 'none', fontFamily: 'inherit', textAlign: 'left', padding: '12px 16px', cursor: 'pointer', background: selected.includes(opt.value) ? 'rgba(17,21,8,0.08)' : (index === activeIndex ? 'rgba(17,21,8,0.05)' : 'transparent'), color: opt.color || 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: index === activeIndex ? 'inset 0 0 0 2px var(--panel-border)' : undefined }}
               >
                 <span>{opt.label}</span>
                 {selected.includes(opt.value) && <CheckCircle size={16} color="var(--color-cyan)" />}
-              </button>
+              </div>
             ))
           )}
         </div>
@@ -236,6 +308,7 @@ const MotionToggle = ({ isOn, toggle, label, disabled = false, disabledReason })
 
 const SettingsPage = () => {
   const { activeGuildId, guildPermission, guildPermissionLoading } = useContext(GuildContext);
+  const { registerGuildChangeGuard } = useContext(GuildContext);
   // Unified loading-aware write gate: inert until the permission for the
   // CURRENT guild resolves (epoch guard also covers the render between a
   // guild switch and GuildContext's loading flag flipping).
@@ -276,6 +349,7 @@ const SettingsPage = () => {
   const [privateVoice, setPrivateVoice] = useState(null);
   const [pvLoading, setPvLoading] = useState(false);
   const [ticketSettings, setTicketSettings] = useState({});
+  const [ticketSettingsSavedJson, setTicketSettingsSavedJson] = useState("");
   // Pre-mounted live regions (flow9 lesson): always rendered below the
   // header so a message set in the same render as its text is announced.
   const [settingsStatus, setSettingsStatus] = useState("");
@@ -400,6 +474,7 @@ const SettingsPage = () => {
   // Leveling role rewards: draft rows edited locally, saved as one
   // PUT replace-all (same level_rewards table the bot grants from).
   const [levelRewards, setLevelRewards] = useState([]);
+  const [levelRewardsSavedJson, setLevelRewardsSavedJson] = useState("");
   const [levelRewardMode, setLevelRewardMode] = useState('stack');
   const [levelRewardsLoaded, setLevelRewardsLoaded] = useState(false);
   const [levelRewardSaving, setLevelRewardSaving] = useState(false);
@@ -483,6 +558,7 @@ const SettingsPage = () => {
   const [levelSettingsSaving, setLevelSettingsSaving] = useState(false);
   const [levelSettingsSuccess, setLevelSettingsSuccess] = useState("");
   const [levelSettingsError, setLevelSettingsError] = useState("");
+  const [levelSettingsSavedJson, setLevelSettingsSavedJson] = useState("");
   
   // Discord Channels for Manual Private Voice Setup
   const [discordCats, setDiscordCats] = useState([]);
@@ -522,6 +598,7 @@ const SettingsPage = () => {
     setSelectedCat("");
     setSelectedVoice("");
     setTicketSettings({});
+    setTicketSettingsSavedJson("");
     setTicketSaving(false);
     setServerLanguage(null);
     setSelectedLanguage("");
@@ -608,6 +685,7 @@ const SettingsPage = () => {
     setPollEndSuccess("");
     setPollEndError("");
     setLevelRewards([]);
+    setLevelRewardsSavedJson("");
     setLevelRewardsLoaded(false);
     setLevelRewardMode('stack');
     setLevelRewardSaving(false);
@@ -633,6 +711,7 @@ const SettingsPage = () => {
     setLevelSettingsSaving(false);
     setLevelSettingsSuccess("");
     setLevelSettingsError("");
+    setLevelSettingsSavedJson("");
     setDiscordCats([]);
     setDiscordVoices([]);
     setDiscordRoles([]);
@@ -647,6 +726,7 @@ const SettingsPage = () => {
         setChannelSettings(res.data.channels || {});
         setPrivateVoice(res.data.private_voice || null);
         setTicketSettings(res.data.ticket_settings || {});
+        setTicketSettingsSavedJson(JSON.stringify(res.data.ticket_settings || {}));
         setServerLanguage(res.data.language ?? null);
         setSelectedLanguage(res.data.language ?? "");
         setLanguageLoaded(true);
@@ -738,6 +818,7 @@ const SettingsPage = () => {
         if (!stillCurrentGuild()) return;
         setLevelRewards((res.data.rewards || []).map(r => ({ level: String(r.level), role_id: String(r.role_id) })));
         setLevelRewardMode(res.data.mode === 'sequential' ? 'sequential' : 'stack');
+        setLevelRewardsSavedJson(JSON.stringify({ rewards: (res.data.rewards || []).map(r => ({ level: String(r.level), role_id: String(r.role_id) })), mode: res.data.mode === 'sequential' ? 'sequential' : 'stack' }));
         setLevelRewardsLoaded(true);
       })
       .catch(err => { if (!stillCurrentGuild()) return; setLevelRewardError(getRequestError(err, t('settings.levelrewards.load_failed'))); });
@@ -758,6 +839,7 @@ const SettingsPage = () => {
         setLevelMaxXp(res.data.max_xp === null || res.data.max_xp === undefined ? "" : String(res.data.max_xp));
         setLevelIgnoredIds((res.data.ignored_channel_ids || []).map(String));
         setLevelMultipliers((res.data.multipliers || []).map(m => ({ role_id: String(m.role_id), multiplayer: String(m.multiplier) })));
+        setLevelSettingsSavedJson(JSON.stringify({ channel_id: res.data.channel_id || "", min_xp: res.data.min_xp === null || res.data.min_xp === undefined ? "" : String(res.data.min_xp), max_xp: res.data.max_xp === null || res.data.max_xp === undefined ? "" : String(res.data.max_xp), ignored_channel_ids: (res.data.ignored_channel_ids || []).map(String), multipliers: (res.data.multipliers || []).map(m => ({ role_id: String(m.role_id), multiplayer: String(m.multiplier) })) }));
         setLevelSettingsLoaded(true);
       })
       .catch(err => { if (!stillCurrentGuild()) return; setLevelSettingsError(getRequestError(err, t('settings.levelsettings.load_failed'))); });
@@ -866,6 +948,8 @@ const SettingsPage = () => {
       const res = await axios.post(`${API_BASE_URL}/settings/oda-kurulum/${activeGuildId}`);
     if (!stillCurrentGuild()) return;
       setPrivateVoice({ hub_id: res.data.hub_id, category_id: res.data.category_id });
+      setSelectedCat(res.data.category_id || "");
+      setSelectedVoice(res.data.hub_id || "");
       setSettingsStatus(t('settings.page.manual_setup_success'));
     } catch (err) {
       if (!stillCurrentGuild()) return;
@@ -944,6 +1028,7 @@ const SettingsPage = () => {
     try {
       await axios.post(`${API_BASE_URL}/settings/tickets/${activeGuildId}`, ticketSettings);
     if (!stillCurrentGuild()) return;
+      setTicketSettingsSavedJson(JSON.stringify(ticketSettings));
       setSettingsStatus(t('settings.page.ticket_saved'));
     } catch (err) {
       if (!stillCurrentGuild()) return;
@@ -1439,6 +1524,7 @@ const SettingsPage = () => {
     if (!stillCurrentGuild()) return;
       setLevelRewards((res.data.rewards || rewards).map(r => ({ level: String(r.level), role_id: String(r.role_id) })));
       setLevelRewardMode(res.data.mode === 'sequential' ? 'sequential' : 'stack');
+      setLevelRewardsSavedJson(JSON.stringify({ rewards: (res.data.rewards || rewards).map(r => ({ level: String(r.level), role_id: String(r.role_id) })), mode: res.data.mode === 'sequential' ? 'sequential' : 'stack' }));
       setLevelRewardSuccess(t('settings.levelrewards.saved'));
     } catch (err) {
       if (!stillCurrentGuild()) return;
@@ -1532,7 +1618,8 @@ const SettingsPage = () => {
       setLevelMinXp(res.data.min_xp === null || res.data.min_xp === undefined ? "" : String(res.data.min_xp));
       setLevelMaxXp(res.data.max_xp === null || res.data.max_xp === undefined ? "" : String(res.data.max_xp));
       setLevelIgnoredIds((res.data.ignored_channel_ids || []).map(String));
-      setLevelMultipliers((res.data.multipliers || multipliers).map(m => ({ role_id: String(m.role_id), multiplier: String(m.multiplier) })));
+      setLevelMultipliers((res.data.multipliers || multipliers).map(m => ({ role_id: String(m.role_id), multiplayer: String(m.multiplier) })));
+      setLevelSettingsSavedJson(JSON.stringify({ channel_id: res.data.channel_id || "", min_xp: res.data.min_xp === null || res.data.min_xp === undefined ? "" : String(res.data.min_xp), max_xp: res.data.max_xp === null || res.data.max_xp === undefined ? "" : String(res.data.max_xp), ignored_channel_ids: (res.data.ignored_channel_ids || []).map(String), multipliers: (res.data.multipliers || multipliers).map(m => ({ role_id: String(m.role_id), multiplayer: String(m.multiplier) })) }));
       setLevelSettingsSuccess(t('settings.levelsettings.saved'));
     } catch (err) {
       if (!stillCurrentGuild()) return;
@@ -1679,6 +1766,73 @@ const SettingsPage = () => {
   const canSaveTicket = canWrite && !ticketSaving;
   const canSavePrivateVoiceManual = canWrite && !pvLoading && !!selectedCat && !!selectedVoice;
   const canSaveLevelSettings = levelSettingsLoaded && !isReadOnlyLevelSettings && !levelSettingsSaving;
+  // Level/ticket/private-voice drafts had no saved-snapshot comparison
+  // (their canSave* above stay untouched); derive their dirty flags from
+  // the loaded snapshots kept beside them, same pattern as autoModSavedJson.
+  const levelRewardsDirty = levelRewardsLoaded && !!levelRewardsSavedJson && JSON.stringify({ rewards: levelRewards, mode: levelRewardMode }) !== levelRewardsSavedJson;
+  const levelSettingsDirty = levelSettingsLoaded && !!levelSettingsSavedJson && JSON.stringify({ channel_id: levelChannelId, min_xp: levelMinXp, max_xp: levelMaxXp, ignored_channel_ids: levelIgnoredIds, multipliers: levelMultipliers }) !== levelSettingsSavedJson;
+  const ticketDirty = !!ticketSettingsSavedJson && JSON.stringify(ticketSettings) !== ticketSettingsSavedJson;
+  const privateVoiceManualDirty = selectedCat !== (privateVoice?.category_id || "") || selectedVoice !== (privateVoice?.hub_id || "");
+  // Single derived dirty flag for the leave guard: OR of the existing
+  // per-section snapshot comparisons above, no parallel dirty state.
+  const isSettingsDirty = languageDirty || welcomeDirty || joinVerifyDirty || autoRoleDirty || autoModDirty || levelRewardsDirty || levelSettingsDirty || ticketDirty || privateVoiceManualDirty;
+  const isSettingsDirtyRef = useRef(false);
+  useEffect(() => { isSettingsDirtyRef.current = isSettingsDirty; }, [isSettingsDirty]);
+  const leaveBypassRef = useRef(false);
+
+  // Guild-switch guard: registered with GuildContext so a switch away
+  // while dirty asks first; cancelling vetoes the switch (guild and
+  // localStorage stay untouched — see changeGuild in GuildContext).
+  useEffect(() => {
+    if (!registerGuildChangeGuard) return undefined;
+    return registerGuildChangeGuard((nextGuildId) => {
+      if (!isSettingsDirtyRef.current || !nextGuildId || nextGuildId === activeGuildId) return true;
+      return window.confirm(t('settings.page.dirty_leave_confirm'));
+    });
+  }, [registerGuildChangeGuard, activeGuildId, t]);
+
+  // In-page navigation + unload guard while dirty. BrowserRouter has no
+  // data-router blocker, so same-tab anchor clicks are intercepted in the
+  // capture phase (sidebar NavLinks are anchors) and unload/reload goes
+  // through beforeunload. Browser back/forward (popstate) cannot be
+  // vetoed this way and is not intercepted (reported remainder).
+  useEffect(() => {
+    if (!isSettingsDirty) return undefined;
+    const message = t('settings.page.dirty_leave_confirm');
+    const onBeforeUnload = (event) => {
+      if (leaveBypassRef.current) return;
+      event.preventDefault();
+      event.returnValue = message;
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    const onClickCapture = (event) => {
+      if (leaveBypassRef.current) return;
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (!anchor || anchor.target === '_blank') return;
+      const href = anchor.getAttribute('href');
+      if (!href || href.startsWith('#')) return;
+      let url;
+      try { url = new URL(anchor.href, window.location.href); } catch { return; }
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (window.confirm(message)) {
+        // Re-dispatch the confirmed click so React Router Link (or a plain
+        // anchor) performs its own navigation; the bypass also covers the
+        // beforeunload of a plain-anchor unload.
+        leaveBypassRef.current = true;
+        anchor.click();
+        window.setTimeout(() => { leaveBypassRef.current = false; }, 0);
+      }
+    };
+    document.addEventListener('click', onClickCapture, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('click', onClickCapture, true);
+    };
+  }, [isSettingsDirty, t]);
   const isReadOnlyGiveaways = !canWrite;
   const isReadOnlyPolls = !canWrite;
   const isReadOnlyGiveawayStart = !canWrite;
