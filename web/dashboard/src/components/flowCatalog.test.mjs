@@ -16,6 +16,10 @@ import {
   totalConditionLeafCount, makeLeafEntry, canSwitchBoolOp, switchBoolOp,
   addBoolChild, removeBoolChild, toggleNotEntry, wrapLeafAsNot,
   unwrapNotEntry, validateBoolEntry, cleanBoolEntry,
+  GATE_KIND, GATE_OPS, isGateEntry, gateOpOf, makeGateEntry,
+  validateGateEntry, validateGateEntries,
+  gateEntryToConditionEntries, gateEntriesToConditionEntries,
+  conditionEntryToGateEntry, conditionEntriesToGateEntries,
   normalizeMembers, filterMembers, MEMBER_PICKER_LIMIT,
   memberPageParams, parseMemberPage, memberPageHasMore, nextMemberPageParams,
   appendMemberPage, visibleActorMembers,
@@ -488,6 +492,166 @@ test('bool edit: round-trip shape + cleanParams recursion (validate_graph -> val
   // PARAM_KEYS for the group kinds stay the backend allowlist.
   assert.deepEqual(PARAM_KEYS.or, ['op', 'children']);
   assert.deepEqual(PARAM_KEYS.not, ['op', 'children']);
+});
+
+// -- Logic gates (gate nodes <-> backend conditions) -------------------
+// Representation: kind 'gate', params {op, children}. Compilation
+// targets only shapes core.flows validates today: the top-level
+// conditions list is the AND, {op:'or'} the OR group, {op:'not'}
+// the NOT wrapper. The backend rejects {op:'and'} (bad_condition)
+// and graph kind 'gate' (bad_condition_kind), so gates must compile
+// client-side and never reach validate_graph as-is.
+const gateEntry = (op, ...children) => ({ kind: 'gate', params: { op, children } });
+const glf = (level) => leaf('level_at_least', { level });
+
+test('gate: representation constants, defaults, never creatable', () => {
+  assert.equal(GATE_KIND, 'gate');
+  assert.deepEqual(GATE_OPS, ['and', 'or', 'not']);
+  assert.deepEqual(PARAM_KEYS.gate, ['op', 'children']);
+  assert.deepEqual(defaultParams('gate'), { op: 'and', children: [] });
+  assert.deepEqual(makeGateEntry('or', [glf(1)]), gateEntry('or', glf(1)));
+  assert.equal(isGateEntry(gateEntry('and', glf(1))), true);
+  assert.equal(isGateEntry({ kind: 'gate', op: 'or', children: [] }), true);
+  assert.equal(isGateEntry(glf(1)), false);
+  assert.equal(gateOpOf(gateEntry('not', glf(1))), 'not');
+  assert.equal(gateOpOf({ kind: 'gate', op: 'or', children: [] }), 'or');
+  assert.equal(gateOpOf({ kind: 'gate', params: { op: 'xor', children: [] } }), null);
+  assert.equal(gateOpOf(glf(1)), null);
+  assert.deepEqual(creatableConditionKinds({ condition_kinds: ['gate', 'level_at_least', 'or'] }), ['level_at_least']);
+  assert.equal(conditionPaletteEntries({ condition_kinds: ['gate', 'level_at_least'] }).some((e) => e.kind === 'gate'), false);
+});
+
+test('gate compile: and splices, or/not become backend groups', () => {
+  const [a, b, c] = [glf(1), glf(2), glf(3)];
+  assert.deepEqual(gateEntryToConditionEntries(gateEntry('or', a, b)),
+    [{ op: 'or', children: [a, b] }]);
+  assert.deepEqual(gateEntryToConditionEntries(gateEntry('not', a)),
+    [{ op: 'not', children: [a] }]);
+  assert.deepEqual(gateEntryToConditionEntries(gateEntry('and', a, b)), [a, b]);
+  // Nested AND flattens into the surrounding chain.
+  assert.deepEqual(gateEntryToConditionEntries(gateEntry('and', a, gateEntry('and', b, c))), [a, b, c]);
+  // NOT over an OR gate stays a depth-2 backend group.
+  assert.deepEqual(gateEntryToConditionEntries(gateEntry('not', gateEntry('or', a, b))),
+    [{ op: 'not', children: [{ op: 'or', children: [a, b] }] }]);
+  // One-child OR collapses to the child (backend or needs >= 2).
+  assert.deepEqual(gateEntryToConditionEntries(gateEntry('or', a)), [a]);
+  // Backend aliases compile identically.
+  assert.deepEqual(gateEntryToConditionEntries({ any_of: [a, b] }), [{ op: 'or', children: [a, b] }]);
+  assert.deepEqual(gateEntryToConditionEntries({ kind: 'level_at_least', level: 5, not: true }),
+    [{ op: 'not', children: [{ kind: 'level_at_least', level: 5 }] }]);
+  assert.deepEqual(gateEntryToConditionEntries(orGroup(a, notGroup(b))),
+    [{ op: 'or', children: [a, { op: 'not', children: [b] }] }]);
+  // Whole-list compile splices AND gates between plain entries.
+  assert.deepEqual(gateEntriesToConditionEntries([gateEntry('and', a, b), c]), [a, b, c]);
+  // Graph-shaped gate node + graph leaf children clean to rule shape.
+  const node = {
+    id: 'g1', type: 'condition', kind: 'gate',
+    params: {
+      op: 'or',
+      children: [
+        { type: 'condition', kind: 'level_at_least', params: { level: '5' } },
+        { kind: 'channel_is', channel_id: '42' },
+      ],
+    },
+  };
+  assert.deepEqual(gateEntryToConditionEntries(node), [{
+    op: 'or',
+    children: [{ kind: 'level_at_least', level: 5 }, { kind: 'channel_is', channel_id: '42' }],
+  }]);
+});
+
+test('gate load: any/not structures become gate entries; round-trip', () => {
+  const [a, b] = [glf(1), glf(2)];
+  assert.deepEqual(conditionEntryToGateEntry({ op: 'or', children: [a, b] }), gateEntry('or', a, b));
+  assert.deepEqual(conditionEntryToGateEntry({ op: 'not', children: [a] }), gateEntry('not', a));
+  assert.deepEqual(conditionEntryToGateEntry({ any_of: [a, b] }), gateEntry('or', a, b));
+  assert.deepEqual(conditionEntryToGateEntry({ kind: 'level_at_least', level: 5, not: true }),
+    gateEntry('not', { kind: 'level_at_least', level: 5 }));
+  assert.deepEqual(conditionEntryToGateEntry(a), a);
+  // Exact round-trip for or/not gate trees: load(save(x)) === x.
+  const orTree = [gateEntry('or', a, gateEntry('not', b))];
+  assert.deepEqual(conditionEntriesToGateEntries(gateEntriesToConditionEntries(orTree)), orTree);
+  const notTree = [gateEntry('not', gateEntry('or', a, b))];
+  assert.deepEqual(conditionEntriesToGateEntries(gateEntriesToConditionEntries(notTree)), notTree);
+  // AND has no backend marker: it loads back as its promoted
+  // entries, and from there the round-trip is a fixed point.
+  const andTree = [gateEntry('and', a, b)];
+  const loadedAnd = conditionEntriesToGateEntries(gateEntriesToConditionEntries(andTree));
+  assert.deepEqual(loadedAnd, [a, b]);
+  assert.deepEqual(gateEntriesToConditionEntries(loadedAnd), gateEntriesToConditionEntries(andTree));
+  assert.deepEqual(
+    conditionEntriesToGateEntries(gateEntriesToConditionEntries(loadedAnd)), loadedAnd);
+  // Inputs are never mutated by compile/load.
+  const orig = gateEntry('or', glf(1), gateEntry('not', glf(2)));
+  const snapshot = JSON.parse(JSON.stringify(orig));
+  conditionEntriesToGateEntries(gateEntriesToConditionEntries([orig]));
+  assert.deepEqual(orig, snapshot);
+});
+
+test('gate validation: arities, dangling, AND placement, caps, depth', () => {
+  const [a, b] = [glf(1), glf(2)];
+  assert.deepEqual(validateGateEntry(gateEntry('or', a)), { ok: true, code: 'ok' });
+  assert.deepEqual(validateGateEntry(gateEntry('and', a)), { ok: true, code: 'ok' });
+  assert.deepEqual(validateGateEntry(gateEntry('not', a)), { ok: true, code: 'ok' });
+  assert.equal(validateGateEntry(gateEntry('not')).code, 'not_child_count');
+  assert.equal(validateGateEntry(gateEntry('not', a, b)).code, 'not_child_count');
+  assert.equal(validateGateEntry(gateEntry('or')).code, 'or_child_count');
+  assert.equal(validateGateEntry(gateEntry('and')).code, 'and_child_count');
+  assert.equal(validateGateEntry({ kind: 'gate', params: { children: [a] } }).code, 'bad_op');
+  assert.equal(validateGateEntry({ kind: 'gate', params: { op: 'xor', children: [a] } }).code, 'bad_op');
+  // Dangling children fail loudly, never silently drop.
+  assert.equal(validateGateEntry(gateEntry('or', a, null)).code, 'dangling_child');
+  assert.equal(validateGateEntry(gateEntry('or', a, {})).code, 'dangling_child');
+  assert.equal(validateGateEntry(null).code, 'dangling_child');
+  assert.equal(gateEntryToConditionEntries(gateEntry('or', a, null)), null);
+  assert.equal(gateEntryToConditionEntries(gateEntry('and')), null);
+  // AND inside an or/not group has no backend shape: rejected.
+  assert.equal(validateGateEntry(gateEntry('or', gateEntry('and', a, b), a)).code, 'gate_and_in_group');
+  assert.equal(validateGateEntry(gateEntry('not', gateEntry('and', a, b))).code, 'gate_and_in_group');
+  assert.equal(gateEntryToConditionEntries(gateEntry('not', gateEntry('and', a, b))), null);
+  // Also through a plain backend group (validateBoolEntry surface).
+  assert.equal(validateBoolEntry(orGroup(gateEntry('and', a, b), a)).code, 'gate_and_in_group');
+  assert.deepEqual(validateBoolEntry(gateEntry('or', a)), { ok: true, code: 'ok' });
+  // Depth <= 2 through gates; AND splice adds no depth.
+  assert.equal(validateGateEntry(gateEntry('not', gateEntry('not', gateEntry('not', a)))).code, 'too_deep');
+  assert.deepEqual(validateGateEntry(gateEntry('and', gateEntry('not', gateEntry('or', a, b)))), { ok: true, code: 'ok' });
+  // Leaf cap <= 3 counted through nested gates / splices.
+  assert.equal(validateGateEntry(gateEntry('or', a, b, a, b)).code, 'too_many_leaves');
+  assert.equal(validateGateEntries([gateEntry('and', a, b), a, b]).code, 'too_many_leaves');
+  assert.equal(gateEntriesToConditionEntries([gateEntry('and', a, b), a, b]), null);
+  assert.deepEqual(validateGateEntries([gateEntry('and', a, b), a]), { ok: true, code: 'ok' });
+  // Zero-child gate *node* in a graph list fails, not dropped.
+  const dangling = [{ id: 'g1', type: 'condition', kind: 'gate', params: { op: 'and', children: [] } }];
+  assert.equal(validateGateEntries(dangling).code, 'and_child_count');
+});
+
+test('gate-aware existing helpers: leaves, depth, gating warnings, cleaning', () => {
+  const [a, b] = [glf(1), glf(2)];
+  assert.equal(boolEntryOp(gateEntry('and', a, b)), 'and');
+  assert.equal(boolEntryOp(gateEntry('or', a, b)), 'or');
+  assert.equal(boolEntryLeafCount(gateEntry('and', a, gateEntry('or', a, b))), 3);
+  assert.equal(boolEntryDepth(gateEntry('and', a)), 0);
+  assert.equal(boolEntryDepth(gateEntry('or', a, b)), 1);
+  assert.equal(boolEntryDepth(gateEntry('and', gateEntry('not', gateEntry('or', a, b)))), 2);
+  const nodes = [
+    { id: 'trigger', type: 'trigger', kind: 'level_up', params: {} },
+    { id: 'g1', type: 'condition', kind: 'gate', params: { op: 'or', children: [a, { kind: 'msg_burst', count: 20, window_seconds: 180 }] } },
+    { id: 'c1', type: 'condition', kind: 'level_at_least', params: { level: 1 } },
+    { id: 'a1', type: 'action', kind: 'send_message', params: { template: 'hi' } },
+  ];
+  assert.equal(totalConditionLeafCount(nodes), 3);
+  assert.deepEqual(collectConditionLeaves(nodes).map((l) => l.kind),
+    ['level_at_least', 'msg_burst', 'level_at_least']);
+  // Feature/trigger gates see burst leaves hidden inside a gate.
+  assert.ok(triggerGatingWarnings(nodes).some((w) => w.code === 'burst_requires_message_created'));
+  // Payload cleaning keeps gate shape and cleans leaves recursively.
+  assert.deepEqual(
+    cleanParams({ op: 'or', children: [{ kind: 'level_at_least', level: '5' }, gateEntry('not', b)] }, 'gate'),
+    { op: 'or', children: [{ kind: 'level_at_least', level: 5 }, gateEntry('not', b)] });
+  assert.deepEqual(cleanBoolEntry(gateEntry('and', a)), gateEntry('and', a));
+  assert.deepEqual(
+    cleanParams({ op: 'or', children: [gateEntry('not', a), b] }, 'or'),
+    { op: 'or', children: [gateEntry('not', a), b] });
 });
 
 test('normalizeMembers: /discord-members payload shapes land on one {id, name}', () => {
