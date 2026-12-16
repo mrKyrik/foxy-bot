@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   SUPPORTED_LOCALES, LANGUAGE_NAMES, DEFAULT_LOCALE, normalizeLocale, detectLocale,
   getLocale, setLocale, resetLocale, loadLocale, isLocaleLoaded, getLocaleSnapshot, t,
+  getLocaleFromPath, getRouterBasename, stripLocalePrefix, withLocalePrefix, syncUrlLocalePrefix,
 } from './i18n.js';
 import commonTr from './locales/tr/common.js';
 import commonEn from './locales/en/common.js';
@@ -401,6 +402,173 @@ test('async locale parity: loadLocale ile yuklenen birlesik dict anahtar kumeler
     for (const [k, v] of Object.entries(dicts[loc])) {
       assert.equal(typeof v, 'string', `${loc}:${k} must be a string`);
       assert.ok(v.trim().length > 0, `${loc}:${k} must not be empty`);
+    }
+  }
+});
+
+// --- Path-based locale oneki (/tr /en /de /fr /es) ---
+
+test('getLocaleFromPath: desteklenen ilk segment, bare/gecersiz -> null', () => {
+  for (const loc of SUPPORTED_LOCALES) {
+    assert.equal(getLocaleFromPath(`/${loc}`), loc, `/${loc}`);
+    assert.equal(getLocaleFromPath(`/${loc}/logs/settings`), loc, `/${loc}/logs/settings`);
+  }
+  assert.equal(getLocaleFromPath('/EN/logs'), 'en', 'buyuk harf normalize edilir');
+  assert.equal(getLocaleFromPath('/tr-TR/logs'), 'tr', 'bolge kodu normalize edilir');
+  assert.equal(getLocaleFromPath('fr/logs'), 'fr', 'leading slash olmasa da ilk segment');
+  assert.equal(getLocaleFromPath('/'), null);
+  assert.equal(getLocaleFromPath(''), null);
+  assert.equal(getLocaleFromPath(null), null);
+  assert.equal(getLocaleFromPath(undefined), null);
+  // Gecersiz onek: normal route segmentleri dil sanilmaz.
+  assert.equal(getLocaleFromPath('/xx/logs'), null);
+  assert.equal(getLocaleFromPath('/logs/settings'), null);
+  assert.equal(getLocaleFromPath('/settings'), null);
+  assert.equal(getLocaleFromPath('/trench/logs'), null);
+  assert.equal(getLocaleFromPath('/upload/abc123'), null);
+  assert.equal(getLocaleFromPath('/auth/callback'), null);
+});
+
+test('detectLocale zinciri: path > stored > navigator > tr; gecersiz path dusulur', () => {
+  assert.equal(detectLocale({ path: '/de/logs', stored: 'en', navigatorLanguage: 'fr-FR' }), 'de');
+  assert.equal(detectLocale({ path: '/tr', stored: 'en', navigatorLanguage: 'fr-FR' }), 'tr');
+  assert.equal(detectLocale({ path: 'es', stored: 'en', navigatorLanguage: 'fr-FR' }), 'es');
+  // Bare / gecersiz onek: eski zincir birebir.
+  assert.equal(detectLocale({ path: '/', stored: 'en', navigatorLanguage: 'fr-FR' }), 'en');
+  assert.equal(detectLocale({ path: '/xx/logs', stored: 'en', navigatorLanguage: 'fr-FR' }), 'en');
+  assert.equal(detectLocale({ path: '/logs/settings', stored: null, navigatorLanguage: 'fr-FR' }), 'fr');
+  assert.equal(detectLocale({ path: null, stored: 'xx', navigatorLanguage: 'xx-YY' }), 'tr');
+  assert.equal(detectLocale({}), 'tr');
+});
+
+test('stripLocalePrefix: yalniz gecerli onek atilir, gecersiz/bare aynen', () => {
+  assert.equal(stripLocalePrefix('/tr/logs/settings'), '/logs/settings');
+  assert.equal(stripLocalePrefix('/en/logs'), '/logs');
+  assert.equal(stripLocalePrefix('/de'), '/');
+  assert.equal(stripLocalePrefix('/fr/'), '/');
+  assert.equal(stripLocalePrefix('/'), '/');
+  assert.equal(stripLocalePrefix('/logs/settings'), '/logs/settings', 'bare route dokunulmadi');
+  assert.equal(stripLocalePrefix('/xx/logs'), '/xx/logs', 'gecersiz onek route olarak kalir');
+  assert.equal(stripLocalePrefix('/upload/tok123'), '/upload/tok123');
+  assert.equal(stripLocalePrefix('/auth/callback'), '/auth/callback');
+});
+
+test('withLocalePrefix: onek degistirilir/eklenir, route suffix korunur', () => {
+  // Route preservation (criterion 2): /tr/logs/settings -> /en/logs/settings
+  assert.equal(withLocalePrefix('/tr/logs/settings', 'en'), '/en/logs/settings');
+  assert.equal(withLocalePrefix('/tr', 'en'), '/en');
+  assert.equal(withLocalePrefix('/tr/', 'en'), '/en');
+  assert.equal(withLocalePrefix('/', 'en'), '/en');
+  assert.equal(withLocalePrefix('', 'en'), '/en');
+  assert.equal(withLocalePrefix('/logs/settings', 'en'), '/en/logs/settings', 'bare yola onek eklenir');
+  assert.equal(withLocalePrefix('/upload/tok123', 'fr'), '/fr/upload/tok123');
+  assert.equal(withLocalePrefix('/tr/logs/', 'en'), '/en/logs/', 'trailing slash korunur');
+  // Gecersiz mevcut onek suffix sayilir, ezilmez.
+  assert.equal(withLocalePrefix('/xx/logs', 'en'), '/en/xx/logs');
+  // Gecersiz hedef kod: pathname aynen.
+  assert.equal(withLocalePrefix('/tr/logs', 'xx'), '/tr/logs');
+  assert.equal(withLocalePrefix('/tr/logs', null), '/tr/logs');
+  // Ayni dil: idempotent.
+  assert.equal(withLocalePrefix('/en/logs/settings', 'en'), '/en/logs/settings');
+});
+
+test('getRouterBasename: gecerli onek -> /<dil>; bare/gecersiz -> undefined', () => {
+  assert.equal(getRouterBasename('/tr'), '/tr');
+  assert.equal(getRouterBasename('/es/logs/settings'), '/es');
+  assert.equal(getRouterBasename('/'), undefined);
+  assert.equal(getRouterBasename('/logs'), undefined);
+  assert.equal(getRouterBasename('/xx/logs'), undefined);
+  assert.equal(getRouterBasename(null), undefined);
+  // Basename ile strip tutarli: router'in gorecegi pathname + yeniden kurulan URL.
+  for (const loc of SUPPORTED_LOCALES) {
+    const p = `/${loc}/logs/settings`;
+    assert.equal(`/${loc}${stripLocalePrefix(p) === '/' ? '' : stripLocalePrefix(p)}`, p);
+    assert.equal(withLocalePrefix(p, loc), p);
+  }
+});
+
+test('setLocale URL onekini pushState ile yazar: suffix+search+hash korunur, gecersizde yazmaz', async () => {
+  const saved = {};
+  for (const key of ['location', 'history', 'dispatchEvent']) {
+    saved[key] = { had: key in globalThis, value: globalThis[key] };
+  }
+  const pushes = [];
+  const events = [];
+  const fakeLocation = { pathname: '/tr/logs/settings', search: '?a=1', hash: '#h' };
+  globalThis.location = fakeLocation;
+  globalThis.history = {
+    pushState(_state, _title, url) {
+      pushes.push(url);
+      const u = new URL(url, 'http://example.test');
+      fakeLocation.pathname = u.pathname;
+      fakeLocation.search = u.search;
+      fakeLocation.hash = u.hash;
+    },
+    replaceState() { throw new Error('replaceState beklenmiyor'); },
+  };
+  globalThis.dispatchEvent = (ev) => { events.push(ev.type); return true; };
+  try {
+    assert.equal(setLocale('en'), true);
+    assert.equal(getLocale(), 'en');
+    assert.deepEqual(pushes, ['/en/logs/settings?a=1#h'], 'route suffix + search + hash korundu');
+    assert.deepEqual(events, ['popstate'], 'router/LocaleContext senkronu icin popstate firlatildi');
+    // Ayni dil tekrar: URL zaten dogru, ikinci kayit yok.
+    assert.equal(setLocale('en'), true);
+    assert.equal(pushes.length, 1);
+    // Gecersiz kod: reddedilir, URL'ye dokunulmaz.
+    assert.equal(setLocale('xx'), false);
+    assert.equal(getLocale(), 'en');
+    assert.equal(pushes.length, 1);
+    // Bare yoldan dil degisimi: onek eklenir (suffix aynen).
+    fakeLocation.pathname = '/logs/settings'; fakeLocation.search = ''; fakeLocation.hash = '';
+    assert.equal(setLocale('fr'), true);
+    assert.equal(pushes.at(-1), '/fr/logs/settings');
+    // Gecersiz onekli yol: onek route suffix'i olarak korunur.
+    fakeLocation.pathname = '/xx/logs';
+    assert.equal(setLocale('es'), true);
+    assert.equal(pushes.at(-1), '/es/xx/logs');
+    // Saf yardimci da ayni davranista (replace modu mock'ta yoksa null doner, patlamaz).
+    assert.equal(syncUrlLocalePrefix('xx'), null);
+  } finally {
+    for (const [key, entry] of Object.entries(saved)) {
+      if (entry.had) globalThis[key] = entry.value;
+      else delete globalThis[key];
+    }
+    await loadLocale('en');
+  }
+});
+
+test('boot: path stored/navigator onunde; bare boot stored zincirini korur', async () => {
+  const keys = ['location', 'localStorage'];
+  const saved = {};
+  for (const key of keys) saved[key] = { had: key in globalThis, value: globalThis[key] };
+  const writes = [];
+  const fakeStorage = {
+    getItem: () => 'en',
+    setItem: (_k, v) => writes.push(v),
+    removeItem: () => {},
+  };
+  try {
+    globalThis.localStorage = fakeStorage;
+    globalThis.location = { pathname: '/de/logs/settings', search: '', hash: '' };
+    const withPath = await import('./i18n.js?pathboot=1');
+    assert.equal(withPath.getLocale(), 'de', 'path stored en onunde');
+    assert.deepEqual(writes, ['de'], 'path secimi stored a da yazildi');
+
+    writes.length = 0;
+    globalThis.location = { pathname: '/', search: '', hash: '' };
+    const bare = await import('./i18n.js?pathboot=2');
+    assert.equal(bare.getLocale(), 'en', 'bare boot: stored zinciri (path yok)');
+    assert.deepEqual(writes, [], 'bare boot storage a yazmaz');
+
+    globalThis.location = { pathname: '/xx/logs', search: '', hash: '' };
+    const invalid = await import('./i18n.js?pathboot=3');
+    assert.equal(invalid.getLocale(), 'en', 'gecersiz onek stored zincirine duser');
+    assert.deepEqual(writes, [], 'gecersiz onek storage a yazmaz');
+  } finally {
+    for (const [key, entry] of Object.entries(saved)) {
+      if (entry.had) globalThis[key] = entry.value;
+      else delete globalThis[key];
     }
   }
 });
