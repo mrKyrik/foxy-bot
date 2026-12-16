@@ -75,6 +75,6 @@ export default {
   'overview.no_records_desc': 'Aún no hay actividad que mostrar en este servidor. A medida que el bot registre eventos, el diario se llenará aquí.',
   'overview.stats_failed_title': 'No se pudieron cargar las estadísticas',
   'overview.opening_ledger_title': 'Abriendo el diario…',
-  'overview.stats_failed_desc': 'No se pudieron obtener las estadísticas del servidor. Inténtalo de nuevo con el botón Actualizar de arriba.',
+  'overview.stats_failed_desc': 'No se pudieron obtener las estadísticas del servidor. Usa el botón Reintentar a continuación.',
   'overview.stats_loading_desc': 'Obteniendo estadísticas del servidor, espera.',
 };

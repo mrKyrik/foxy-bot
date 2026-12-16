@@ -75,6 +75,6 @@ export default {
   'overview.no_records_desc': 'Bu sunucuda bildirilecek bir aktivite görünmüyor. Bot olayları kaydettikçe defter burada dolacak.',
   'overview.stats_failed_title': 'İstatistikler yüklenemedi',
   'overview.opening_ledger_title': 'Defter açılıyor…',
-  'overview.stats_failed_desc': 'Sunucu istatistikleri alınamadı. Yukarıdaki Yenile düğmesiyle tekrar deneyin.',
+  'overview.stats_failed_desc': 'Sunucu istatistikleri alınamadı. Aşağıdaki Tekrar Dene düğmesini kullanın.',
   'overview.stats_loading_desc': 'Sunucu istatistikleri alınıyor, lütfen bekleyin.',
 };

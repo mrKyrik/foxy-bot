@@ -75,6 +75,6 @@ export default {
   'overview.no_records_desc': 'Auf diesem Server gibt es noch keine zu meldende Aktivität. Während der Bot Ereignisse aufzeichnet, füllt sich das Buch hier.',
   'overview.stats_failed_title': 'Statistiken konnten nicht geladen werden',
   'overview.opening_ledger_title': 'Das Buch wird geöffnet…',
-  'overview.stats_failed_desc': 'Serverstatistiken konnten nicht abgerufen werden. Versuche es erneut mit der Schaltfläche Aktualisieren oben.',
+  'overview.stats_failed_desc': 'Serverstatistiken konnten nicht abgerufen werden. Verwenden Sie die Schaltfläche „Erneut“ unten.',
   'overview.stats_loading_desc': 'Serverstatistiken werden abgerufen, bitte warten.',
 };

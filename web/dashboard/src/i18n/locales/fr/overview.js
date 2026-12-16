@@ -75,6 +75,6 @@ export default {
   'overview.no_records_desc': 'Aucune activité à signaler sur ce serveur pour le moment. Au fur et à mesure que le bot enregistre des événements, le journal se remplira ici.',
   'overview.stats_failed_title': 'Impossible de charger les statistiques',
   'overview.opening_ledger_title': 'Ouverture du journal…',
-  'overview.stats_failed_desc': 'Impossible de récupérer les statistiques du serveur. Réessayez avec le bouton Actualiser ci-dessus.',
+  'overview.stats_failed_desc': 'Impossible de récupérer les statistiques du serveur. Utilisez le bouton Réessayer ci-dessous.',
   'overview.stats_loading_desc': 'Récupération des statistiques du serveur, veuillez patienter.',
 };
