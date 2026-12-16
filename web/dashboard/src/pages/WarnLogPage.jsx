@@ -63,12 +63,12 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
     <div style={{ display: 'flex', background: '#eef3dd', borderRadius: '8px', padding: '4px' }}>
       <button
         onClick={() => setActiveTab('global')}
-        style={{ padding: '6px 16px', background: activeTab === 'global' ? 'var(--accent-yellow)' : 'transparent', color: activeTab === 'global' ? '#000' : 'white', fontWeight: activeTab === 'global' ? 'bold' : 'normal', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
+        style={{ padding: '6px 16px', background: activeTab === 'global' ? 'var(--accent-yellow)' : 'transparent', color: activeTab === 'global' ? '#fff' : 'var(--text-secondary)', fontWeight: activeTab === 'global' ? 'bold' : 'normal', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
         {t('logs.warnLog.tab_global')}
       </button>
       <button
         onClick={() => setActiveTab('admin')}
-        style={{ padding: '6px 16px', background: activeTab === 'admin' ? 'var(--accent-yellow)' : 'transparent', color: activeTab === 'admin' ? '#000' : 'white', fontWeight: activeTab === 'admin' ? 'bold' : 'normal', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
+        style={{ padding: '6px 16px', background: activeTab === 'admin' ? 'var(--accent-yellow)' : 'transparent', color: activeTab === 'admin' ? '#fff' : 'var(--text-secondary)', fontWeight: activeTab === 'admin' ? 'bold' : 'normal', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
         {t('logs.warnLog.tab_admin')}
       </button>
     </div>

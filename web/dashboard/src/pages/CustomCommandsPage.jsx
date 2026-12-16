@@ -96,7 +96,7 @@ const CustomCommandsPage = () => {
         {t('pages.customcmd.intro_before')}<code>f.&lt;tetikleyici&gt;</code>{t('pages.customcmd.intro_middle')}<code>f.ozelkomut ekle/sil/liste</code>{t('pages.customcmd.intro_after')}
       </p>
 
-      {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
+      {loadError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{loadError}</div>}
       {loading ? (
         <p>{t('common.loading')}</p>
       ) : commands.length === 0 ? (
@@ -108,7 +108,7 @@ const CustomCommandsPage = () => {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong><code>f.{cmd.trigger_name}</code></strong>
                 {canWrite && (
-                  <button onClick={() => handleDelete(cmd.trigger_name)} title={t('pages.customcmd.delete')} aria-label={t('pages.customcmd.delete')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}>
+                  <button onClick={() => handleDelete(cmd.trigger_name)} title={t('pages.customcmd.delete')} aria-label={t('pages.customcmd.delete')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#b91c1c' }}>
                     <Trash2 size={18} />
                   </button>
                 )}
@@ -125,7 +125,7 @@ const CustomCommandsPage = () => {
       {canWrite && (
         <form onSubmit={handleCreate} style={{ display: 'grid', gap: '12px', maxWidth: '640px' }}>
           <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Plus size={18} /> {t('pages.customcmd.new_title')}</h3>
-          {formError && <div style={{ color: '#dc2626' }}>{formError}</div>}
+          {formError && <div style={{ color: '#b91c1c' }}>{formError}</div>}
           <input style={inputStyle} placeholder={t('pages.customcmd.trigger_placeholder')} value={formData.trigger_name} onChange={(e) => setFormData({ ...formData, trigger_name: e.target.value })} required />
           <textarea style={inputStyle} placeholder={t('pages.customcmd.response_placeholder')} rows={4} value={formData.response_text} onChange={(e) => setFormData({ ...formData, response_text: e.target.value })} required />
           <label style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>

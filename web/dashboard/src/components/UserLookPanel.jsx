@@ -235,7 +235,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
         <button disabled={actionLoading} onClick={() => handleAction('mute')} style={{ flex: 1, background: 'rgba(234, 179, 8, 0.1)', border: '1px solid var(--accent-yellow)', color: 'var(--accent-yellow)', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
           <ShieldAlert size={14} /> {t('logs.userlook.action_mute')}
         </button>
-        <button disabled={actionLoading} onClick={() => handleAction('kick')} style={{ flex: 1, background: 'rgba(249, 115, 22, 0.1)', border: '1px solid #f97316', color: '#f97316', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
+        <button disabled={actionLoading} onClick={() => handleAction('kick')} style={{ flex: 1, background: 'rgba(249, 115, 22, 0.1)', border: '1px solid #c2410c', color: '#c2410c', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
           <ShieldX size={14} /> {t('logs.userlook.action_kick')}
         </button>
         <button disabled={actionLoading} onClick={() => handleAction('ban')} style={{ flex: 1, background: 'rgba(244, 63, 94, 0.1)', border: '1px solid var(--accent-red)', color: 'var(--accent-red)', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>

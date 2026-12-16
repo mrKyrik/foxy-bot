@@ -31,10 +31,10 @@ condensed uppercase headlines, monospace data, and dithered (pointillist) engrav
 | `--panel-border` | `rgba(17,21,8,.12)` | Ink border line |
 | `--text-primary` | `#111508` | Ink |
 | `--text-secondary` | `#47503a` | Secondary text |
-| `--text-muted` | `#7d8a68` | Muted text, label |
-| `--accent` | `#4D7C0F` | Dark lime — text/icon accent (readable on light background) |
+| `--text-muted` | `#5A6B45` | Muted text, label (AA: 5.80:1 on white, 5.37:1 on `--bg-color`) |
+| `--accent` | `#3F6212` | Dark lime — text/icon accent (readable on light background) |
 | `--accent-fill` | `#C8FF2E` | Electric lime — block fills only (active menu, primary button), ink text |
-| `--accent-red` | `#DC2626` | Danger — only in warning/admin sense |
+| `--accent-red` | `#B91C1C` | Danger — only in warning/admin sense (AA on tinted/opacity surfaces) |
 
 Compatibility: `--color-cyan` is the old variable name; its value is the same as `--accent`.
 Use `--accent` / `--accent-fill` in new code.

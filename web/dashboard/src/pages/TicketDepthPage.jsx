@@ -95,8 +95,8 @@ const TicketDepthPage = () => {
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <Ticket size={22} /> {t('pages.ticketdepth.title')}
       </h2>
-      {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
-      {saveError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{saveError}</div>}
+      {loadError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{loadError}</div>}
+      {saveError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{saveError}</div>}
 
       {depth && (
         <form onSubmit={handleDepthSave} style={cardStyle}>
@@ -106,7 +106,7 @@ const TicketDepthPage = () => {
           <p style={{ color: 'var(--text-muted)' }}>
             {t('pages.ticketdepth.depth_desc_before')}<code>ticket rating/reminder/autoclose</code>{t('pages.ticketdepth.depth_desc_after')}
           </p>
-          {saved === 'depth' && <div style={{ color: '#16a34a', marginBottom: '12px' }}>{t('pages.ticketdepth.depth_saved')}</div>}
+          {saved === 'depth' && <div style={{ color: '#15803d', marginBottom: '12px' }}>{t('pages.ticketdepth.depth_saved')}</div>}
           <div style={{ display: 'grid', gap: '12px', maxWidth: '480px' }}>
             <label style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
               <input type="checkbox" checked={Boolean(depth.rating_enabled)} disabled={!canWrite} onChange={(e) => setDepthField('rating_enabled', e.target.checked)} />
@@ -136,7 +136,7 @@ const TicketDepthPage = () => {
         <p style={{ color: 'var(--text-muted)' }}>
           {t('pages.ticketdepth.suggestions_desc_before')}<code>suggest channel</code>{t('pages.ticketdepth.suggestions_desc_mid')}<code>suggest logchannel</code>{t('pages.ticketdepth.suggestions_desc_after')}
         </p>
-        {saved === 'suggestions' && <div style={{ color: '#16a34a', marginBottom: '12px' }}>{t('pages.ticketdepth.suggestions_saved')}</div>}
+        {saved === 'suggestions' && <div style={{ color: '#15803d', marginBottom: '12px' }}>{t('pages.ticketdepth.suggestions_saved')}</div>}
         <div style={{ display: 'grid', gap: '12px', maxWidth: '480px' }}>
           <div>
             <label style={labelStyle} htmlFor="suggest-channel">{t('pages.ticketdepth.suggest_channel_label')}</label>

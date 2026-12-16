@@ -212,7 +212,7 @@ const FormManagementPage = () => {
         {(guildPermission === 'owner' || guildPermission === 'write') && (
           <button
             className="action-btn"
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--color-amber, #b7791f)', color: '#fff', padding: '10px 20px', borderRadius: '12px', border: 'none', fontWeight: 600, cursor: 'pointer', marginLeft: '12px' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--color-amber, #92400e)', color: '#fff', padding: '10px 20px', borderRadius: '12px', border: 'none', fontWeight: 600, cursor: 'pointer', marginLeft: '12px' }}
             onClick={openAppealTemplate}
           >
             {t('pages.formmgmt.appeal_template_button')}

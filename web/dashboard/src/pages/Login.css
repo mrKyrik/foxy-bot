@@ -147,7 +147,6 @@
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--text-muted);
-  opacity: 0.75;
   white-space: nowrap;
 }
 

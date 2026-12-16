@@ -67,7 +67,7 @@ const StringOverridesPage = () => {
 
   const inputStyle = { width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' };
   const buttonStyle = { padding: '8px 14px', borderRadius: '8px', border: 'none', background: '#5865F2', color: '#ffffff', cursor: 'pointer' };
-  const ghostStyle = { padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--panel-border)', background: 'none', color: '#dc2626', cursor: 'pointer' };
+  const ghostStyle = { padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--panel-border)', background: 'none', color: '#b91c1c', cursor: 'pointer' };
 
   return (
     <div style={{ padding: '24px' }}>
@@ -79,8 +79,8 @@ const StringOverridesPage = () => {
         {t('pages.stringovr.intro_before')}<code>Welcome -&gt; Custom texts</code>{t('pages.stringovr.intro_after')}
       </p>
 
-      {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
-      {saveError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{saveError}</div>}
+      {loadError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{loadError}</div>}
+      {saveError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{saveError}</div>}
 
       {loading ? (
         <p>{t('common.loading')}</p>
@@ -92,7 +92,7 @@ const StringOverridesPage = () => {
             <div key={entry.key} style={{ background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <strong><code>{entry.key}</code></strong>
-                {savedKey === entry.key && <span style={{ color: '#16a34a', fontSize: '13px' }}>{t('common.saved')}</span>}
+                {savedKey === entry.key && <span style={{ color: '#15803d', fontSize: '13px' }}>{t('common.saved')}</span>}
               </div>
               <textarea
                 style={{ ...inputStyle, marginTop: '10px', resize: 'vertical' }}

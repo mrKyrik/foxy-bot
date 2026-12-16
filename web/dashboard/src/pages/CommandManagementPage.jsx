@@ -631,7 +631,7 @@ const CommandManagementPage = () => {
                         return (
                           <div key={roleId} style={{ 
                             background: '#ffffff', border: '1px solid var(--panel-border)', padding: '4px 10px',
-                            borderRadius: '6px', fontSize: '0.78rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px'
+                            borderRadius: '6px', fontSize: '0.78rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px'
                           }}>
                             <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: roleColor }} />
                             <span>{roleName}</span>

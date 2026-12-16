@@ -24,7 +24,7 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
   const { t } = useLocale();
   const EVENT_OPTIONS = [
     { value: 'mod_ban', label: t('logs.mod.event_ban'), color: 'var(--accent-red)' },
-    { value: 'mod_kick', label: t('logs.mod.event_kick'), color: '#f97316' },
+    { value: 'mod_kick', label: t('logs.mod.event_kick'), color: '#c2410c' },
     { value: 'mod_softban', label: t('logs.mod.event_softban'), color: 'var(--accent-orange)' },
     { value: 'mod_timeout', label: t('logs.mod.event_timeout'), color: 'var(--accent-yellow)' },
     { value: 'mod_role', label: t('logs.mod.event_role'), color: 'var(--accent-green)' },

@@ -70,7 +70,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
   const getTagColor = (type) => {
     if (type === 'user') return { bg: 'rgba(16, 185, 129, 0.2)', border: 'rgba(16, 185, 129, 0.5)', text: 'var(--accent-green)' };
     if (type === 'role') return { bg: 'rgba(244, 63, 94, 0.2)', border: 'rgba(244, 63, 94, 0.5)', text: 'var(--accent-red)' };
-    if (type === 'category') return { bg: 'rgba(168, 85, 247, 0.2)', border: 'rgba(168, 85, 247, 0.5)', text: '#a855f7' };
+    if (type === 'category') return { bg: 'rgba(168, 85, 247, 0.2)', border: 'rgba(168, 85, 247, 0.5)', text: '#9333ea' };
     if (type === 'channel') return { bg: 'rgba(59, 130, 246, 0.2)', border: 'rgba(59, 130, 246, 0.5)', text: 'var(--accent-steel)' };
     return { bg: 'rgba(17, 21, 8, 0.2)', border: 'rgba(17, 21, 8, 0.5)', text: 'var(--text-primary)' };
   };
@@ -98,7 +98,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
             }}>
               {getIcon(t.type, t.avatar_url, t.id)}
               <span>{t.name || t.id}</span>
-              <X size={14} style={{ cursor: 'pointer', color: '#ff4d4f', marginLeft: '4px' }} onClick={() => handleRemove(t)} />
+              <X size={14} style={{ cursor: 'pointer', color: '#b91c1c', marginLeft: '4px' }} onClick={() => handleRemove(t)} />
             </div>
           )
         })}
@@ -106,7 +106,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
 
       <div style={{ position: 'relative' }}>
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-          <Search size={16} color="#7d8a68" style={{ position: 'absolute', left: '10px' }} />
+          <Search size={16} color="#5A6B45" style={{ position: 'absolute', left: '10px' }} />
           <input
             ref={inputRef}
             type="text"

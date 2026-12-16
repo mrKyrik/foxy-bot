@@ -32,24 +32,31 @@
 
   --text-primary: #111508;
   --text-secondary: #47503a;
-  --text-muted: #7d8a68;
+  /* AA-checked (flow13-contrast): #5A6B45 = 5.80:1 on panel white, 5.37:1 on
+     --bg-color, 5.10:1 on --panel-bg-hover (was #7d8a68: 3.68/3.41/3.24). */
+  --text-muted: #5A6B45;
 
-  --color-cyan: #4D7C0F;
+  --color-cyan: #3F6212;
   --color-cyan-glow: rgba(77, 124, 15, 0.22);
-  --accent: #4D7C0F;
-  --accent-hover: #65A30D;
+  /* Darkened from #4D7C0F (4.23:1 on --accent-fill, used by .nav-index) for AA
+     on every light surface; shared by links/icons/focus rings (all deepen). */
+  --accent: #3F6212;
+  --accent-hover: #527A0E;
   --accent-fill: #C8FF2E;
   --accent-fill-hover: #D9FF66;
 
   --accent-blue: #556B2F;
-  --accent-green: #4D7C0F;
-  --accent-red: #DC2626;
+  --accent-green: #3F6212;
+  /* #B91C1C was #DC2626: 4.47:1 on --bg-color, 4.37:1 on the admin-chip tint,
+     3.78:1 at 0.8 opacity — now >=5.69:1 on all light surfaces (icons/borders
+     sharing this token deepen slightly; --chart-5 data series unchanged). */
+  --accent-red: #B91C1C;
   --accent-red-glow: rgba(207, 122, 99, 0.25);
   --accent-purple: #78716C;
   --color-purple: #78716C;
   --accent-yellow: #A16207;
   --accent-orange: #C2410C;
-  --accent-steel: #7d8a68;
+  --accent-steel: #5A6B45;
   --accent-blue-glow: rgba(183, 166, 255, 0.25);
 
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
@@ -68,7 +75,7 @@
   --chart-5: #DC2626;
   --chart-background: #ffffff;
   --chart-foreground: #111508;
-  --chart-foreground-muted: #7d8a68;
+  --chart-foreground-muted: #5A6B45;
   --chart-label: #47503a;
   --chart-grid: rgba(17, 21, 8, 0.08);
   --chart-crosshair: rgba(17, 21, 8, 0.45);
@@ -91,7 +98,7 @@
   --legend: #ffffff;
   --legend-foreground: #111508;
   --legend-muted: #edf3dd;
-  --legend-muted-foreground: #7d8a68;
+  --legend-muted-foreground: #5A6B45;
   --legend-track: rgba(17, 21, 8, 0.12);
   --radius-xl: 12px;
 }
@@ -210,7 +217,7 @@ h1, h2, h3 {
   clip-path: none;
   white-space: normal;
   background: var(--accent-fill, #1a1a1a);
-  color: #fff;
+  color: #111508;
   border-radius: var(--radius-chip, 8px);
   font-weight: 600;
   text-decoration: none;

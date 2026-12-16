@@ -87,7 +87,7 @@ const RepRewardsPage = () => {
         {t('pages.reprewards.desc_before')}<code>rep reward_add/reward_remove/reward_list</code>{t('pages.reprewards.desc_after')}
       </p>
 
-      {loadError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{loadError}</div>}
+      {loadError && <div style={{ color: '#b91c1c', marginBottom: '12px' }}>{loadError}</div>}
       {loading ? (
         <p>{t('common.loading')}</p>
       ) : rewards.length === 0 ? (
@@ -98,7 +98,7 @@ const RepRewardsPage = () => {
             <div key={reward.min_rep} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '12px 16px' }}>
               <span><strong>{t('pages.reprewards.rep_count', { minRep: reward.min_rep })}</strong> → {roleName(reward.role_id)}</span>
               {canWrite && (
-                <button onClick={() => handleDelete(reward.min_rep)} title={t('pages.reprewards.delete_title')} aria-label={t('pages.reprewards.delete_title')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}>
+                <button onClick={() => handleDelete(reward.min_rep)} title={t('pages.reprewards.delete_title')} aria-label={t('pages.reprewards.delete_title')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#b91c1c' }}>
                   <Trash2 size={18} />
                 </button>
               )}
@@ -127,7 +127,7 @@ const RepRewardsPage = () => {
           </button>
         </form>
       )}
-      {formError && <div style={{ color: '#dc2626', marginTop: '12px' }}>{formError}</div>}
+      {formError && <div style={{ color: '#b91c1c', marginTop: '12px' }}>{formError}</div>}
     </div>
   );
 };
