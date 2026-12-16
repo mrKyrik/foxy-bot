@@ -322,7 +322,7 @@ class CustomCommands(commands.Cog):
     @commands.hybrid_group(
         name="ozelkomut",
         brief="Custom command settings (Manage Server).",
-        description="Define static prefix replies: f.<trigger> sends the saved text. Variables: {user} {username} {server} {channel} {args}.",
+        description="Static prefix replies (f.<trigger>). Variables: {user} {username} {server} {channel} {args}.",
     )
     async def ozelkomut_group(self, ctx: commands.Context) -> None:
         """List the custom commands. Usage: `{prefix}ozelkomut`"""
