@@ -48,6 +48,7 @@ from web.api import main as api_main  # noqa: E402
 from web.api.main import app  # noqa: E402
 
 ALTER_SQL = "ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)"
+ALTER_SQL_2 = "ALTER TABLE channel_cache ADD (channel_type NUMBER(2))"
 
 
 class _FakeCursor:
@@ -178,13 +179,13 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
         # _conn.close() BEFORE the body (finally, main.py:59-60),
         # shared.close() AFTER the body (main.py:67-69).
         self.assertEqual(shared.init_calls, [((), {})])
-        self.assertEqual(cursor.queries, [ALTER_SQL])
+        self.assertEqual(cursor.queries, [ALTER_SQL, ALTER_SQL_2])
         self.assertEqual(conn.close_calls, 1)
         self.assertEqual(shared.close_calls, 1)
         self.assertEqual(
             events,
             ["shared.init", "get_db_connection", "conn.cursor",
-             "cursor.execute", "conn.close", "body", "shared.close"],
+             "cursor.execute", "cursor.execute", "conn.close", "body", "shared.close"],
         )
 
     async def test_alter_failure_swallowed_conn_closed_still_yields(self):
@@ -198,13 +199,13 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
             async with api_main.lifespan(app):
                 events.append("body")
 
-        self.assertEqual(cursor.queries, [ALTER_SQL])  # attempted
+        self.assertEqual(cursor.queries, [ALTER_SQL, ALTER_SQL_2])  # attempted
         self.assertEqual(conn.close_calls, 1)          # finally still closed it
         self.assertEqual(shared.close_calls, 1)
         self.assertEqual(
             events,
             ["shared.init", "get_db_connection", "conn.cursor",
-             "cursor.execute", "conn.close", "body", "shared.close"],
+             "cursor.execute", "cursor.execute", "conn.close", "body", "shared.close"],
         )
 
     async def test_cursor_none_failure_swallowed_conn_closed(self):
