@@ -170,6 +170,12 @@ class InviteEvents(commands.Cog):
                     details={
                         "username": member.name,
                         "avatar_url": member.display_avatar.url if member.display_avatar else None,
+                        # Structured inviter snapshot (channel_name deseni):
+                        # web log görünümleri "@<ad>" çözümlemesini buradan
+                        # yapar; davet eden ayrılsa bile ad yaşar. Tarihsel
+                        # kayıtlarda bu alanlar yok — metin mention'ından
+                        # ayrıştırma frontend köprüsünde (utils/memberLabel).
+                        **({"inviter_id": str(inviter.id), "inviter_name": getattr(inviter, "name", None)} if inviter else {}),
                         "text": t("events.invites.invite_use_text", loc, inviter=inviter_str, code=used_invite.code)
                     }
                 )

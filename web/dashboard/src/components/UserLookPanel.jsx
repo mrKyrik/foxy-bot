@@ -7,6 +7,8 @@ import { formatTime } from '../utils/time';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getRequestError } from '../utils/apiError';
+import { normalizeMembers } from './flowCatalog';
+import { resolvedInviteDetailText } from '../utils/memberLabel';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { useModalDialog } from '../hooks/useModalDialog';
 
@@ -20,6 +22,10 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
   const [newNote, setNewNote] = useState('');
   const [loadingNotes, setLoadingNotes] = useState(false);
   const [loadingRoles, setLoadingRoles] = useState(false);
+  // Davet loglarındaki davet eden adı çözümlemesi için üye listesi
+  // (best-effort): fetch fail olursa kartlar sakin "@kullanıcı-<ilk4>"
+  // fallback'iyle basılır, panel/notlar bloklanmaz.
+  const [members, setMembers] = useState([]);
   const [actionLoading, setActionLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
 
@@ -86,6 +92,13 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
       fetchNotes();
       fetchCurrentRoles();
+    }
+    // Davet eden adları için üye listesi (actor picker ile aynı kaynak).
+    // Best-effort: hata paneli bloklamaz, kartlar fallback etiketi basar.
+    if (activeGuildId) {
+      axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`)
+        .then((res) => setMembers(normalizeMembers(res.data)))
+        .catch(() => setMembers([]));
     }
   }, [user, activeGuildId]);
 
@@ -156,6 +169,12 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
   };
 
   const parseDetails = (log) => {
+      // INVITE USE kartı: metindeki "<@id> (`id`)" davet eden çifti tek
+      // "@<ad>" etikete iner (InviteLogPage tooltip'iyle aynı köprü).
+      if ((log.event_type || '').includes('invite')) {
+          const resolved = resolvedInviteDetailText(log, members);
+          if (resolved) return resolved;
+      }
       if (log.details_obj) {
           if (log.details_obj.content) return log.details_obj.content;
           if (log.details_obj.new_content) return t('logs.userlook.edited_message', { content: log.details_obj.new_content });
@@ -337,7 +356,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
                         </span>
                         <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatTime(log.timestamp)}</span>
                       </div>
-                      <div style={{ fontSize: '0.9rem', color: '#e2e8f0', wordBreak: 'break-word', lineHeight: '1.4' }}>
+                      <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', wordBreak: 'break-word', whiteSpace: 'pre-wrap', lineHeight: '1.4' }}>
                         {parseDetails(log)}
                       </div>
                     </div>

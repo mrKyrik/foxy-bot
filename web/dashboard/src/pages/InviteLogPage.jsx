@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { UserPlus } from 'lucide-react';
+import axios from 'axios';
 import LogPageLayout from '../components/LogPageLayout';
 import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
@@ -7,9 +8,25 @@ import { Link } from 'react-router-dom';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { useLogFilter } from '../hooks/useLogFilter';
 import { formatTime } from '../utils/time';
+import { API_BASE_URL } from '../config';
+import { GuildContext } from '../GuildContext';
+import { normalizeMembers } from '../components/flowCatalog';
+import { resolvedInviteDetailText } from '../utils/memberLabel';
 
 const InviteLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
   const [selectedEvents, setSelectedEvents] = useState(['invite_create', 'invite_use']);
+  // Davet eden adları best-effort etiket çözümlemesidir: /discord-members
+  // listesi (actor picker ile aynı kaynak/normaliser) gelirse "@<ad>",
+  // gelmezse metindeki ham <@id> çifti sakin fallback'e iner. Fetch
+  // hatası log sayfasını bloklamaz (FlowsPage deseni).
+  const { activeGuildId } = useContext(GuildContext);
+  const [members, setMembers] = useState([]);
+  useEffect(() => {
+    if (!activeGuildId) return;
+    axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`)
+      .then((res) => setMembers(normalizeMembers(res.data)))
+      .catch(() => setMembers([]));
+  }, [activeGuildId]);
   const { t } = useLocale();
   const EVENT_OPTIONS = [
     { value: 'invite_create', label: t('logs.invite.event_create'), color: 'var(--accent-steel)' },
@@ -71,8 +88,8 @@ const InviteLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
                   <span className="text-chart-tooltip-muted">{t('logs.common.time')}</span>
                   <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.ts)}</span>
                 </div>
-                <div className="text-chart-tooltip-foreground" style={{ wordBreak: 'break-word' }}>
-                  {ev.details || t('logs.invite.tooltip_fallback')}
+                <div className="text-chart-tooltip-foreground" style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>
+                  {resolvedInviteDetailText(ev, members) || t('logs.invite.tooltip_fallback')}
                 </div>
               </div>
             </div>
