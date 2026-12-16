@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { resolveGanttColor } from './ganttColors.js';
 
 const EventCheckboxFilter = ({ options, selectedEvents, setSelectedEvents }) => {
   const toggleOption = (optValue) => {
@@ -22,6 +23,8 @@ const EventCheckboxFilter = ({ options, selectedEvents, setSelectedEvents }) => 
     }}>
       {options.map(opt => {
         const isSelected = selectedEvents.includes(opt.value);
+        // Same resolver as LogGanttChart bars: legend dot === bar fill exactly.
+        const dotColor = opt.color ? resolveGanttColor(opt.value, opt.color) : null;
         return (
           <motion.div
             key={opt.value}
@@ -41,22 +44,22 @@ const EventCheckboxFilter = ({ options, selectedEvents, setSelectedEvents }) => 
               fontSize: '0.9rem', 
               fontWeight: 500,
               color: isSelected ? 'var(--text-primary)' : 'var(--text-muted)',
-              background: isSelected ? (opt.color ? `${opt.color}33` : 'rgba(17,21,8,0.1)') : 'rgba(17,21,8,0.02)',
-              border: `1px solid ${isSelected ? (opt.color || 'var(--accent-blue)') : 'rgba(17,21,8,0.05)'}`,
+              background: isSelected ? (dotColor ? `${dotColor}33` : 'rgba(17,21,8,0.1)') : 'rgba(17,21,8,0.02)',
+              border: `1px solid ${isSelected ? (dotColor || 'var(--accent-blue)') : 'rgba(17,21,8,0.05)'}`,
               padding: '6px 14px',
               borderRadius: '20px',
-              boxShadow: isSelected ? `0 0 10px ${opt.color ? opt.color + '40' : 'rgba(17,21,8,0.1)'}` : 'none',
+              boxShadow: isSelected ? `0 0 10px ${dotColor ? dotColor + '40' : 'rgba(17,21,8,0.1)'}` : 'none',
               transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
             }}
           >
-             {opt.color && (
+             {dotColor && (
                  <div style={{
                      width:'10px', 
                      height:'10px', 
                      borderRadius:'50%', 
-                     background: isSelected ? opt.color : 'rgba(17,21,8,0.2)', 
+                     background: isSelected ? dotColor : 'rgba(17,21,8,0.2)', 
                      transition: 'background 0.2s ease',
-                     boxShadow: isSelected ? `0 0 8px ${opt.color}` : 'none'
+                     boxShadow: isSelected ? `0 0 8px ${dotColor}` : 'none'
                  }}></div>
              )}
              {opt.label}
