@@ -84,3 +84,71 @@ test('flow18: no permission-behavior change — grant/update/delete calls unchan
   assert.match(panelAuth, /axios\.delete\(\s*`[^`]*\/panel_auth\/[^`]*\/\$\{targetId\}`/);
   assert.match(panelAuth, /window\.confirm\(t\('pages\.panelauth\.delete_confirm'\)\)/);
 });
+
+// --- flow19: paged member search in the Panel Access pickers ---
+
+test('flow19: member requests carry q/limit/offset and accept the envelope', () => {
+  // Initial page and picker pages both send the paged params...
+  assert.match(panelAuth, /params: \{ q: "", limit: MEMBER_PAGE_SIZE, offset: 0 \}/);
+  assert.match(panelAuth, /params: \{ q, limit, offset \}/);
+  assert.match(panelAuth, /const MEMBER_PAGE_SIZE = 50;/);
+  // ...and the old bare-array assumption is gone in favour of the envelope
+  // normaliser (which also tolerates the legacy bare list).
+  assert.doesNotMatch(panelAuth, /Array\.isArray\(membersRes\.data\) \? membersRes\.data : \[\]/);
+  assert.match(panelAuth, /normalizeMembersEnvelope\(membersRes\.data\)\.members/);
+  assert.match(panelAuth, /if \(Array\.isArray\(data\)\)/);
+  assert.match(panelAuth, /if \(data && Array\.isArray\(data\.members\)\)/);
+  assert.match(panelAuth, /matched: typeof data\.matched === "number" \? data\.matched : data\.members\.length/);
+});
+
+test('flow19: search is debounced, pages append deduped by id', () => {
+  assert.match(panelAuth, /const MEMBER_SEARCH_DEBOUNCE_MS = 250;/);
+  assert.match(panelAuth, /setTimeout\(async \(\) => \{[\s\S]*?await searchFn\(\{ q: query, limit: MEMBER_PAGE_SIZE, offset: 0 \}\)/);
+  assert.match(panelAuth, /\}, MEMBER_SEARCH_DEBOUNCE_MS\);/);
+  assert.match(panelAuth, /await searchFn\(\{ q, limit: MEMBER_PAGE_SIZE, offset \}\)/);
+  assert.match(panelAuth, /items: dedupeMembersById\(prev\.items, page\.members\), search: searchFn/);
+  assert.match(panelAuth, /const seen = new Set\(existing\.map\(\(m\) => m\.id\)\);/);
+  assert.match(panelAuth, /if \(!member \|\| !member\.id \|\| seen\.has\(member\.id\)\) continue;/);
+  // Scrolling the existing listbox to the bottom loads the next page.
+  assert.match(panelAuth, /onScroll=\{isRemote \? onListboxScroll : undefined\}/);
+  assert.match(panelAuth, /el\.scrollTop \+ el\.clientHeight >= el\.scrollHeight - 8/);
+});
+
+test('flow19: role picker is untouched — paging only for the user picker', () => {
+  assert.match(panelAuth, /onPagedSearch=\{newTargetType === "user" \? fetchMembersPage : undefined\}/);
+  assert.match(panelAuth, /const isRemote = type === "user" && typeof onPagedSearch === "function";/);
+  // The previous client-side filter survives verbatim for non-remote rows.
+  assert.match(panelAuth, /const filteredItems = isRemote \? remoteItems : items\.filter\(\(item\) => \{\s*const name = type === "role" \? item\.name : item\.username;\s*return name\.toLowerCase\(\)\.includes\(query\.toLowerCase\(\)\);/);
+});
+
+test('flow19: failed or empty paged responses degrade to the existing empty state', () => {
+  // First-page failure clears rows; the pre-existing no_results copy renders.
+  assert.match(panelAuth, /catch \{\s*if \(seq !== requestSeqRef\.current\) return;\s*\/\/ Degrade to the existing empty state below, never a crash\.\s*setRemoteState\(\{ items: \[\], search: searchFn \}\);/);
+  assert.match(panelAuth, /t\('pages\.panelauth\.no_results'\)/);
+  // Malformed payloads normalise to an empty page instead of throwing.
+  assert.match(panelAuth, /return \{ members: \[\], matched: 0, total: 0 \};/);
+  // A failed later page keeps loaded rows and stops paging.
+  assert.match(panelAuth, /remoteMatchedRef\.current = remoteOffsetRef\.current;/);
+});
+
+test('flow19: guild switches invalidate in-flight member pages', () => {
+  assert.match(panelAuth, /const fetchMembersPage = useCallback\(async \(\{ q, limit, offset \}\) => \{[\s\S]*?\}, \[activeGuildId\]\);/);
+  assert.match(panelAuth, /if \(seq !== requestSeqRef\.current\) return;/);
+  assert.match(panelAuth, /const remoteItems = remoteState\.search === onPagedSearch \? remoteState\.items : \[\];/);
+});
+
+test('flow19: every other discord-members consumer stays a bare default call', () => {
+  const bareFiles = [
+    'pages/FlowsPage.jsx',
+    'pages/SettingsPage.jsx',
+    'pages/InviteLogPage.jsx',
+    'pages/AnalyticsPage.jsx',
+    'components/UserLookPanel.jsx',
+  ];
+  for (const rel of bareFiles) {
+    const src = readFileSync(join(srcRoot, rel), 'utf8');
+    assert.match(src, /discord-members\/\$\{activeGuildId\}`/, `${rel} still calls discord-members`);
+    assert.doesNotMatch(src, /discord-members\/\$\{activeGuildId\}\?/, `${rel} must not send paged params`);
+    assert.doesNotMatch(src, /discord-members[^`]*`[^)]*params:/, `${rel} must not pass axios params`);
+  }
+});
