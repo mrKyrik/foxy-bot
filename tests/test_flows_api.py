@@ -60,6 +60,17 @@ VALID_L0_BODY = {
                  "template": "GG {user.name} reached {level} in {server.name}"}],
 }
 
+# P20 F1: selam-reaction shape (message_created + content_contains ->
+# add_reaction). A web dry-run must earn credit with the content gate
+# on (bot synthetic-event parity) and stay feature_off with it off.
+VALID_SELAM_BODY = {
+    "name": "Selam reaction",
+    "event_type": "message_created",
+    "conditions": [{"kind": "channel_is", "channel_id": CHANNEL_ID},
+                   {"kind": "content_contains", "literal": "selam"}],
+    "actions": [{"kind": "add_reaction", "emoji": "👋"}],
+}
+
 # FLOW-P3 3C: the one registered read-only invoke adapter (L2 tier).
 VALID_INVOKE_BODY = {
     "name": "Rep count on level",
@@ -1124,6 +1135,51 @@ class TestFlowsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(decision["action_tier"], "L1")
         self.assertTrue(all(r.get("outcome") != "executed"
                             for r in self.shared.executions))
+
+    async def test_dry_run_content_rule_earns_credit_gate_on(self):
+        # P20 F1: with FLOW_CONTENT_TRIGGERS_ENABLED=1 the web synthetic
+        # event mirrors the bot's (_content_match_view + message_id),
+        # so a selam-shaped rule previews to dry_run and promotes.
+        record = await self._seed(_seeded_rule(body=VALID_SELAM_BODY))
+        with self._env(FLOW_ENABLED="1", FLOW_CONTENT_TRIGGERS_ENABLED="1"):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertEqual(len(body["decisions"]), 1)
+        decision = body["decisions"][0]
+        self.assertEqual(decision["outcome"], "dry_run")
+        self.assertEqual(decision["action_kind"], "add_reaction")
+        self.assertTrue(all(r.get("outcome") != "executed"
+                            for r in self.shared.executions))
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "testing")
+        self.assertEqual(body["rule"]["dry_run_count"], 1)
+
+    async def test_dry_run_content_rule_feature_off_gate_off(self):
+        # Gate off (default): still denied_ceiling/feature_off naming
+        # the switch, no credit, no promotion.
+        record = await self._seed(_seeded_rule(body=VALID_SELAM_BODY))
+        with self._env(FLOW_ENABLED="1", FLOW_CONTENT_TRIGGERS_ENABLED=""):
+            res = await self.client.post(
+                f"/api/flows/{GUILD_ID}/{record['id']}/dry-run", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertEqual(len(body["decisions"]), 1)
+        decision = body["decisions"][0]
+        self.assertEqual(decision["outcome"], "denied_ceiling")
+        self.assertEqual(decision["reason"], "feature_off")
+        self.assertEqual(decision.get("feature_off_switch"),
+                         "FLOW_CONTENT_TRIGGERS_ENABLED")
+        self.assertIn("FLOW_CONTENT_TRIGGERS_ENABLED",
+                      decision.get("message") or "")
+        self.assertIn("FLOW_CONTENT_TRIGGERS_ENABLED",
+                      body.get("message") or "")
+        stored = await self.shared.get_flow_rule(GUILD_ID, record["id"])
+        self.assertEqual(stored["state"], "draft")
+        self.assertEqual(body["rule"]["dry_run_count"], 0)
 
     async def test_dry_run_kill_switch_off_denies_and_keeps_draft(self):
         record = await self._seed(_seeded_rule(body=VALID_L0_BODY))
