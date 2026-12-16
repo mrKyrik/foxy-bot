@@ -1333,6 +1333,9 @@
     "wave": {
       "help": "Wave at someone."
     },
+    "welcome-card": {
+      "help": "Uploads the welcome/goodbye card background using a one-time token from the web panel."
+    },
     "whitelist": {
       "help": "Manages the link whitelist."
     },
@@ -1356,9 +1359,6 @@
     },
     "yetki-liste": {
       "help": "Lists this server's custom command permissions."
-    },
-    "welcome-card": {
-      "help": "Uploads the welcome/goodbye card background using a one-time token from the web panel."
     }
   },
   "common": {

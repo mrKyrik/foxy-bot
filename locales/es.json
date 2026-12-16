@@ -1333,6 +1333,9 @@
     "wave": {
       "help": "Saluda a alguien con la mano."
     },
+    "welcome-card": {
+      "help": "Sube el fondo de la tarjeta de bienvenida/despedida con un token de un solo uso del panel web."
+    },
     "whitelist": {
       "help": "Gestiona la lista blanca de enlaces."
     },
@@ -1356,9 +1359,6 @@
     },
     "yetki-liste": {
       "help": "Lista los permisos de comandos personalizados de este servidor."
-    },
-    "welcome-card": {
-      "help": "Sube el fondo de la tarjeta de bienvenida/despedida con un token de un solo uso del panel web."
     }
   },
   "common": {

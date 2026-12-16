@@ -1333,6 +1333,9 @@
     "wave": {
       "help": "Winkt jemandem."
     },
+    "welcome-card": {
+      "help": "Lädt den Hintergrund der Willkommens-/Abschiedskarte mit einem Einmal-Token aus dem Webpanel hoch."
+    },
     "whitelist": {
       "help": "Verwaltet die Link-Whitelist."
     },
@@ -1356,9 +1359,6 @@
     },
     "yetki-liste": {
       "help": "Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf."
-    },
-    "welcome-card": {
-      "help": "Lädt den Hintergrund der Willkommens-/Abschiedskarte mit einem Einmal-Token aus dem Webpanel hoch."
     }
   },
   "common": {
