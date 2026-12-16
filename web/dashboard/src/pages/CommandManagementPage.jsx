@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext, useRef, useId } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Command, Shield, Plus, X, Loader, Search, Hash, ChevronDown } from 'lucide-react';
+import { Command, Shield, Plus, X, Loader, Search, Hash, ChevronDown, ChevronRight } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getRequestError } from '../utils/apiError';
@@ -482,7 +482,7 @@ const CommandManagementPage = () => {
           <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
             <Command size={32} color="var(--color-cyan)" /> {t('pages.commandmgmt.title')}
           </h1>
-          <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>
+          <p className="cmdmgmt-intro" style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>
             {t('pages.commandmgmt.subtitle')}
           </p>
         </div>
@@ -490,6 +490,7 @@ const CommandManagementPage = () => {
           <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
           <input 
             type="text" 
+            aria-label={t('pages.commandmgmt.search_placeholder')}
             placeholder={t('pages.commandmgmt.search_placeholder')} 
             value={globalSearch}
             onChange={(e) => setGlobalSearch(e.target.value)}
@@ -507,6 +508,7 @@ const CommandManagementPage = () => {
         {categoryNames.map(cat => (
           <button
             key={cat}
+            aria-pressed={activeCategory === cat}
             onClick={() => { setActiveCategory(cat); setGlobalSearch(''); }}
             style={{
               background: activeCategory === cat ? 'rgba(0, 210, 255, 0.1)' : 'transparent',
@@ -525,6 +527,7 @@ const CommandManagementPage = () => {
           >
             <Hash size={16} />
             {cat}
+            <ChevronRight size={14} aria-hidden="true" style={{ opacity: 0.7 }} />
             <span style={{ 
               background: activeCategory === cat ? 'var(--color-cyan)' : 'rgba(17,21,8,0.1)', 
               color: activeCategory === cat ? '#000' : 'var(--text-secondary)', 
@@ -589,13 +592,12 @@ const CommandManagementPage = () => {
                 <motion.div 
                   key={cmd.name}
                   initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
+                  animate={{ opacity: cmd.is_enabled ? 1 : 0.78, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className="glass-panel"
+                  className={`glass-panel ${cmd.is_enabled ? '' : 'cmd-card-disabled'}`}
                   style={{ 
                     padding: '20px', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '16px',
-                    border: `1px solid ${cmd.is_enabled ? 'var(--panel-border)' : 'rgba(239, 68, 68, 0.2)'}`,
-                    opacity: cmd.is_enabled ? 1 : 0.6
+                    border: `1px solid ${cmd.is_enabled ? 'var(--panel-border)' : 'rgba(239, 68, 68, 0.2)'}`
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -603,6 +605,10 @@ const CommandManagementPage = () => {
                       <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>f.{cmd.name}</div>
                       <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{cmd.desc || t('pages.commandmgmt.no_description')}</div>
                     </div>
+                    <div className="cmdmgmt-toggle-stack">
+                    <span className={`cmdmgmt-state-label ${cmd.is_enabled ? 'is-on' : 'is-off'}`}>
+                      {cmd.is_enabled ? t('pages.commandmgmt.state_on') : t('pages.commandmgmt.state_off')}
+                    </span>
                     <div
                       role="switch"
                       aria-checked={!!cmd.is_enabled}
@@ -622,6 +628,7 @@ const CommandManagementPage = () => {
                         className="toggle-thumb"
                         animate={{ x: cmd.is_enabled ? 20 : 0 }}
                       />
+                    </div>
                     </div>
                   </div>
 
@@ -680,8 +687,10 @@ const CommandManagementPage = () => {
             </AnimatePresence>
             
             {activeCommands.length === 0 && (
-              <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-                {t('pages.commandmgmt.no_commands_found')}
+              <div className="cmdmgmt-empty" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+                {globalSearch.trim()
+                  ? t('pages.commandmgmt.no_search_results', { query: globalSearch.trim() })
+                  : t('pages.commandmgmt.no_commands_found')}
               </div>
             )}
           </div>
