@@ -884,12 +884,13 @@ f.log ```
 - Available Subcommands: `log app` - Toggle for the application logs switches (subcommands: accept/create/reject).
 `log invite` - Toggle for the invite logs switches (subcommands: create/use).
 `log mod` - Toggle for the moderator logs switches (subcommands: channel/msg/role).
+`log oda` - Toggle for the room logs switches (subcommands: create/delete/update).
 `log role` - Toggle for the role logs switches (subcommands: add/remove).
 `log server` - Toggle for the server logs switches (subcommands: emoji/perm/role/update).
 `log set` - Sets the channel for a log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Toggle for the message logs switches (subcommands: delete/edit).
 `log ticket` - Toggle for the ticket logs switches (subcommands: close/create).
-`log voice` - Toggle for the voice logs switches (subcommands: join/stream/switch).
+`log voice` - Toggle for the voice logs switches (subcommands: camera/join/stream/switch).
 `log warn` - Toggle for the warning logs switches (subcommands: add/remove).
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -4098,12 +4099,13 @@ f.log ```
 - Available Subcommands: `log app` - Toggle for the application logs switches (subcommands: accept/create/reject).
 `log invite` - Toggle for the invite logs switches (subcommands: create/use).
 `log mod` - Toggle for the moderator logs switches (subcommands: channel/msg/role).
+`log oda` - Toggle for the room logs switches (subcommands: create/delete/update).
 `log role` - Toggle for the role logs switches (subcommands: add/remove).
 `log server` - Toggle for the server logs switches (subcommands: emoji/perm/role/update).
 `log set` - Sets the channel for a log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Toggle for the message logs switches (subcommands: delete/edit).
 `log ticket` - Toggle for the ticket logs switches (subcommands: close/create).
-`log voice` - Toggle for the voice logs switches (subcommands: join/stream/switch).
+`log voice` - Toggle for the voice logs switches (subcommands: camera/join/stream/switch).
 `log warn` - Toggle for the warning logs switches (subcommands: add/remove).
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -4231,6 +4233,41 @@ f.log mod role <state>```
 No comprehensive description provided.
 - Syntax Format: ```
 f.log mod thread <state>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+
+#### `f.log oda`
+**⚙️ LOG ODA ⚙️**
+Toggle for the room logs switches (subcommands: create/delete/update).
+- Base Group Signature: ```json
+f.log oda ```
+- Available Subcommands: `log oda create` - Room created switch — turn on/off. Accepted values: `on`/`off`.
+`log oda delete` - Room deleted switch — turn on/off. Accepted values: `on`/`off`.
+`log oda update` - Room updated switch — turn on/off. Accepted values: `on`/`off`.
+
+*Type f.help <command> [subcommand] for detailed parameter instructions.*
+
+#### `f.log oda create`
+**⚙️ log oda create ⚙️**
+Room created switch — turn on/off. Accepted values: `on`/`off`.
+- Syntax Format: ```
+f.log oda create <state>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+
+#### `f.log oda delete`
+**⚙️ log oda delete ⚙️**
+Room deleted switch — turn on/off. Accepted values: `on`/`off`.
+- Syntax Format: ```
+f.log oda delete <state>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+
+#### `f.log oda update`
+**⚙️ log oda update ⚙️**
+Room updated switch — turn on/off. Accepted values: `on`/`off`.
+- Syntax Format: ```
+f.log oda update <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
@@ -4369,14 +4406,23 @@ f.log ticket create <state>```
 
 #### `f.log voice`
 **⚙️ LOG VOICE ⚙️**
-Toggle for the voice logs switches (subcommands: join/stream/switch).
+Toggle for the voice logs switches (subcommands: camera/join/stream/switch).
 - Base Group Signature: ```json
 f.log voice ```
-- Available Subcommands: `log voice join` - Voice join/leave switch — turn on/off. Accepted values: `on`/`off`.
+- Available Subcommands: `log voice camera` - Camera switch — turn on/off. Accepted values: `on`/`off`.
+`log voice join` - Voice join/leave switch — turn on/off. Accepted values: `on`/`off`.
 `log voice stream` - Stream switch — turn on/off. Accepted values: `on`/`off`.
 `log voice switch` - Channel switch switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+
+#### `f.log voice camera`
+**⚙️ log voice camera ⚙️**
+Camera switch — turn on/off. Accepted values: `on`/`off`.
+- Syntax Format: ```
+f.log voice camera <state>```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice join`
 **⚙️ log voice join ⚙️**

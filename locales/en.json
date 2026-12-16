@@ -888,6 +888,18 @@
     "log-mod-role": {
       "help": "Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`."
     },
+    "log-oda": {
+      "help": "Toggle for the room logs switches (subcommands: create/delete/update)."
+    },
+    "log-oda-create": {
+      "help": "Room created switch — turn on/off. Accepted values: `on`/`off`."
+    },
+    "log-oda-delete": {
+      "help": "Room deleted switch — turn on/off. Accepted values: `on`/`off`."
+    },
+    "log-oda-update": {
+      "help": "Room updated switch — turn on/off. Accepted values: `on`/`off`."
+    },
     "log-role": {
       "help": "Toggle for the role logs switches (subcommands: add/remove)."
     },
@@ -935,7 +947,10 @@
       "help": "Ticket created switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-voice": {
-      "help": "Toggle for the voice logs switches (subcommands: join/stream/switch)."
+      "help": "Toggle for the voice logs switches (subcommands: camera/join/stream/switch)."
+    },
+    "log-voice-camera": {
+      "help": "Camera switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-voice-join": {
       "help": "Voice join/leave switch — turn on/off. Accepted values: `on`/`off`."
@@ -3444,6 +3459,9 @@
     "label_mod_role": "Staff role grant/remove",
     "label_msg_delete": "Deleted message",
     "label_msg_edit": "Edited message",
+    "label_oda_create": "Room created",
+    "label_oda_delete": "Room deleted",
+    "label_oda_update": "Room updated",
     "label_role_add": "Role granted",
     "label_role_remove": "Role removed",
     "label_ses_camera": "Camera",
@@ -3499,11 +3517,12 @@
     "usage_app": "Usage: `{cmd} app create/accept/reject <on|off>`",
     "usage_invite": "Usage: `{cmd} invite create/use <on|off>`",
     "usage_mod": "Usage: `{cmd} mod role/channel/msg/nick/avatar/thread <on|off>`",
+    "usage_oda": "Usage: `{cmd} oda create/delete/update <on|off>`",
     "usage_role": "Usage: `{cmd} role add/remove <on|off>`",
     "usage_server": "Usage: `{cmd} server update/emoji/role/perm <on|off>`",
     "usage_text": "Usage: `{cmd} text delete <on|off>` or `{cmd} text edit <on|off>`",
     "usage_ticket": "Usage: `{cmd} ticket create/close <on|off>`",
-    "usage_voice": "Usage: `{cmd} voice join/switch/stream <on|off>`",
+    "usage_voice": "Usage: `{cmd} voice join/switch/stream/camera <on|off>`",
     "usage_warn": "Usage: `{cmd} warn add/remove <on|off>`"
   },
   "mod": {

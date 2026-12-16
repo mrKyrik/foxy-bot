@@ -884,12 +884,13 @@ f.log ```
 - Verfügbare Unterbefehle: `log app` - Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
 `log invite` - Schalter für Einladungs-Logs (Unterbefehle: create/use).
 `log mod` - Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
+`log oda` - Schalter für Raum-Logs (Unterbefehle: create/delete/update).
 `log role` - Schalter für Rollen-Logs (Unterbefehle: add/remove).
 `log server` - Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update).
 `log set` - Legt den Kanal für einen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Schalter für Nachrichten-Logs (Unterbefehle: delete/edit).
 `log ticket` - Schalter für Ticket-Logs (Unterbefehle: close/create).
-`log voice` - Schalter für Voice-Logs (Unterbefehle: join/stream/switch).
+`log voice` - Schalter für Voice-Logs (Unterbefehle: camera/join/stream/switch).
 `log warn` - Schalter für Verwarnungs-Logs (Unterbefehle: add/remove).
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -4098,12 +4099,13 @@ f.log ```
 - Verfügbare Unterbefehle: `log app` - Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
 `log invite` - Schalter für Einladungs-Logs (Unterbefehle: create/use).
 `log mod` - Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
+`log oda` - Schalter für Raum-Logs (Unterbefehle: create/delete/update).
 `log role` - Schalter für Rollen-Logs (Unterbefehle: add/remove).
 `log server` - Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update).
 `log set` - Legt den Kanal für einen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Schalter für Nachrichten-Logs (Unterbefehle: delete/edit).
 `log ticket` - Schalter für Ticket-Logs (Unterbefehle: close/create).
-`log voice` - Schalter für Voice-Logs (Unterbefehle: join/stream/switch).
+`log voice` - Schalter für Voice-Logs (Unterbefehle: camera/join/stream/switch).
 `log warn` - Schalter für Verwarnungs-Logs (Unterbefehle: add/remove).
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -4231,6 +4233,41 @@ f.log mod role <state>```
 Keine umfassende Beschreibung vorhanden.
 - Syntaxformat: ```
 f.log mod thread <state>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.log oda`
+**⚙️ LOG ODA ⚙️**
+Schalter für Raum-Logs (Unterbefehle: create/delete/update).
+- Basissignatur der Gruppe: ```json
+f.log oda ```
+- Verfügbare Unterbefehle: `log oda create` - Raum erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log oda delete` - Raum gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log oda update` - Raum aktualisiert: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+
+*Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
+#### `f.log oda create`
+**⚙️ log oda create ⚙️**
+Raum erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+- Syntaxformat: ```
+f.log oda create <state>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.log oda delete`
+**⚙️ log oda delete ⚙️**
+Raum gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+- Syntaxformat: ```
+f.log oda delete <state>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+
+#### `f.log oda update`
+**⚙️ log oda update ⚙️**
+Raum aktualisiert: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+- Syntaxformat: ```
+f.log oda update <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
@@ -4369,14 +4406,23 @@ f.log ticket create <state>```
 
 #### `f.log voice`
 **⚙️ LOG VOICE ⚙️**
-Schalter für Voice-Logs (Unterbefehle: join/stream/switch).
+Schalter für Voice-Logs (Unterbefehle: camera/join/stream/switch).
 - Basissignatur der Gruppe: ```json
 f.log voice ```
-- Verfügbare Unterbefehle: `log voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+- Verfügbare Unterbefehle: `log voice camera` - Kamera: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 `log voice stream` - Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 `log voice switch` - Kanal gewechselt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
+
+#### `f.log voice camera`
+**⚙️ log voice camera ⚙️**
+Kamera: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+- Syntaxformat: ```
+f.log voice camera <state>```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice join`
 **⚙️ log voice join ⚙️**

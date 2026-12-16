@@ -888,6 +888,18 @@
     "log-mod-role": {
       "help": "Interruptor de concesión/eliminación de roles del personal — activa/desactiva."
     },
+    "log-oda": {
+      "help": "Interruptor para los registros de sala (subcomandos: create/delete/update)."
+    },
+    "log-oda-create": {
+      "help": "Interruptor sala creada — activa/desactiva. Valores aceptados: `on`/`off`."
+    },
+    "log-oda-delete": {
+      "help": "Interruptor sala eliminada — activa/desactiva. Valores aceptados: `on`/`off`."
+    },
+    "log-oda-update": {
+      "help": "Interruptor sala actualizada — activa/desactiva. Valores aceptados: `on`/`off`."
+    },
     "log-role": {
       "help": "Interruptor para los registros de roles (subcomandos: add/remove)."
     },
@@ -935,7 +947,10 @@
       "help": "Interruptor de ticket creado — activa/desactiva. Valores aceptados: `on`/`off`."
     },
     "log-voice": {
-      "help": "Interruptor para los registros de voz (subcomandos: join/stream/switch)."
+      "help": "Interruptor para los registros de voz (subcomandos: camera/join/stream/switch)."
+    },
+    "log-voice-camera": {
+      "help": "Interruptor cámara — activa/desactiva. Valores aceptados: `on`/`off`."
     },
     "log-voice-join": {
       "help": "Interruptor de entrada/salida de voz — activa/desactiva. Valores aceptados: `on`/`off`."
@@ -3444,6 +3459,9 @@
     "label_mod_role": "Personal concede/quita roles",
     "label_msg_delete": "Mensaje eliminado",
     "label_msg_edit": "Mensaje editado",
+    "label_oda_create": "Sala creada",
+    "label_oda_delete": "Sala eliminada",
+    "label_oda_update": "Sala actualizada",
     "label_role_add": "Rol concedido",
     "label_role_remove": "Rol quitado",
     "label_ses_camera": "Cámara",
@@ -3499,11 +3517,12 @@
     "usage_app": "Uso: `{cmd} app create/accept/reject <on|off>`",
     "usage_invite": "Uso: `{cmd} invite create/use <on|off>`",
     "usage_mod": "Uso: `{cmd} mod role/channel/msg <on|off>`",
+    "usage_oda": "Uso: `{cmd} oda create/delete/update <on|off>`",
     "usage_role": "Uso: `{cmd} role add/remove <on|off>`",
     "usage_server": "Uso: `{cmd} server update/emoji/role/perm <on|off>`",
     "usage_text": "Uso: `{cmd} text delete <on|off>` o `{cmd} text edit <on|off>`",
     "usage_ticket": "Uso: `{cmd} ticket create/close <on|off>`",
-    "usage_voice": "Uso: `{cmd} voice join/switch/stream <on|off>`",
+    "usage_voice": "Uso: `{cmd} voice join/switch/stream/camera <on|off>`",
     "usage_warn": "Uso: `{cmd} warn add/remove <on|off>`"
   },
   "mod": {
