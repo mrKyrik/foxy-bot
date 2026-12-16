@@ -3898,7 +3898,7 @@
     "list_title": "🛡️ Custom Command Permissions",
     "no_special_role": "No special role is assigned for this command.",
     "not_a_category": "The selected channel is not a category. Please select a category.",
-    "panel_granted_body": "Web panel access was granted to {target}.\n**Level:** `{level}`",
+    "panel_granted_body": "Web panel access was granted to {target}.\n**Level:** `{level}`\n**Note (two tiers):** this grant only sets the read/write tier *inside* guilds the target can already enter. Entry still requires Discord Administrator/Manage Guild (or a mod role) at login — a grant alone does not let someone in.",
     "panel_granted_title": "🛡️ Panel Access Granted",
     "panel_invalid_level": "Invalid level. Use `read` or `write`.",
     "panel_level_field": "Level: {level}",
@@ -3906,7 +3906,7 @@
     "panel_list_title_full": "🛡️ Web Panel Permissions",
     "panel_none": "ℹ️ There is no special web panel permission configured for this server.",
     "panel_prefix_body": "Sub-commands: `add`, `remove`, `list` (e.g. `f.panel-permission add Moderators read`). Use the plain role name, or a real `<@&snowflake>` mention carrying an actual role ID.",
-    "panel_removed_body": "Web panel access for {target} was successfully removed.",
+    "panel_removed_body": "The panel grant for {target} was removed. **This downgrades them to the default `read` tier — it does not remove panel access or sign them out.** To cut entry entirely, remove their Discord Administrator/Manage Guild permission (or mod role) as well.",
     "panel_removed_title": "🗑️ Panel Access Removed",
     "param_category_set": "Category the visibility will be applied to",
     "param_category_sync": "Category whose permissions will be copied",
@@ -3924,7 +3924,8 @@
     "revoked_body": "Permission for `{command}` was removed from the {role} role.",
     "revoked_title": "✅ Permission Removed",
     "visibility_hide": "hide",
-    "visibility_show": "show"
+    "visibility_show": "show",
+    "panel_owner_only": "Only the true server owner (or the bot owner) can change panel-access permissions. Guild administrators cannot — this matches the web panel."
   },
   "poll": {
     "already_voted_body": "You already voted for **{option}**. One vote per member — votes cannot be changed.",

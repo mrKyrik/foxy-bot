@@ -35,7 +35,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from core.checks import kumiho_check
+from core.checks import check_panel_owner_access, kumiho_check, panel_owner_only_check
 from core.embed import EmbedBuilder
 from core.i18n import normalize_locale, t
 from discord.app_commands import locale_str
@@ -325,9 +325,32 @@ class Permissions(commands.Cog):
             stack.extend(getattr(cmd, "commands", []))
         return False
 
+    async def _panel_owner_denied(self, ctx, loc) -> None:
+        """Audit-log and refuse a panel-permission attempt by a non-owner.
+
+        Mirrors web ``verify_owner_access`` (flow13-panelperm C1): only the
+        true guild owner or a bot owner may grant/revoke/list panel
+        tiers — a guild Administrator passes ``kumiho_check("owner")``
+        but must not pass here. The decorator check normally rejects
+        first; this body guard also covers direct/prefix leaf calls.
+        """
+        actor_id = getattr(getattr(ctx, "author", None), "id", None)
+        guild_id = getattr(getattr(ctx, "guild", None), "id", None)
+        log.warning(
+            "panel-permission DENIED (non-owner): actor=%s guild=%s command=%s",
+            actor_id, guild_id, getattr(getattr(ctx, "command", None), "qualified_name", None),
+        )
+        await _send(ctx, embed=EmbedBuilder(
+            title=t("perm.error_title", loc),
+            description=t("perm.panel_owner_only", loc),
+            color=discord.Color.red(),
+        ).build())
+
     async def _panel_grant(self, ctx: commands.Context, hedef, level_value: str) -> None:
         """Shared body for the panel-permission grant leaves (slash + prefix)."""
         loc = await _resolve_ctx_loc(ctx, bot=self.bot)
+        if not check_panel_owner_access(ctx):
+            return await self._panel_owner_denied(ctx, loc)
         level_value = (level_value or "").lower()
         if level_value not in _PANEL_LEVELS:
             return await _send(ctx, embed=EmbedBuilder(
@@ -343,6 +366,11 @@ class Permissions(commands.Cog):
                      ON CONFLICT(guild_id, target_id)
                      DO UPDATE SET permission_level = excluded.permission_level, target_type = excluded.target_type''',
                   str(ctx.guild.id), hedef_id, hedef_type, level_value)
+        log.info(
+            "panel-permission grant audit: actor=%s guild=%s target=%s type=%s level=%s",
+            getattr(getattr(ctx, "author", None), "id", None), ctx.guild.id,
+            hedef_id, hedef_type, level_value,
+        )
 
         embed = EmbedBuilder(
             title=t("perm.panel_granted_title", loc),
@@ -566,6 +594,7 @@ class Permissions(commands.Cog):
         description="Grant web panel access to a role or member.",
     )
     @kumiho_check("owner")
+    @panel_owner_only_check()
     @app_commands.default_permissions(administrator=True)
     @app_commands.choices(seviye=[
         app_commands.Choice(name=locale_str("perm.level_read"), value="read"),
@@ -587,6 +616,7 @@ class Permissions(commands.Cog):
         description="Remove a role or member's web panel access.",
     )
     @kumiho_check("owner")
+    @panel_owner_only_check()
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(hedef=locale_str("perm.param_target_remove"))
     async def panel_yetki_sil(self, ctx: commands.Context, hedef: discord.Role | discord.Member | discord.User):
@@ -595,8 +625,14 @@ class Permissions(commands.Cog):
         **Usage:** `{prefix}panel-permission remove <hedef>` • `/yetki panel-sil hedef:<hedef>`"""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_ctx_loc(ctx, bot=self.bot)
+        if not check_panel_owner_access(ctx):
+            return await self._panel_owner_denied(ctx, loc)
         await self.bot.db.execute("DELETE FROM panel_access_controls WHERE guild_id = ? AND target_id = ?",
                                   str(ctx.guild.id), str(hedef.id))
+        log.info(
+            "panel-permission revoke audit: actor=%s guild=%s target=%s",
+            getattr(getattr(ctx, "author", None), "id", None), ctx.guild.id, hedef.id,
+        )
 
         embed = EmbedBuilder(
             title=t("perm.panel_removed_title", loc),
@@ -610,6 +646,7 @@ class Permissions(commands.Cog):
         description="List people and roles with web panel access.",
     )
     @kumiho_check("owner")
+    @panel_owner_only_check()
     @app_commands.default_permissions(administrator=True)
     async def panel_yetki_listele(self, ctx: commands.Context):
         """List web-panel permission holders.
@@ -617,6 +654,8 @@ class Permissions(commands.Cog):
         **Usage:** `{prefix}panel-permission list` • `/yetki panel-liste`"""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_ctx_loc(ctx, bot=self.bot)
+        if not check_panel_owner_access(ctx):
+            return await self._panel_owner_denied(ctx, loc)
         rows = await self.bot.db.fetchall("SELECT target_id, target_type, permission_level FROM panel_access_controls WHERE guild_id = ?", str(ctx.guild.id))
         if not rows:
             return await _send(ctx, embed=EmbedBuilder(
@@ -820,6 +859,7 @@ class Permissions(commands.Cog):
         description="Manage web panel access permissions (prefix)",
     )
     @kumiho_check("owner")
+    @panel_owner_only_check()
     async def panel_permission_group(self, ctx: commands.Context):
         """Prefix (EN) panel-permission group; legacy `f.panel-yetki ...` kept as alias.
 
@@ -836,6 +876,7 @@ The target is a plain role name (e.g. `{prefix}panel-permission add Moderators r
 
     @panel_permission_group.command(name="add", aliases=["ekle"], description="Grant web panel access to a role or member. (prefix)")
     @kumiho_check("owner")
+    @panel_owner_only_check()
     async def panel_permission_add_prefix(
         self,
         ctx: commands.Context,
@@ -847,6 +888,7 @@ The target is a plain role name (e.g. `{prefix}panel-permission add Moderators r
 
     @panel_permission_group.command(name="remove", aliases=["sil"], description="Remove a role or member's web panel access. (prefix)")
     @kumiho_check("owner")
+    @panel_owner_only_check()
     async def panel_permission_remove_prefix(
         self,
         ctx: commands.Context,
@@ -857,6 +899,7 @@ The target is a plain role name (e.g. `{prefix}panel-permission add Moderators r
 
     @panel_permission_group.command(name="list", aliases=["listele"], description="List people and roles with web panel access. (prefix)")
     @kumiho_check("owner")
+    @panel_owner_only_check()
     async def panel_permission_list_prefix(self, ctx: commands.Context):
         """Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept."""
         await self.panel_yetki_listele(ctx)

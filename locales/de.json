@@ -3898,7 +3898,7 @@
     "list_title": "🛡️ Benutzerdefinierte Befehlsberechtigungen",
     "no_special_role": "Für diesen Befehl ist keine besondere Rolle zugewiesen.",
     "not_a_category": "Der ausgewählte Kanal ist keine Kategorie. Bitte wähle eine Kategorie aus.",
-    "panel_granted_body": "Der Zugriff auf das Webpanel wurde {target} erteilt.\n**Stufe:** `{level}`",
+    "panel_granted_body": "Der Zugriff auf das Webpanel wurde {target} erteilt.\n**Stufe:** `{level}`\n**Hinweis (zwei Stufen):** Diese Erteilung legt nur die Lese-/Schreibstufe *innerhalb* bereits betretbarer Server fest. Der Eintritt erfordert weiterhin Discord-Administrator/Server verwalten (oder eine Mod-Rolle) beim Login — eine Erteilung allein lässt niemanden herein.",
     "panel_granted_title": "🛡️ Panelzugriff erteilt",
     "panel_invalid_level": "Ungültige Stufe. Verwende `read` oder `write`.",
     "panel_level_field": "Stufe: {level}",
@@ -3906,7 +3906,7 @@
     "panel_list_title_full": "🛡️ Webpanel-Berechtigungen",
     "panel_none": "ℹ️ Für diesen Server ist keine besondere Berechtigung für das Webpanel konfiguriert.",
     "panel_prefix_body": "Unterbefehle: `add`, `remove`, `list` (z. B. `f.panel-permission add Moderatoren read`). Verwende den reinen Rollennamen oder eine echte `<@&snowflake>`-Erwähnung mit einer tatsächlichen Rollen-ID.",
-    "panel_removed_body": "Der Zugriff auf das Webpanel für {target} wurde erfolgreich entfernt.",
+    "panel_removed_body": "Die Panel-Erteilung für {target} wurde entfernt. **Dies stuft sie auf die Standardstufe `read` zurück — es entfernt den Panel-Zugriff nicht und meldet sie nicht ab.** Um den Eintritt vollständig zu sperren, entfernen Sie auch ihre Discord-Berechtigung Administrator/Server verwalten (oder die Mod-Rolle).",
     "panel_removed_title": "🗑️ Panelzugriff entfernt",
     "param_category_set": "Kategorie, auf die die Sichtbarkeit angewendet wird",
     "param_category_sync": "Kategorie, deren Berechtigungen kopiert werden",
@@ -3924,7 +3924,8 @@
     "revoked_body": "Die Berechtigung für `{command}` wurde der Rolle {role} entzogen.",
     "revoked_title": "✅ Berechtigung entfernt",
     "visibility_hide": "ausblenden",
-    "visibility_show": "anzeigen"
+    "visibility_show": "anzeigen",
+    "panel_owner_only": "Nur der echte Serverinhaber (oder der Bot-Inhaber) kann Panel-Zugriffsberechtigungen ändern. Serveradministratoren können dies nicht — wie im Webpanel."
   },
   "poll": {
     "already_voted_body": "Du hast bereits für **{option}** abgestimmt. Eine Stimme pro Mitglied — Stimmen können nicht geändert werden.",

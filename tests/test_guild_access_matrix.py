@@ -7,9 +7,10 @@ that gap and pins the CURRENT behavior — production behavior is not changed:
 
 - owner (``owned_guilds``) -> ``"owner"``, the DB factory is never called.
 - user perm ``write`` + role perm ``read`` -> ``"write"``.
-- user perm ``read`` + role perm ``write`` -> ``"read"`` (main.py:339-342 ``elif``
-  precedence: if a user row exists, the role is not considered at all; this is
-  pinned deliberately, a "highest permission" improvement is separate work).
+- user perm ``read`` + role perm ``write`` -> ``"write"`` (flow13-panelperm C4:
+  highest-wins across user+role rows, write > read; previously the ``elif``
+  made the user row win outright and this case resolved to ``"read"`` —
+  behavior change pinned deliberately, see the C4 note in the test below).
 - roles {read, write} (no user perm) -> ``"write"``.
 - role perm ``read`` (no user perm) -> ``"read"``.
 - no perm/role at all -> ``"read"`` (the default).
@@ -159,14 +160,35 @@ class TestVerifyGuildAccessMatrix(unittest.IsolatedAsyncioTestCase):
         self.assertIn("target_type = 'role'", _norm(role_sql))
         self.assertEqual(list(role_params), [GUILD_ID, ROLE_READ])
 
-    async def test_user_read_pins_elif_precedence_over_role_write(self):
-        """PIN: if the user row is 'read', the role's 'write' is not considered (elif, main.py:341).
+    async def test_user_read_role_write_highest_wins(self):
+        """C4 (flow13-panelperm): highest-wins across user+role rows.
 
-        Contrary to the "highest permission wins" expectation, this is the
-        current behavior; a behavior change must be handled as separate work.
+        BEFORE (elif precedence): user 'read' + role 'write' -> 'read'
+        (user row won outright, role ignored). AFTER: 'write' — a write
+        in either row beats read in the other. Behavior change is
+        deliberate; this test pins the new matrix cell.
         """
         db = _FakeDb(user_permission="read", user_roles=(ROLE_WRITE,),
                      role_permissions=("write",))
+        result, _calls = await self._resolve(db, _payload())
+        self.assertEqual(result["guild_permission"], "write")
+
+    async def test_user_read_no_role_stays_read(self):
+        """Highest-wins must not invent write: user 'read' alone -> 'read'."""
+        db = _FakeDb(user_permission="read")
+        result, _calls = await self._resolve(db, _payload())
+        self.assertEqual(result["guild_permission"], "read")
+
+    async def test_user_write_no_role_stays_write(self):
+        """User 'write' alone -> 'write' (regression guard for C4 rewrite)."""
+        db = _FakeDb(user_permission="write")
+        result, _calls = await self._resolve(db, _payload())
+        self.assertEqual(result["guild_permission"], "write")
+
+    async def test_user_read_role_read_stays_read(self):
+        """User 'read' + role 'read' -> 'read' (no write anywhere)."""
+        db = _FakeDb(user_permission="read", user_roles=(ROLE_READ,),
+                     role_permissions=("read",))
         result, _calls = await self._resolve(db, _payload())
         self.assertEqual(result["guild_permission"], "read")
 

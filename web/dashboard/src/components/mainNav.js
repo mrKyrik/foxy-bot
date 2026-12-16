@@ -24,10 +24,11 @@ export const MAIN_NAV_ITEMS = [
   { to: '/logs/ses', icon: 'logs', labelKey: 'nav.logs', group: 'system' },
   // Settings lives inside the log layout; the route itself is unchanged.
   { to: '/logs/settings', icon: 'settings', labelKey: 'nav.settings', group: 'system' },
-  // Authorization is visible to every manager of the selected guild,
-  // not only the owner. The page itself stays read-only for non-owners
-  // (the API still requires owner access for any change).
-  { to: '/auth', icon: 'auth', labelKey: 'nav.auth', group: 'system', requiresGuild: true },
+  // Panel-access permissions are visible to every manager of the
+  // selected guild, not only the owner. The page itself stays
+  // read-only for non-owners (the API still requires owner access
+  // for any change). Primary route /panel-access; /auth is an alias.
+  { to: '/panel-access', icon: 'auth', labelKey: 'nav.auth', group: 'system', requiresGuild: true },
 ];
 
 /**

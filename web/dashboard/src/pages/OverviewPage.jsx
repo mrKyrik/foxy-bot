@@ -158,7 +158,7 @@ const OverviewPage = () => {
   const setupItems = setup ? [
     { key: 'log_channels', done: setup.logChannelsConfigured, to: '/logs/settings' },
     { key: 'language', done: setup.languageSet, to: '/logs/settings' },
-    { key: 'panel_access', done: null, to: '/auth' },
+    { key: 'panel_access', done: null, to: '/panel-access' },
     { key: 'welcome', done: setup.welcomeSet ?? null, to: '/logs/settings' },
     { key: 'flows', done: null, to: '/flows' },
   ] : [];
