@@ -1,9 +1,11 @@
 export default {
+  'pages.analytics.all_time_note': 'Tüm zamanların toplamları',
   'pages.analytics.desc_after': ' komutu da gösterir.',
   'pages.analytics.desc_before': 'Mesaj sayaçlarına göre en yoğun kanallar ve en aktif üyeler. Aynı veriyi Discord içinde ',
   'pages.analytics.empty_channels': 'Henüz mesaj sayacı verisi yok.',
   'pages.analytics.empty_members': 'Henüz üye aktivite verisi yok.',
   'pages.analytics.error_load': 'Analitik verileri yüklenemedi. Lütfen tekrar deneyin.',
+  'pages.analytics.last_active': 'son aktif: {when}',
   'pages.analytics.messages_count': '{count} mesaj',
   'pages.analytics.title': 'Topluluk Analitiği',
   'pages.analytics.top_channels_title': 'En Yoğun Kanallar',

@@ -283,6 +283,7 @@ const OverviewPage = () => {
                 </h2>
                 <span className="kicker">{t('overview.top_channels_kicker')}</span>
               </div>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', margin: '0 0 8px' }}>{t('pages.analytics.all_time_note')}</p>
               <div>
                 {stats.top_channels.map((entry, idx) => (
                   <div key={entry.channel_id} className="activity-row">

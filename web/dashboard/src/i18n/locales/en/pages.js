@@ -1,9 +1,11 @@
 export default {
+  'pages.analytics.all_time_note': 'All-time totals',
   'pages.analytics.desc_after': ' command.',
   'pages.analytics.desc_before': 'Busiest channels and most active members based on message counters. The same data is also shown by the Discord ',
   'pages.analytics.empty_channels': 'No message counter data yet.',
   'pages.analytics.empty_members': 'No member activity data yet.',
   'pages.analytics.error_load': 'Analytics data could not be loaded. Please try again.',
+  'pages.analytics.last_active': 'last active {when}',
   'pages.analytics.messages_count': '{count} messages',
   'pages.analytics.title': 'Community Analytics',
   'pages.analytics.top_channels_title': 'Busiest Channels',

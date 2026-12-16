@@ -107,6 +107,32 @@ log = logging.getLogger(__name__)
 WALLET_DIR = os.getenv("KUMIHO_WALLET_DIR") or os.path.join(os.path.dirname(__file__), "wallet")
 
 FLOW_EXECUTION_RETENTION_DEFAULT_DAYS = 90
+# FLOW13-RETENTION (P06-F5): channel_message_stats rows are bounded by
+# (guild, channel, user) triples, so storage stays small and the prune
+# criterion is staleness, not volume: a row whose updated_at (last
+# counted message in that channel) is over a year old only keeps a
+# ghost in the all-time rankings (P27-2). 365 keeps a full year of
+# seasonality for the cumulative totals the {prefix}analytics command
+# promises, while eventually dropping abandoned members/channels.
+FLOW_STATS_RETENTION_DEFAULT_DAYS = 365
+# db_event_logs is append-only and its details can carry deleted/edited
+# message content, so it needs a privacy bound (P06-F5); but it is also
+# the human moderation audit trail, where appeals routinely reference
+# incidents many months later -- the 90d flow-audit window is too short
+# for that cadence. 365 caps content retention at one year.
+FLOW_LOG_RETENTION_DEFAULT_DAYS = 365
+
+
+def _retention_days_from_env(env, key, default) -> int:
+    """Shared knob parser: unset/invalid -> ``default``; <= 0 -> 0 (off)."""
+    env = os.environ if env is None else env
+    raw = env.get(key)
+    if raw is None or str(raw).strip() == "":
+        return default
+    try:
+        return max(0, int(str(raw).strip()))
+    except (TypeError, ValueError):
+        return default
 
 
 def flow_execution_retention_days(env=None) -> int:
@@ -118,14 +144,33 @@ def flow_execution_retention_days(env=None) -> int:
     without reimporting; the only caller is the startup prune in
     ``Database.init``.
     """
-    env = os.environ if env is None else env
-    raw = env.get("FLOW_EXECUTION_RETENTION_DAYS")
-    if raw is None or str(raw).strip() == "":
-        return FLOW_EXECUTION_RETENTION_DEFAULT_DAYS
-    try:
-        return max(0, int(str(raw).strip()))
-    except (TypeError, ValueError):
-        return FLOW_EXECUTION_RETENTION_DEFAULT_DAYS
+    return _retention_days_from_env(
+        env, "FLOW_EXECUTION_RETENTION_DAYS", FLOW_EXECUTION_RETENTION_DEFAULT_DAYS
+    )
+
+
+def channel_stats_retention_days(env=None) -> int:
+    """Retention window (days) for channel_message_stats rows.
+
+    ``FLOW_STATS_RETENTION_DAYS``: unset/invalid -> 365 (see the
+    default's rationale by ``FLOW_STATS_RETENTION_DEFAULT_DAYS``);
+    ``0``/negative -> 0 (off, true all-time cumulative counters).
+    """
+    return _retention_days_from_env(
+        env, "FLOW_STATS_RETENTION_DAYS", FLOW_STATS_RETENTION_DEFAULT_DAYS
+    )
+
+
+def db_event_log_retention_days(env=None) -> int:
+    """Retention window (days) for db_event_logs rows.
+
+    ``FLOW_LOG_RETENTION_DAYS``: unset/invalid -> 365 (see the
+    default's rationale by ``FLOW_LOG_RETENTION_DEFAULT_DAYS``);
+    ``0``/negative -> 0 (off, logs kept indefinitely).
+    """
+    return _retention_days_from_env(
+        env, "FLOW_LOG_RETENTION_DAYS", FLOW_LOG_RETENTION_DEFAULT_DAYS
+    )
 
 TABLE_PRIMARY_KEYS = {
     "private_voice_hubs": ["guild_id"],
@@ -406,9 +451,35 @@ class Database:
                         )
                 except Exception as e:
                     log.error("flow_executions retention prune failed: %s", e)
+                # FLOW13-RETENTION (P06-F5): same startup pattern for
+                # the other two unbounded tables. db_event_logs is
+                # pruned here, alongside the executions prune;
+                # channel_message_stats runs just after
+                # _ensure_analytics_tables below so a first-boot DB
+                # (table just created there) cannot error the DELETE.
+                # FLOW_LOG_RETENTION_DAYS=0 disables the log prune.
+                try:
+                    _pruned_logs = await self.prune_old_db_event_logs()
+                    if _pruned_logs:
+                        log.info(
+                            "db_event_logs retention prune deleted %d old row(s).",
+                            _pruned_logs,
+                        )
+                except Exception as e:
+                    log.error("db_event_logs retention prune failed: %s", e)
                 await self._ensure_intent_metric_tables()
                 await self._ensure_guild_string_overrides()
                 await self._ensure_analytics_tables()
+                # FLOW_STATS_RETENTION_DAYS=0 disables the stats prune.
+                try:
+                    _pruned_stats = await self.prune_old_channel_stats()
+                    if _pruned_stats:
+                        log.info(
+                            "channel_message_stats retention prune deleted %d old row(s).",
+                            _pruned_stats,
+                        )
+                except Exception as e:
+                    log.error("channel_message_stats retention prune failed: %s", e)
                 await self._ensure_rep_tables()
                 await self._ensure_level_reward_settings()
                 await self._ensure_member_update_log_columns()
@@ -3112,6 +3183,69 @@ class Database:
             )
         deleted = getattr(result, "rowcount", 0) or 0
         return int(deleted) if deleted > 0 else 0
+
+    async def _prune_older_than(self, table, column, days, guild_id=None) -> int:
+        """DELETE rows with ``column`` older than ``days`` (internal).
+
+        ``table``/``column`` are fixed internal literals from the two
+        public wrappers below, never caller input. Same contract as
+        ``prune_old_flow_executions``: ``days`` already resolved by the
+        wrapper; unparseable -> 0 deleted, ``<= 0`` -> 0 deleted.
+        """
+        try:
+            days = int(days)
+        except (TypeError, ValueError):
+            return 0
+        if days <= 0:
+            return 0
+        window = f"{column} < SYSTIMESTAMP - NUMTODSINTERVAL(?, 'DAY')"
+        if guild_id:
+            result = await self.execute(
+                f"DELETE FROM {table} WHERE guild_id = ? AND {window}",
+                str(guild_id), days,
+            )
+        else:
+            result = await self.execute(
+                f"DELETE FROM {table} WHERE {window}", days,
+            )
+        deleted = getattr(result, "rowcount", 0) or 0
+        return int(deleted) if deleted > 0 else 0
+
+    async def prune_old_channel_stats(self, days=None, guild_id=None) -> int:
+        """Delete channel_message_stats rows stale beyond the window.
+
+        FLOW13-RETENTION (P06-F5): rows are cumulative per
+        (guild, channel, user) with ``updated_at`` = last counted
+        message in that channel, so the prune deletes a member's
+        whole counter for a channel they have been silent in longer
+        than ``FLOW_STATS_RETENTION_DAYS`` (365; ``<= 0`` off). The
+        startup caller in ``Database.init`` runs it right after
+        ``_ensure_analytics_tables``. ``guild_id`` scopes the delete.
+        Returns the deleted row count; DB errors propagate (the
+        startup caller logs, never raises).
+        """
+        if days is None:
+            days = channel_stats_retention_days()
+        return await self._prune_older_than(
+            "channel_message_stats", "updated_at", days, guild_id
+        )
+
+    async def prune_old_db_event_logs(self, days=None, guild_id=None) -> int:
+        """Delete db_event_logs rows older than the retention window.
+
+        FLOW13-RETENTION (P06-F5): the append-only event log (its
+        ``details`` can carry deleted/edited message content) is
+        bounded at ``FLOW_LOG_RETENTION_DAYS`` (365; ``<= 0`` off)
+        instead of growing forever. ``guild_id`` scopes the delete
+        to one guild; omitting it prunes globally (the startup call
+        from ``Database.init``). Returns the deleted row count; DB
+        errors propagate (the startup caller logs, never raises).
+        """
+        if days is None:
+            days = db_event_log_retention_days()
+        return await self._prune_older_than(
+            "db_event_logs", "timestamp", days, guild_id
+        )
 
     async def get_flow_executions(self, guild_id, limit=50, rule_id=None) -> list:
         """Return newest-first flow audit rows for one guild (bounded).

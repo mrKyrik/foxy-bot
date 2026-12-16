@@ -1,9 +1,11 @@
 export default {
+  'pages.analytics.all_time_note': 'Totales de todos los tiempos',
   'pages.analytics.desc_after': ' también muestra los mismos datos.',
   'pages.analytics.desc_before': 'Canales más activos y miembros más activos según los contadores de mensajes. El comando de Discord ',
   'pages.analytics.empty_channels': 'Aún no hay datos del contador de mensajes.',
   'pages.analytics.empty_members': 'Aún no hay datos de actividad de miembros.',
   'pages.analytics.error_load': 'No se pudieron cargar los datos de análisis. Inténtalo de nuevo.',
+  'pages.analytics.last_active': 'última actividad: {when}',
   'pages.analytics.messages_count': '{count} mensajes',
   'pages.analytics.title': 'Análisis de la comunidad',
   'pages.analytics.top_channels_title': 'Canales más activos',
