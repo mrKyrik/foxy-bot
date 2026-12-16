@@ -5182,21 +5182,98 @@ async def get_suggestion_settings(guild_id: str, _: dict = Depends(verify_guild_
 
     return {"channel_id": _get(row, "channel_id", 0), "log_channel_id": _get(row, "log_channel_id", 1)}
 
+# Single-column upserts (setup.py pattern): INSERT OR REPLACE would delete
+# and re-insert the row, nulling the sibling column on SQLite. The
+# ON CONFLICT form updates only the listed column on both SQLite and
+# (via core/database.py translation) Oracle.
+SUGGESTION_CHANNEL_UPSERT = (
+    "INSERT INTO suggestion_config (guild_id, channel_id) VALUES (?, ?) "
+    "ON CONFLICT(guild_id) DO UPDATE SET channel_id=excluded.channel_id")
+SUGGESTION_LOG_CHANNEL_UPSERT = (
+    "INSERT INTO suggestion_config (guild_id, log_channel_id) VALUES (?, ?) "
+    "ON CONFLICT(guild_id) DO UPDATE SET log_channel_id=excluded.log_channel_id")
+# Discord types that can receive posts: 0=text, 5=announcement (matches
+# GET /api/discord-channels text_channels).
+SUGGESTION_TEXT_CHANNEL_TYPES = (0, 5)
+
+
+def _fetch_guild_channel_types(guild_id: str):
+    """Live guild channels as {id: discord_type} via the bot token, or
+    None when unavailable (no token / Discord error / empty payload).
+    Mirrors _fetch_guild_role_ids."""
+    token = os.getenv("DISCORD_TOKEN")
+    if not token:
+        return None
+    try:
+        headers = {"Authorization": f"Bot {token}"}
+        res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/channels", headers=headers, timeout=5)
+        if res.status_code != 200:
+            return None
+        ids = {str(c["id"]): c.get("type") for c in res.json() if c.get("id")}
+        return ids or None
+    except Exception:
+        logger.error("Suggestion settings: guild channels fetch failed", exc_info=True)
+        return None
+
+
+async def _known_suggestion_channels(guild_id: str):
+    """Channels known for this guild as {id: type|None}, or None when
+    unknown. Live fetch first (has types); falls back to channel_cache
+    ids (no type info -> membership only). An empty/unreadable cache
+    returns None and the request falls back to snowflake-shape checks
+    only, like the giveaway/level-reward validators."""
+    live = _fetch_guild_channel_types(str(guild_id))
+    if live:
+        return live
+    cached = await _giveaway_known_channel_ids(str(guild_id))
+    if cached:
+        return {cid: None for cid in cached}
+    return None
+
+
+def _validate_suggestion_channel(guild_id: str, value, field: str, known):
+    """Suggestion channel validation: empty clears; otherwise the value
+    must be a snowflake (17-20 digits, != guild id, <#..> mention ok)
+    and, when the guild's channels are known, exist there as a
+    text/announcement channel."""
+    if value is None or str(value).strip() == "":
+        return None
+    text = str(value).strip()
+    mention = re.fullmatch(r"<#([0-9]+)>", text)
+    if mention:
+        text = mention.group(1)
+    if not text.isdigit() or not (17 <= len(text) <= 20) or text == str(guild_id):
+        raise HTTPException(status_code=400, detail=f"Invalid {field} (a channel snowflake id, or empty to clear).")
+    if known is not None:
+        if text not in known:
+            raise HTTPException(status_code=400, detail=f"Invalid {field}: channel does not exist in this guild (pick a channel from the list).")
+        channel_type = known.get(text)
+        if channel_type is not None and channel_type not in SUGGESTION_TEXT_CHANNEL_TYPES:
+            raise HTTPException(status_code=400, detail=f"Invalid {field}: channel must be a text channel.")
+    return text
+
+
 @app.post("/api/settings/suggestions/{guild_id}")
 async def update_suggestion_settings(guild_id: str, req: SuggestionSettingsUpdate, _: dict = Depends(verify_owner_access)):
     # Same statements the cog runs (Commands/suggestions.py); owner-only
     # to mirror kumiho_check("owner") on suggest channel/logchannel.
+    # Both fields validate before any write, so a bad log id cannot
+    # leave a half-applied board change behind.
+    channel_supplied = req.channel_id is not None and str(req.channel_id).strip() != ""
+    log_supplied = req.log_channel_id is not None and str(req.log_channel_id).strip() != ""
+    known = None
+    if (req.channel_id is not None or req.log_channel_id is not None) and (channel_supplied or log_supplied):
+        known = await _known_suggestion_channels(guild_id)
+    channel_id = log_channel_id = None
+    if req.channel_id is not None:
+        channel_id = _validate_suggestion_channel(guild_id, req.channel_id, "channel_id", known)
+    if req.log_channel_id is not None:
+        log_channel_id = _validate_suggestion_channel(guild_id, req.log_channel_id, "log_channel_id", known)
     await _ensure_shared_db_pool()
     if req.channel_id is not None:
-        channel_id = _valid_channel_or_none(guild_id, req.channel_id, "channel_id")
-        await shared_db.execute(
-            "INSERT OR REPLACE INTO suggestion_config (guild_id, channel_id) VALUES (?, ?)",
-            str(guild_id), channel_id)
+        await shared_db.execute(SUGGESTION_CHANNEL_UPSERT, str(guild_id), channel_id)
     if req.log_channel_id is not None:
-        log_channel_id = _valid_channel_or_none(guild_id, req.log_channel_id, "log_channel_id")
-        await shared_db.execute(
-            "INSERT OR REPLACE INTO suggestion_config (guild_id, log_channel_id) VALUES (?, ?)",
-            str(guild_id), log_channel_id)
+        await shared_db.execute(SUGGESTION_LOG_CHANNEL_UPSERT, str(guild_id), log_channel_id)
     return await get_suggestion_settings(guild_id, {})
 
 

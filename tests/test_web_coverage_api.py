@@ -302,17 +302,70 @@ class TestTicketDepth(WebCoverageBase):
 
 
 class TestSuggestionSettings(WebCoverageBase):
+    TEXT_ID = "123456789012345678"   # type 0 in _known below / snowflake-shaped
+    LOG_ID = "123456789012345679"
+
+    def _known(self, mapping):
+        async def fake_known(guild_id):
+            return mapping
+        return mock.patch.object(main, "_known_suggestion_channels", fake_known)
+
     def test_owner_only_and_channel_writes(self):
-        payload = {"channel_id": "777", "log_channel_id": "888"}
+        payload = {"channel_id": self.TEXT_ID, "log_channel_id": self.LOG_ID}
         r = self.client.post(f"/api/settings/suggestions/{GUILD}", json=payload)
         self.assertEqual(r.status_code, 403)  # write != owner (bot: kumiho_check owner)
         self._state["permission"] = "owner"
-        r = self.client.post(f"/api/settings/suggestions/{GUILD}", json=payload)
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()["channel_id"], "777")
-        self.assertEqual(r.json()["log_channel_id"], "888")
-        r = self.client.post(f"/api/settings/suggestions/{GUILD}", json={"channel_id": "abc"})
-        self.assertEqual(r.status_code, 400)
+        with self._known(None):
+            r = self.client.post(f"/api/settings/suggestions/{GUILD}", json=payload)
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json()["channel_id"], self.TEXT_ID)
+            self.assertEqual(r.json()["log_channel_id"], self.LOG_ID)
+            r = self.client.post(f"/api/settings/suggestions/{GUILD}", json={"channel_id": "abc"})
+            self.assertEqual(r.status_code, 400)
+            # Bogus short digit strings no longer save green.
+            r = self.client.post(f"/api/settings/suggestions/{GUILD}", json={"channel_id": "777"})
+            self.assertEqual(r.status_code, 400)
+            self.assertIn("channel_id", r.json()["detail"])
+
+    def test_known_guild_rejects_unknown_and_non_text_channels(self):
+        self._state["permission"] = "owner"
+        voice_id = "123456789012345680"
+        category_id = "123456789012345681"
+        known = {self.TEXT_ID: 0, self.LOG_ID: 5, voice_id: 2, category_id: 4}
+        with self._known(known):
+            r = self.client.post(f"/api/settings/suggestions/{GUILD}", json={"channel_id": self.TEXT_ID})
+            self.assertEqual(r.status_code, 200)
+            r = self.client.post(f"/api/settings/suggestions/{GUILD}", json={"log_channel_id": self.LOG_ID})
+            self.assertEqual(r.status_code, 200)  # announcement (5) is text-capable
+            # Snowflake-shaped but not in this guild.
+            r = self.client.post(f"/api/settings/suggestions/{GUILD}", json={"channel_id": "999999999999999999"})
+            self.assertEqual(r.status_code, 400)
+            self.assertIn("does not exist in this guild", r.json()["detail"])
+            # Voice / category channels cannot receive suggestion posts.
+            for bad in (voice_id, category_id):
+                r = self.client.post(f"/api/settings/suggestions/{GUILD}", json={"channel_id": bad})
+                self.assertEqual(r.status_code, 400, bad)
+                self.assertIn("must be a text channel", r.json()["detail"])
+            # A bad log id must not apply the (valid) board change first.
+            before = dict(self.db.suggestion_row)
+            r = self.client.post(f"/api/settings/suggestions/{GUILD}",
+                                 json={"channel_id": self.LOG_ID, "log_channel_id": voice_id})
+            self.assertEqual(r.status_code, 400)
+            self.assertEqual(self.db.suggestion_row, before)
+
+    def test_dual_write_preservation_fake_db(self):
+        # Set A then B (separate requests, one field each): both survive.
+        self._state["permission"] = "owner"
+        with self._known(None):
+            r = self.client.post(f"/api/settings/suggestions/{GUILD}", json={"channel_id": self.TEXT_ID})
+            self.assertEqual(r.status_code, 200)
+            r = self.client.post(f"/api/settings/suggestions/{GUILD}", json={"log_channel_id": self.LOG_ID})
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json()["channel_id"], self.TEXT_ID)
+            self.assertEqual(r.json()["log_channel_id"], self.LOG_ID)
+            upserts = [q for q, _ in self.db.executed if "suggestion_config" in q]
+            self.assertTrue(upserts)
+            self.assertTrue(all("ON CONFLICT(guild_id) DO UPDATE" in q for q in upserts), upserts)
 
 
 if __name__ == "__main__":

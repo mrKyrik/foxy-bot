@@ -12,12 +12,13 @@ import { useLocale } from '../i18n/LocaleContext.jsx';
 // writes are owner-only here too, mirroring kumiho_check("owner");
 // ticket depth writes use panel write like the other ticket settings.
 const TicketDepthPage = () => {
-  const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { activeGuildId, guildPermission, channelMap } = useContext(GuildContext);
   const { t } = useLocale();
   const canWrite = guildPermission === 'owner' || guildPermission === 'write';
   const isOwner = guildPermission === 'owner';
   const [depth, setDepth] = useState(null);
   const [suggestions, setSuggestions] = useState({ channel_id: '', log_channel_id: '' });
+  const [textChannels, setTextChannels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -26,10 +27,15 @@ const TicketDepthPage = () => {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [depthRes, suggRes] = await Promise.all([
+      const [depthRes, suggRes, channelsRes] = await Promise.all([
         axios.get(`${API_BASE_URL}/settings/ticket-depth/${activeGuildId}`),
         axios.get(`${API_BASE_URL}/settings/suggestions/${activeGuildId}`),
+        // Picker data (SettingsPage/FormManagementPage pattern); failure
+        // must not block the page -- the manual-ID fallback stays usable.
+        axios.get(`${API_BASE_URL}/discord-channels/${activeGuildId}`).catch(() => null),
       ]);
+      const picked = channelsRes?.data?.text_channels || channelsRes?.data?.channels || [];
+      setTextChannels(Array.isArray(picked) ? picked.filter((c) => c && (c.channel_id || c.id)) : []);
       setDepth(depthRes.data);
       setSuggestions({
         channel_id: suggRes.data.channel_id || '',
@@ -71,9 +77,10 @@ const TicketDepthPage = () => {
     setSaveError('');
     setSaved('');
     try {
+      const cleanId = (v) => (v || '').trim().replace(/^<#(\d+)>$/, '$1');
       await axios.post(`${API_BASE_URL}/settings/suggestions/${activeGuildId}`, {
-        channel_id: suggestions.channel_id || '',
-        log_channel_id: suggestions.log_channel_id || '',
+        channel_id: cleanId(suggestions.channel_id),
+        log_channel_id: cleanId(suggestions.log_channel_id),
       });
       setSaved('suggestions');
     } catch (error) {
@@ -82,6 +89,61 @@ const TicketDepthPage = () => {
   };
 
   const setDepthField = (field, value) => setDepth({ ...depth, [field]: value });
+  const channelNameFor = (id) => {
+    const found = textChannels.find((c) => String(c.channel_id || c.id) === String(id));
+    return (found && (found.channel_name || found.name)) || channelMap?.[String(id)] || null;
+  };
+  const renderSuggestionChannelField = (field, labelKey, selectId) => {
+    const value = suggestions[field] || '';
+    return (
+      <div>
+        <label style={labelStyle} htmlFor={selectId}>{t(labelKey)}</label>
+        <select
+          id={selectId}
+          style={inputStyle}
+          value={value}
+          disabled={!isOwner}
+          onChange={(e) => setSuggestions({ ...suggestions, [field]: e.target.value })}
+        >
+          <option value="">{t('common.no_channel_selected')}</option>
+          {value && !channelNameFor(value) && (
+            <option value={value} disabled>{t('pages.ticketdepth.suggestion_unknown_channel', { id: value })}</option>
+          )}
+          {textChannels.map((ch) => {
+            const chId = String(ch.channel_id || ch.id);
+            return <option key={chId} value={chId}># {ch.channel_name || ch.name}</option>;
+          })}
+        </select>
+        {textChannels.length === 0 && (
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '6px', marginBottom: 0 }}>{t('common.channel_list_empty')}</p>
+        )}
+        {value && channelNameFor(value) && (
+          <div style={{ fontSize: '0.85rem', color: 'var(--color-cyan)', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {t('pages.ticketdepth.suggestion_selected_name', { name: channelNameFor(value) })}
+            {isOwner && (
+              <button type="button" style={{ color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', fontSize: 'inherit', border: 'none', padding: '4px 8px', background: 'rgba(244, 63, 94, 0.1)', borderRadius: '6px' }} onClick={() => setSuggestions({ ...suggestions, [field]: '' })}>
+                {t('common.clear')}
+              </button>
+            )}
+          </div>
+        )}
+        <details style={{ marginTop: '8px' }}>
+          <summary style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', cursor: 'pointer' }}>{t('pages.ticketdepth.suggestion_manual_summary')}</summary>
+          <input
+            id={`${selectId}-manual`}
+            style={{ ...inputStyle, marginTop: '8px' }}
+            value={value}
+            disabled={!isOwner}
+            inputMode="numeric"
+            onChange={(e) => setSuggestions({ ...suggestions, [field]: e.target.value })}
+            placeholder={t('pages.ticketdepth.channel_id_placeholder')}
+            aria-label={t(labelKey)}
+          />
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '6px', marginBottom: 0 }}>{t('pages.ticketdepth.suggestion_manual_hint')}</p>
+        </details>
+      </div>
+    );
+  };
   const inputStyle = { width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' };
   const labelStyle = { display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 };
   const buttonStyle = { padding: '10px 18px', borderRadius: '8px', border: 'none', background: '#5865F2', color: '#ffffff', cursor: 'pointer' };
@@ -137,17 +199,12 @@ const TicketDepthPage = () => {
           {t('pages.ticketdepth.suggestions_desc_before')}<code>suggest channel</code>{t('pages.ticketdepth.suggestions_desc_mid')}<code>suggest logchannel</code>{t('pages.ticketdepth.suggestions_desc_after')}
         </p>
         {saved === 'suggestions' && <div style={{ color: '#16a34a', marginBottom: '12px' }}>{t('pages.ticketdepth.suggestions_saved')}</div>}
-        <div style={{ display: 'grid', gap: '12px', maxWidth: '480px' }}>
-          <div>
-            <label style={labelStyle} htmlFor="suggest-channel">{t('pages.ticketdepth.suggest_channel_label')}</label>
-            <input id="suggest-channel" style={inputStyle} value={suggestions.channel_id} disabled={!isOwner} onChange={(e) => setSuggestions({ ...suggestions, channel_id: e.target.value })} placeholder={t('pages.ticketdepth.channel_id_placeholder')} />
+          {!isOwner && <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 0 }}>{t('pages.ticketdepth.suggestions_owner_note')}</p>}
+          <div style={{ display: 'grid', gap: '12px', maxWidth: '480px' }}>
+            {renderSuggestionChannelField('channel_id', 'pages.ticketdepth.suggest_channel_label', 'suggest-channel')}
+            {renderSuggestionChannelField('log_channel_id', 'pages.ticketdepth.suggest_log_label', 'suggest-log')}
+            {isOwner && <button type="submit" style={buttonStyle}>{t('common.save')}</button>}
           </div>
-          <div>
-            <label style={labelStyle} htmlFor="suggest-log">{t('pages.ticketdepth.suggest_log_label')}</label>
-            <input id="suggest-log" style={inputStyle} value={suggestions.log_channel_id} disabled={!isOwner} onChange={(e) => setSuggestions({ ...suggestions, log_channel_id: e.target.value })} placeholder={t('pages.ticketdepth.channel_id_placeholder')} />
-          </div>
-          {isOwner && <button type="submit" style={buttonStyle}>{t('common.save')}</button>}
-        </div>
       </form>
     </div>
   );
