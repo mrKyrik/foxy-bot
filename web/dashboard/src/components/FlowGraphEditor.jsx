@@ -74,6 +74,7 @@ const CONDITION_LABEL_KEYS = {
   stream_minutes_at_least: 'flows.graph_editor.condition_stream_minutes_at_least',
   or: 'flows.graph_editor.bool_or',
   not: 'flows.graph_editor.bool_not',
+  gate: 'flows.graph_editor.gate_kind',
 };
 const EVENT_LABEL_KEYS = {
   level_up: 'flows.graph_editor.event_level_up',
@@ -190,6 +191,79 @@ const TYPE_LABEL_KEYS = {
   condition: 'flows.graph_editor.type_condition',
   action: 'flows.graph_editor.type_action',
 };
+// Logic gates (flow21): condition-side visual nodes in circuit style.
+// Representation is kind 'gate' with params {op: 'and'|'or'|'not',
+// children:[...]}, wired into the linear chain like any condition
+// node (palette auto-wiring inserts before the first action; the
+// gate's own inputs are its params.children entries, edited in the
+// inspector — never separate canvas nodes, so the linear-chain /
+// backend caps stay intact). OR/NOT gates compile back to the
+// canonical bool-group nodes on save (compileGateNodesForSave);
+// AND gates keep kind 'gate' for the catalog conversion layer.
+const GATE_OPS = ['and', 'or', 'not'];
+const GATE_GLYPHS = { and: '∧', or: '∨', not: '¬' };
+const GATE_COLOR = '#7c3aed';
+const GATE_LABEL_KEYS = {
+  and: 'flows.graph_editor.gate_and',
+  or: 'flows.graph_editor.gate_or',
+  not: 'flows.graph_editor.gate_not',
+};
+const GATE_DESC_KEYS = {
+  and: 'flows.graph_editor.gate_and_desc',
+  or: 'flows.graph_editor.gate_or_desc',
+  not: 'flows.graph_editor.gate_not_desc',
+};
+const isGateOp = (op) => GATE_OPS.includes(op);
+const gateOpOf = (node) => (!node || node.kind !== 'gate' || !isGateOp(node.params?.op) ? null : node.params.op);
+const isGateNode = (node) => gateOpOf(node) !== null;
+const gateChildrenOf = (node) => (Array.isArray(node?.params?.children) ? node.params.children : []);
+const gateChildCountValid = (op, count) => (op === 'not' ? count === 1 : (op === 'and' || op === 'or') ? count >= 2 : false);
+const gateEntryDepth = (entry) => {
+  const op = entry?.op || entry?.kind;
+  const kids = entry?.children || entry?.params?.children || [];
+  if (!isGateOp(op) && !isBoolOpKind(op)) return 0;
+  if (!Array.isArray(kids) || !kids.length) return 1;
+  return 1 + Math.max(0, ...kids.map((c) => gateEntryDepth(c)));
+};
+// Load-path mapping: existing boolean groups gain the gate visual
+// without data loss — canonical or/not groups and the legacy
+// any_of group become OR/NOT gates, a not:true leaf wrapper becomes
+// a NOT gate around that leaf; id/type/position/edges and every
+// child entry are preserved verbatim.
+const gateNodeFromLoaded = (node) => {
+  if (!node || node.type !== 'condition') return node;
+  if (isGateNode(node)) return node;
+  const params = node.params || {};
+  if (isBoolOpKind(node.kind) || isBoolOpKind(params.op)) {
+    const op = isBoolOpKind(params.op) ? params.op : node.kind;
+    const children = Array.isArray(params.children) ? [...params.children] : [];
+    return { ...node, kind: 'gate', params: { ...params, op, children } };
+  }
+  if (node.kind === 'any_of') {
+    const rawKids = params.any_of || params.children || [];
+    const children = Array.isArray(rawKids) ? [...rawKids] : [];
+    const rest = { ...params }; delete rest.any_of;
+    return { ...node, kind: 'gate', params: { ...rest, op: 'or', children } };
+  }
+  if (params.not === true && node.kind && !isBoolOpKind(node.kind)) {
+    const leafParams = { ...params }; delete leafParams.not;
+    return { ...node, kind: 'gate', params: { op: 'not', children: [{ kind: node.kind, ...leafParams }] } };
+  }
+  return node;
+};
+const normalizeGateNodes = (nodes) => (Array.isArray(nodes) ? nodes : []).map((n) => gateNodeFromLoaded(n));
+// Save-time compile for the ops the backend already executes
+// natively: OR/NOT gates become canonical bool-group nodes
+// (kind=op, params {op, children}); AND gates stay kind 'gate'
+// for the sibling catalog conversion layer. Canvas state is never
+// mutated by this — only the outgoing payload.
+const compileGateNodesForSave = (nodes) => (Array.isArray(nodes) ? nodes : []).map((n) => {
+  const op = gateOpOf(n);
+  if (op === 'or' || op === 'not') {
+    return { ...n, kind: op, params: { op, children: gateChildrenOf(n) } };
+  }
+  return n;
+});
 
 // Neutral seed for a new rule: trigger-only, generic message_created
 // event, no pre-seeded action. The old seed (level_up into an empty
@@ -222,7 +296,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   // the server until the user dry-runs/saves here.
   const draftNodes = initialDraftGraph?.graph?.nodes || [];
   const [ruleId, setRuleId] = useState(initialDraftGraph ? null : (initialRuleId || null));
-  const [nodes, setNodes] = useState(draftNodes);
+  const [nodes, setNodes] = useState(() => normalizeGateNodes(draftNodes));
   const [edges, setEdges] = useState(initialDraftGraph?.graph?.edges || []);
   const [name, setName] = useState(initialDraftGraph?.name || '');
   const [cooldown, setCooldown] = useState(initialDraftGraph?.cooldown_seconds ?? 0);
@@ -333,7 +407,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     try {
       const res = await axios.get(`${API_BASE_URL}/flows/${guildId}/${id}/graph`, FLOW_OPTS);
       const g = res.data.graph || { nodes: [], edges: [] };
-      setNodes(g.nodes || []); setEdges(g.edges || []);
+      setNodes(normalizeGateNodes(g.nodes || [])); setEdges(g.edges || []);
       setSource(res.data.source || '');
       const meta = (rules || []).find((r) => String(r.id) === String(id));
       setName(meta?.name || ''); setCooldown(meta?.cooldown_seconds ?? 0);
@@ -384,10 +458,17 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   const advertisedKinds = (type) => (type === 'condition'
     ? creatableConditionKinds(catalog)
     : type === 'action' ? (catalog?.actions || []).map((a) => a.kind) : (catalog?.events || []));
-  const addNode = (type, kind) => {
+  const addNode = (type, kind, gateOp) => {
     setError(''); setMessage(''); setLastDeleted(null);
-    if (isBoolOpKind(kind)) { setError(t('flows.graph_editor.bool_read_only')); return; }
-    if (type !== 'trigger' && !advertisedKinds(type).includes(kind)) {
+    if (kind === 'gate') {
+      // Logic gates are always creatable (no catalog kind to
+      // advertise); the op must be a known gate op. Wiring below is
+      // the ordinary condition path: insert before the first
+      // action (or append after the chain tail) so the gate's
+      // output continues the chain like any condition node.
+      if (type !== 'condition' || !isGateOp(gateOp)) { setError(t('flows.graph_editor.bool_op_illegal_hint')); return; }
+    } else if (isBoolOpKind(kind)) { setError(t('flows.graph_editor.bool_read_only')); return; }
+    if (kind !== 'gate' && type !== 'trigger' && !advertisedKinds(type).includes(kind)) {
       setError(t('flows.graph_editor.kind_unavailable')); return;
     }
     if (type === 'trigger') {
@@ -413,7 +494,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
       const node = { id: 'trigger', type, kind, params: {}, position: { x: 20, y: 180 } };
       mutateGraph([...nodes, node], edges); setSelectedId(node.id); return;
     }
-    const id = freshId(type === 'condition' ? 'condition' : 'action', nodes);
+    const id = freshId(kind === 'gate' ? 'gate' : type === 'condition' ? 'condition' : 'action', nodes);
     const order = chainOrder();
     const byId = {};
     nodes.forEach((n) => { byId[n.id] = n; });
@@ -439,7 +520,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
         nextEdges.push({ from: last.id, to: id });
       }
     }
-    const node = { id, type, kind, params: withChannelIsDefault(defaultParams(kind), kind, channels), position };
+    const node = { id, type, kind, params: kind === 'gate' ? { op: gateOp, children: [] } : withChannelIsDefault(defaultParams(kind), kind, channels), position };
     mutateGraph([...nextNodes, node], nextEdges);
     setSelectedId(id);
   };
@@ -490,7 +571,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     patchNode(id, { params: { ...node.params, ...patch } });
   };
   const changeKind = (node, kind) => {
-    if (isBoolOpNode(node) || isBoolOpKind(kind)) { setError(t('flows.graph_editor.bool_read_only')); return; }
+    if (isGateNode(node) || isBoolOpNode(node) || isBoolOpKind(kind) || kind === 'gate') { setError(t('flows.graph_editor.bool_read_only')); return; }
     patchNode(node.id, { kind, params: withChannelIsDefault(defaultParams(kind), kind, channels) });
   };
 
@@ -501,7 +582,16 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   // and never reach the graph payload.
   const boolLeafCap = catalog.limits?.max_conditions_per_rule ?? MAX_BOOL_LEAF_COUNT;
   const applyBoolEntry = (node, entry) => {
-    if (!entry || !boolEntryOp(entry)) return false;
+    if (!entry || !(boolEntryOp(entry) || isGateOp(entry.op || entry.kind))) return false;
+    if (isGateNode(node)) {
+      // Gate parity: editing a gate's children/op keeps kind 'gate'
+      // (params.op carries and/or/not) instead of collapsing to a
+      // bool-group kind; save-time compile maps or/not back.
+      patchNode(node.id, { kind: 'gate', type: 'condition',
+        params: { op: entry.op || entry.kind || boolEntryOp(entry), children: boolEntryChildren(entry) } });
+      setError(''); setMessage('');
+      return true;
+    }
     patchNode(node.id, { kind: entry.op, type: 'condition',
       params: { op: entry.op, children: boolEntryChildren(entry) } });
     setError(''); setMessage('');
@@ -509,6 +599,15 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   };
   const boolNodeEntry = (node) => ({ op: boolOpOf(node), children: [...boolChildren(node)] });
   const switchNodeBoolOp = (node, nextOp) => {
+    if (isGateNode(node)) {
+      const kids = [...boolChildren(node)];
+      if (!gateChildCountValid(nextOp, kids.length) || !applyBoolEntry(node, { op: nextOp, children: kids })) {
+        setError(nextOp === 'not'
+          ? t('flows.graph_editor.bool_not_requires_one_child')
+          : t('flows.graph_editor.gate_requires_two_inputs'));
+      }
+      return;
+    }
     const entry = switchBoolOp(boolNodeEntry(node), nextOp);
     if (!entry || !applyBoolEntry(node, entry)) {
       setError(nextOp === 'not'
@@ -517,6 +616,22 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     }
   };
   const addNodeBoolChild = (node, kind) => {
+    if (isGateNode(node) && boolOpOf(node) === 'and') {
+      // AND gates share the OR add-child UI/caps, but the pure
+      // addBoolChild helper only knows backend or-groups — append
+      // locally under the same leaf-cap + depth rules.
+      const cur = boolNodeEntry(node);
+      const child = withChannelIsDefault(makeLeafEntry(kind), kind, channels);
+      const next = { op: 'and', children: [...cur.children, child] };
+      if (totalConditionLeafCount(nodes) >= boolLeafCap) {
+        setError(t('flows.graph_editor.bool_leaf_cap_hint', { max: boolLeafCap })); return;
+      }
+      if (gateEntryDepth(next) > MAX_BOOL_GROUP_DEPTH) {
+        setError(t('flows.graph_editor.bool_depth_hint', { max: MAX_BOOL_GROUP_DEPTH })); return;
+      }
+      if (!applyBoolEntry(node, next)) setError(t('flows.graph_editor.bool_op_illegal_hint'));
+      return;
+    }
     const entry = addBoolChild(boolNodeEntry(node), withChannelIsDefault(makeLeafEntry(kind), kind, channels),
       totalConditionLeafCount(nodes), boolLeafCap);
     if (!entry || !applyBoolEntry(node, entry)) {
@@ -526,6 +641,16 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     }
   };
   const removeNodeBoolChild = (node, index) => {
+    if (isGateNode(node) && boolOpOf(node) === 'and') {
+      const cur = boolNodeEntry(node);
+      if (!Number.isInteger(index) || index < 0 || index >= cur.children.length || cur.children.length - 1 < 2) {
+        setError(t('flows.graph_editor.gate_requires_two_inputs')); return;
+      }
+      if (!applyBoolEntry(node, { op: 'and', children: cur.children.filter((_, i) => i !== index) })) {
+        setError(t('flows.graph_editor.gate_requires_two_inputs'));
+      }
+      return;
+    }
     const entry = removeBoolChild(boolNodeEntry(node), index);
     if (!entry || !applyBoolEntry(node, entry)) {
       setError(t('flows.graph_editor.bool_or_requires_two_children'));
@@ -567,9 +692,14 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     }
     const leafEntry = { kind: node.kind, ...(node.params || {}) };
     const wrapped = toggleNotEntry(leafEntry, 0);
-    if (!wrapped || !applyBoolEntry(node, wrapped)) {
-      setError(t('flows.graph_editor.bool_depth_hint', { max: MAX_BOOL_GROUP_DEPTH }));
+    if (!wrapped || wrapped.op !== 'not') {
+      setError(t('flows.graph_editor.bool_depth_hint', { max: MAX_BOOL_GROUP_DEPTH })); return;
     }
+    // Wrapping a leaf in NOT now lands as a NOT gate (same visual
+    // as a loaded not group); unwrapping above returns the leaf.
+    patchNode(node.id, { kind: 'gate', type: 'condition',
+      params: { op: 'not', children: wrapped.children } });
+    setError(''); setMessage('');
   };
 
   const onHandleClick = (nodeId, side) => {
@@ -647,7 +777,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
 
   const saveGraph = async () => {
     setBusy('save'); setError(''); setMessage('');
-    const payload = { ...cleanGraph(applyChannelIsDefaultsToNodes(nodes, channels), edges, catalog), cooldown_seconds: Math.max(0, parseInt(cooldown, 10) || 0) };
+    const payload = { ...cleanGraph(compileGateNodesForSave(applyChannelIsDefaultsToNodes(nodes, channels)), edges, catalog), cooldown_seconds: Math.max(0, parseInt(cooldown, 10) || 0) };
     // Existing rule: an empty name field means "keep current name"
     // (PUT treats a missing name as unchanged); a new draft sends the
     // empty name so the API surfaces its reason.
@@ -672,7 +802,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     if (!ruleId) { setError(t('flows.graph_editor.error_dry_run_save_first')); return; }
     setBusy('dry'); setError(''); setMessage('');
     try {
-      const res = await axios.post(`${API_BASE_URL}/flows/${guildId}/${ruleId}/graph/dry-run`, { graph: cleanGraph(applyChannelIsDefaultsToNodes(nodes, channels), edges, catalog) }, FLOW_OPTS);
+      const res = await axios.post(`${API_BASE_URL}/flows/${guildId}/${ruleId}/graph/dry-run`, { graph: cleanGraph(compileGateNodesForSave(applyChannelIsDefaultsToNodes(nodes, channels)), edges, catalog) }, FLOW_OPTS);
       setDryResult(res.data);
       await onAfterChange?.();
     } catch (e) {
@@ -757,7 +887,13 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   const inputStyle = { width: '100%', padding: '9px 11px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px' };
   const smallBtn = { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 11px', borderRadius: '8px', border: '1px solid var(--panel-border)', background: '#ffffff', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px' };
 
-  const boolOpOf = (node) => (!node ? null : (isBoolOpKind(node.kind) ? node.kind : (isBoolOpKind(node.params?.op) ? node.params.op : null)));
+  const boolOpOf = (node) => {
+    if (!node) return null;
+    const gateOp = gateOpOf(node);
+    if (gateOp) return gateOp;
+    return isBoolOpKind(node.kind) ? node.kind : (isBoolOpKind(node.params?.op) ? node.params.op : null);
+  };
+  const gateLabel = (op) => (GATE_LABEL_KEYS[op] ? t(GATE_LABEL_KEYS[op]) : op);
   const boolChildren = (node) => (Array.isArray(node.params?.children) ? node.params.children : []);
   // Flat child summary for the grouped read-only view (D4): kind only,
   // never a nested editable tree.
@@ -774,6 +910,9 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   };
   const boolOpLabel = (op) => (!(op in CONDITION_LABEL_KEYS) ? op : t(CONDITION_LABEL_KEYS[op]));
   const nodeLabel = (node) => {
+    if (node.type === 'condition' && isGateNode(node)) {
+      return `${gateLabel(gateOpOf(node))} · ${gateChildrenOf(node).length}`;
+    }
     if (node.type === 'condition' && isBoolOpNode(node)) {
       const op = node.params?.op || node.kind;
       return `${boolOpLabel(op)} · ${boolChildren(node).length}`;
@@ -1101,6 +1240,15 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   };
 
   const CANVAS_W = 1800; const CANVAS_H = 560;
+  // Palette drag path for logic gates (click path stays primary and
+  // keyboard-creatable, like every other palette entry).
+  const onCanvasDropGate = (e) => {
+    const v = e.dataTransfer?.getData('text/plain') || '';
+    if (v.startsWith('flow-gate:')) {
+      e.preventDefault();
+      addNode('condition', 'gate', v.slice('flow-gate:'.length));
+    }
+  };
 
   return (
     <div style={{ display: 'grid', gap: '14px' }}>
@@ -1176,6 +1324,19 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
               })}
             </div>
             <div style={{ display: 'grid', gap: '6px' }}>
+              <strong style={{ fontSize: '12px', color: GATE_COLOR }}>{t('flows.graph_editor.gate_section')}</strong>
+              {GATE_OPS.map((op) => (
+                <button key={op} type="button" draggable
+                  onDragStart={(e) => { e.dataTransfer.setData('text/plain', `flow-gate:${op}`); }}
+                  onClick={() => addNode('condition', 'gate', op)}
+                  style={{ ...smallBtn, borderColor: GATE_COLOR }}
+                  title={t('flows.graph_editor.add_from_palette_title')}>
+                  <span aria-hidden="true" style={{ fontSize: '16px', fontWeight: 800, color: GATE_COLOR }}>{GATE_GLYPHS[op]}</span> {op.toUpperCase()} · {gateLabel(op)}
+                  <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>{t(GATE_DESC_KEYS[op])}</span>
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'grid', gap: '6px' }}>
               <strong style={{ fontSize: '12px', color: TYPE_COLORS.action }}>{t('flows.graph_editor.actions_heading', { max: catalog.limits?.max_actions_per_rule ?? 3 })}</strong>
               {paletteActions.map((a) => {
                 const reason = a.kind === INVOKE_COMMAND_KIND && !invokeAdvertised
@@ -1194,7 +1355,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
           </div>
 
           <div style={{ border: '1px solid var(--panel-border)', borderRadius: '12px', background: 'var(--card-bg, #ffffff)', overflow: 'auto' }}>
-            <div ref={canvasInnerRef} className="flow-canvas" tabIndex={-1} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undoDeleteNode(); } }} style={{ position: 'relative', width: CANVAS_W, height: CANVAS_H }} role="application" aria-label={t('flows.graph_editor.canvas_aria')}>
+            <div ref={canvasInnerRef} className="flow-canvas" tabIndex={-1} onDragOver={(e) => e.preventDefault()} onDrop={onCanvasDropGate} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undoDeleteNode(); } }} style={{ position: 'relative', width: CANVAS_W, height: CANVAS_H }} role="application" aria-label={t('flows.graph_editor.canvas_aria')}>
               <svg width={CANVAS_W} height={CANVAS_H} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
                 {edges.map((e, i) => {
                   const a = nodeById(e.from); const b = nodeById(e.to);
@@ -1206,9 +1367,13 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                 })}
                 <defs><marker id="flowArrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#94a3b8" /></marker></defs>
               </svg>
-              {nodes.map((node) => (
+              {nodes.map((node) => {
+                const gateOp = gateOpOf(node);
+                const gateInvalid = !!gateOp && !gateChildCountValid(gateOp, gateChildrenOf(node).length);
+                return (
                 <div
                   key={node.id}
+                  data-gate-op={gateOp || undefined}
                   ref={(el) => { if (el) nodeRefs.current.set(node.id, el); else nodeRefs.current.delete(node.id); }}
                   tabIndex={0}
                   role="group"
@@ -1218,15 +1383,31 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                   onFocus={() => setSelectedId(node.id)}
                   style={{
                     position: 'absolute', left: node.position?.x || 0, top: node.position?.y || 0, width: NODE_W, minHeight: NODE_H,
-                    border: `2px solid ${offendingNode?.nodeId === node.id ? '#b91c1c' : (selectedId === node.id ? '#111827' : TYPE_COLORS[node.type])}`, borderRadius: '10px',
-                    background: 'var(--card-bg, #ffffff)', padding: '10px 12px', cursor: 'grab', userSelect: 'none',
-                    boxShadow: offendingNode?.nodeId === node.id ? '0 0 0 2px rgba(185,28,28,0.35)' : (selectedId === node.id ? '0 0 0 2px rgba(88,101,242,0.35)' : 'none'),
+                    border: `2px solid ${offendingNode?.nodeId === node.id || gateInvalid ? '#b91c1c' : (selectedId === node.id ? '#111827' : (gateOp ? GATE_COLOR : TYPE_COLORS[node.type]))}`, borderRadius: gateOp ? '12px' : '10px',
+                    background: gateOp ? '#f5f3ff' : 'var(--card-bg, #ffffff)', padding: '10px 12px', cursor: 'grab', userSelect: 'none',
+                    boxShadow: offendingNode?.nodeId === node.id || gateInvalid ? '0 0 0 2px rgba(185,28,28,0.35)' : (selectedId === node.id ? '0 0 0 2px rgba(88,101,242,0.35)' : 'none'),
                   }}
                 >
                   <div style={{ fontSize: '11px', fontWeight: 700, color: TYPE_COLORS[node.type] }}>{typeLabel(node.type)} · {node.id}</div>
                   <div style={{ fontSize: '13px', fontWeight: 600, wordBreak: 'break-word' }}>{nodeLabel(node)}</div>
+                  {gateOp && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
+                      <span aria-hidden="true" style={{ fontSize: '30px', lineHeight: 1, fontWeight: 800, color: GATE_COLOR }}>{GATE_GLYPHS[gateOp]}</span>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: GATE_COLOR }}>{gateOp.toUpperCase()}</span>
+                      <span style={{ fontSize: '11px', color: gateInvalid ? '#b91c1c' : 'var(--text-muted)' }}>
+                        {gateChildrenOf(node).length === 1
+                          ? t('flows.graph_editor.gate_input_singular', { count: 1 })
+                          : t('flows.graph_editor.gate_inputs', { count: gateChildrenOf(node).length })}
+                      </span>
+                    </div>
+                  )}
+                  {gateOp && gateInvalid && (
+                    <div role="note" style={{ fontSize: '11px', color: '#b91c1c', marginTop: '4px', wordBreak: 'break-word' }}>
+                      {gateOp === 'not' ? t('flows.graph_editor.bool_not_requires_one_child') : t('flows.graph_editor.gate_requires_two_inputs')}
+                    </div>
+                  )}
                   {isBoolOpNode(node) && <span style={{ marginLeft: '6px', background: '#7c3aed', color: '#fff', borderRadius: '999px', padding: '1px 8px', fontSize: '11px', fontWeight: 700 }}>{(node.params?.op || node.kind || '').toUpperCase()}</span>}
-                  {isBoolOpNode(node) && (
+                  {(isBoolOpNode(node) || isGateNode(node)) && (
                     <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px', wordBreak: 'break-word' }}>
                       {boolChildren(node).map((c, ci) => <span key={ci}>{ci > 0 ? ' · ' : ''}{childSummary(c)}</span>)}
                     </div>
@@ -1241,7 +1422,8 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                   <button type="button" aria-label={t('flows.graph_editor.output_handle_aria', { id: node.id })} title={t('flows.graph_editor.output_handle_title')} onClick={(e) => { e.stopPropagation(); onHandleClick(node.id, 'out'); }}
                     style={{ position: 'absolute', right: -11, top: '50%', transform: 'translateY(-50%)', width: 20, height: 20, borderRadius: '50%', border: `2px solid ${connectFrom === node.id ? '#5865F2' : '#64748b'}`, background: connectFrom === node.id ? '#5865F2' : '#ffffff', cursor: 'pointer', padding: 0 }} />
                 </div>
-              ))}
+                );
+              })}
               {nodes.length === 0 && <p style={{ padding: '20px', color: 'var(--text-muted)' }}>{t('flows.graph_editor.canvas_empty')}</p>}
             </div>
           </div>
@@ -1361,13 +1543,14 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                 const creatable = creatableConditionKinds(catalog);
                 const addKind = creatable.includes(boolAddKind) ? boolAddKind : (creatable[0] || '');
                 const atCap = totalLeaves >= boolLeafCap;
-                const canAdd = op === 'or' && !atCap && !!addKind;
+                const canAdd = (op === 'or' || (isGateNode(selected) && op === 'and')) && !atCap && !!addKind;
                 return (
                   <div style={{ display: 'grid', gap: '8px' }}>
-                    <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>{t('flows.graph_editor.bool_op_label')}
-                      <select style={inputStyle} value={op} onChange={(e) => switchNodeBoolOp(selected, e.target.value)} aria-label={t('flows.graph_editor.bool_op_label')}>
-                        <option value="or" disabled={!canSwitchBoolOp(entry, 'or')}>{boolOpLabel('or')}</option>
-                        <option value="not" disabled={!canSwitchBoolOp(entry, 'not')}>{boolOpLabel('not')}</option>
+                    <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>{isGateNode(selected) ? t('flows.graph_editor.gate_op_label') : t('flows.graph_editor.bool_op_label')}
+                      <select style={inputStyle} value={op} onChange={(e) => switchNodeBoolOp(selected, e.target.value)} aria-label={isGateNode(selected) ? t('flows.graph_editor.gate_op_label') : t('flows.graph_editor.bool_op_label')}>
+                        {isGateNode(selected) && <option value="and" disabled={!gateChildCountValid('and', kids.length)}>{gateLabel('and')} ∧</option>}
+                        <option value="or" disabled={isGateNode(selected) ? !gateChildCountValid('or', kids.length) : !canSwitchBoolOp(entry, 'or')}>{boolOpLabel('or')}</option>
+                        <option value="not" disabled={isGateNode(selected) ? !gateChildCountValid('not', kids.length) : !canSwitchBoolOp(entry, 'not')}>{boolOpLabel('not')}</option>
                       </select>
                     </label>
                     {op === 'not' && kids.length === 1 && (
@@ -1377,6 +1560,9 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                     )}
                     {op === 'not' && kids.length !== 1 && (
                       <p style={{ margin: 0, color: '#b45309', fontSize: '12px' }} role="note">{t('flows.graph_editor.bool_not_requires_one_child')}</p>
+                    )}
+                    {isGateNode(selected) && !gateChildCountValid(op, kids.length) && (
+                      <p style={{ margin: 0, color: '#b45309', fontSize: '12px' }} role="note">{op === 'not' ? t('flows.graph_editor.bool_not_requires_one_child') : t('flows.graph_editor.gate_requires_two_inputs')}</p>
                     )}
                     <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }} role="note">
                       {t('flows.graph_editor.bool_leaf_count', { count: totalLeaves, max: boolLeafCap })}
@@ -1391,7 +1577,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                       const cParams = (c.params && typeof c.params === 'object' && !Array.isArray(c.params)) ? c.params : c;
                       const leafKeys = !cOp ? (PARAM_KEYS[c.kind] || Object.keys(cParams).filter((k) => !['kind', 'type', 'params', 'not'].includes(k))) : [];
                       const canToggleNot = !cOp || cOp === 'not';
-                      const canRemove = op === 'or' && kids.length > 2;
+                      const canRemove = ((op === 'or') || (isGateNode(selected) && op === 'and')) && kids.length > 2;
                       return (
                         <div key={ci} style={{ display: 'grid', gap: '6px', fontSize: '12px', border: '1px solid var(--panel-border)', borderRadius: '8px', padding: '8px' }}>
                           <span>{childSummary(c)}</span>
@@ -1411,7 +1597,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                             )}
                             <button type="button" style={{ ...smallBtn, padding: '3px 9px', fontSize: '12px', color: '#b91c1c', borderColor: '#fecaca', opacity: canRemove ? 1 : 0.5 }}
                               disabled={!canRemove}
-                              title={canRemove ? undefined : t('flows.graph_editor.bool_or_requires_two_children')}
+                              title={canRemove ? undefined : (isGateNode(selected) ? t('flows.graph_editor.gate_requires_two_inputs') : t('flows.graph_editor.bool_or_requires_two_children'))}
                               onClick={() => removeNodeBoolChild(selected, ci)}
                               aria-label={t('flows.graph_editor.bool_remove_child')}>
                               <Trash2 size={12} /> {t('flows.graph_editor.bool_remove_child')}
@@ -1420,7 +1606,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                         </div>
                       );
                     })}
-                    {op === 'or' && (
+                    {((op === 'or') || (isGateNode(selected) && op === 'and')) && (
                       <div style={{ display: 'grid', gap: '6px' }}>
                         <label style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>{t('flows.graph_editor.kind_label')}
                           <select style={inputStyle} value={addKind} disabled={creatable.length === 0}
