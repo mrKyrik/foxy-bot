@@ -221,6 +221,9 @@ test('overview + common additions parity: identical key sets across tr/en/de/fr/
     'common.callback_no_code', 'common.callback_state_mismatch', 'common.callback_no_token',
     'common.login_failed', 'common.login_failed_title', 'common.back_to_login',
     'common.connecting_with_discord',
+    'common.callback_access_denied', 'common.callback_generic_failure', 'common.callback_timed_out',
+    'common.callback_support_hint', 'common.callback_retry', 'common.session_expired',
+    'common.no_permission', 'common.retry',
   ];
   for (const k of additions) {
     assert.equal(typeof commonTr[k], 'string', `${k} tr`);

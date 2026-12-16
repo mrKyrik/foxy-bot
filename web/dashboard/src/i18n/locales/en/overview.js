@@ -75,6 +75,6 @@ export default {
   'overview.no_records_desc': 'No activity to report on this server yet. As the bot records events, the ledger will fill up here.',
   'overview.stats_failed_title': 'Could not load statistics',
   'overview.opening_ledger_title': 'Opening the ledger…',
-  'overview.stats_failed_desc': 'Could not fetch server statistics. Try again with the Refresh button above.',
+  'overview.stats_failed_desc': 'Could not fetch server statistics. Use the Retry button below.',
   'overview.stats_loading_desc': 'Fetching server statistics, please wait.',
 };

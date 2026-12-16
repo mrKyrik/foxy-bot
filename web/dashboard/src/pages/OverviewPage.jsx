@@ -10,6 +10,7 @@ import { API_BASE_URL } from '../config';
 import DitherFox from '../components/DitherFox';
 import { getRequestError } from '../utils/apiError';
 import { analyticsChannelLabel } from '../utils/analyticsLabels';
+import { classifyOverview } from '../utils/overviewState';
 
 const EVENT_TYPE_MAP = {
   ses_join: { labelKey: 'overview.event.joined_channel', color: 'var(--accent-green, #556B2F)', icon: Volume2 },
@@ -107,6 +108,11 @@ const OverviewPage = () => {
   }, [activeGuildId]);
 
   const activeGuild = guilds.find(g => g.id === activeGuildId);
+  // loading (skeleton) vs error (retry panel) vs empty/ready (stats) are
+  // distinct states; a failed background refresh with stats present only
+  // adds the banner below, it does not swap in the error/loading card.
+  const overviewStatus = classifyOverview({ activeGuildId, loading, loadError, stats });
+  const retryLoad = () => { setLoading(true); setLoadError(''); fetchStats(); fetchSetup(); };
 
   const formatEventInfo = (eventType) => {
     const entry = EVENT_TYPE_MAP[eventType];
@@ -176,14 +182,14 @@ const OverviewPage = () => {
           </p>
         </div>
         <button
-          onClick={() => { setLoading(true); fetchStats(); fetchSetup(); }}
+          onClick={retryLoad}
           style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', flex: 'none', marginTop: '6px' }}>
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           {t('common.refresh')}
         </button>
       </header>
 
-      {loadError && (
+      {loadError && stats && (
         <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
           {loadError}
         </div>
@@ -357,11 +363,20 @@ const OverviewPage = () => {
             </div>
           )}
         </>
-      ) : (
-        <div className="glass-panel" style={{ padding: '52px 32px', textAlign: 'center' }}>
+      ) : overviewStatus === 'error' ? (
+        <div className="glass-panel" style={{ padding: '52px 32px', textAlign: 'center' }} role="alert">
           <DitherFox width={150} style={{ marginBottom: '10px' }} />
-          <h3 style={{ fontSize: '1.4rem', marginBottom: '8px' }}>{loadError ? t('overview.stats_failed_title') : t('overview.opening_ledger_title')}</h3>
-          <p style={{ color: 'var(--text-secondary)' }}>{loadError ? t('overview.stats_failed_desc') : t('overview.stats_loading_desc')}</p>
+          <h3 style={{ fontSize: '1.4rem', marginBottom: '8px' }}>{t('overview.stats_failed_title')}</h3>
+          <p style={{ color: 'var(--text-secondary)' }}>{t('overview.stats_failed_desc')}</p>
+          <button onClick={retryLoad} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', marginTop: '14px' }}>
+            <RefreshCw size={14} /> {t('common.retry')}
+          </button>
+        </div>
+      ) : (
+        <div className="glass-panel" style={{ padding: '32px' }} role="status" aria-busy="true" aria-label={t('overview.stats_loading_desc')}>
+          {['62%', '38%', '84%'].map((w) => (
+            <div key={w} aria-hidden="true" style={{ height: '26px', width: w, borderRadius: '8px', marginBottom: '16px', background: 'rgba(255,255,255,0.08)' }} />
+          ))}
         </div>
       )}
     </div>

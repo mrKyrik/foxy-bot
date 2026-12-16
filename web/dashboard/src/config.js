@@ -9,6 +9,18 @@
 // export const GUILD_ID = "1494456063729078294"; // Artık Context üzerinden dinamik yönetiliyor
 
 import axios from 'axios';
+import { AUTH_REASON_STORAGE_KEY } from './utils/authCallback';
+
+// Forced logout (401 after failed refresh, or non-opt-out 403): keep the
+// token-wipe semantics, but stash the status first so the login page can
+// show a brief localized reason (session expired / no permission)
+// instead of silently reloading with no explanation.
+function forceLogout(status) {
+  try { sessionStorage.setItem(AUTH_REASON_STORAGE_KEY, String(status)); } catch { /* storage unavailable: reason is best-effort */ }
+  localStorage.removeItem('kumiho_token');
+  localStorage.removeItem('kumiho_active_guild');
+  window.location.href = '/';
+}
 
 // İstek zaman aşımı: takılan backend UI'ı sonsuz loading'de bırakmasın (refresh dahil, singleton defaults)
 axios.defaults.timeout = 10000;
@@ -84,10 +96,8 @@ axios.interceptors.response.use(
           return axios(originalRequest);
         }
       } catch (refreshError) {
-        // Refresh de patlarsa her şeyi temizle
-        localStorage.removeItem('kumiho_token');
-        localStorage.removeItem('kumiho_active_guild');
-        window.location.href = '/';
+        // Refresh de patlarsa her şeyi temizle (nedeni login'de gösterilir)
+        forceLogout(refreshError.response?.status || 401);
         return Promise.reject(refreshError);
       }
     }
@@ -98,9 +108,7 @@ axios.interceptors.response.use(
       if (error.response.status === 403 && originalRequest?.skipForbiddenLogout) {
         return Promise.reject(error);
       }
-      localStorage.removeItem('kumiho_token');
-      localStorage.removeItem('kumiho_active_guild');
-      window.location.href = '/';
+      forceLogout(error.response.status);
     }
     return Promise.reject(error);
   }
