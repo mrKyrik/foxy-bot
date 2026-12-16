@@ -629,10 +629,28 @@ live Discord test with user; PC gateway restart (separate shell) to activate DM-
   1,547 -> 1,562 -> 1,581 -> 1,585 -> 1,619 -> 1,620 -> 1,638 -> 1,752 -> 1,797 -> 1,816 -> 1,820 ->
   1,942 -> 1,990 -> 2,014 -> 2,205 -> 2,299 -> 2,348 -> 2,365 -> 2,623 -> 2,679 -> 2,894 -> 2,962 ->
   3,007 -> 3,551 (1 xfail) -> 3,553 -> 3,565 -> 3,580 -> 3,606 (0 xfail) -> 3,630 -> 3,710 -> 3,748 ->
-  3,845 -> 3,847 -> 3,992 -> 4,024 -> 4,040 (HEAD). Skips settled 9 (802 subtests FLOW15/16b).
+  3,845 -> 3,847 -> 3,992 -> 4,024 -> 4,040 -> 4,063 (HEAD at Sec. 30). Skips settled 9 (802 subtests FLOW15/16b; 820 FLOW20).
 - Dashboard npm: 8 -> 15 -> 25 -> 38 -> 40 -> 52 -> 56 -> 64 -> 66 -> 68 -> 74 -> 81 -> 101 -> 116 ->
-  121 -> 166 -> 189 -> 229 -> 246 -> 263 -> 264 -> 285.
+  121 -> 166 -> 189 -> 229 -> 246 -> 263 -> 264 -> 285 -> 296 -> 308.
 - Detail: `WALKTHROUGH.md` + `docs/night-shift/STATE.md` (unchanged); flows `docs/night-shift/flows/`;
   AI `ai-integration/FOXY-AI-SECURITY-REPORT.md`; gaps `competitor-gap/GAP-REPORT.md`; i18n
   `i18n-research/ROADMAP.md` + `ux-sim/DASHBOARD-I18N-PLAN.md`; personas `ux-sim/` + `emu-runs/`;
   analytics design `scratch/flow13-analytics-window-design.md` @`2db93154`; release `v2026.12-flows-wave`.
+
+## 30. Postscript — flow19 + flow20 integration (after `be4c21b1`)
+
+- flow19 merged directly after compilation (Sec. 28 merge hashes; docs `7602c2c8`): Spanish
+  leftovers closed (262 translated, 118 legit-identical classified), actor-picker and
+  Panel Access paging adoption, landing de/fr/es (84/84 x5), docs TR batch 2 (6 pages,
+  23 remain).
+- This compendium merged (`34096a50` + Sec. 28 refresh `6cec2237`).
+- flow20 merged: welcome-block residue (disabled-reason line, off-save delete confirm,
+  known-channel validation with shape fallback); graph-editor residue (palette notice,
+  node-face parameter summaries, trigger-only `message_created` blank seed); oda parity
+  (`f.log oda create/delete/update` + `f.log voice camera`, dashboard hints unified
+  30/30 at integration); automod normalizer unification (shared core normalizer on
+  slash+web, anticaps window reject-on-change with echo allowed, antispam constants);
+  member-consumers disposition (label resolvers deliberately legacy, pinned by tests).
+- Integration fixes: dashboard hints for the four new leaves; three ES slash strings
+  shortened under Discord's 100-char cap (translator-replication probe: 0 failures).
+- Verification spine now ends at Python 4,063 passed / 9 skipped and dashboard 308.
