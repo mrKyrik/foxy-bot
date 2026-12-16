@@ -9,6 +9,7 @@ import UserAvatar from '../components/UserAvatar';
 import { API_BASE_URL } from '../config';
 import DitherFox from '../components/DitherFox';
 import { getRequestError } from '../utils/apiError';
+import { analyticsChannelLabel } from '../utils/analyticsLabels';
 
 const EVENT_TYPE_MAP = {
   ses_join: { labelKey: 'overview.event.joined_channel', color: 'var(--accent-green, #556B2F)', icon: Volume2 },
@@ -46,7 +47,7 @@ const EVENT_TYPE_MAP = {
 
 const OverviewPage = () => {
   const { t, locale } = useLocale();
-  const { activeGuildId, guilds } = useContext(GuildContext);
+  const { activeGuildId, guilds, channelMap } = useContext(GuildContext);
   const [stats, setStats] = useState(null);
   // Ilk-kurulum karti icin tek ekstra settings GET'i: null = henuz yuklenmedi/hata
   // (kart gosterilmez; uydurma "yapilmadi" durumu uretilmez).
@@ -280,7 +281,7 @@ const OverviewPage = () => {
                 {stats.top_channels.map((entry, idx) => (
                   <div key={entry.channel_id} className="activity-row">
                     <span className="activity-icon"><MessageSquare size={16} color="var(--accent)" /></span>
-                    <span style={{ flex: 1 }}>&lt;#{entry.channel_id}&gt;</span>
+                    <span style={{ flex: 1 }} title={String(entry.channel_id)}>{analyticsChannelLabel(entry, channelMap)}</span>
                     <span>{t('overview.channel_messages', { count: Number(entry.total || 0).toLocaleString(locale) })}</span>
                   </div>
                 ))}
