@@ -35,6 +35,7 @@ export default {
   'nav.selected_server': 'Seçili Sunucu',
   'nav.panel_subtitle': 'Yönetim Paneli',
   'nav.language': 'Panel Dili',
+  'nav.read_only': 'Salt-okunur',
   'guild.loading': 'Sunucular yükleniyor...',
   'guild.none_title': 'Yönetilecek sunucu bulunamadı',
   'guild.none_desc': 'Bot, yönetebildiğiniz hiçbir sunucuya eklenmemiş görünüyor. Bu yüzden gösterilecek bir panel yok.',

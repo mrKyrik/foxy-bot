@@ -4,6 +4,7 @@ import { Routes, Route, useLocation, Navigate, NavLink } from 'react-router-dom'
 import { motion } from 'framer-motion';
 import { ArrowLeft, Server, Menu, X } from 'lucide-react';
 import LogSidebar from '../components/LogSidebar';
+import LanguageSwitcher from '../components/LanguageSwitcher.jsx';
 import NoGuildState from '../components/NoGuildState';
 import TimelineMinimap from '../components/TimelineMinimap';
 import GlobalTimePicker from '../components/GlobalTimePicker';
@@ -239,6 +240,10 @@ const LogSystemLayout = () => {
                 </select>
               </div>
             )}
+            {/* Shared language switcher: setLocale rewrites the path
+                prefix preserving the /logs/* suffix (e.g.
+                /logs/settings -> /de/logs/settings). */}
+            <LanguageSwitcher compact selectStyle={{ width: 'auto', minWidth: '150px' }} />
           </div>
 
           {!isSettings && (

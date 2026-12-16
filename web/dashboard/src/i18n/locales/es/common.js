@@ -35,6 +35,7 @@ export default {
   'nav.selected_server': 'Servidor seleccionado',
   'nav.panel_subtitle': 'Panel de gestión',
   'nav.language': 'Idioma del panel',
+  'nav.read_only': 'Solo lectura',
   'guild.loading': 'Cargando servidores...',
   'guild.none_title': 'No se encontró ningún servidor para gestionar',
   'guild.none_desc': 'El bot no parece estar en ningún servidor que puedas gestionar, por lo que no hay panel que mostrar.',

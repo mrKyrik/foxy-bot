@@ -5,6 +5,7 @@ import { getRequestError } from '../utils/apiError';
 import { AUTH_REASON_STORAGE_KEY, authFailureReasonKey } from '../utils/authCallback';
 import { motion } from 'framer-motion';
 import DitherFox from '../components/DitherFox';
+import LanguageSwitcher from '../components/LanguageSwitcher.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import './Login.css';
 
@@ -90,6 +91,13 @@ const LoginPage = () => {
         </svg>
         {t('common.back_to_home')}
       </a>
+
+      {/* Pre-login language switcher (LocaleProvider wraps both auth
+          branches): bare-root visitors no longer need to know the /de
+          path-locale trick; setLocale preserves the current suffix. */}
+      <div className="login-lang-switcher">
+        <LanguageSwitcher compact selectStyle={{ width: 'auto', minWidth: '140px' }} />
+      </div>
 
       <div className="login-tails" aria-hidden="true">
         <DitherFox width={420} />
