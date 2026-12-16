@@ -764,11 +764,18 @@ export const PARAM_LABEL_KEYS = {
 // Source of truth for guild members is the EXISTING dashboard endpoint
 // GET /api/discord-members/{guild_id} (web/api/main.py, gated by
 // verify_guild_access, read-only): FlowsPage fetches it and PanelAuth's
-// SearchableSelect consumes the same payload. It returns a bare array
-// [{id, username, avatar}] (max 1000); callers may also hand us the
-// already-normalised {id, name} shape or a {members: [...]} wrapper.
-// Normalising here keeps every consumer on one shape: the picker never
-// renders `undefined` names and never stores anything but the snowflake.
+// SearchableSelect consumes the same payload. With NO params it returns
+// a bare array [{id, username, avatar}] (max 1000) — that legacy shape
+// is load-bearing for every continuous consumer (FlowsPage preset modal
+// + rule summaries, UserLookPanel, AnalyticsPage, InviteLogPage,
+// PanelAuthPage, SettingsPage); they keep calling with no params.
+// ONLY the graph editor's actor_is picker opts into the additive paged
+// mode (any of q/limit/offset present -> envelope {members, total,
+// matched, limit, offset, q}; server walks past the old 1000 cap,
+// deterministic order). Callers may also hand us the already-normalised
+// {id, name} shape or a {members: [...]} wrapper. Normalising here keeps
+// every consumer on one shape: the picker never renders `undefined`
+// names and never stores anything but the snowflake.
 export const MEMBER_PICKER_LIMIT = 50;
 
 export const normalizeMembers = (raw) => {
@@ -794,6 +801,93 @@ export const filterMembers = (members, query, limit = MEMBER_PICKER_LIMIT) => {
   const matched = q ? list.filter((m) => String(m?.name || '').toLowerCase().includes(q)) : list;
   const cap = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : MEMBER_PICKER_LIMIT;
   return matched.slice(0, cap);
+};
+
+// -- Paged discord-members mode (actor picker only) --------------------
+// Params for one server page. Always sends q (possibly '') + limit +
+// offset, which is what switches the endpoint from the legacy bare
+// list to the {members,total,matched,limit,offset,q} envelope.
+export const memberPageParams = ({ query = '', q, limit = MEMBER_PICKER_LIMIT, offset = 0 } = {}) => {
+  const lim = Number.isFinite(limit) && limit > 0 ? Math.min(1000, Math.floor(limit)) : MEMBER_PICKER_LIMIT;
+  const off = Number.isFinite(offset) && offset > 0 ? Math.floor(offset) : 0;
+  return { q: String(q ?? query ?? '').trim(), limit: lim, offset: off };
+};
+
+const finiteCount = (v, fallback) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
+};
+
+// One server response -> one page record. A bare array (legacy shape,
+// or a failed/old server) degrades to a single complete page.
+export const parseMemberPage = (payload) => {
+  const members = normalizeMembers(payload);
+  if (Array.isArray(payload) || !payload || typeof payload !== 'object' || !Array.isArray(payload.members)) {
+    return { members, total: members.length, matched: members.length, limit: members.length, offset: 0, q: payloadQ(payload) };
+  }
+  const matched = finiteCount(payload.matched, members.length);
+  const total = finiteCount(payload.total, matched);
+  const limit = finiteCount(payload.limit, MEMBER_PICKER_LIMIT) || MEMBER_PICKER_LIMIT;
+  const offset = finiteCount(payload.offset, 0);
+  return { members, total, matched, limit, offset, q: String(payload.q ?? '') };
+};
+
+const payloadQ = (payload) => (payload && !Array.isArray(payload) && typeof payload.q === 'string' ? payload.q : '');
+
+// True while another server page exists for this query. Stops at
+// `matched` (post-q count); an empty page also stops (never loops).
+export const memberPageHasMore = (page) => {
+  if (!page || !Array.isArray(page.members) || page.members.length === 0) return false;
+  const matched = finiteCount(page.matched, page.members.length);
+  const offset = finiteCount(page.offset, 0);
+  const limit = finiteCount(page.limit, page.members.length) || page.members.length;
+  return offset + limit < matched;
+};
+
+// Params for the page after `page`, or null when exhausted.
+export const nextMemberPageParams = (page) => {
+  if (!memberPageHasMore(page)) return null;
+  return memberPageParams({
+    q: page.q ?? '',
+    limit: page.limit || MEMBER_PICKER_LIMIT,
+    offset: finiteCount(page.offset, 0) + (finiteCount(page.limit, MEMBER_PICKER_LIMIT) || MEMBER_PICKER_LIMIT),
+  });
+};
+
+// Append a page (raw array, envelope, or parsed page) to already-loaded
+// members, deduped by snowflake; first occurrence wins, order kept.
+export const appendMemberPage = (existing, next) => {
+  const incoming = next && !Array.isArray(next) && Array.isArray(next.members) && ('matched' in next || 'total' in next)
+    ? normalizeMembers(next.members)
+    : normalizeMembers(next);
+  const seen = new Set();
+  const out = [];
+  for (const m of [...(Array.isArray(existing) ? existing : []), ...incoming]) {
+    const id = String(m?.id || '');
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, name: String(m?.name || id) });
+  }
+  return out;
+};
+
+// What the picker list shows. Server pages are already filtered by q
+// over username/global_name/nick, while the client only knows the
+// normalised username — re-filtering a current server page client-side
+// would wrongly hide nick/global_name matches, so it fights paging.
+// Client filtering is therefore used ONLY as instant refinement of the
+// already-loaded pages during the debounce lag (typed query != the q
+// the loaded pages were fetched for), and as the pre-fetch /
+// fetch-failed fallback over the FlowsPage-provided bare list.
+export const visibleActorMembers = ({ members = [], serverQ = null, query = '', fallback = [], failed = false } = {}) => {
+  const q = String(query || '').trim();
+  if (!failed && serverQ !== null && serverQ !== undefined && String(serverQ).trim() === q) {
+    return Array.isArray(members) ? members.slice() : [];
+  }
+  if (!failed && Array.isArray(members) && members.length > 0) {
+    return filterMembers(members, q, members.length);
+  }
+  return filterMembers(fallback, q);
 };
 
 // -- Preset drafts (dashboard presets section) -------------------------

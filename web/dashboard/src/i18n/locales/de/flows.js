@@ -379,6 +379,7 @@ export default {
   'flows.graph_editor.actor_snowflake_placeholder': 'Benutzer-Snowflake-ID',
   'flows.graph_editor.actor_search_placeholder': 'Nach Namen suchen…',
   'flows.graph_editor.actor_members_unavailable': 'Mitgliederliste nicht verfügbar — geben Sie die Benutzer-Snowflake-ID manuell ein.',
+  'flows.graph_editor.actor_load_more': 'Mehr laden',
   'flows.presets_title': 'Vorlagen',
   'flows.presets_hint': 'Beginnen Sie mit einer fertigen Vorlage: Mit „Schnell erstellen“ wird daraus sofort ein Entwurf erstellt (nie automatisch aktiviert) — füllen Sie die erforderlichen Parameter aus und testen und aktivieren Sie ihn dann in der Regelliste. „Vorlage verwenden“ füllt dagegen den visuellen Editor mit einem ungespeicherten Entwurf.',
   'flows.presets_use': 'Vorlage verwenden',

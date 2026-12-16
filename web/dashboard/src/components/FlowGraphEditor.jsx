@@ -18,7 +18,9 @@ import {
   boolEntryOp, boolEntryChildren, boolEntryDepth, totalConditionLeafCount,
   makeLeafEntry, canSwitchBoolOp, switchBoolOp, addBoolChild,
   removeBoolChild, toggleNotEntry,
-  normalizeMembers, filterMembers,
+  normalizeMembers, MEMBER_PICKER_LIMIT,
+  memberPageParams, parseMemberPage, memberPageHasMore, nextMemberPageParams,
+  appendMemberPage, visibleActorMembers,
   withChannelIsDefault, applyChannelIsDefaultsToNodes,
 } from './flowCatalog.js';
 import {
@@ -228,14 +230,71 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   const [dryResult, setDryResult] = useState(null);
   const [offendingNode, setOffendingNode] = useState(null); // {nodeId, field} from last failed save
   const [boolAddKind, setBoolAddKind] = useState('');
-  // actor_is member picker (search-by-name over the members prop, which
-  // FlowsPage fills from GET /discord-members/{guild}); the manual
-  // snowflake input below it always remains as fallback. Search state is
-  // keyed by node id so one node's query never leaks to another (and no
-  // reset effect is needed when the inspected node changes).
+  // actor_is member picker: server-paged search over
+  // GET /discord-members/{guild}?q&limit=50&offset=0 (envelope mode,
+  // flow15) so guilds past the bare list's 1000 cap are reachable;
+  // the manual snowflake input below always remains as fallback.
+  // Search state is keyed by node id so one node's query never leaks
+  // to another (and no reset effect is needed when the inspected node
+  // changes). The `members` prop (FlowsPage's bare, no-params fetch)
+  // is kept ONLY as the pre-fetch / fetch-failed fallback here, and
+  // stays the source for the bool-child select + preset modal.
   const [actorSearch, setActorSearch] = useState({ nodeId: null, query: '', open: false });
   const searchForNode = (id) => (actorSearch.nodeId === id ? actorSearch : { nodeId: id, query: '', open: false });
   const memberOptions = useMemo(() => normalizeMembers(members), [members]);
+  // Server pages for the inspected actor_is node: {nodeId, q (the query
+  // these pages were fetched for), members (appended, deduped), matched,
+  // total, limit, offset, hasMore, loading, loadingMore, failed}.
+  const [actorPage, setActorPage] = useState({ nodeId: null, q: null, members: [], matched: 0, total: 0, limit: MEMBER_PICKER_LIMIT, offset: 0, hasMore: false, loading: false, loadingMore: false, failed: false });
+  const actorPageRef = useRef(actorPage);
+  useEffect(() => { actorPageRef.current = actorPage; }, [actorPage]);
+  const actorReqRef = useRef(0);
+  // Debounced server search: 300ms after the picker opens / the query
+  // stops changing, fetch page 1 for that q. Reopening with the same q
+  // reuses the loaded pages instead of refetching.
+  useEffect(() => {
+    const { nodeId, query, open } = actorSearch;
+    if (!open || !nodeId || !guildId) return undefined;
+    const q = String(query || '').trim();
+    const cur = actorPageRef.current;
+    if (cur.nodeId === nodeId && cur.q === q && !cur.failed) return undefined;
+    const seq = ++actorReqRef.current;
+    const timer = setTimeout(async () => {
+      setActorPage((p) => (p.nodeId === nodeId && p.q === q ? { ...p, loading: true } : { nodeId, q, members: [], matched: 0, total: 0, limit: MEMBER_PICKER_LIMIT, offset: 0, hasMore: false, loading: true, loadingMore: false, failed: false }));
+      try {
+        const res = await axios.get(`${API_BASE_URL}/discord-members/${guildId}`, { ...FLOW_OPTS, params: memberPageParams({ q, limit: MEMBER_PICKER_LIMIT, offset: 0 }) });
+        if (seq !== actorReqRef.current) return;
+        const page = parseMemberPage(res.data);
+        setActorPage({ nodeId, q: page.q || q, members: page.members, matched: page.matched, total: page.total, limit: page.limit, offset: page.offset, hasMore: memberPageHasMore(page), loading: false, loadingMore: false, failed: false });
+      } catch {
+        if (seq !== actorReqRef.current) return;
+        // Fall back to the bare-list prop (visibleActorMembers + failed).
+        setActorPage({ nodeId, q, members: [], matched: 0, total: 0, limit: MEMBER_PICKER_LIMIT, offset: 0, hasMore: false, loading: false, loadingMore: false, failed: true });
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [actorSearch, guildId]);
+  // Append the next server page, deduped by snowflake, stopping at
+  // matched. A load-more failure keeps the already-loaded pages.
+  const loadMoreActorMembers = useCallback(async () => {
+    const page = actorPageRef.current;
+    const next = nextMemberPageParams(page);
+    if (!next || page.loading || page.loadingMore) return;
+    const seq = ++actorReqRef.current;
+    setActorPage((p) => ({ ...p, loadingMore: true }));
+    try {
+      const res = await axios.get(`${API_BASE_URL}/discord-members/${guildId}`, { ...FLOW_OPTS, params: next });
+      if (seq !== actorReqRef.current) return;
+      const parsed = parseMemberPage(res.data);
+      setActorPage((p) => {
+        if (p.nodeId !== page.nodeId || p.q !== page.q) return p;
+        return { ...p, members: appendMemberPage(p.members, parsed), matched: parsed.matched, total: parsed.total, limit: parsed.limit, offset: parsed.offset, hasMore: memberPageHasMore(parsed), loadingMore: false, failed: false };
+      });
+    } catch {
+      if (seq !== actorReqRef.current) return;
+      setActorPage((p) => ({ ...p, loadingMore: false, hasMore: false }));
+    }
+  }, [guildId]);
   const dragRef = useRef(null);
   const nodeRefs = useRef(new Map());
   const idCounter = useRef(1);
@@ -703,21 +762,32 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     const value = node.params?.[key];
     const label = paramLabel(key, node.kind);
     if (key === 'actor_id') {
-      // Member picker: search by name over the guild member list
-      // (GET /discord-members), storing only the snowflake in actor_id.
-      // The manual snowflake input stays below as fallback (stale/short
-      // list, member who left). An empty list says so explicitly instead
-      // of silently degrading to the bare snowflake field.
+      // Member picker: debounced server search (q, limit 50, offset 0)
+      // over GET /discord-members in paged envelope mode, storing only
+      // the snowflake in actor_id; load-more appends the next page
+      // deduped by id until matched is exhausted. The manual snowflake
+      // input stays below as fallback (stale/short list, member who
+      // left). When no guildId is wired in, the bare-list prop remains
+      // the source (visibleActorMembers fallback). An empty/failed list
+      // says so explicitly instead of silently degrading.
       const search = searchForNode(node.id);
-      const filtered = filterMembers(memberOptions, search.query);
-      const chosen = memberOptions.find((m) => String(m.id) === String(value || ''));
+      const pageForNode = actorPage.nodeId === node.id ? actorPage : null;
+      const filtered = visibleActorMembers({
+        members: pageForNode?.members || [],
+        serverQ: pageForNode ? pageForNode.q : null,
+        query: search.query,
+        fallback: memberOptions,
+        failed: !!pageForNode?.failed,
+      });
+      const chosen = [...(pageForNode?.members || []), ...memberOptions].find((m) => String(m.id) === String(value || ''));
       const pickActor = (m) => {
         patchParams(node.id, { actor_id: m.id });
         setActorSearch({ nodeId: node.id, query: '', open: false });
       };
+      const canLoadMore = !!pageForNode && !pageForNode.failed && pageForNode.hasMore && String(pageForNode.q || '').trim() === String(search.query || '').trim();
       return (
         <span style={{ display: 'grid', gap: '6px' }}>
-          {memberOptions.length > 0 ? (
+          {memberOptions.length > 0 || guildId || pageForNode ? (
             <>
               <input
                 style={inputStyle} type="text" autoComplete="off"
@@ -745,9 +815,17 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                       <span>{m.name}</span><span style={{ color: 'var(--text-muted)', fontFamily: 'monospace' }}>{m.id}</span>
                     </button>
                   ))}
+                  {canLoadMore && (
+                    <button
+                      type="button" disabled={pageForNode.loadingMore}
+                      onClick={() => loadMoreActorMembers()}
+                      style={{ display: 'flex', width: '100%', justifyContent: 'center', gap: '8px', padding: '7px 10px', background: 'transparent', border: 'none', borderTop: '1px solid rgba(17,21,8,0.08)', color: 'var(--text-primary)', cursor: pageForNode.loadingMore ? 'wait' : 'pointer', textAlign: 'center', fontSize: '0.85rem' }}
+                    >{t('flows.graph_editor.actor_load_more')}</button>
+                  )}
                 </div>
               )}
               {chosen && <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>@{chosen.name}</span>}
+              {pageForNode?.failed && memberOptions.length === 0 && <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{t('flows.graph_editor.actor_members_unavailable')}</span>}
             </>
           ) : (
             <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{t('flows.graph_editor.actor_members_unavailable')}</span>

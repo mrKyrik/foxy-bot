@@ -379,6 +379,7 @@ export default {
   'flows.graph_editor.actor_snowflake_placeholder': 'User snowflake ID',
   'flows.graph_editor.actor_search_placeholder': 'Search by name…',
   'flows.graph_editor.actor_members_unavailable': 'Member list unavailable — enter the user snowflake ID manually.',
+  'flows.graph_editor.actor_load_more': 'Load more',
   'flows.presets_title': 'Preset templates',
   'flows.presets_hint': 'Start from a ready-made template: Quick create makes a draft rule from this preset right away (never enabled automatically) — fill the required parameters, then test and enable it from the rule list. Use preset instead fills the visual editor with an unsaved draft.',
   'flows.presets_use': 'Use preset',
