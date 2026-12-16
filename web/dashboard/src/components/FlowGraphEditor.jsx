@@ -271,7 +271,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     mutateGraph(nextNodes, nextEdges);
     if (selectedId === id) setSelectedId(null);
     if (connectFrom === id) setConnectFrom(null);
-    setMessage(t('flows.graph_editor.node_deleted', { id }));
+    setMessage(`${t('flows.graph_editor.node_deleted', { id })} ${t('flows.graph_editor.node_deleted_undo_hint')}`);
     // The deleted node (keyboard path) or the inspector delete button
     // unmounts, which would drop focus on <body>. Land focus on the
     // canvas instead so keyboard users stay in the graph (Ctrl+Z undo
@@ -539,7 +539,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     setRuleId(id); loadRule(id);
   };
 
-  const inputStyle = { width: '100%', padding: '9px 11px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' };
+  const inputStyle = { width: '100%', padding: '9px 11px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px' };
   const smallBtn = { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 11px', borderRadius: '8px', border: '1px solid var(--panel-border)', background: '#ffffff', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px' };
 
   const boolOpOf = (node) => (!node ? null : (isBoolOpKind(node.kind) ? node.kind : (isBoolOpKind(node.params?.op) ? node.params.op : null)));
@@ -822,7 +822,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
   return (
     <div style={{ display: 'grid', gap: '14px' }}>
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <select style={{ ...inputStyle, maxWidth: '300px' }} value={ruleId || ''} onChange={(e) => switchRule(e.target.value)} aria-label={t('flows.graph_editor.rule_select_aria')}>
+        <select id="flow-editor-rule-select" style={{ ...inputStyle, maxWidth: '300px' }} value={ruleId || ''} onChange={(e) => switchRule(e.target.value)} aria-label={t('flows.graph_editor.rule_select_aria')}>
           <option value="">{t('flows.graph_editor.new_flow_draft')}</option>
           {(rules || []).map((r) => <option key={r.id} value={r.id}>{r.name || r.id} — {r.state}</option>)}
         </select>
@@ -842,7 +842,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
       {/* Live region is pre-mounted (always in the DOM) so a message set
           in the same render as its text is reliably announced; the Undo
           button inside it only appears while an undo is available. */}
-      <div style={{ color: '#15803d', fontSize: '13px', display: 'flex', gap: '8px', alignItems: 'center' }} role="status" aria-live="polite"><span>{message}</span>{message && lastDeleted && <button type="button" onClick={undoDeleteNode} style={{ ...smallBtn, padding: '2px 10px', fontSize: '12px' }}>{t('flows.graph_editor.undo_delete')}</button>}</div>
+      <div style={{ color: '#15803d', fontSize: '13px', display: 'flex', gap: '8px', alignItems: 'center' }} role="status" aria-live="polite"><span>{message}</span></div>
       {connectFrom && <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}><Link2 size={14} /> {t('flows.graph_editor.connect_from_hint', { id: connectFrom })}</p>}
       {/* Trigger gating is a graph-level warning (all leaves, bool
           groups included), shown regardless of selection so it does
@@ -911,7 +911,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
           </div>
 
           <div style={{ border: '1px solid var(--panel-border)', borderRadius: '12px', background: 'var(--card-bg, #ffffff)', overflow: 'auto' }}>
-            <div ref={canvasInnerRef} tabIndex={-1} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undoDeleteNode(); } }} style={{ position: 'relative', width: CANVAS_W, height: CANVAS_H }} role="application" aria-label={t('flows.graph_editor.canvas_aria')}>
+            <div ref={canvasInnerRef} className="flow-canvas" tabIndex={-1} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undoDeleteNode(); } }} style={{ position: 'relative', width: CANVAS_W, height: CANVAS_H }} role="application" aria-label={t('flows.graph_editor.canvas_aria')}>
               <svg width={CANVAS_W} height={CANVAS_H} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
                 {edges.map((e, i) => {
                   const a = nodeById(e.from); const b = nodeById(e.to);
@@ -957,6 +957,12 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
               {nodes.length === 0 && <p style={{ padding: '20px', color: 'var(--text-muted)' }}>{t('flows.graph_editor.canvas_empty')}</p>}
             </div>
           </div>
+          {lastDeleted && (
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <button type="button" onClick={undoDeleteNode} style={{ ...smallBtn, padding: '4px 12px', fontSize: '12px' }}>{t('flows.graph_editor.undo_delete')}</button>
+              <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{t('flows.graph_editor.node_deleted_undo_hint')}</span>
+            </div>
+          )}
 
           {edges.length > 0 && (
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }} aria-label={t('flows.graph_editor.connections_aria')}>

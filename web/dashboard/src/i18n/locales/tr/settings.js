@@ -171,6 +171,7 @@ export default {
   'settings.page.manual_setup_missing': 'Lütfen hem kategori hem de oluşturma kanalı seçin.',
   'settings.page.manual_setup_success': 'Manuel oda sistemi başarıyla yapılandırıldı.',
   'settings.page.ticket_saved': 'Ticket ayarları başarıyla kaydedildi!',
+  'settings.page.private_voice_deactivated': 'Özel ses odaları devre dışı bırakıldı.',
   'settings.page.ticket_save_failed': 'Ticket ayarları kaydedilemedi.',
   'settings.category.mesaj': 'Mesaj Şalterleri',
   'settings.category.ses': 'Ses Şalterleri',

@@ -248,6 +248,10 @@ const SettingsPage = () => {
   const [privateVoice, setPrivateVoice] = useState(null);
   const [pvLoading, setPvLoading] = useState(false);
   const [ticketSettings, setTicketSettings] = useState({});
+  // Pre-mounted live regions (flow9 lesson): always rendered below the
+  // header so a message set in the same render as its text is announced.
+  const [settingsStatus, setSettingsStatus] = useState("");
+  const [settingsAlert, setSettingsAlert] = useState("");
   const [ticketSaving, setTicketSaving] = useState(false);
   // Server-language block: serverLanguage = stored value (null = not chosen),
   // languageLoaded separates fetch success (silent null forbidden, plan 5.5.5).
@@ -533,6 +537,8 @@ const SettingsPage = () => {
     setLogBusyKey(null);
     setLogStatus(null);
     setResolvedPermGuildId(null);
+    setSettingsStatus("");
+    setSettingsAlert("");
     setPollEndConfirmId("");
     setPollEndBusyId("");
     setPollEndSuccess("");
@@ -785,14 +791,16 @@ const SettingsPage = () => {
     const stillCurrentGuild = currentGuildRequest();
     if (!canWrite) return;
     setPvLoading(true);
+    setSettingsStatus(""); setSettingsAlert("");
     try {
       const res = await axios.post(`${API_BASE_URL}/settings/oda-kurulum/${activeGuildId}`);
     if (!stillCurrentGuild()) return;
       setPrivateVoice({ hub_id: res.data.hub_id, category_id: res.data.category_id });
+      setSettingsStatus(t('settings.page.manual_setup_success'));
     } catch (err) {
       if (!stillCurrentGuild()) return;
       console.error(err);
-      alert(getRequestError(err, t('settings.page.error_setup')));
+      setSettingsAlert(getRequestError(err, t('settings.page.error_setup')));
     } finally {
       if (stillCurrentGuild()) setPvLoading(false);
     }
@@ -801,8 +809,9 @@ const SettingsPage = () => {
   const handleManualSetupPrivateVoice = async () => {
     const stillCurrentGuild = currentGuildRequest();
     if (!canWrite) return;
+    setSettingsStatus(""); setSettingsAlert("");
     if (!selectedCat || !selectedVoice) {
-      alert(t('settings.page.manual_setup_missing'));
+      setSettingsAlert(t('settings.page.manual_setup_missing'));
       return;
     }
     setPvLoading(true);
@@ -813,11 +822,11 @@ const SettingsPage = () => {
       });
     if (!stillCurrentGuild()) return;
       setPrivateVoice({ hub_id: selectedVoice, category_id: selectedCat });
-      alert(t('settings.page.manual_setup_success'));
+      setSettingsStatus(t('settings.page.manual_setup_success'));
     } catch (err) {
       if (!stillCurrentGuild()) return;
       console.error(err);
-      alert(getRequestError(err, t('settings.page.error_setup')));
+      setSettingsAlert(getRequestError(err, t('settings.page.error_setup')));
     } finally {
       if (stillCurrentGuild()) setPvLoading(false);
     }
@@ -827,14 +836,16 @@ const SettingsPage = () => {
     const stillCurrentGuild = currentGuildRequest();
     if (!canWrite) return;
     setPvLoading(true);
+    setSettingsStatus(""); setSettingsAlert("");
     try {
       await axios.delete(`${API_BASE_URL}/settings/oda-kurulum/${activeGuildId}`);
     if (!stillCurrentGuild()) return;
       setPrivateVoice(null);
+      setSettingsStatus(t('settings.page.private_voice_deactivated'));
     } catch (err) {
       if (!stillCurrentGuild()) return;
       console.error(err);
-      alert(t('settings.page.error_delete'));
+      setSettingsAlert(t('settings.page.error_delete'));
     } finally {
       if (stillCurrentGuild()) setPvLoading(false);
     }
@@ -859,14 +870,15 @@ const SettingsPage = () => {
     const stillCurrentGuild = currentGuildRequest();
     if (!canWrite) return;
     setTicketSaving(true);
+    setSettingsStatus(""); setSettingsAlert("");
     try {
       await axios.post(`${API_BASE_URL}/settings/tickets/${activeGuildId}`, ticketSettings);
     if (!stillCurrentGuild()) return;
-      alert(t('settings.page.ticket_saved'));
+      setSettingsStatus(t('settings.page.ticket_saved'));
     } catch (err) {
       if (!stillCurrentGuild()) return;
       console.error(err);
-      alert(t('settings.page.ticket_save_failed'));
+      setSettingsAlert(t('settings.page.ticket_save_failed'));
     } finally {
       if (stillCurrentGuild()) setTicketSaving(false);
     }
@@ -1330,6 +1342,7 @@ const SettingsPage = () => {
   const toggleSetting = async (settingName) => {
     const stillCurrentGuild = currentGuildRequest();
     if (!canWrite || logBusyKey) return;
+    setSettingsAlert("");
     const current  = settings[settingName] || 'off';
     const newState = current === 'on' ? 'off' : 'on';
     setLogBusyKey(settingName);
@@ -1354,6 +1367,7 @@ const SettingsPage = () => {
   const handleChannelChange = async (columnKey, channelId) => {
     const stillCurrentGuild = currentGuildRequest();
     if (!canWrite || channelLoading) return;
+    setSettingsAlert("");
     const prev = channelSettings[columnKey];
     const newVal = channelId || null;
     setLogStatus(null);
@@ -1451,6 +1465,11 @@ const SettingsPage = () => {
         <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('settings.page.discord_only_note')}</p>
       </header>
 
+      {/* Pre-mounted live regions: rendered unconditionally so a save
+          result set in the same render is announced (flow9 lesson). */}
+      <div role="status" aria-live="polite" aria-atomic="true" style={settingsStatus ? { padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{settingsStatus}</div>
+      <div role="alert" aria-live="assertive" aria-atomic="true" style={settingsAlert ? { padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{settingsAlert}</div>
+
       <nav aria-label={t('settings.page.sections_nav')} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '24px' }}>
         {SETTINGS_SECTION_LINKS.map((section) => (
           <button
@@ -1537,16 +1556,8 @@ const SettingsPage = () => {
                 {t('settings.language.save_hint')}
               </div>
             )}
-            {languageSuccess && (
-              <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
-                {languageSuccess}
-              </div>
-            )}
-            {languageError && (
-              <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
-                {languageError}
-              </div>
-            )}
+            <div role="status" aria-live="polite" aria-atomic="true" style={languageSuccess ? { padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{languageSuccess}</div>
+            <div role="alert" aria-live="assertive" aria-atomic="true" style={languageError ? { padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' } : { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{languageError}</div>
             <button
               onClick={handleLanguageSave}
               disabled={!canSaveLanguage}
@@ -2560,40 +2571,44 @@ const SettingsPage = () => {
           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px', paddingLeft: '12px', textTransform: 'uppercase', letterSpacing: '1px' }}>
             {t('settings.page.sections_nav')}
           </div>
-          <motion.div
+          <motion.button
+            type="button"
             whileHover={{ scale: 1.02, x: 4 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => scrollToSettingsSection('settings-section-welcome')}
-            style={{ padding: '12px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px', fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-secondary)', background: 'transparent', border: '1px solid transparent', transition: 'background 0.2s, color 0.2s' }}
+            style={{ padding: '12px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px', fontWeight: 600, fontSize: '0.95rem', fontFamily: 'inherit', textAlign: 'left', width: '100%', color: 'var(--text-secondary)', background: 'transparent', border: '1px solid transparent', transition: 'background 0.2s, color 0.2s' }}
           >
             <Sparkles size={18} /> {t('settings.welcome.title')}
-          </motion.div>
-          <motion.div
+          </motion.button>
+          <motion.button
+            type="button"
             whileHover={{ scale: 1.02, x: 4 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => scrollToSettingsSection('settings-section-language')}
-            style={{ padding: '12px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px', fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-secondary)', background: 'transparent', border: '1px solid transparent', transition: 'background 0.2s, color 0.2s' }}
+            style={{ padding: '12px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px', fontWeight: 600, fontSize: '0.95rem', fontFamily: 'inherit', textAlign: 'left', width: '100%', color: 'var(--text-secondary)', background: 'transparent', border: '1px solid transparent', transition: 'background 0.2s, color 0.2s' }}
           >
             <Server size={18} /> {t('settings.language.title')}
-          </motion.div>
+          </motion.button>
           {CATEGORIES.map(cat => {
             const isActive = activeCategory === cat.id;
             return (
-              <motion.div
+              <motion.button
+                type="button"
                 key={cat.id}
+                aria-current={isActive ? 'page' : undefined}
                 whileHover={{ scale: 1.02, x: 4 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setActiveCategory(cat.id)}
                 style={{
                   padding: '12px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px',
-                  fontWeight: 600, fontSize: '0.95rem', color: isActive ? 'var(--color-cyan)' : 'var(--text-secondary)',
+                  fontWeight: 600, fontSize: '0.95rem', fontFamily: 'inherit', textAlign: 'left', width: '100%', color: isActive ? 'var(--color-cyan)' : 'var(--text-secondary)',
                   background: isActive ? 'rgba(16, 185, 129, 0.1)' : 'transparent',
                   border: `1px solid ${isActive ? 'var(--color-cyan-glow)' : 'transparent'}`,
                   transition: 'background 0.2s, color 0.2s'
                 }}
               >
                 {cat.icon} {t(cat.labelKey)}
-              </motion.div>
+              </motion.button>
             );
           })}
         </div>
@@ -2972,7 +2987,7 @@ const SettingsPage = () => {
                            onChange={e => setSelectedCat(e.target.value)} 
                            style={{
                              width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)',
-                             color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none'
+                             color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none'
                            }}
                          >
                             <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.private_room.select_category')}</option>
@@ -2986,7 +3001,7 @@ const SettingsPage = () => {
                            onChange={e => setSelectedVoice(e.target.value)} 
                            style={{
                              width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)',
-                             color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none'
+                             color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none'
                            }}
                          >
                             <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.private_room.select_voice_channel')}</option>
@@ -3029,7 +3044,7 @@ const SettingsPage = () => {
                       onChange={e => handleChannelChange('oda_channel', e.target.value)}
                       style={{
                         width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)',
-                        color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none', cursor: 'pointer', transition: 'border-color 0.2s', fontFamily: 'inherit'
+                        color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', cursor: 'pointer', transition: 'border-color 0.2s', fontFamily: 'inherit'
                       }}
                       onFocus={(e) => e.target.style.borderColor = 'var(--accent-blue)'}
                       onBlur={(e) => e.target.style.borderColor = 'var(--panel-border)'}
@@ -3107,7 +3122,7 @@ const SettingsPage = () => {
                       onChange={e => handleChannelChange(activeCat.channelKey, e.target.value)}
                       style={{
                         width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)',
-                        color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none', cursor: 'pointer', transition: 'border-color 0.2s', fontFamily: 'inherit'
+                        color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', cursor: 'pointer', transition: 'border-color 0.2s', fontFamily: 'inherit'
                       }}
                       onFocus={(e) => e.target.style.borderColor = 'var(--accent-blue)'}
                       onBlur={(e) => e.target.style.borderColor = 'var(--panel-border)'}

@@ -171,6 +171,7 @@ export default {
   'settings.page.manual_setup_missing': 'Veuillez sélectionner une catégorie et un salon de création.',
   'settings.page.manual_setup_success': 'Le système de salons manuel a été configuré avec succès.',
   'settings.page.ticket_saved': 'Les paramètres de ticket ont été enregistrés avec succès !',
+  'settings.page.private_voice_deactivated': 'Les salons vocaux privés ont été désactivés.',
   'settings.page.ticket_save_failed': 'Les paramètres de ticket n\'ont pas pu être enregistrés.',
   'settings.category.mesaj': 'Interrupteurs de messages',
   'settings.category.ses': 'Interrupteurs vocaux',

@@ -41,6 +41,7 @@ export default {
   'settings.page.manual_setup_missing': 'Selecciona una categoría y un canal de creación.',
   'settings.page.manual_setup_success': 'El sistema manual de salas se configuró correctamente.',
   'settings.page.ticket_saved': '¡Los ajustes de tickets se guardaron correctamente!',
+  'settings.page.private_voice_deactivated': 'Las salas de voz privadas fueron desactivadas.',
   'settings.page.ticket_save_failed': 'No se pudieron guardar los ajustes de tickets.',
   'settings.category.mesaj': 'Interruptores de mensajes',
   'settings.category.ses': 'Interruptores de voz',

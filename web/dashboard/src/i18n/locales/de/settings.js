@@ -171,6 +171,7 @@ export default {
   'settings.page.manual_setup_missing': 'Bitte wählen Sie sowohl eine Kategorie als auch einen Erstellkanal.',
   'settings.page.manual_setup_success': 'Das manuelle Raumsystem wurde erfolgreich konfiguriert.',
   'settings.page.ticket_saved': 'Ticket-Einstellungen wurden erfolgreich gespeichert!',
+  'settings.page.private_voice_deactivated': 'Private Sprachräume wurden deaktiviert.',
   'settings.page.ticket_save_failed': 'Ticket-Einstellungen konnten nicht gespeichert werden.',
   'settings.category.mesaj': 'Nachrichten-Schalter',
   'settings.category.ses': 'Sprach-Schalter',
