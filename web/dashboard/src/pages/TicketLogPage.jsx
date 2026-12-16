@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Ticket } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
+import { Link } from 'react-router-dom';
 import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import { useLogFilter } from '../hooks/useLogFilter';
@@ -50,6 +51,7 @@ const TicketLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
   return (
     <LogPageLayout
       title={t('logs.ticketLog.title')}
+      subtitle={t('logs.ticketLog.subtitle')}
       icon={<Ticket />}
       iconColor="var(--accent)"
       eventOptions={EVENT_OPTIONS}
@@ -59,7 +61,12 @@ const TicketLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
       setViewWindow={setViewWindow}
       globalRange={globalRange}
       hasAnyData={hasAnyData}
-      emptyMessage={t('logs.ticketLog.empty')}
+      emptyMessage={
+        <span>
+          {t('logs.ticketLog.empty')}{' '}
+          <Link to="/logs/settings#settings-section-log-switches" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+        </span>
+      }
     >
       <LogGanttChart
         title={t('logs.ticketLog.chart_ticket')}

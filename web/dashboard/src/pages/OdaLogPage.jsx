@@ -224,6 +224,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
   return (
     <LogPageLayout
       title={t('logs.oda.title')}
+      subtitle={t('logs.oda.subtitle')}
       icon={<Headphones />}
       iconColor="var(--accent-purple)"
       eventOptions={EVENT_OPTIONS}
@@ -235,8 +236,8 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
       hasAnyData={hasAnyData}
       emptyMessage={
         <span>
-          {t('logs.common.empty_dual_cause')}{' '}
-          <Link to="/logs/settings" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+          {t('logs.oda.subtitle')}{' '}{t('logs.common.empty_dual_cause')}{' '}
+          <Link to="/logs/settings#settings-section-log-switches" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
         </span>
       }
     >

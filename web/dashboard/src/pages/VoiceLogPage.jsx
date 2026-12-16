@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Mic } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
+import { Link } from 'react-router-dom';
 import LogGanttChart, { configFromOptions } from '../components/LogGanttChart';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import { useLogFilter } from '../hooks/useLogFilter';
@@ -182,6 +183,7 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
   return (
     <LogPageLayout
       title={t('logs.voiceLog.title')}
+      subtitle={t('logs.voiceLog.subtitle')}
       icon={<Mic />}
       iconColor="var(--color-cyan)"
       eventOptions={EVENT_OPTIONS}
@@ -191,7 +193,12 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
       setViewWindow={setViewWindow}
       globalRange={globalRange}
       hasAnyData={hasAnyData}
-      emptyMessage={t('logs.voiceLog.empty')}
+      emptyMessage={
+        <span>
+          {t('logs.voiceLog.empty')}{' '}
+          <Link to="/logs/settings#settings-section-log-switches" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+        </span>
+      }
     >
       <LogGanttChart
         title={t('logs.voiceLog.chart_user')}

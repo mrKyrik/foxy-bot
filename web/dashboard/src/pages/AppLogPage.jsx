@@ -53,6 +53,7 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
   return (
     <LogPageLayout
       title={t('logs.app.title')}
+      subtitle={t('logs.app.subtitle')}
       icon={<FileText />}
       iconColor="#6366f1"
       eventOptions={EVENT_OPTIONS}
@@ -64,8 +65,8 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
       hasAnyData={hasAnyData}
       emptyMessage={
         <span>
-          {t('logs.common.empty_dual_cause')}{' '}
-          <Link to="/logs/settings" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+          {t('logs.app.subtitle')}{' '}{t('logs.common.empty_dual_cause')}{' '}
+          <Link to="/logs/settings#settings-section-log-switches" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
         </span>
       }
     >

@@ -66,6 +66,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
   return (
     <LogPageLayout
       title={t('logs.message.title')}
+      subtitle={t('logs.message.subtitle')}
       icon={<MessageSquare />}
       iconColor="var(--accent-blue)"
       eventOptions={EVENT_OPTIONS}
@@ -77,8 +78,8 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
       hasAnyData={hasAnyData}
       emptyMessage={
         <span>
-          {t('logs.common.empty_dual_cause')}{' '}
-          <Link to="/logs/settings" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+          {t('logs.message.subtitle')}{' '}{t('logs.common.empty_dual_cause')}{' '}
+          <Link to="/logs/settings#settings-section-log-switches" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
         </span>
       }
     >

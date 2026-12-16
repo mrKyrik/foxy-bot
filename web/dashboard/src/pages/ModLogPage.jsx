@@ -75,6 +75,7 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
   return (
     <LogPageLayout
       title={t('logs.mod.title')}
+      subtitle={t('logs.mod.subtitle')}
       icon={<Shield />}
       iconColor="var(--accent-red)"
       eventOptions={EVENT_OPTIONS}
@@ -86,8 +87,8 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
       hasAnyData={hasAnyData}
       emptyMessage={
         <span>
-          {t('logs.common.empty_dual_cause')}{' '}
-          <Link to="/logs/settings" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+          {t('logs.mod.subtitle')}{' '}{t('logs.common.empty_dual_cause')}{' '}
+          <Link to="/logs/settings#settings-section-log-switches" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
         </span>
       }
     >
