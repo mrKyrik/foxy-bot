@@ -9,7 +9,7 @@ export function LocaleProvider({ children }) {
   useSyncExternalStore(subscribe, getLocaleSnapshot, getLocaleSnapshot);
   const locale = getLocale();
 
-  // Back/forward across /tr <-> /en must re-render in the URL's language.
+  // Back/forward across locale paths must re-render in the URL's language.
   useEffect(() => {
     const onPopState = () => setLocaleFromPath(window.location.pathname);
     window.addEventListener('popstate', onPopState);

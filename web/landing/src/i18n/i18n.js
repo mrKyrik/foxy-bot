@@ -1,43 +1,42 @@
 // Landing i18n — small sync singleton mirroring the dashboard patterns
 // (web/dashboard/src/i18n/i18n.js) at landing scale. No package, no async
-// loading: the landing is one page, so en + tr both ship sync.
+// loading: the landing is one page, so all five locales ship sync.
 //
 // Fallback contract:
-// - Offered locales: en (default) and tr (full translation).
-// - de / fr / es are recognized *path* segments but have no landing
-//   translation yet, so they deliberately fall back to en. Do NOT add
-//   machine-faked de/fr/es dicts; add a real dict here + in LOCALES when
-//   a human translation lands.
-// - t(key): active locale -> en -> the key itself (never blank).
+// - Offered locales: en (default), tr, de, fr and es (full translations).
+// - t(key): active locale -> en -> the key itself (never blank). An
+//   unsupported locale also resolves to en, so a future missing key in
+//   any locale falls back to the English string.
+// - Unknown prefixes render the landing in en (default locale).
 //
 // Path contract:
-// - /tr and /en (and /de, /fr, /es -> en) select the language from the
-//   first path segment. Bare / (or any non-locale first segment) falls
-//   back to the stored choice, then en.
+// - /en, /tr, /de, /fr and /es select the language from the first path
+//   segment. Bare / (or any non-locale first segment) falls back to the
+//   stored choice, then en.
 // - The stored choice (localStorage) is ONLY a fallback for prefix-less
 //   paths; a path prefix always wins over storage.
 // - Host note: a static host must serve index.html for /tr, /en, /de ...
 //   (SPA fallback, as vite dev/preview do). The app itself never 404s on
-//   a locale path: unknown/de/fr/es prefixes render the landing in en.
+//   a locale path: unknown prefixes render the landing in en.
 
 import en from './locales/en.js';
 import tr from './locales/tr.js';
+import de from './locales/de.js';
+import fr from './locales/fr.js';
+import es from './locales/es.js';
 
-export const LOCALES = { en, tr };
-export const SUPPORTED_LOCALES = ['en', 'tr'];
+export const LOCALES = { en, tr, de, fr, es };
+export const SUPPORTED_LOCALES = ['en', 'tr', 'de', 'fr', 'es'];
 export const DEFAULT_LOCALE = 'en';
 export const LANGUAGE_STORAGE_KEY = 'kumiho_landing_locale';
-// Path segments recognized as locale prefixes. de/fr/es resolve to en
-// (see FALLBACK_LOCALE_BY_SEGMENT) until real translations exist.
+// Path segments recognized as locale prefixes (all supported locales).
 export const PATH_LOCALE_SEGMENTS = ['en', 'tr', 'de', 'fr', 'es'];
-const FALLBACK_LOCALE_BY_SEGMENT = { de: 'en', fr: 'en', es: 'en' };
 
-/** 'tr-TR' -> 'tr'; de/fr/es/unsupported -> resolved offered locale or null. */
+/** 'tr-TR' -> 'tr'; unsupported -> null (callers fall back to en). */
 export function normalizeLocale(raw) {
   if (raw == null) return null;
   const code = String(raw).trim().toLowerCase().replace('_', '-').split('-')[0].trim();
   if (SUPPORTED_LOCALES.includes(code)) return code;
-  if (code in FALLBACK_LOCALE_BY_SEGMENT) return FALLBACK_LOCALE_BY_SEGMENT[code];
   return null;
 }
 
@@ -45,7 +44,7 @@ export function normalizeLocale(raw) {
  * Parse a pathname's first segment as a locale prefix.
  * Returns { segment, locale, hasPrefix }: bare '/' and non-locale first
  * segments -> { segment: null, locale: null, hasPrefix: false }.
- * '/de/...' -> { segment: 'de', locale: 'en', hasPrefix: true }.
+ * '/de/...' -> { segment: 'de', locale: 'de', hasPrefix: true }.
  */
 export function parseLocaleFromPath(pathname) {
   const first = String(pathname ?? '').split('/').filter(Boolean)[0] ?? null;
@@ -57,7 +56,7 @@ export function parseLocaleFromPath(pathname) {
   return { segment, locale: normalizeLocale(segment) ?? DEFAULT_LOCALE, hasPrefix: true };
 }
 
-/** Path prefix wins (incl. de/fr/es -> en) > stored > en. Pure/testable. */
+/** Path prefix wins > stored > en. Pure/testable. */
 export function detectLocale({ pathname = null, stored = null } = {}) {
   const fromPath = parseLocaleFromPath(pathname);
   if (fromPath.hasPrefix) return fromPath.locale;
