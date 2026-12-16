@@ -783,6 +783,9 @@ const FlowsPage = () => {
             {dryRunResult.data.kill_switch_global ? t('flows.dry_run_kill_switch_note') : ''}
             {dryRunResult.data.guild_suspended ? t('flows.dry_run_suspended_note') : ''}
           </p>
+          {dryRunResult.data.message && (
+            <p style={{ color: '#b45309', fontSize: '13px', margin: '0 0 12px' }}>{dryRunResult.data.message}</p>
+          )}
           {(dryRunResult.data.decisions || []).length === 0 ? (
             <p style={{ color: 'var(--text-muted)' }}>{t('flows.dry_run_no_conditions')}</p>
           ) : (
@@ -793,8 +796,9 @@ const FlowsPage = () => {
                     <strong>{d.action_kind ? actionLabel(d.action_kind) : '—'}</strong>
                     {d.action_tier && badge(d.action_tier, '#475569')}
                     {badge(d.outcome || '—', d.outcome === 'dry_run' ? '#d97706' : '#dc2626')}
-                    {d.reason && <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{d.reason}</span>}
+                    {!d.message && d.reason && <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{d.reason}</span>}
                   </div>
+                  {d.message && <p style={{ margin: '6px 0 0', color: '#b45309', fontSize: '13px', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{d.message}</p>}
                   {d.rendered && <p style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{d.rendered}</p>}
                 </div>
               ))}

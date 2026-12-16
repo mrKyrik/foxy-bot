@@ -1000,11 +1000,14 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                 {dryResult.kill_switch_global ? t('flows.graph_editor.dry_blocked_kill_switch') : ''}
                 {dryResult.guild_suspended ? t('flows.graph_editor.dry_blocked_suspended') : ''}
               </p>
+              {dryResult.message && (
+                <p style={{ color: '#b45309', fontSize: '13px', margin: '4px 0' }}>{dryResult.message}</p>
+              )}
               {(dryResult.decisions || []).length === 0
                 ? <p style={{ color: 'var(--text-muted)' }}>{t('flows.graph_editor.dry_no_conditions')}</p>
                 : (dryResult.decisions || []).map((d, i) => (
                   <p key={i} style={{ margin: '4px 0', fontSize: '13px' }}>
-                    <strong>{actionLabel(d.action_kind) || '—'}</strong> [{d.action_tier || '—'}] → {d.outcome || '—'}{d.reason ? ` (${d.reason})` : ''}{d.rendered ? `: “${d.rendered}”` : ''}
+                    <strong>{actionLabel(d.action_kind) || '—'}</strong> [{d.action_tier || '—'}] → {d.outcome || '—'}{d.message ? `: ${d.message}` : d.reason ? ` (${d.reason})` : ''}{d.rendered ? `: “${d.rendered}”` : ''}
                   </p>
                 ))}
             </div>

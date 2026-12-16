@@ -2969,6 +2969,11 @@ def _flow_negated_leaves(entries):
     return _flow_collect_leaves(entries)[1]
 
 
+# Placeholder snowflake for synthetic message_created previews (bot
+# parity: the bot event carries ctx.message.id). Dry-run only.
+_FLOW_SYNTHETIC_MESSAGE_ID = "1"
+
+
 def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
     """Dict-only mirror of the bot's ``_synthetic_event`` (Commands/flows.py).
 
@@ -3056,6 +3061,46 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
             _voice_minutes = req.values.get("voice_minutes")
         if req.values.get("stream_minutes") is not None:
             _stream_minutes = req.values.get("stream_minutes")
+    # Content dry-run parity (mirror of Commands/flows.py
+    # ``_synthetic_event`` §4.4): build the ephemeral match view from
+    # the rule's OWN positive content literals (admin-authored, joined
+    # exactly like the bot), so content_contains/prefix/word/exact can
+    # earn a web dry-run credit; negated and non-first OR leaves are
+    # already excluded via ``_positive``. An explicit
+    # ``_content_match_view`` in req.values still wins (previewing a
+    # non-matching branch), mirroring the voice fixture override.
+    # The view lives only on this preview dict — never persisted and
+    # never executed on Discord.
+    _content_view = None
+    try:
+        _content_kinds = _flow_core().CONTENT_CONDITION_KINDS
+    except Exception:
+        _content_kinds = frozenset({
+            "content_exact", "content_prefix", "content_contains",
+            "content_word"})
+    _lits = [str(c.get("literal") or "") for c in _positive
+             if c.get("kind") in _content_kinds and c.get("literal")]
+    if _lits:
+        _content_view = _lits[0] if len(_lits) == 1 else " ".join(_lits)
+        try:
+            _cap = int(_flow_core().CONTENT_EXAMINE_MAX_CHARS)
+        except Exception:
+            _cap = 2000
+        _content_view = _content_view[:_cap]
+    if isinstance(req.values, dict) and "_content_match_view" in req.values:
+        _content_view = req.values.get("_content_match_view")
+    # Synthetic message reference (bot parity): the bot event carries
+    # the invoking message's id, and add_reaction refuses to preview
+    # without a snowflake message_id (or ctx message_present). The
+    # web has no Discord message to borrow, so synthesize a
+    # placeholder snowflake for message_created previews — dry-run
+    # only, nothing executes on Discord. An explicit values fixture
+    # (``message_id``) wins for previewing other branches.
+    _message_id = None
+    if isinstance(req.values, dict) and req.values.get("message_id") is not None:
+        _message_id = str(req.values.get("message_id"))
+    elif record.get("event_type") == "message_created":
+        _message_id = _FLOW_SYNTHETIC_MESSAGE_ID
     return {
         "type": record.get("event_type"),
         "guild_id": str(guild_id),
@@ -3063,6 +3108,7 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
         "actor_is_bot": False,
         "actor_role_ids": actor_role_ids,
         "channel_id": channel_id,
+        "message_id": _message_id,
         "level": level_value,
         "old_level": old_level,
         "voice_minutes": _voice_minutes,
@@ -3070,6 +3116,7 @@ def _flow_synthetic_event(record, guild_id, caller_user_id, req) -> dict:
         "trace_id": f"test:{record.get('id')}",
         "depth": 0,
         "origin": "user",
+        "_content_match_view": _content_view,
         "values": values,
     }
 
@@ -3718,6 +3765,9 @@ def _flow_preset_env_gate(name):
     if str(name) == "voice-vip":
         return {"switch": core.FLOW_SWITCH_VOICE_TIME_CONDITIONS_ENABLED,
                 "enabled": bool(core.voice_time_conditions_enabled())}
+    if str(name) in ("selam-reaction", "person-speak"):
+        return {"switch": core.FLOW_SWITCH_CONTENT_TRIGGERS_ENABLED,
+                "enabled": bool(core.content_triggers_enabled())}
     return None
 
 
@@ -6354,66 +6404,6 @@ async def _giveaway_known_channel_ids(guild_id: str):
             pass
 
 
-@app.post("/api/settings/giveaways/{guild_id}/start")
-async def start_giveaway(guild_id: str, req: GiveawayStartRequest,
-                         payload: dict = Depends(verify_write_access)):
-    if not _giveaway_web_start_enabled():
-        raise HTTPException(status_code=503, detail="feature_disabled")
-
-    channel_id = str(req.channel_id).strip()
-    if not channel_id.isdigit() or int(channel_id) <= 0:
-        raise HTTPException(status_code=400, detail="invalid_channel_id")
-
-    prize = str(req.prize or "").strip()
-    if not (1 <= len(prize) <= _GIVEAWAY_START_PRIZE_MAX_LEN):
-        raise HTTPException(status_code=400, detail="invalid_prize")
-
-    raw_winners = (
-        req.winners_count if req.winners_count is not None else req.winners)
-    if raw_winners is None:
-        winners_count = 1
-    else:
-        winners_count = _giveaway_start_int_or_none(raw_winners)
-        if winners_count is None:
-            raise HTTPException(status_code=400, detail="invalid_winners")
-        if (
-            req.winners_count is not None and req.winners is not None
-            and _giveaway_start_int_or_none(req.winners) not in (None, winners_count)
-        ):
-            raise HTTPException(status_code=400, detail="invalid_winners")
-    lo, hi = _GIVEAWAY_START_WINNERS_RANGE
-    if not (lo <= winners_count <= hi):
-        raise HTTPException(status_code=400, detail="invalid_winners")
-
-    duration_minutes = _giveaway_start_int_or_none(req.duration_minutes)
-    lo, hi = _GIVEAWAY_START_DURATION_MINUTES_RANGE
-    if duration_minutes is None or not (lo <= duration_minutes <= hi):
-        raise HTTPException(status_code=400, detail="invalid_duration")
-
-    known_channels = await _giveaway_known_channel_ids(guild_id)
-    if known_channels is not None and channel_id not in known_channels:
-        raise HTTPException(status_code=400, detail="invalid_channel_id")
-
-    record = {
-        "guild_id": str(guild_id),
-        "channel_id": channel_id,
-        "prize": prize,
-        "winners_count": winners_count,
-        "duration_minutes": duration_minutes,
-        "action": "start",
-        "requested_by": str(payload.get("user_id") or ""),
-        "requested_at": time.time(),
-    }
-    _append_giveaway_request(record)
-    return {
-        "guild_id": str(guild_id),
-        "channel_id": channel_id,
-        "prize": prize,
-        "winners_count": winners_count,
-        "duration_minutes": duration_minutes,
-        "action": "start",
-        "status": "start_requested",
-    }
 # Leveling settings (Discord: f.setup -> Leveling, /level channel_set /
 # channel_remove / xp_rate_set / ignore_add / ignore_remove /
 # multiplier_add / multiplier_remove). Same three tables the Discord
