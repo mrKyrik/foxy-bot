@@ -42,6 +42,7 @@ FUN_PREFIX = {
     "slap", "hug", "pat", "kiss", "cuddle", "bite", "punch", "poke", "lick",
     "boop", "tickle", "wave", "highfive", "cry", "laugh", "blush", "yeet", "dance",
     "funpanel",  # UX-D (t_70768248): prefix-only fun panel
+    "quote",
 }
 # rage prefix subset expanded with parity in G4: {add, list, remove, set}
 FUN_RAGE_PREFIX = {"add", "list", "remove", "set"}
@@ -53,7 +54,7 @@ NSFW_PREFIX = {"bdsm", "hentai", "feet", "rule34"}
 # choose, trivia.
 FUN_SLASH = {
     "8ball", "say", "meme", "cat", "dog", "coinflip", "roll", "rps", "choose",
-    "trivia", "etkilesim", "olcu", "rastgele",
+    "trivia", "etkilesim", "olcu", "rastgele", "quote",
 }
 FUN_SLASH_GROUPS = {
     "etkilesim": {
@@ -74,7 +75,7 @@ UTILS_SLASH_GROUPS = {
 }
 NSFW_SLASH = {"bdsm", "hentai", "feet", "rule34"}
 
-EXPECTED_TOTAL_NODES = 56  # 19 roots (14 fun + 4 utils + nsfw) + 37 subcommands
+EXPECTED_TOTAL_NODES = 57  # 20 roots (15 fun + 4 utils + nsfw) + 37 subcommands
 EXPECTED_CALLBACKS = 49  # 39 fun + 6 utils + 4 nsfw (group nodes have no body)
 
 

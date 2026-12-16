@@ -1100,6 +1100,9 @@
     "purge": {
       "help": "Supprime en masse le nombre de messages indiqué du salon"
     },
+    "quote": {
+      "help": "Transforme un message répondu en carte de citation élégante."
+    },
     "rage": {
       "help": "Donne des points ragebait à un utilisateur."
     },
@@ -2559,6 +2562,17 @@
       "only_owner": "❌ Seule la personne qui a ouvert ce panneau peut l'utiliser.",
       "title": "🎮 Panneau Divertissement",
       "user_placeholder": "Qui veux-tu choisir ?"
+    },
+    "quote": {
+      "empty": "Ce message ne contient aucun texte à citer (pièce jointe seule peut-être).",
+      "failed": "La carte de citation n'a pas pu être créée.",
+      "invalid_link": "Ce n'est pas un lien de message valide pour ce serveur.",
+      "link_required": "Fournis un lien de message, ou réponds à un message avec le préfixe.",
+      "no_reply": "Réponds à un message pour le citer.",
+      "not_found": "Le message répondu est introuvable.",
+      "param_link": "Lien vers le message à citer (optionnel)",
+      "system": "Les messages système ne peuvent pas être cités.",
+      "wrong_guild": "Ce lien appartient à un autre serveur."
     },
     "rage": {
       "added": "Ajout de **{amount}** points de rage à {member} ! Total : {total}",

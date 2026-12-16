@@ -1100,6 +1100,9 @@
     "purge": {
       "help": "Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal"
     },
+    "quote": {
+      "help": "Verwandelt eine beantwortete Nachricht in eine elegante Zitatkarte."
+    },
     "rage": {
       "help": "Gibt einem Nutzer Ragebait-Punkte."
     },
@@ -2562,6 +2565,17 @@
       "only_owner": "❌ Nur die Person, die dieses Panel geöffnet hat, kann es nutzen.",
       "title": "🎮 Spaß-Panel",
       "user_placeholder": "Wen möchtest du auswählen?"
+    },
+    "quote": {
+      "empty": "Diese Nachricht enthält keinen zitierbaren Text (möglicherweise nur ein Anhang).",
+      "failed": "Die Zitatkarte konnte nicht erstellt werden.",
+      "invalid_link": "Das ist kein gültiger Nachrichtenlink für diesen Server.",
+      "link_required": "Gib einen Nachrichtenlink an oder antworte mit dem Präfix auf eine Nachricht.",
+      "no_reply": "Antworte auf eine Nachricht, um sie zu zitieren.",
+      "not_found": "Die beantwortete Nachricht wurde nicht gefunden.",
+      "param_link": "Link zur zu zitierenden Nachricht (optional)",
+      "system": "Systemnachrichten können nicht zitiert werden.",
+      "wrong_guild": "Dieser Link gehört zu einem anderen Server."
     },
     "rage": {
       "added": "**{amount}** Wutpunkte zu {member} hinzugefügt! Gesamt: {total}",

@@ -15,9 +15,11 @@ from core.checks import kumiho_check, kumiho_app_check
 import asyncio
 import inspect
 import html
+import io
 import logging
 import os
 import random
+import re
 import time
 from json import load
 from pathlib import Path
@@ -29,6 +31,7 @@ from discord.ext import commands
 
 from core.embed import EmbedBuilder
 from core.i18n import t as _t
+from core.quote_card import render_quote_card
 
 log = logging.getLogger(__name__)
 
@@ -83,6 +86,50 @@ async def _resolve_fun_locale(bot, *, user_id=None, guild_id=None, interaction=N
         return "tr"
 
 
+MESSAGE_LINK_RE = re.compile(
+    r"^https?://(?:www\.)?(?:discord|discordapp)\.com/channels/(\d+)/(\d+)/(\d+)/?$"
+)
+
+
+def parse_message_link(link) -> tuple[int, int, int] | None:
+    """Parse a Discord message jump-link into (guild, channel, message) ids."""
+    if not link:
+        return None
+    match = MESSAGE_LINK_RE.match(str(link).strip())
+    if match is None:
+        return None
+    return int(match.group(1)), int(match.group(2)), int(match.group(3))
+
+
+def is_system_message(message) -> bool:
+    """True for non-default/reply Discord system messages (joins, pins, ...)."""
+    msg_type = getattr(message, "type", None)
+    if msg_type is None:
+        return False
+    name = getattr(msg_type, "name", None) or str(msg_type).rsplit(".", 1)[-1]
+    return str(name).strip().lower() not in {"default", "reply", "0", "19"}
+
+
+async def fetch_quote_avatar(author) -> tuple[bytes | None, str | None]:
+    """Return (avatar_bytes, avatar_url); both None means renderer draws a disc."""
+    asset = getattr(author, "display_avatar", None) or getattr(author, "avatar", None)
+    if asset is None:
+        return None, None
+    replace = getattr(asset, "replace", None)
+    if callable(replace):
+        try:
+            return await replace(format="png", size=512).read(), None
+        except Exception as exc:
+            log.warning("quote: avatar fetch failed, renderer will draw initial disc: %s", exc)
+            return None, None
+    url = getattr(asset, "url", None)
+    if url:
+        return None, str(url)
+    if isinstance(asset, str) and asset:
+        return None, asset
+    return None, None
+
+
 class FunMemberSelectView(discord.ui.View):
     def __init__(self, action: str, cog: commands.Cog, ctx: commands.Context, reason: str = None, loc: str = "tr"):
         super().__init__(timeout=60)
@@ -114,7 +161,7 @@ class FunMemberSelectView(discord.ui.View):
         await interaction.response.defer(ephemeral=True)
         if interaction.user.id != self.ctx.author.id:
             return await interaction.followup.send(_t("fun.select.only_owner", self.loc), ephemeral=True)
-            
+
         user = select.values[0]
         if not isinstance(user, discord.Member):
             user = self.ctx.guild.get_member(user.id)
@@ -122,7 +169,7 @@ class FunMemberSelectView(discord.ui.View):
                 return await interaction.followup.send(_t("fun.select.only_members", self.loc), ephemeral=True)
 
         await interaction.message.delete()
-        
+
         if self.action == "slap":
             await self.cog.slap.callback(self.cog, self.ctx, member=user, reason=self.reason)
         else:
@@ -491,6 +538,106 @@ class Fun(commands.Cog):
             message = ref.content
         mocked = "".join(c.upper() if i % 2 == 0 else c.lower() for i, c in enumerate(message))
         await ctx.reply(mocked, mention_author=False)
+
+    @commands.hybrid_command(name="quote", description=app_commands.locale_str("cmd.quote.help"))
+    @commands.guild_only()
+    @commands.cooldown(1, 5.0, commands.BucketType.user)
+    @kumiho_check("public")
+    @app_commands.describe(link=app_commands.locale_str("fun.quote.param_link"))
+    async def quote(self, ctx: commands.Context, link: str | None = None) -> None:
+        """Quote a replied-to message as an elegant card.
+
+**Usage:** `{prefix}quote` (reply first) or `/quote link:<message link>`
+"""
+        interaction = getattr(ctx, "interaction", None)
+        is_slash = interaction is not None
+        if is_slash:
+            try:
+                await ctx.defer(ephemeral=False)
+            except Exception:
+                pass
+            loc = await self._loc_interaction(interaction)
+        else:
+            loc = await self._loc_ctx(ctx)
+
+        async def _error(key: str):
+            text = _t(key, loc)
+            if is_slash:
+                try:
+                    return await ctx.send(text, ephemeral=True)
+                except TypeError:
+                    pass
+            return await ctx.send(text)
+
+        target = None
+        if link:
+            parsed = parse_message_link(link)
+            if parsed is None:
+                return await _error("fun.quote.invalid_link")
+            link_guild_id, channel_id, message_id = parsed
+            guild = getattr(ctx, "guild", None) or getattr(interaction, "guild", None)
+            if guild is None or str(link_guild_id) != str(getattr(guild, "id", "")):
+                return await _error("fun.quote.wrong_guild")
+            channel = None
+            get_channel = getattr(guild, "get_channel", None)
+            if callable(get_channel):
+                channel = get_channel(channel_id)
+            if channel is None:
+                bot_get = getattr(getattr(ctx, "bot", None), "get_channel", None) or getattr(
+                    getattr(self, "bot", None), "get_channel", None
+                )
+                if callable(bot_get):
+                    channel = bot_get(channel_id)
+            if channel is None or not hasattr(channel, "fetch_message"):
+                return await _error("fun.quote.invalid_link")
+            try:
+                target = await channel.fetch_message(message_id)
+            except Exception:
+                return await _error("fun.quote.invalid_link")
+        elif is_slash:
+            return await _error("fun.quote.link_required")
+        else:
+            ref = getattr(getattr(ctx, "message", None), "reference", None)
+            if ref is None or getattr(ref, "message_id", None) is None:
+                return await _error("fun.quote.no_reply")
+            resolved = getattr(ref, "resolved", None)
+            if resolved is not None and hasattr(resolved, "content") and hasattr(resolved, "author"):
+                target = resolved
+            else:
+                try:
+                    target = await ctx.channel.fetch_message(ref.message_id)
+                except Exception:
+                    return await _error("fun.quote.not_found")
+
+        if target is None:
+            return await _error("fun.quote.not_found")
+        if is_system_message(target):
+            return await _error("fun.quote.system")
+        content = str(getattr(target, "content", "") or "").strip()
+        if not content:
+            return await _error("fun.quote.empty")
+
+        author = getattr(target, "author", None)
+        avatar_bytes, avatar_url = await fetch_quote_avatar(author)
+        try:
+            png = await asyncio.to_thread(
+                render_quote_card,
+                quote_text=content,
+                display_name=getattr(author, "display_name", "") or getattr(author, "name", "") or "",
+                username=getattr(author, "name", "") or "",
+                avatar_bytes=avatar_bytes,
+                avatar_url=avatar_url,
+            )
+        except Exception:
+            log.exception("quote: card render failed")
+            return await _error("fun.quote.failed")
+
+        filename = f"quote-{getattr(target, 'id', '') or 'card'}.png"
+        file = discord.File(io.BytesIO(png), filename=filename)
+        if is_slash:
+            return await ctx.send(file=file)
+        return await ctx.send(file=file, reference=target, mention_author=False)
+
     @commands.command()
 
     @kumiho_check("public")
@@ -613,7 +760,7 @@ class Fun(commands.Cog):
         """List the configured items.\n\n**Usage:** `{prefix}list`"""
         g_id = str(ctx.guild.id)
         rows = await self.bot.db.fetchall("SELECT user_id, points FROM ragepoints WHERE guild_id=? ORDER BY points DESC LIMIT 10", g_id)
-        
+
         loc = await self._loc_ctx(ctx)
         if not rows:
             return await ctx.send(_t("fun.rage.empty", loc))
@@ -640,14 +787,14 @@ class Fun(commands.Cog):
         if member is None or amount is None:
             return await ctx.send(_t("fun.rage.usage_remove", loc, prefix=ctx.prefix))
         g_id, u_id = str(ctx.guild.id), str(member.id)
-        
+
         row = await self.bot.db.fetchone("SELECT points FROM ragepoints WHERE guild_id=? AND user_id=?", g_id, u_id)
         if not row:
             return await ctx.send(_t("fun.rage.no_points_user", loc, member=member.mention))
-            
+
         current = row["points"]
         new_total = max(0, current - amount)
-        
+
         await self.bot.db.execute(
             "UPDATE ragepoints SET points=? WHERE guild_id=? AND user_id=?",
             new_total, g_id, u_id
@@ -666,7 +813,7 @@ class Fun(commands.Cog):
         if member is None or amount is None:
             return await ctx.send(_t("fun.rage.usage_set", loc, prefix=ctx.prefix))
         g_id, u_id = str(ctx.guild.id), str(member.id)
-        
+
         await self.bot.db.execute(
             "INSERT OR REPLACE INTO ragepoints (guild_id, user_id, points) VALUES (?, ?, ?)",
             g_id, u_id, amount

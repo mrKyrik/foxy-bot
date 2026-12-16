@@ -1100,6 +1100,9 @@
     "purge": {
       "help": "Bulk-deletes the given number of messages from the channel"
     },
+    "quote": {
+      "help": "Turns a replied-to message into an elegant quote card."
+    },
     "rage": {
       "help": "Gives ragebait points to a user."
     },
@@ -2562,6 +2565,17 @@
       "only_owner": "❌ Only the person who opened this panel can use it.",
       "title": "🎮 Fun Panel",
       "user_placeholder": "Who do you want to pick?"
+    },
+    "quote": {
+      "empty": "That message has no text to quote (it may be attachment-only).",
+      "failed": "The quote card could not be created.",
+      "invalid_link": "That is not a valid message link for this server.",
+      "link_required": "Provide a message link, or reply to a message with the prefix form.",
+      "no_reply": "Reply to a message to quote it.",
+      "not_found": "The replied-to message could not be found.",
+      "param_link": "Link to the message to quote (optional)",
+      "system": "System messages cannot be quoted.",
+      "wrong_guild": "That link belongs to a different server."
     },
     "rage": {
       "added": "Added **{amount}** rage points to {member}! Total: {total}",

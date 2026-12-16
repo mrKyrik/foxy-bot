@@ -1100,6 +1100,9 @@
     "purge": {
       "help": "Elimina en masa el número indicado de mensajes del canal"
     },
+    "quote": {
+      "help": "Convierte un mensaje respondido en una tarjeta de cita elegante."
+    },
     "rage": {
       "help": "Da puntos de ragebait a un usuario."
     },
@@ -2562,6 +2565,17 @@
       "only_owner": "❌ Solo la persona que abrió este panel puede usarlo.",
       "title": "🎮 Panel de diversión",
       "user_placeholder": "¿A quién quieres elegir?"
+    },
+    "quote": {
+      "empty": "Ese mensaje no tiene texto que citar (quizá solo un adjunto).",
+      "failed": "No se pudo crear la tarjeta de cita.",
+      "invalid_link": "Ese no es un enlace de mensaje válido para este servidor.",
+      "link_required": "Proporciona un enlace de mensaje o responde a un mensaje con el prefijo.",
+      "no_reply": "Responde a un mensaje para citarlo.",
+      "not_found": "No se encontró el mensaje respondido.",
+      "param_link": "Enlace al mensaje que se citará (opcional)",
+      "system": "No se pueden citar los mensajes del sistema.",
+      "wrong_guild": "Ese enlace pertenece a otro servidor."
     },
     "rage": {
       "added": "Se agregaron **{amount}** puntos de furia a {member}. Total: {total}",
