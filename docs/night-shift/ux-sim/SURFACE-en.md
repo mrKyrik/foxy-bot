@@ -173,7 +173,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 **Command List:**
 - `f.[oneripanel|suggestpanel] `: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
 - `f.owners `: Lists the bot owners.
-- `f.ozelkomut `: Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste.
+- `f.ozelkomut `: Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste. Variables: {user} (member mention), {username} (display name), {server} (server name), {channel} (channel mention), {args} (what is typed after the trigger). Unknown placeholders stay literal.
 - `f.panel `: Shows the web panel (dashboard) address.
 - `f.ping `: Measures the bot's response latency.
 - `f.[poll|anket] [text]`: Button-voting poll: question | option1 | option2 (optional leading duration).
@@ -363,7 +363,7 @@ Commands work three ways: `f.tur`, `/tur`, or `@Kumiho tur`.
 
 **⌨️ General Tools ⌨️**
 *No category description specified.*
-- `f.ozelkomut `: Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste.
+- `f.ozelkomut `: Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste. Variables: {user} (member mention), {username} (display name), {server} (server name), {channel} (channel mention), {args} (what is typed after the trigger). Unknown placeholders stay literal.
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
@@ -929,7 +929,7 @@ f.owner ```
 
 #### `f.ozelkomut`
 **⌨️ OZELKOMUT ⌨️**
-Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste.
+Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste. Variables: {user} (member mention), {username} (display name), {server} (server name), {channel} (channel mention), {args} (what is typed after the trigger). Unknown placeholders stay literal.
 - Base Group Signature: ```json
 f.ozelkomut ```
 - Available Subcommands: `ozelkomut ekle` - Defines a static reply for a prefix trigger word.
@@ -2503,7 +2503,7 @@ Database recording toggle for the voice logs switches (subcommands: join/stream/
 - Base Group Signature: ```json
 f.db voice ```
 - Available Subcommands: `db voice join` - Voice join/leave switch — turn on/off. Accepted values: `on`/`off`.
-`db voice stream` - Camera/Stream switch — turn on/off. Accepted values: `on`/`off`.
+`db voice stream` - Stream switch — turn on/off. Accepted values: `on`/`off`.
 `db voice switch` - Channel switch switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -2518,7 +2518,7 @@ f.db voice join <state>```
 
 #### `f.db voice stream`
 **⚙️ db voice stream ⚙️**
-Camera/Stream switch — turn on/off. Accepted values: `on`/`off`.
+Stream switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db voice stream <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4370,7 +4370,7 @@ Toggle for the voice logs switches (subcommands: join/stream/switch).
 - Base Group Signature: ```json
 f.log voice ```
 - Available Subcommands: `log voice join` - Voice join/leave switch — turn on/off. Accepted values: `on`/`off`.
-`log voice stream` - Camera/Stream switch — turn on/off. Accepted values: `on`/`off`.
+`log voice stream` - Stream switch — turn on/off. Accepted values: `on`/`off`.
 `log voice switch` - Channel switch switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -4385,7 +4385,7 @@ f.log voice join <state>```
 
 #### `f.log voice stream`
 **⚙️ log voice stream ⚙️**
-Camera/Stream switch — turn on/off. Accepted values: `on`/`off`.
+Stream switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log voice stream <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4687,7 +4687,7 @@ f.owners ```
 
 #### `f.ozelkomut`
 **⌨️ OZELKOMUT ⌨️**
-Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste.
+Defines static reply triggers (prefix-only, never slash commands); manage them with ekle, sil and liste. Variables: {user} (member mention), {username} (display name), {server} (server name), {channel} (channel mention), {args} (what is typed after the trigger). Unknown placeholders stay literal.
 - Base Group Signature: ```json
 f.ozelkomut ```
 - Available Subcommands: `ozelkomut ekle` - Defines a static reply for a prefix trigger word.

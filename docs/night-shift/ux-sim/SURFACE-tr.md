@@ -173,7 +173,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 **Komut Listesi:**
 - `f.[oneripanel|suggestpanel] `: Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar.
 - `f.owners `: Botun sahiplerini listeler
-- `f.ozelkomut `: Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet.
+- `f.ozelkomut `: Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet. Değişkenler: {user} (üye etiketi), {username} (görünen ad), {server} (sunucu adı), {channel} (kanal etiketi), {args} (tetikleyiciden sonra yazılanlar). Bilinmeyen yer tutucular aynen kalır.
 - `f.panel `: Web paneli (dashboard) adresini gösterir.
 - `f.ping `: Botun yanıt gecikmesini ölçer.
 - `f.[poll|anket] [text]`: Düğmeyle oy kullanılan anket: soru | seçenek1 | seçenek2 (başta isteğe bağlı süre).
@@ -363,7 +363,7 @@ Komutlar üç yolla çalışır: `f.tur`, `/tur` veya `@Kumiho tur`.
 
 **⌨️ Genel Araçlar ⌨️**
 *Kategori açıklaması belirtilmemiş.*
-- `f.ozelkomut `: Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet.
+- `f.ozelkomut `: Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet. Değişkenler: {user} (üye etiketi), {username} (görünen ad), {server} (sunucu adı), {channel} (kanal etiketi), {args} (tetikleyiciden sonra yazılanlar). Bilinmeyen yer tutucular aynen kalır.
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
@@ -929,7 +929,7 @@ f.owner ```
 
 #### `f.ozelkomut`
 **⌨️ OZELKOMUT ⌨️**
-Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet.
+Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet. Değişkenler: {user} (üye etiketi), {username} (görünen ad), {server} (sunucu adı), {channel} (kanal etiketi), {args} (tetikleyiciden sonra yazılanlar). Bilinmeyen yer tutucular aynen kalır.
 - Grup Temel İmzası: ```json
 f.ozelkomut ```
 - Kullanılabilir Alt Komutlar: `ozelkomut ekle` - Bir önek tetikleyici kelimesi için statik yanıt tanımlar.
@@ -2503,7 +2503,7 @@ Veritabanı kaydı için ses logları şalterlerini aç/kapat (alt komutlar: joi
 - Grup Temel İmzası: ```json
 f.db voice ```
 - Kullanılabilir Alt Komutlar: `db voice join` - Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`.
-`db voice stream` - Kamera/Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db voice stream` - Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
 `db voice switch` - Kanal değiştirme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -2518,7 +2518,7 @@ f.db voice join <state>```
 
 #### `f.db voice stream`
 **⚙️ db voice stream ⚙️**
-Kamera/Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
+Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db voice stream <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4370,7 +4370,7 @@ Ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
 - Grup Temel İmzası: ```json
 f.log voice ```
 - Kullanılabilir Alt Komutlar: `log voice join` - Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`.
-`log voice stream` - Kamera/Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log voice stream` - Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
 `log voice switch` - Kanal değiştirme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -4385,7 +4385,7 @@ f.log voice join <state>```
 
 #### `f.log voice stream`
 **⚙️ log voice stream ⚙️**
-Kamera/Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
+Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log voice stream <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4687,7 +4687,7 @@ f.owners ```
 
 #### `f.ozelkomut`
 **⌨️ OZELKOMUT ⌨️**
-Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet.
+Statik yanıt tetikleyicileri tanımlar (yalnızca önek, asla slash komutu olmaz); ekle, sil ve liste ile yönet. Değişkenler: {user} (üye etiketi), {username} (görünen ad), {server} (sunucu adı), {channel} (kanal etiketi), {args} (tetikleyiciden sonra yazılanlar). Bilinmeyen yer tutucular aynen kalır.
 - Grup Temel İmzası: ```json
 f.ozelkomut ```
 - Kullanılabilir Alt Komutlar: `ozelkomut ekle` - Bir önek tetikleyici kelimesi için statik yanıt tanımlar.

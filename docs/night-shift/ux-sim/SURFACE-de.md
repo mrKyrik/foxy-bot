@@ -173,7 +173,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 **Befehlsliste:**
 - `f.[oneripanel|suggestpanel] `: Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
 - `f.owners `: Listet die Bot-Besitzer auf.
-- `f.ozelkomut `: Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
+- `f.ozelkomut `: Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste. Variablen: {user} (Mitgliedserwähnung), {username} (Anzeigename), {server} (Servername), {channel} (Kanalerwähnung), {args} (was nach dem Auslöser getippt wird). Unbekannte Platzhalter bleiben wörtlich.
 - `f.panel `: Zeigt die Web-Panel-(Dashboard-)Adresse.
 - `f.ping `: Misst die Antwortlatenz des Bots.
 - `f.[poll|anket] [text]`: Abstimmung per Schaltfläche: Frage | Option1 | Option2 (optionale Dauer davor).
@@ -363,7 +363,7 @@ Befehle funktionieren auf drei Arten: `f.tur`, `/tur` oder `@Kumiho tur`.
 
 **⌨️ Allgemeine Tools ⌨️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.ozelkomut `: Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
+- `f.ozelkomut `: Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste. Variablen: {user} (Mitgliedserwähnung), {username} (Anzeigename), {server} (Servername), {channel} (Kanalerwähnung), {args} (was nach dem Auslöser getippt wird). Unbekannte Platzhalter bleiben wörtlich.
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -929,7 +929,7 @@ f.owner ```
 
 #### `f.ozelkomut`
 **⌨️ OZELKOMUT ⌨️**
-Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
+Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste. Variablen: {user} (Mitgliedserwähnung), {username} (Anzeigename), {server} (Servername), {channel} (Kanalerwähnung), {args} (was nach dem Auslöser getippt wird). Unbekannte Platzhalter bleiben wörtlich.
 - Basissignatur der Gruppe: ```json
 f.ozelkomut ```
 - Verfügbare Unterbefehle: `ozelkomut ekle` - Definiert eine statische Antwort für ein Präfix-Auslösewort.
@@ -2503,7 +2503,7 @@ Datenbank-Schalter für Voice-Logs (Unterbefehle: join/stream/switch).
 - Basissignatur der Gruppe: ```json
 f.db voice ```
 - Verfügbare Unterbefehle: `db voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
-`db voice stream` - Kamera/Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db voice stream` - Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 `db voice switch` - Kanal gewechselt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -2518,7 +2518,7 @@ f.db voice join <state>```
 
 #### `f.db voice stream`
 **⚙️ db voice stream ⚙️**
-Kamera/Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db voice stream <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4370,7 +4370,7 @@ Schalter für Voice-Logs (Unterbefehle: join/stream/switch).
 - Basissignatur der Gruppe: ```json
 f.log voice ```
 - Verfügbare Unterbefehle: `log voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
-`log voice stream` - Kamera/Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log voice stream` - Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 `log voice switch` - Kanal gewechselt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -4385,7 +4385,7 @@ f.log voice join <state>```
 
 #### `f.log voice stream`
 **⚙️ log voice stream ⚙️**
-Kamera/Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log voice stream <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4687,7 +4687,7 @@ f.owners ```
 
 #### `f.ozelkomut`
 **⌨️ OZELKOMUT ⌨️**
-Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste.
+Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste. Variablen: {user} (Mitgliedserwähnung), {username} (Anzeigename), {server} (Servername), {channel} (Kanalerwähnung), {args} (was nach dem Auslöser getippt wird). Unbekannte Platzhalter bleiben wörtlich.
 - Basissignatur der Gruppe: ```json
 f.ozelkomut ```
 - Verfügbare Unterbefehle: `ozelkomut ekle` - Definiert eine statische Antwort für ein Präfix-Auslösewort.
