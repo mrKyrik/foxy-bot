@@ -1953,6 +1953,7 @@
     "invites": {
       "invite_code_field": "Einladungscode",
       "invite_created_text": "Einladung erstellt: {code}",
+      "invite_deleted_text": "Einladung gelöscht: {code}",
       "invite_use_text": "Über Einladung beigetreten\nEingeladen von: {inviter}\nCode: {code}",
       "inviter_field": "Eingeladen von",
       "inviter_not_found": "Nicht gefunden (möglicherweise eine Vanity-URL, Bot-Einladung oder ein Widget)",

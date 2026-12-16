@@ -109,7 +109,7 @@ class InviteEvents(commands.Cog):
             await self.update_invites_cache(invite.guild)
             if hasattr(self.bot, "db"):
                 loc = await _resolve_loc(self.bot, guild_id=invite.guild.id)
-                await self.bot.db.log_db_event(invite.guild.id, "invite_create", "invite_create_on", str(invite.inviter.id) if invite.inviter else None, t("events.invites.invite_created_text", loc, code=invite.code), None, invite.inviter)
+                await self.bot.db.log_db_event(invite.guild.id, "invite_create", "invite_create_on", str(invite.inviter.id) if invite.inviter else None, t("events.invites.invite_created_text", loc, code=invite.code), None)
 
     @commands.Cog.listener()
     async def on_invite_delete(self, invite: discord.Invite):
@@ -117,7 +117,7 @@ class InviteEvents(commands.Cog):
             await self.update_invites_cache(invite.guild)
             if hasattr(self.bot, "db"):
                 loc = await _resolve_loc(self.bot, guild_id=invite.guild.id)
-                await self.bot.db.log_db_event(invite.guild.id, "invite_create", "invite_create_on", str(invite.inviter.id) if invite.inviter else None, t("events.invites.invite_created_text", loc, code=invite.code), None, invite.inviter)
+                await self.bot.db.log_db_event(invite.guild.id, "invite_delete", "invite_create_on", str(invite.inviter.id) if invite.inviter else None, t("events.invites.invite_deleted_text", loc, code=invite.code), None)
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member) -> None:

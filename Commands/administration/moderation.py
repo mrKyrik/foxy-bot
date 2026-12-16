@@ -1364,7 +1364,7 @@ Legacy prefix `f.clearwarn` kept via prefix-only shim below."""
             "DELETE FROM warns WHERE warn_id=?", warn_id
         )
         if hasattr(self.bot, "db"):
-            await self.bot.db.log_db_event(ctx.guild.id, "warn_remove", "warn_remove_on", None, _t("mod.clearwarn_db_log", loc, warn_id=warn_id, author_id=ctx.author.id), None, ctx.author)
+            await self.bot.db.log_db_event(ctx.guild.id, "warn_remove", "warn_remove_on", None, _t("mod.clearwarn_db_log", loc, warn_id=warn_id, author_id=ctx.author.id), None)
         await self._log(ctx, "CLEARWARN", int(row["user_id"]), f"warn#{warn_id}")
 
         async def _undo_clearwarn(interaction):

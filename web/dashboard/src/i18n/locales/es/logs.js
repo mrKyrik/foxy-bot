@@ -25,6 +25,7 @@ export default {
   "logs.invite.general": "General",
   "logs.invite.event_create": "Invitación creada",
   "logs.invite.event_use": "Invitación utilizada",
+  "logs.invite.event_delete": "Invitación eliminada",
   "logs.invite.tooltip_joined": "Se unió",
   "logs.invite.tooltip_left": "Salió",
   "logs.invite.tooltip_fallback": "Evento de invitación.",

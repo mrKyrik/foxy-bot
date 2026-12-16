@@ -14,7 +14,7 @@ import { normalizeMembers } from '../components/flowCatalog';
 import { resolvedInviteDetailText } from '../utils/memberLabel';
 
 const InviteLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
-  const [selectedEvents, setSelectedEvents] = useState(['invite_create', 'invite_use']);
+  const [selectedEvents, setSelectedEvents] = useState(['invite_create', 'invite_use', 'invite_delete']);
   // Davet eden adları best-effort etiket çözümlemesidir: /discord-members
   // listesi (actor picker ile aynı kaynak/normaliser) gelirse "@<ad>",
   // gelmezse metindeki ham <@id> çifti sakin fallback'e iner. Fetch
@@ -30,7 +30,8 @@ const InviteLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
   const { t } = useLocale();
   const EVENT_OPTIONS = [
     { value: 'invite_create', label: t('logs.invite.event_create'), color: 'var(--accent-steel)' },
-    { value: 'invite_use', label: t('logs.invite.event_use'), color: 'var(--accent-green)' }
+    { value: 'invite_use', label: t('logs.invite.event_use'), color: 'var(--accent-green)' },
+    { value: 'invite_delete', label: t('logs.invite.event_delete'), color: 'var(--accent-red)' }
   ];
 
   const { parsed } = useLogFilter(logs, {

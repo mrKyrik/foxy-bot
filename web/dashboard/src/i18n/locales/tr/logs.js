@@ -25,6 +25,7 @@ export default {
   "logs.invite.general": "Genel",
   "logs.invite.event_create": "Davet Oluşturuldu",
   "logs.invite.event_use": "Davet Kullanıldı",
+  "logs.invite.event_delete": "Davet Silindi",
   "logs.invite.tooltip_joined": "Katıldı",
   "logs.invite.tooltip_left": "Ayrıldı",
   "logs.invite.tooltip_fallback": "Davet olayı.",

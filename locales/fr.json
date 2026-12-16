@@ -1953,6 +1953,7 @@
     "invites": {
       "invite_code_field": "Code d’invitation",
       "invite_created_text": "Invitation créée : {code}",
+      "invite_deleted_text": "Invitation supprimée : {code}",
       "invite_use_text": "Rejoint via une invitation\nInvité par : {inviter}\nCode : {code}",
       "inviter_field": "Invité par",
       "inviter_not_found": "Introuvable (peut s’agir d’une URL personnalisée, d’une invitation de bot ou d’un widget)",

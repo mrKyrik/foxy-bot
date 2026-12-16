@@ -1949,6 +1949,7 @@
     "invites": {
       "invite_code_field": "Davet Kodu",
       "invite_created_text": "Davet Oluşturuldu: {code}",
+      "invite_deleted_text": "Davet Silindi: {code}",
       "invite_use_text": "Davetle Katıldı\nDavet Eden: {inviter}\nKod: {code}",
       "inviter_field": "Davet Eden",
       "inviter_not_found": "Bulunamadı (Vanity URL, Bot Daveti veya Widget olabilir)",

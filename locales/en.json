@@ -1953,6 +1953,7 @@
     "invites": {
       "invite_code_field": "Invite Code",
       "invite_created_text": "Invite Created: {code}",
+      "invite_deleted_text": "Invite Deleted: {code}",
       "invite_use_text": "Joined via Invite\nInviter: {inviter}\nCode: {code}",
       "inviter_field": "Inviter",
       "inviter_not_found": "Not found (may be a Vanity URL, bot invite, or widget)",
