@@ -7,7 +7,10 @@ Custom commands (GAP G14), first slice: static prefix replies.
 ``f.ozelkomut ekle <trigger> <response> | embed=... | cooldown=... |
 scope=... | role=...`` defines a trigger word; afterwards typing
 ``f.<trigger>`` makes the bot send the fixed response (plain or as
-an embed). ``sil`` deletes a definition and ``liste`` shows them
+an embed). Responses may use the send-time template variables
+``{user} {username} {server} {channel} {args}`` (see
+``core/custom_commands.py``); unknown placeholders stay literal.
+``sil`` deletes a definition and ``liste`` shows them
 all. The dashboard panel defines the same records through the web
 API; both surfaces share the validators in ``core/custom_commands.py``.
 
@@ -319,7 +322,7 @@ class CustomCommands(commands.Cog):
     @commands.hybrid_group(
         name="ozelkomut",
         brief="Custom command settings (Manage Server).",
-        description="Define static prefix replies: f.<trigger> sends the saved text.",
+        description="Define static prefix replies: f.<trigger> sends the saved text. Variables: {user} {username} {server} {channel} {args}.",
     )
     async def ozelkomut_group(self, ctx: commands.Context) -> None:
         """List the custom commands. Usage: `{prefix}ozelkomut`"""

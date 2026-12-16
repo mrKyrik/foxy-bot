@@ -8,6 +8,13 @@ import pagesEn from '../i18n/locales/en/pages.js';
 import pagesDe from '../i18n/locales/de/pages.js';
 import pagesFr from '../i18n/locales/fr/pages.js';
 import pagesEs from '../i18n/locales/es/pages.js';
+import {
+  TEMPLATE_VARIABLES,
+  SAMPLE_TEMPLATE_VALUES,
+  substituteTemplateVariables,
+  sanitiseForPreview,
+  renderPreviewText,
+} from './customCommandVariables.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pageSource = readFileSync(join(here, 'CustomCommandsPage.jsx'), 'utf8');
@@ -17,8 +24,10 @@ const KEYS = [
   'explainer_title', 'explainer_what', 'explainer_example_label', 'explainer_where',
   'label_trigger', 'hint_trigger', 'label_response', 'hint_response', 'char_count',
   'label_cooldown', 'hint_cooldown', 'label_scope', 'hint_scope', 'label_role',
-  'hint_role', 'hint_embed', 'no_placeholders_title', 'no_placeholders_body',
-  'no_placeholders_literal', 'no_placeholders_mentions', 'preview_title',
+  'hint_role', 'hint_embed', 'variables_title', 'variables_body',
+  'variables_unknown', 'variables_mentions', 'variables_insert_aria',
+  'var_user_desc', 'var_username_desc', 'var_server_desc', 'var_channel_desc',
+  'var_args_desc', 'preview_sample_note', 'preview_title',
   'preview_empty', 'empty_template_button', 'example_trigger', 'example_response',
   'warn_duplicate', 'err_trigger_empty', 'err_trigger_too_long',
   'err_trigger_bad_chars', 'err_trigger_reserved', 'err_response_empty',
@@ -37,25 +46,27 @@ test('comprehension keys exist in all five locales with placeholder parity', () 
   }
 });
 
-test('page shows header explainer, verbatim cheat-sheet and live preview', () => {
+test('page shows header explainer, variable cheat-sheet and live preview', () => {
   for (const token of [
     'pages.customcmd.explainer_title',
     'pages.customcmd.explainer_where',
-    'pages.customcmd.no_placeholders_title',
-    'pages.customcmd.no_placeholders_body',
-    'pages.customcmd.no_placeholders_literal',
+    'pages.customcmd.variables_title',
+    'pages.customcmd.variables_body',
+    'pages.customcmd.variables_unknown',
     'pages.customcmd.preview_title',
+    'pages.customcmd.preview_sample_note',
     'pages.customcmd.preview_empty',
     'aria-live="polite"',
-    'sanitiseForPreview',
+    'renderPreviewText',
   ]) {
     assert.ok(pageSource.includes(token), token);
   }
-  // Honesty (verified in core/custom_commands.py + main.py): the bot has
-  // NO placeholder substitution, so the page must never claim one.
-  assert.doesNotMatch(pageSource, /\{user\}[^\n]*(@member|member mention|becomes)/i);
-  assert.match(pageSource, /NO placeholder\/variable/);
-  assert.match(pageSource, /\{'\{user\}'\}/);
+  // The bot NOW substitutes variables (core/custom_commands.py
+  // TEMPLATE_VARIABLES + main.py render path), so the page must not
+  // claim the old no-variables behaviour.
+  assert.doesNotMatch(pageSource, /no_placeholders/);
+  assert.doesNotMatch(pageSource, /NO placeholder\/variable/);
+  assert.match(pageSource, /TEMPLATE_VARIABLES/);
 });
 
 test('every field has a human label and a one-line hint', () => {
@@ -101,4 +112,47 @@ test('save errors are humanized from API codes, never raw backend detail', () =>
   assert.ok(pageSource.includes('setFormError(humanizeSaveError(error, t))'));
   // The raw detail must not be rendered as the save error.
   assert.doesNotMatch(pageSource, /setFormError\(getRequestError\(error, t\('pages\.customcmd\.save_error'\)\)\)/);
+});
+
+test('variable chips are real click-to-insert for the implemented set only', () => {
+  assert.deepEqual(TEMPLATE_VARIABLES, ['user', 'username', 'server', 'channel', 'args']);
+  assert.match(pageSource, /const insertTemplateVariable = \(name\) =>/);
+  assert.ok(pageSource.includes('onClick={() => insertTemplateVariable(name)}'));
+  assert.ok(pageSource.includes("document.getElementById('customcmd-response')?.focus()"));
+  assert.ok(pageSource.includes('pages.customcmd.variables_insert_aria'));
+  assert.ok(pageSource.includes('disabled={!canWrite}'));
+  for (const name of TEMPLATE_VARIABLES) {
+    assert.ok(pageSource.includes(`var_${'${name}'}_desc`) || pageSource.includes('var_${name}_desc'), name);
+  }
+});
+
+test('preview parity with bot render: substitute samples, sanitise, cap', () => {
+  // Same inputs/expectations as the bot unit tests
+  // (tests/test_custom_commands_g14.py TestTemplateVariables), with
+  // the dashboard sample values in place of live member/guild data.
+  assert.deepEqual(Object.keys(SAMPLE_TEMPLATE_VALUES).sort(), [...TEMPLATE_VARIABLES].sort());
+  const out = substituteTemplateVariables(
+    '{user} {username} @ {server} / {channel}: {args} {bilinmeyen}',
+  );
+  assert.equal(
+    out,
+    `${SAMPLE_TEMPLATE_VALUES.user} ${SAMPLE_TEMPLATE_VALUES.username} @ ${SAMPLE_TEMPLATE_VALUES.server} / ${SAMPLE_TEMPLATE_VALUES.channel}: ${SAMPLE_TEMPLATE_VALUES.args} {bilinmeyen}`,
+  );
+  // Unknown placeholders stay literal.
+  assert.equal(substituteTemplateVariables('{nope} {user.id}'), '{nope} {user.id}');
+  // @everyone arriving via a substituted value is still neutralised
+  // (substitute BEFORE sanitise, mirroring render_response_text).
+  const rendered = renderPreviewText('selam {username} {args}', {
+    ...SAMPLE_TEMPLATE_VALUES, username: '@everyone', args: '@here!',
+  });
+  assert.ok(!rendered.includes('@everyone'));
+  assert.ok(rendered.includes('@\u200beveryone'));
+  assert.ok(rendered.includes('@\u200bhere'));
+  assert.equal(sanitiseForPreview('selam @everyone ve @HERE!').includes('@everyone'), false);
+  // Cap applies after substitution.
+  const capped = renderPreviewText(`${'x'.repeat(1990)}{args}`, {
+    ...SAMPLE_TEMPLATE_VALUES, args: 'y'.repeat(100),
+  });
+  assert.equal(capped.length, 2000);
+  assert.ok(capped.startsWith('x'.repeat(1990)));
 });

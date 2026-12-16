@@ -1021,7 +1021,7 @@
     },
     "ozelkomut": {
       "desc": "Eigene Befehle: statische Antworten, ausgelöst durch f.<Wort>.",
-      "help": "Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste."
+      "help": "Definiert statische Antwort-Auslöser (nur Präfix, niemals Slash-Befehle); verwalte sie mit ekle, sil und liste. Variablen: {user} (Mitgliedserwähnung), {username} (Anzeigename), {server} (Servername), {channel} (Kanalerwähnung), {args} (was nach dem Auslöser getippt wird). Unbekannte Platzhalter bleiben wörtlich."
     },
     "ozelkomut-ekle": {
       "help": "Definiert eine statische Antwort für ein Präfix-Auslösewort."
