@@ -434,6 +434,79 @@ class SetupWizardVerifyTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.settings.verified_role_id, str(VERIFIED_ROLE_ID))
         self.assertEqual(db.settings.verify_hold_seconds, 21600)
 
+    async def test_load_current_restores_channel_role_and_hold(self):
+        # P24 F2: reopening the panel must restore all three fields, and a
+        # subsequent Save (without touching channel/role selects) must
+        # preserve them instead of clearing them.
+        import Commands.administration.setup as setup_mod
+
+        db = FakeVerifyDB(_settings(verify_hold_seconds=21600))
+        bot = SimpleNamespace(db=db)  # no get_guild: id-preservation path
+        view = setup_mod.JoinVerifySetupView(bot, loc="en")
+        await view.load_current(str(GUILD_ID))
+        self.assertEqual(view.hold_seconds, "21600")
+        self.assertEqual(view._loaded_channel_id, str(CHANNEL_ID))
+        self.assertEqual(view._loaded_role_id, str(VERIFIED_ROLE_ID))
+        embed_text = view.build_embed().description or ""
+        self.assertIn(f"<#{CHANNEL_ID}>", embed_text)
+        self.assertIn(f"<@&{VERIFIED_ROLE_ID}>", embed_text)
+
+        interaction = SimpleNamespace(
+            guild=SimpleNamespace(id=GUILD_ID),
+            user=SimpleNamespace(id=111),
+            response=SimpleNamespace(defer=AsyncMock(), edit_message=AsyncMock()),
+            followup=SimpleNamespace(send=AsyncMock()),
+            edit_original_response=AsyncMock(),
+            locale=SimpleNamespace(value="en"),
+        )
+        await view.save_callback(interaction)
+        self.assertTrue(db.settings.verify_enabled)
+        self.assertEqual(db.settings.verify_channel_id, str(CHANNEL_ID))
+        self.assertEqual(db.settings.verified_role_id, str(VERIFIED_ROLE_ID))
+        self.assertEqual(db.settings.verify_hold_seconds, 21600)
+        self.assertTrue(db.settings.enabled)  # master gate preserved
+
+    async def test_load_current_resolves_live_objects_when_available(self):
+        import Commands.administration.setup as setup_mod
+
+        db = FakeVerifyDB(_settings())
+        channel = SimpleNamespace(id=CHANNEL_ID, mention=f"<#{CHANNEL_ID}>")
+        role = _role(VERIFIED_ROLE_ID)
+        guild = SimpleNamespace(
+            get_channel=MagicMock(return_value=channel),
+            get_role=MagicMock(return_value=role),
+        )
+        bot = SimpleNamespace(db=db, get_guild=MagicMock(return_value=guild))
+        view = setup_mod.JoinVerifySetupView(bot, loc="en")
+        await view.load_current(str(GUILD_ID))
+        self.assertIs(view.channel, channel)
+        self.assertIs(view.role, role)
+
+    async def test_explicit_clear_still_clears_on_save(self):
+        # Untouched preserves (above); an explicit select-clear clears.
+        import Commands.administration.setup as setup_mod
+
+        db = FakeVerifyDB(_settings())
+        bot = SimpleNamespace(db=db)
+        view = setup_mod.JoinVerifySetupView(bot, loc="en")
+        await view.load_current(str(GUILD_ID))
+        view._channel_select = SimpleNamespace(values=[])
+        view._role_select = SimpleNamespace(values=[])
+        interaction = SimpleNamespace(
+            guild=SimpleNamespace(id=GUILD_ID),
+            user=SimpleNamespace(id=111),
+            response=SimpleNamespace(defer=AsyncMock(), edit_message=AsyncMock()),
+            followup=SimpleNamespace(send=AsyncMock()),
+            edit_original_response=AsyncMock(),
+            locale=SimpleNamespace(value="en"),
+        )
+        await view._channel_callback(interaction)
+        await view._role_callback(interaction)
+        await view.save_callback(interaction)
+        self.assertIsNone(db.settings.verify_channel_id)
+        self.assertIsNone(db.settings.verified_role_id)
+        self.assertFalse(db.settings.verify_enabled)
+
 
 if __name__ == "__main__":
     unittest.main()

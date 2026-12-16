@@ -54,6 +54,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                     await _c.execute("ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)")
                 except Exception:
                     pass
+                try:
+                    await _c.execute("ALTER TABLE channel_cache ADD (channel_type NUMBER(2))")
+                except Exception:
+                    pass
                 finally:
                     await _conn.close()
         except Exception:
@@ -1610,6 +1614,50 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
 # Channels  [NEW]
 # ---------------------------------------------------------------------------
 
+# Discord channel types that can receive the verification button message:
+# 0 = text, 5 = announcement/news (mirrors get_discord_channels_live below).
+# Voice (2), category (4), forum (15) and threads cannot host it -- picking
+# one silently fail-opens every join (persona P24 F4). Unknown (None, legacy
+# cache rows written before channel_type existed) is kept until the next
+# bot resync stamps a type; known non-text types are excluded.
+TEXT_CAPABLE_CHANNEL_TYPES = frozenset({0, 5})
+
+
+def is_text_capable_channel_type(value) -> bool:
+    if value is None or value == "":
+        return True
+    try:
+        return int(value) in TEXT_CAPABLE_CHANNEL_TYPES
+    except (TypeError, ValueError):
+        return True
+
+
+def _channel_row_dict(row) -> dict:
+    if isinstance(row, dict):
+        out = dict(row)
+    elif isinstance(row, (tuple, list)):
+        out = {"channel_id": row[0], "channel_name": row[1]}
+        if len(row) > 2:
+            out["channel_type"] = row[2]
+    else:
+        try:
+            out = dict(row)
+        except Exception:
+            out = {}
+            for key in ("channel_id", "channel_name", "channel_type"):
+                try:
+                    out[key] = row[key]
+                except Exception:
+                    pass
+    out.setdefault("channel_type", None)
+    return out
+
+
+def filter_text_capable_channels(rows) -> list:
+    return [r for r in (_channel_row_dict(row) for row in rows or ())
+            if is_text_capable_channel_type(r.get("channel_type"))]
+
+
 @app.get("/api/channels/{guild_id}")
 async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
     """
@@ -1624,11 +1672,11 @@ async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
             c = user_conn.cursor()
             try:
                 await c.execute(
-                    "SELECT channel_id, channel_name FROM channel_cache WHERE guild_id = ? AND deleted_at IS NULL ORDER BY channel_name ASC",
+                    "SELECT channel_id, channel_name, channel_type FROM channel_cache WHERE guild_id = ? AND deleted_at IS NULL ORDER BY channel_name ASC",
                     (guild_id,)
                 )
             except Exception:
-                # deleted_at column not present yet (pre-deploy schema): fetch unfiltered
+                # deleted_at/channel_type column not present yet (pre-deploy schema): fetch unfiltered
                 await c.execute(
                     "SELECT channel_id, channel_name FROM channel_cache WHERE guild_id = ? ORDER BY channel_name ASC",
                     (guild_id,)
@@ -1638,7 +1686,9 @@ async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
             logger.exception("Channels could not be read guild_id=%s", guild_id)
         finally:
             await user_conn.close()
-    return {"guild_id": guild_id, "channels": channels}
+    normalized = [_channel_row_dict(row) for row in channels]
+    return {"guild_id": guild_id, "channels": normalized,
+            "text_capable_channels": filter_text_capable_channels(normalized)}
 
 
 @app.get("/api/discord-channels/{guild_id}")
@@ -5259,6 +5309,12 @@ JOIN_VERIFY_HOLD_PRESETS = (3600, 21600, 86400, 259200, 0)
 
 
 class JoinVerificationUpdate(BaseModel):
+    # Master join-gate switch (join_gate_settings.enabled). verification_active()
+    # requires it AND verify_enabled AND a channel, so a save that only sets the
+    # channel/role/hold can otherwise silently admit everyone.
+    enabled: Optional[bool] = None
+    gate_enabled: Optional[bool] = None
+    verify_enabled: Optional[bool] = None
     channel_id: Optional[str] = None
     verified_role_id: Optional[str] = None
     hold_seconds: Optional[int] = None
@@ -5277,9 +5333,21 @@ def _valid_role_or_none(value, field: str):
 
 
 def _join_verification_payload(guild_id: str, settings) -> dict:
+    # ``enabled``/``gate_enabled`` are the MASTER join-gate switch
+    # (join_gate_settings.enabled); ``verify_enabled`` is the separate
+    # verification-stage flag. (This payload previously reported
+    # verify_enabled under ``enabled``; both are now returned explicitly
+    # so the master gate can no longer be mistaken for verification.)
+    from core.join_gate import verification_active
+
+    gate_enabled = bool(getattr(settings, "enabled", False)) if settings else False
+    verify_enabled = bool(getattr(settings, "verify_enabled", False)) if settings else False
     return {
         "guild_id": str(guild_id),
-        "enabled": bool(getattr(settings, "verify_enabled", False)) if settings else False,
+        "enabled": gate_enabled,
+        "gate_enabled": gate_enabled,
+        "verify_enabled": verify_enabled,
+        "verification_active": verification_active(settings) if settings else False,
         "channel_id": (str(settings.verify_channel_id) if settings and settings.verify_channel_id else None),
         "verified_role_id": (str(settings.verified_role_id) if settings and settings.verified_role_id else None),
         "hold_seconds": int(getattr(settings, "verify_hold_seconds", 86400) or 0) if settings else 86400,
@@ -5311,8 +5379,16 @@ async def update_join_verification_settings(guild_id: str, req: JoinVerification
         settings.verified_role_id = _valid_role_or_none(req.verified_role_id, "verified_role_id")
     if req.hold_seconds is not None:
         settings.verify_hold_seconds = int(req.hold_seconds)
-    # Discord panel: enabled follows the gate channel, nothing else.
-    settings.verify_enabled = settings.verify_channel_id is not None
+    # Master gate (join_gate_settings.enabled): settable via enabled/gate_enabled.
+    # Absent in the payload -> leave the stored master switch untouched.
+    master = req.gate_enabled if req.gate_enabled is not None else req.enabled
+    if master is not None:
+        settings.enabled = bool(master)
+    # Discord panel: verify_enabled follows the gate channel unless explicitly set.
+    settings.verify_enabled = (
+        bool(req.verify_enabled) if req.verify_enabled is not None
+        else settings.verify_channel_id is not None
+    )
     if not await save_join_gate_settings(shared_db, str(guild_id), settings):
         raise HTTPException(status_code=500, detail="Join verification settings could not be saved.")
     return _join_verification_payload(guild_id, settings)

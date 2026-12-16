@@ -1389,6 +1389,15 @@ async def _update_bot_commands_registry(db, commands) -> int:
 # ---------------------------------------------------------------------------
 # Bot events
 # ---------------------------------------------------------------------------
+def _channel_type_value(channel):
+    """Discord channel type as int for channel_cache, or None when unknown."""
+    ctype = getattr(channel, "type", None)
+    value = getattr(ctype, "value", ctype)
+    try:
+        return int(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
 @bot.event
 async def on_ready():
     # discord.py 2.x on_ready'i her READY/reconnect'te tetikler; agir
@@ -1414,7 +1423,7 @@ async def on_ready():
                 for role in guild.roles:
                     await bot.db.update_role_cache(str(guild.id), str(role.id), role.name)
                 # Sync channels in bulk, scoped by guild_id
-                channel_list = [(str(ch.id), ch.name) for ch in guild.channels]
+                channel_list = [(str(ch.id), ch.name, _channel_type_value(ch)) for ch in guild.channels]
                 await bot.db.bulk_sync_channel_cache(str(guild.id), channel_list)
                 for member in guild.members:
                     avatar = member.display_avatar.url if member.display_avatar else None
@@ -1488,7 +1497,7 @@ async def on_ready():
 async def on_guild_join(guild: discord.Guild):
     """Cache all channels immediately when the bot joins a new guild."""
     log.info("Joined a new guild: %s (%s)", guild.name, guild.id)
-    channel_list = [(str(ch.id), ch.name) for ch in guild.channels]
+    channel_list = [(str(ch.id), ch.name, _channel_type_value(ch)) for ch in guild.channels]
     await bot.db.bulk_sync_channel_cache(str(guild.id), channel_list)
     log.info("Synced %d channels for guild %s.", len(channel_list), guild.id)
 
@@ -1496,7 +1505,7 @@ async def on_guild_join(guild: discord.Guild):
 @bot.event
 async def on_guild_channel_create(channel: discord.abc.GuildChannel):
     """Add a channel to the cache when a new channel is created."""
-    await bot.db.update_channel_cache(str(channel.guild.id), str(channel.id), channel.name)
+    await bot.db.update_channel_cache(str(channel.guild.id), str(channel.id), channel.name, _channel_type_value(channel))
 
 
 @bot.event
@@ -1523,7 +1532,7 @@ async def on_guild_channel_delete(channel: discord.abc.GuildChannel):
 async def on_guild_channel_update(before: discord.abc.GuildChannel, after: discord.abc.GuildChannel):
     """Update the cache when a channel is renamed."""
     if before.name != after.name:
-        await bot.db.update_channel_cache(str(after.guild.id), str(after.id), after.name)
+        await bot.db.update_channel_cache(str(after.guild.id), str(after.id), after.name, _channel_type_value(after))
 
 
 

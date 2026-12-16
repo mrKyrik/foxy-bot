@@ -423,7 +423,7 @@ class Database:
         return self.pool is not None and self._pool_open
 
     async def _ensure_channel_cache_columns(self) -> None:
-        """Add channel_cache.deleted_at when missing (for soft-delete). Idempotent."""
+        """Add channel_cache.deleted_at/channel_type when missing. Idempotent."""
         try:
             await self.execute("ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)")
             log.info("channel_cache.deleted_at column added.")
@@ -433,6 +433,15 @@ class Database:
                 pass
             else:
                 log.error(f"channel_cache.deleted_at could not be added: {e}")
+        try:
+            await self.execute("ALTER TABLE channel_cache ADD (channel_type NUMBER(2))")
+            log.info("channel_cache.channel_type column added.")
+        except Exception as e:
+            msg = str(e)
+            if "00955" in msg or "already exists" in msg.lower():
+                pass
+            else:
+                log.error(f"channel_cache.channel_type could not be added: {e}")
 
     async def _ensure_i18n_tables(self) -> None:
         """Create the i18n preference tables when missing. Idempotent.
@@ -1519,29 +1528,33 @@ class Database:
         except Exception as e:
             log.error(f"update_user_cache error: {e}")
 
-    async def update_channel_cache(self, guild_id: str, channel_id: str, channel_name: str) -> None:
+    async def update_channel_cache(self, guild_id: str, channel_id: str, channel_name: str, channel_type=None) -> None:
         try:
             query = """
             MERGE INTO channel_cache t
-            USING (SELECT :1 as channel_id, :2 as guild_id, :3 as channel_name FROM DUAL) s
+            USING (SELECT :1 as channel_id, :2 as guild_id, :3 as channel_name, :4 as channel_type FROM DUAL) s
             ON (t.channel_id = s.channel_id)
             WHEN MATCHED THEN
-                UPDATE SET t.guild_id = s.guild_id, t.channel_name = s.channel_name, t.updated_at = SYSTIMESTAMP, t.deleted_at = NULL
+                UPDATE SET t.guild_id = s.guild_id, t.channel_name = s.channel_name, t.channel_type = NVL(s.channel_type, t.channel_type), t.updated_at = SYSTIMESTAMP, t.deleted_at = NULL
             WHEN NOT MATCHED THEN
-                INSERT (channel_id, guild_id, channel_name) VALUES (s.channel_id, s.guild_id, s.channel_name)
+                INSERT (channel_id, guild_id, channel_name, channel_type) VALUES (s.channel_id, s.guild_id, s.channel_name, s.channel_type)
             """
             async with self.pool.acquire() as conn:
                 async with conn.cursor() as cursor:
-                    await cursor.execute(query, (str(channel_id), str(guild_id), channel_name))
+                    await cursor.execute(query, (str(channel_id), str(guild_id), channel_name,
+                                                 int(channel_type) if channel_type is not None else None))
                     await conn.commit()
         except Exception as e:
             log.error(f"update_channel_cache error: {e}")
 
-    async def bulk_sync_channel_cache(self, guild_id: str, channels: list[tuple[str, str]]) -> None:
+    async def bulk_sync_channel_cache(self, guild_id: str, channels: list) -> None:
         # Soft-delete: rows of channels no longer listed are kept, deleted_at is stamped.
         # Past log names keep resolving through the JOIN.
-        for channel_id, channel_name in channels:
-            await self.update_channel_cache(str(guild_id), str(channel_id), channel_name)
+        # Entries are (channel_id, channel_name) or (channel_id, channel_name, channel_type).
+        for entry in channels:
+            channel_id, channel_name = entry[0], entry[1]
+            channel_type = entry[2] if len(entry) > 2 else None
+            await self.update_channel_cache(str(guild_id), str(channel_id), channel_name, channel_type)
         try:
             if channels:
                 placeholders = ", ".join("?" for _ in channels)

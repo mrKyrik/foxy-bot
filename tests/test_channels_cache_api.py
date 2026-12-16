@@ -48,7 +48,7 @@ GUILD_ID = "999888777666555444"
 USER_ID = "111222333444555666"
 
 PRIMARY_SQL = (
-    "SELECT channel_id, channel_name FROM channel_cache "
+    "SELECT channel_id, channel_name, channel_type FROM channel_cache "
     "WHERE guild_id = ? AND deleted_at IS NULL ORDER BY channel_name ASC"
 )
 LEGACY_SQL = (
@@ -60,6 +60,9 @@ ROWS = (
     {"channel_id": "555000111222333444", "channel_name": "duyurular"},
     {"channel_id": "555000111222333555", "channel_name": "genel"},
 )
+
+# Handler normalizes rows: channel_type is always present (None for legacy).
+ROWS_TYPED = [{**r, "channel_type": None} for r in ROWS]
 
 
 def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
@@ -195,7 +198,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(),
-                         {"guild_id": GUILD_ID, "channels": list(ROWS)})
+                         {"guild_id": GUILD_ID, "channels": list(ROWS_TYPED), "text_capable_channels": list(ROWS_TYPED)})
         self.assertEqual(db.executed, [(PRIMARY_SQL, (GUILD_ID,))])
         self.assertEqual(db.primary_calls, 1)
         self.assertEqual(db.legacy_calls, 0)
@@ -208,7 +211,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         res, calls = await self._get(db)
 
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": [], "text_capable_channels": []})
         self.assertEqual(db.executed, [(PRIMARY_SQL, (GUILD_ID,))])
         self.assertEqual(db.close_calls, 1)
         self.assertEqual(calls, [1])
@@ -221,7 +224,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(),
-                         {"guild_id": GUILD_ID, "channels": list(ROWS)})
+                         {"guild_id": GUILD_ID, "channels": list(ROWS_TYPED), "text_capable_channels": list(ROWS_TYPED)})
         self.assertIn((PRIMARY_SQL, (GUILD_ID,)), db.executed)
         self.assertEqual(db.primary_calls, 1)
         self.assertEqual(db.close_calls, 1)
@@ -235,7 +238,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(),
-                         {"guild_id": GUILD_ID, "channels": list(ROWS)})
+                         {"guild_id": GUILD_ID, "channels": list(ROWS_TYPED), "text_capable_channels": list(ROWS_TYPED)})
         self.assertEqual(db.executed,
                          [(PRIMARY_SQL, (GUILD_ID,)),
                           (LEGACY_SQL, (GUILD_ID,))])
@@ -251,7 +254,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         res, _calls = await self._get(db)
 
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": [], "text_capable_channels": []})
         self.assertEqual(db.executed,
                          [(PRIMARY_SQL, (GUILD_ID,)),
                           (LEGACY_SQL, (GUILD_ID,))])
@@ -264,7 +267,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         res, calls = await self._get(None)
 
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": [], "text_capable_channels": []})
         self.assertEqual(calls, [1])
 
     async def test_real_dead_wrapper_returns_empty_list(self):
@@ -276,7 +279,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         res, calls = await self._get(dead)
 
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": [], "text_capable_channels": []})
         self.assertEqual(calls, [1])
 
     # --- empty list if a DB error is swallowed ---
@@ -286,7 +289,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         res, _calls = await self._get(db)
 
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": [], "text_capable_channels": []})
         self.assertEqual(db.executed, [(PRIMARY_SQL, (GUILD_ID,))])
         self.assertEqual(db.fetchall_calls, 1)
         self.assertEqual(db.close_calls, 1)
@@ -296,10 +299,44 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         res, _calls = await self._get(db)
 
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": [], "text_capable_channels": []})
         self.assertEqual(db.executed, [])
         self.assertEqual(db.cursor_calls, 1)
         self.assertEqual(db.close_calls, 1)
+
+    # --- text-capable picker filter (P24 F4) ---
+
+    async def test_text_capable_channels_exclude_voice_and_category(self):
+        rows = (
+            {"channel_id": "1", "channel_name": "genel", "channel_type": 0},
+            {"channel_id": "2", "channel_name": "ses", "channel_type": 2},
+            {"channel_id": "3", "channel_name": "kategori", "channel_type": 4},
+            {"channel_id": "4", "channel_name": "duyuru", "channel_type": 5},
+            {"channel_id": "5", "channel_name": "forum", "channel_type": 15},
+            {"channel_id": "6", "channel_name": "eski", "channel_type": None},
+        )
+        db = _FakeDb(rows=rows)
+        res, _calls = await self._get(db)
+        self.assertEqual(res.status_code, 200)
+        payload = res.json()
+        self.assertEqual([c["channel_id"] for c in payload["channels"]],
+                         ["1", "2", "3", "4", "5", "6"])  # all pickers keep the full list
+        self.assertEqual([c["channel_id"] for c in payload["text_capable_channels"]],
+                         ["1", "4", "6"])  # text, announcement, legacy-unknown
+
+    def test_filter_text_capable_channels_helper(self):
+        rows = [
+            {"channel_id": "1", "channel_name": "t", "channel_type": 0},
+            {"channel_id": "2", "channel_name": "v", "channel_type": 2},
+            {"channel_id": "3", "channel_name": "c", "channel_type": 4},
+            {"channel_id": "4", "channel_name": "u"},
+        ]
+        out = api_main.filter_text_capable_channels(rows)
+        self.assertEqual([r["channel_id"] for r in out], ["1", "4"])
+        self.assertTrue(api_main.is_text_capable_channel_type(5))
+        self.assertFalse(api_main.is_text_capable_channel_type(2))
+        self.assertFalse(api_main.is_text_capable_channel_type(4))
+        self.assertTrue(api_main.is_text_capable_channel_type(None))
 
     # --- auth (before the handler; the DB is not consumed) ---
 

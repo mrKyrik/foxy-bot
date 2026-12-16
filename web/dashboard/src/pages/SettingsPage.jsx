@@ -243,10 +243,12 @@ const SettingsPage = () => {
   const [welcomeSuccess, setWelcomeSuccess] = useState("");
   const [welcomeError, setWelcomeError] = useState("");
   // Join-verification block: same saved-vs-editable pattern as Welcome.
-  // Enabled is not its own field: the API derives it from the gate
-  // channel (exactly like the Discord setup panel), so clearing the
-  // channel is how verification is turned off.
+  // Two switches: the master join gate (gate_enabled/enabled, the main
+  // switch verification_active() requires) and verify_enabled, which the
+  // API derives from the gate channel exactly like the Discord panel.
   const [joinVerifySaved, setJoinVerifySaved] = useState(null);
+  const [joinVerifyGateEnabled, setJoinVerifyGateEnabled] = useState(false);
+  const [joinVerifyTextChannels, setJoinVerifyTextChannels] = useState(null);
   const [joinVerifyChannelId, setJoinVerifyChannelId] = useState("");
   const [joinVerifyRoleId, setJoinVerifyRoleId] = useState("");
   const [joinVerifyHoldSeconds, setJoinVerifyHoldSeconds] = useState("86400");
@@ -477,7 +479,10 @@ const SettingsPage = () => {
       .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))));
 
     const fetchChannels = axios.get(`${API_BASE_URL}/channels/${activeGuildId}`)
-      .then(res => setAvailableChannels(res.data.channels || []))
+      .then(res => {
+        setAvailableChannels(res.data.channels || []);
+        setJoinVerifyTextChannels(Array.isArray(res.data.text_capable_channels) ? res.data.text_capable_channels : null);
+      })
       .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_channels'))));
 
     const fetchDiscordChannels = axios.get(`${API_BASE_URL}/discord-channels/${activeGuildId}`)
@@ -514,11 +519,13 @@ const SettingsPage = () => {
     const fetchJoinVerification = axios.get(`${API_BASE_URL}/settings/join-verification/${activeGuildId}`)
       .then(res => {
         const saved = {
+          gate_enabled: !!(res.data.gate_enabled ?? res.data.enabled),
           channel_id: res.data.channel_id || "",
           verified_role_id: res.data.verified_role_id || "",
           hold_seconds: String(res.data.hold_seconds ?? 86400),
         };
         setJoinVerifySaved(saved);
+        setJoinVerifyGateEnabled(saved.gate_enabled);
         setJoinVerifyChannelId(saved.channel_id);
         setJoinVerifyRoleId(saved.verified_role_id);
         setJoinVerifyHoldSeconds(saved.hold_seconds);
@@ -803,16 +810,19 @@ const SettingsPage = () => {
     setJoinVerifyError("");
     try {
       const res = await axios.post(`${API_BASE_URL}/settings/join-verification/${activeGuildId}`, {
+        enabled: joinVerifyGateEnabled,
         channel_id: joinVerifyChannelId || "",
         verified_role_id: joinVerifyRoleId || "",
         hold_seconds: Number(joinVerifyHoldSeconds),
       });
       const saved = {
+        gate_enabled: !!(res.data.gate_enabled ?? res.data.enabled),
         channel_id: res.data.channel_id || "",
         verified_role_id: res.data.verified_role_id || "",
         hold_seconds: String(res.data.hold_seconds ?? 86400),
       };
       setJoinVerifySaved(saved);
+      setJoinVerifyGateEnabled(saved.gate_enabled);
       setJoinVerifyChannelId(saved.channel_id);
       setJoinVerifyRoleId(saved.verified_role_id);
       setJoinVerifyHoldSeconds(saved.hold_seconds);
@@ -1202,7 +1212,22 @@ const SettingsPage = () => {
   );
   const canSaveWelcome = welcomeLoaded && !isReadOnlyWelcome && welcomeDirty && !welcomeSaving && !welcomeChannelUnresolved;
   const isReadOnlyJoinVerify = guildPermission !== 'write' && guildPermission !== 'owner';
+  // Text-capable channels only for the gate picker: voice/category/forum
+  // channels cannot receive the verify button and would silently fail
+  // open every join. Server list preferred; fall back to filtering the
+  // cached list by channel_type (unknown legacy types kept until resync).
+  const joinVerifyChannelOptions = joinVerifyTextChannels ?? availableChannels.filter(
+    (ch) => ch.channel_type === null || ch.channel_type === undefined || ch.channel_type === "" || [0, 5].includes(Number(ch.channel_type))
+  );
+  const joinVerifyHoldHintKey = {
+    '3600': 'settings.join_verify.hold_hint_3600',
+    '21600': 'settings.join_verify.hold_hint_21600',
+    '86400': 'settings.join_verify.hold_hint_86400',
+    '259200': 'settings.join_verify.hold_hint_259200',
+    '0': 'settings.join_verify.hold_hint_never',
+  }[joinVerifyHoldSeconds];
   const joinVerifyDirty = joinVerifyLoaded && !!joinVerifySaved && (
+    joinVerifyGateEnabled !== !!joinVerifySaved.gate_enabled ||
     joinVerifyChannelId !== (joinVerifySaved.channel_id || "") ||
     joinVerifyRoleId !== (joinVerifySaved.verified_role_id || "") ||
     joinVerifyHoldSeconds !== (joinVerifySaved.hold_seconds || "86400")
@@ -1488,6 +1513,20 @@ const SettingsPage = () => {
           </div>
         ) : (
           <>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 600, cursor: isReadOnlyJoinVerify ? 'not-allowed' : 'pointer' }}>
+              <input
+                type="checkbox"
+                id="settings-join-verify-gate-enabled"
+                checked={joinVerifyGateEnabled}
+                disabled={isReadOnlyJoinVerify}
+                onChange={(e) => { setJoinVerifyGateEnabled(e.target.checked); setJoinVerifySuccess(""); setJoinVerifyError(""); }}
+              />
+              {t('settings.join_verify.gate_enabled')}
+            </label>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+              {t('settings.join_verify.gate_enabled_hint')}
+            </p>
+
             <label htmlFor="settings-join-verify-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
               {t('settings.join_verify.channel')}
             </label>
@@ -1499,7 +1538,12 @@ const SettingsPage = () => {
               style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '16px' }}
             >
               <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.join_verify.channel_none')}</option>
-              {availableChannels.map(ch => (
+              {joinVerifyChannelId && !joinVerifyChannelOptions.some(ch => String(ch.channel_id) === String(joinVerifyChannelId)) && (
+                <option value={joinVerifyChannelId} style={{ background: 'var(--bg-color)' }}>
+                  # {(availableChannels.find(ch => String(ch.channel_id) === String(joinVerifyChannelId)) || {}).channel_name || joinVerifyChannelId}
+                </option>
+              )}
+              {joinVerifyChannelOptions.map(ch => (
                 <option key={ch.channel_id} value={ch.channel_id} style={{ background: 'var(--bg-color)' }}>
                   # {ch.channel_name}
                 </option>
@@ -1540,6 +1584,11 @@ const SettingsPage = () => {
               <option value="259200" style={{ background: 'var(--bg-color)' }}>{t('settings.join_verify.hold_259200')}</option>
               <option value="0" style={{ background: 'var(--bg-color)' }}>{t('settings.join_verify.hold_never')}</option>
             </select>
+            {joinVerifyHoldHintKey && (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '8px' }}>
+                {t(joinVerifyHoldHintKey)}
+              </p>
+            )}
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
               {t('settings.join_verify.hint')}
             </p>
