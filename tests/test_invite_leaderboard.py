@@ -225,6 +225,31 @@ def test_on_member_join_counts_and_grants_at_threshold():
     inviter.add_roles.assert_awaited_once()
 
 
+def test_on_member_join_logs_structured_inviter_snapshot():
+    # Web log views resolve "@<ad>" from details.inviter_id/inviter_name
+    # (snapshot survives the inviter leaving); the Discord embed text
+    # keeps its mention form unchanged.
+    captured = {}
+
+    class CapturingDB(FakeInviteDB):
+        async def log_db_event(self, *args, **kwargs):
+            captured.update(kwargs)
+            captured["_args"] = args
+
+    db = CapturingDB()
+    inviter = _member(7, roles=[])
+    guild = _guild(members=[inviter], roles=[])
+    cog = _event_cog(db, guild, [inviter])
+    cog.invites = {GUILD_ID: {"abc": 0}}
+    invite = SimpleNamespace(code="abc", uses=1, inviter=inviter, guild=guild)
+    guild.invites = AsyncMock(return_value=[invite])
+    asyncio.run(cog.on_member_join(_joining_member(guild)))
+    details = captured["details"]
+    assert details["inviter_id"] == "7"
+    assert details["inviter_name"] == "user7"
+    assert "<@7>" in details["text"]
+
+
 def test_on_member_join_rejoin_does_not_recount():
     db = FakeInviteDB()
     asyncio.run(db.record_invite_join(GUILD_ID, 42, 7))  # first join already counted
