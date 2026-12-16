@@ -13,6 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const settingsPage = readFileSync(join(here, 'SettingsPage.jsx'), 'utf8');
 const guildContext = readFileSync(join(here, '..', 'GuildContext.jsx'), 'utf8');
 const mainSidebar = readFileSync(join(here, '..', 'components', 'MainSidebar.jsx'), 'utf8');
+const logSystemLayout = readFileSync(join(here, '..', 'layouts', 'LogSystemLayout.jsx'), 'utf8');
 const multiSelect = settingsPage.slice(
   settingsPage.indexOf('const MultiSelectDropdown'),
   settingsPage.indexOf('// ─── Category list'),
@@ -52,6 +53,11 @@ test('guild switch is vetoable through GuildContext; cancel leaves the guild unc
   assert.match(settingsPage, /window\.confirm\(t\('settings\.page\.dirty_leave_confirm'\)\)/);
   assert.match(mainSidebar, /requestGuildChange/);
   assert.match(mainSidebar, /e\.target\.value = activeGuildId \|\| ''/);
+  // LogSystemLayout's toolbar select must behave the same way: guarded
+  // request, snap back on veto, never a bare changeGuild call.
+  assert.match(logSystemLayout, /requestGuildChange/);
+  assert.match(logSystemLayout, /if \(requestChange\(e\.target\.value\) === false\) e\.target\.value = activeGuildId \|\| '';/);
+  assert.doesNotMatch(logSystemLayout, /onChange=\{\(e\) => changeGuild\(e\.target\.value\)\}/);
 });
 
 test('SPA navigation and unload are guarded while dirty', () => {

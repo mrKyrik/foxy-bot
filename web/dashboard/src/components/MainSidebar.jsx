@@ -29,6 +29,28 @@ const NAV_ICONS = {
   auth: <Shield size={18} />,
 };
 
+// Plain-language hints shown under each group header: one short phrase
+// saying what the group is for, for users who do not know panel jargon.
+const NAV_GROUP_HINTS = {
+  main: 'nav.group_main_hint',
+  manage: 'nav.group_manage_hint',
+  community: 'nav.group_community_hint',
+  system: 'nav.group_system_hint',
+};
+
+// One-line muted descriptions, only under items whose label is bare
+// jargon (keyed by the item's icon id in mainNav.js). Items with a
+// self-explanatory label get no description, keeping the sidebar short.
+const NAV_ITEM_DESCRIPTIONS = {
+  strings: 'nav.desc_strings',
+  flows: 'nav.desc_flows',
+  analytics: 'nav.desc_analytics',
+  rep: 'nav.desc_rep',
+  antiNuke: 'nav.desc_anti_nuke',
+  logs: 'nav.desc_logs',
+  auth: 'nav.desc_auth',
+};
+
 const MainSidebar = ({ setAuthToken, isOpen = false, onClose, drawerRef }) => {
   const { guilds, activeGuildId, changeGuild, refreshGuilds, guildPermission, guildPermissionLoading, requestGuildChange } = useContext(GuildContext);
   const { t } = useLocale();
@@ -124,7 +146,14 @@ const MainSidebar = ({ setAuthToken, isOpen = false, onClose, drawerRef }) => {
       <nav aria-label={t('nav.main_menu')} style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, overflowY: 'auto' }}>
         {navGroups.map((group) => (
           <div key={group.key} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <div className="kicker" style={{ margin: '10px 0 4px' }}>{t(group.labelKey)}</div>
+            <div style={{ margin: '10px 0 4px' }}>
+              <div className="kicker">{t(group.labelKey)}</div>
+              {NAV_GROUP_HINTS[group.key] && (
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '3px', lineHeight: 1.4 }}>
+                  {t(NAV_GROUP_HINTS[group.key])}
+                </div>
+              )}
+            </div>
             {group.items.map((item) => {
               const index = navIndexes.get(item.to) || 0;
               return (
@@ -137,11 +166,22 @@ const MainSidebar = ({ setAuthToken, isOpen = false, onClose, drawerRef }) => {
                   <NavLink
                     to={item.to}
                     className={getNavClass}
+                    // Active is more than the lime fill in index.css:
+                    // an inset left bar + heavier weight is a shape cue
+                    // that reads at a glance without relying on colour.
+                    style={({ isActive }) => (isActive ? { boxShadow: 'inset 3px 0 0 var(--accent)', fontWeight: 800 } : undefined)}
                     end={item.to === "/"}
                     onClick={() => onClose?.()}
                   >
                     {NAV_ICONS[item.icon]}
-                    <span>{t(item.labelKey)}</span>
+                    <span style={{ display: 'flex', flexDirection: 'column', gap: '1px', minWidth: 0 }}>
+                      <span>{t(item.labelKey)}</span>
+                      {NAV_ITEM_DESCRIPTIONS[item.icon] && (
+                        <span style={{ fontSize: '0.72rem', fontWeight: 400, lineHeight: 1.35, opacity: 0.78 }}>
+                          {t(NAV_ITEM_DESCRIPTIONS[item.icon])}
+                        </span>
+                      )}
+                    </span>
                     <span className="nav-index">{String(index).padStart(2, '0')}</span>
                   </NavLink>
                 </motion.div>

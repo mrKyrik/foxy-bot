@@ -34,7 +34,7 @@ import { useModalDialog } from '../hooks/useModalDialog';
 import { useMobileDrawer } from '../hooks/useMobileDrawer';
 
 const LogSystemLayout = () => {
-  const { guilds, activeGuildId, changeGuild, refreshGuilds, guildsLoading } = useContext(GuildContext);
+  const { guilds, activeGuildId, changeGuild, refreshGuilds, guildsLoading, requestGuildChange } = useContext(GuildContext);
   const { t } = useLocale();
   const hasGuild = Array.isArray(guilds) && guilds.length > 0;
   const location = useLocation();
@@ -235,7 +235,14 @@ const LogSystemLayout = () => {
                   style={{ width: 'auto', minWidth: '180px' }}
                   value={activeGuildId || ''}
                   onFocus={() => refreshGuilds?.()}
-                  onChange={(e) => changeGuild(e.target.value)}
+                  onChange={(e) => {
+                    const requestChange = requestGuildChange || changeGuild;
+                    // A dirty-page guard may veto the switch; snap the
+                    // select back to the still-active guild so it never
+                    // shows a guild the panel did not switch to
+                    // (mirrors MainSidebar).
+                    if (requestChange(e.target.value) === false) e.target.value = activeGuildId || '';
+                  }}
                   aria-label={t('nav.selected_server')}
                 >
                   {guilds.map(g => (
