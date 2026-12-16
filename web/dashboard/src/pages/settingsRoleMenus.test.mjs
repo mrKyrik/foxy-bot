@@ -76,8 +76,8 @@ test('SettingsPage wires the bot-mediated role-menu publish form (write-gated)',
   assert.match(settingsPageSource, /settings\.role_menus\.publish_failed/);
   // Write-gated rendering, channel/mode selects, capped role checkboxes
   // fed from the existing discordRoles data.
-  assert.match(settingsPageSource, /const isReadOnlyRoleMenuPublish = guildPermission !== 'write' && guildPermission !== 'owner';/);
-  assert.match(settingsPageSource, /\{!isReadOnlyRoleMenuPublish && \(/);
+  assert.match(settingsPageSource, /const isReadOnlyRoleMenuPublish = guildPermissionLoading \|\| \(guildPermission !== 'write' && guildPermission !== 'owner'\);/);
+  assert.match(settingsPageSource, /\{!isReadOnlyRoleMenuPublish && roleMenusLoaded && !loading && \(/);
   assert.match(settingsPageSource, /settings\.role_menus\.publish_title/);
   assert.match(settingsPageSource, /settings\.role_menus\.publish_pick_channel/);
   assert.match(settingsPageSource, /settings\.role_menus\.publish_mode_select/);

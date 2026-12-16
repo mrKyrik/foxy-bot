@@ -72,23 +72,33 @@ export const GuildProvider = ({ children }) => {
   }, [refreshGuilds]);
 
   useEffect(() => {
-    if (activeGuildId) {
+    if (!activeGuildId) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- permission fetch lifecycle; reload marker is deliberate
-      setGuildPermissionLoading(true);
-      axios.get(`${API_BASE_URL}/stats/${activeGuildId}`)
-        .then(res => {
-          setGuildPermission(res.data.guild_permission || 'read');
-          clearLoadError('permission');
-        })
-        .catch(err => {
-          console.error("Error fetching permission:", err);
-          setGuildPermission('read');
-          showLoadError('permission', getRequestError(err, t('common.permission_load_error')));
-        })
-        .finally(() => setGuildPermissionLoading(false));
-    } else {
+      setGuildPermission('read');
       setGuildPermissionLoading(false);
+      return;
     }
+    // Back to a fail-safe read while the new guild's permission loads:
+    // the previous guild's write access must not apply to this guild.
+    setGuildPermission('read');
+    setGuildPermissionLoading(true);
+    let cancelled = false;
+    axios.get(`${API_BASE_URL}/stats/${activeGuildId}`)
+      .then(res => {
+        if (cancelled) return;
+        setGuildPermission(res.data.guild_permission || 'read');
+        clearLoadError('permission');
+      })
+      .catch(err => {
+        if (cancelled) return;
+        console.error("Error fetching permission:", err);
+        setGuildPermission('read');
+        showLoadError('permission', getRequestError(err, t('common.permission_load_error')));
+      })
+      .finally(() => {
+        if (!cancelled) setGuildPermissionLoading(false);
+      });
+    return () => { cancelled = true; };
   }, [activeGuildId]);
 
   // İsim çözümleme haritaları (mention'lar ve silinmiş varlık fallback'leri için)
