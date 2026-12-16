@@ -1356,6 +1356,9 @@
     },
     "yetki-liste": {
       "help": "Lista los permisos de comandos personalizados de este servidor."
+    },
+    "welcome-card": {
+      "help": "Sube el fondo de la tarjeta de bienvenida/despedida con un token de un solo uso del panel web."
     }
   },
   "common": {
@@ -4539,6 +4542,32 @@
       "saved_body": "✅ The custom text was saved for this server.",
       "saved_title": "Custom Text Saved",
       "select_placeholder": "👋 Select a text to customize"
+    },
+    "welcome_card": {
+      "param_token": "Token de un solo uso creado en el panel web (Ajustes -> Bienvenida)",
+      "param_image": "Imagen de fondo (PNG, JPG, WEBP o GIF, hasta 5MB)",
+      "saved_title": "Fondo de tarjeta guardado",
+      "saved_body": "✅ El fondo de la tarjeta de bienvenida/despedida se actualizó para este servidor.",
+      "invalid_token_title": "Token inválido",
+      "invalid_token_body": "❌ Este token de subida no es válido o ya se usó. Crea un token nuevo en el panel web e inténtalo de nuevo.",
+      "expired_title": "Token caducado",
+      "expired_body": "❌ Este token de subida ha caducado (los tokens duran 15 minutos). Crea un token nuevo en el panel web e inténtalo de nuevo.",
+      "wrong_guild_title": "Servidor incorrecto",
+      "wrong_guild_body": "❌ Este token se creó para otro servidor. Ejecuta el comando en el servidor para el que se creó el token.",
+      "no_image_title": "Sin imagen",
+      "no_image_body": "❌ Adjunta una imagen al comando (PNG, JPG, WEBP o GIF, hasta 5MB, como máximo 4000x4000 píxeles).",
+      "invalid_image_title": "Imagen no válida",
+      "invalid_image_body": "❌ Ese archivo no es una imagen compatible. Usa un archivo PNG, JPG, WEBP o GIF.",
+      "too_large_title": "Imagen demasiado grande",
+      "too_large_body": "❌ Esa imagen supera los 5MB. Sube un archivo más pequeño; tu token no se usó.",
+      "image_too_big_title": "Imagen demasiado grande",
+      "image_too_big_body": "❌ Esa imagen supera los 4000x4000 píxeles (o 10 megapíxeles). Redimensiónala; tu token no se usó.",
+      "permission_title": "Permiso denegado",
+      "permission_body": "❌ Solo los administradores del servidor (o miembros con permiso de configuración) pueden cambiar el fondo de la tarjeta.",
+      "guild_only_title": "Solo en un servidor",
+      "guild_only_body": "❌ Ejecuta este comando dentro del servidor cuyo fondo de tarjeta quieres cambiar.",
+      "failed_title": "Subida fallida",
+      "failed_body": "❌ No se pudo guardar el fondo de la tarjeta. Inténtalo de nuevo en un rato."
     }
   },
   "starboard": {

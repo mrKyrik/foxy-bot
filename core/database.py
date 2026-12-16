@@ -466,6 +466,7 @@ class Database:
                 await self._ensure_channel_cache_columns()
                 await self._ensure_i18n_tables()
                 await self._ensure_welcome_settings()
+                await self._ensure_welcome_card_token_table()
                 await self._ensure_role_menu_tables()
                 await self._ensure_join_gate_tables()
                 await self._ensure_starboard_tables()
@@ -622,6 +623,29 @@ class Database:
                 pass
             else:
                 log.error("welcome_settings table could not be created: %s", e)
+
+    async def _ensure_welcome_card_token_table(self) -> None:
+        """Create the welcome-card one-time-token table when missing.
+
+        Idempotent, copies ``_ensure_welcome_settings``: CREATE TABLE is
+        attempted and ORA-00955 ("name already used") swallowed; any
+        other error is logged and never raised -- a missing table must
+        not block startup (the Discord upload then reports its generic
+        failure instead). DDL lives in ``core.welcome_card`` next to the
+        mint/consume helpers that share it with the web API. Runs only
+        from ``connect()``.
+        """
+        from core.welcome_card import TOKEN_TABLE_DDL
+
+        try:
+            await self.execute(TOKEN_TABLE_DDL)
+            log.info("welcome_card_tokens table created by _ensure_welcome_card_token_table.")
+        except Exception as e:
+            msg = str(e)
+            if "00955" in msg or "already exists" in msg.lower():
+                pass
+            else:
+                log.error("welcome_card_tokens table could not be created: %s", e)
 
     async def get_welcome_settings(self, guild_id) -> tuple[str | None, str | None] | None:
         """Return ``(welcome_channel_id, welcome_message)`` or None if unset."""

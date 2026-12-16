@@ -1356,6 +1356,9 @@
     },
     "yetki-liste": {
       "help": "Sunucunun özel komut izinlerini listeler."
+    },
+    "welcome-card": {
+      "help": "Web panelden alınan tek kullanımlık token ile karşılama/veda kartı arka planını yükler."
     }
   },
   "common": {
@@ -4525,6 +4528,32 @@
       "saved_body": "✅ Özel metin bu sunucu için kaydedildi.",
       "saved_title": "Özel Metin Kaydedildi",
       "select_placeholder": "👋 Özelleştirilecek metni seç"
+    },
+    "welcome_card": {
+      "param_token": "Web panelden (Ayarlar -> Karşılama) oluşturulan tek kullanımlık token",
+      "param_image": "Arka plan görseli (PNG, JPG, WEBP veya GIF, en fazla 5MB)",
+      "saved_title": "Kart Arka Planı Kaydedildi",
+      "saved_body": "✅ Bu sunucunun karşılama/veda kartı arka planı güncellendi.",
+      "invalid_token_title": "Token Geçersiz",
+      "invalid_token_body": "❌ Bu yükleme tokenı geçersiz veya daha önce kullanılmış. Web panelden yeni bir token oluşturup tekrar dene.",
+      "expired_title": "Token Süresi Doldu",
+      "expired_body": "❌ Bu yükleme tokenının süresi doldu (tokenlar 15 dakika geçerlidir). Web panelden yeni bir token oluşturup tekrar dene.",
+      "wrong_guild_title": "Yanlış Sunucu",
+      "wrong_guild_body": "❌ Bu token başka bir sunucu için oluşturulmuş. Komutu, tokenın oluşturulduğu sunucuda çalıştır.",
+      "no_image_title": "Görsel Yok",
+      "no_image_body": "❌ Komuta bir görsel ekle (PNG, JPG, WEBP veya GIF, en fazla 5MB, en fazla 4000x4000 piksel).",
+      "invalid_image_title": "Geçersiz Görsel",
+      "invalid_image_body": "❌ Bu dosya desteklenen bir görsel değil. Lütfen PNG, JPG, WEBP veya GIF dosyası kullan.",
+      "too_large_title": "Görsel Çok Büyük",
+      "too_large_body": "❌ Bu görsel 5MB'tan büyük. Lütfen daha küçük bir dosya yükle; tokenın kullanılmadı.",
+      "image_too_big_title": "Görsel Boyutu Aşıldı",
+      "image_too_big_body": "❌ Bu görsel 4000x4000 pikseli (veya 10 megapikseli) aşıyor. Lütfen boyutunu küçült; tokenın kullanılmadı.",
+      "permission_title": "Yetki Reddedildi",
+      "permission_body": "❌ Kart arka planını yalnızca sunucu yöneticileri (veya setup yetkisi verilen üyeler) değiştirebilir.",
+      "guild_only_title": "Yalnızca Sunucuda",
+      "guild_only_body": "❌ Bu komutu, kart arka planını değiştirmek istediğin sunucunun içinde çalıştır.",
+      "failed_title": "Yükleme Başarısız",
+      "failed_body": "❌ Kart arka planı kaydedilemedi. Biraz sonra tekrar dene."
     }
   },
   "starboard": {

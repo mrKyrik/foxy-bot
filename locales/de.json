@@ -1356,6 +1356,9 @@
     },
     "yetki-liste": {
       "help": "Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf."
+    },
+    "welcome-card": {
+      "help": "Lädt den Hintergrund der Willkommens-/Abschiedskarte mit einem Einmal-Token aus dem Webpanel hoch."
     }
   },
   "common": {
@@ -4539,6 +4542,32 @@
       "saved_body": "✅ Der eigene Text wurde für diesen Server gespeichert.",
       "saved_title": "Eigener Text gespeichert",
       "select_placeholder": "👋 Wähle einen Text zum Anpassen"
+    },
+    "welcome_card": {
+      "param_token": "Einmal-Token aus dem Webpanel (Einstellungen -> Willkommen)",
+      "param_image": "Hintergrundbild (PNG, JPG, WEBP oder GIF, bis 5MB)",
+      "saved_title": "Kartenhintergrund gespeichert",
+      "saved_body": "✅ Der Hintergrund der Willkommens-/Abschiedskarte wurde für diesen Server aktualisiert.",
+      "invalid_token_title": "Token ungültig",
+      "invalid_token_body": "❌ Dieses Upload-Token ist ungültig oder wurde bereits verwendet. Erstelle ein neues Token im Webpanel und versuche es erneut.",
+      "expired_title": "Token abgelaufen",
+      "expired_body": "❌ Dieses Upload-Token ist abgelaufen (Tokens sind 15 Minuten gültig). Erstelle ein neues Token im Webpanel und versuche es erneut.",
+      "wrong_guild_title": "Falscher Server",
+      "wrong_guild_body": "❌ Dieses Token wurde für einen anderen Server erstellt. Führe den Befehl auf dem Server aus, für den das Token erstellt wurde.",
+      "no_image_title": "Kein Bild",
+      "no_image_body": "❌ Hänge dem Befehl ein Bild an (PNG, JPG, WEBP oder GIF, bis 5MB, höchstens 4000x4000 Pixel).",
+      "invalid_image_title": "Ungültiges Bild",
+      "invalid_image_body": "❌ Diese Datei ist kein unterstütztes Bild. Bitte verwende eine PNG-, JPG-, WEBP- oder GIF-Datei.",
+      "too_large_title": "Bild zu groß",
+      "too_large_body": "❌ Dieses Bild ist größer als 5MB. Bitte lade eine kleinere Datei hoch; dein Token wurde nicht verwendet.",
+      "image_too_big_title": "Bild zu groß",
+      "image_too_big_body": "❌ Dieses Bild überschreitet 4000x4000 Pixel (oder 10 Megapixel). Bitte verkleinere es; dein Token wurde nicht verwendet.",
+      "permission_title": "Zugriff verweigert",
+      "permission_body": "❌ Nur Server-Administratoren (oder Mitglieder mit Setup-Berechtigung) können den Kartenhintergrund ändern.",
+      "guild_only_title": "Nur auf einem Server",
+      "guild_only_body": "❌ Führe diesen Befehl auf dem Server aus, dessen Kartenhintergrund du ändern möchtest.",
+      "failed_title": "Upload fehlgeschlagen",
+      "failed_body": "❌ Der Kartenhintergrund konnte nicht gespeichert werden. Versuche es in einer Weile erneut."
     }
   },
   "starboard": {

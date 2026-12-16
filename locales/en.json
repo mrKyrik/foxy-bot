@@ -1356,6 +1356,9 @@
     },
     "yetki-liste": {
       "help": "Lists this server's custom command permissions."
+    },
+    "welcome-card": {
+      "help": "Uploads the welcome/goodbye card background using a one-time token from the web panel."
     }
   },
   "common": {
@@ -4539,6 +4542,32 @@
       "saved_body": "✅ The custom text was saved for this server.",
       "saved_title": "Custom Text Saved",
       "select_placeholder": "👋 Select a text to customize"
+    },
+    "welcome_card": {
+      "param_token": "One-time token minted in the web panel (Settings -> Welcome)",
+      "param_image": "Background image (PNG, JPG, WEBP or GIF, up to 5MB)",
+      "saved_title": "Card Background Saved",
+      "saved_body": "✅ The welcome/goodbye card background was updated for this server.",
+      "invalid_token_title": "Token Invalid",
+      "invalid_token_body": "❌ This upload token is invalid or was already used. Mint a new token in the web panel and try again.",
+      "expired_title": "Token Expired",
+      "expired_body": "❌ This upload token has expired (tokens are valid for 15 minutes). Mint a new token in the web panel and try again.",
+      "wrong_guild_title": "Wrong Server",
+      "wrong_guild_body": "❌ This token was minted for a different server. Run the command in the server the token was minted for.",
+      "no_image_title": "No Image",
+      "no_image_body": "❌ Attach an image to the command (PNG, JPG, WEBP or GIF, up to 5MB, at most 4000x4000 pixels).",
+      "invalid_image_title": "Invalid Image",
+      "invalid_image_body": "❌ That file is not a supported image. Please use a PNG, JPG, WEBP or GIF file.",
+      "too_large_title": "Image Too Large",
+      "too_large_body": "❌ That image is larger than 5MB. Please upload a smaller file; your token was not used.",
+      "image_too_big_title": "Image Too Big",
+      "image_too_big_body": "❌ That image exceeds 4000x4000 pixels (or 10 megapixels). Please resize it; your token was not used.",
+      "permission_title": "Permission Denied",
+      "permission_body": "❌ Only server administrators (or members granted the setup permission) can change the card background.",
+      "guild_only_title": "Server Only",
+      "guild_only_body": "❌ Run this command inside the server whose card background you want to change.",
+      "failed_title": "Upload Failed",
+      "failed_body": "❌ The card background could not be saved. Try again in a bit."
     }
   },
   "starboard": {
