@@ -398,4 +398,9 @@ export default {
   'flows.error_literal_required': 'Introduce el texto literal para la condición de contenido.',
   'flows.error_emoji_required': 'Introduce un emoji para la acción de reacción.',
   'flows.emoji_hint': 'Un emoji, p. ej. 👋 o <:name:id>',
+  'flows.l2_explainer_title': 'Las reglas L2 necesitan una segunda persona para activarse',
+  'flows.l2_explainer_body': 'Esta regla es de nivel {tier}. Solo un propietario del servidor que no sea el autor de la regla puede activarla. Pulsar Activar registra automáticamente la aprobación de quien activa y activa la regla si su vista previa está vigente — el autor no puede activar su propia regla L2.',
+  'flows.save_error.l2_self_approval_denied': 'Usted escribió esta regla, por lo que no puede activarla: una regla L2 debe activarla un propietario del servidor que no sea su autor. Pida a otro administrador propietario del servidor que pulse Activar.',
+  'flows.graph_editor.edit_enabled_warning': 'Esta regla está activada actualmente. Guardar sus cambios la devolverá al estado de prueba (borrador) — dejará de ejecutarse en vivo y necesitará una nueva vista previa antes de poder activarla de nuevo.',
+  'flows.dry_run_audit_note': 'Las ejecuciones de vista previa se registran en el historial de ejecución como dry_run (auditoría); en Discord no se ejecuta nada.',
 };

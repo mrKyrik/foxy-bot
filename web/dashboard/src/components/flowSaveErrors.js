@@ -27,6 +27,10 @@ export const FLOW_SAVE_ERROR_CODES = [
   'trigger_count', 'too_many_nodes', 'no_actions', 'dangling_edge',
   'self_loop', 'duplicate_edge', 'branching', 'cycle', 'disconnected',
   'bad_edge_order', 'unknown_template_var',
+  // Enable-path denial (web/api/main.py: "Enable denied (<reason>)."):
+  // author tried to enable their own L2 rule; approver must be a
+  // guild owner who is not the author.
+  'l2_self_approval_denied',
 ];
 
 const CODE_SET = new Set(FLOW_SAVE_ERROR_CODES);

@@ -545,6 +545,9 @@ const FlowsPage = () => {
       const detail = error?.response?.data?.detail;
       if (detail === 'kill_switch_global') {
         setActionError(t('flows.error_kill_switch'));
+      } else if (parseFlowSaveError(error).code === 'l2_self_approval_denied') {
+        // Enable path: localized remediation sentence, never the raw code.
+        setActionError(localizeFlowSaveError(error, t, t('flows.error_enable')));
       } else {
         setActionError(getRequestError(error, t('flows.error_enable')));
       }
@@ -884,6 +887,7 @@ const FlowsPage = () => {
             {dryRunResult.data.guild_suspended ? t('flows.dry_run_suspended_note') : ''}
           </p>
           <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '0 0 12px' }}>{t('flows.dry_run_synthetic_note')}</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '12px', margin: '0 0 12px' }}>{t('flows.dry_run_audit_note')}</p>
           {dryRunResult.data.message && (
             <p style={{ color: '#b45309', fontSize: '13px', margin: '0 0 12px' }}>{dryRunResult.data.message}</p>
           )}
@@ -967,6 +971,12 @@ const FlowsPage = () => {
                   {rule.created_by ? t('flows.meta_owner', { owner: String(rule.created_by).slice(0, 10) }) : ''}
                   {t('flows.meta_snapshot', { count: (rule.owner_role_ids_snapshot || []).length })}
                 </p>
+                {rule.tier === 'L2' && (
+                  <div style={{ border: '1px solid var(--panel-border)', borderRadius: '8px', padding: '8px 10px' }}>
+                    <strong style={{ fontSize: '12px' }}>{t('flows.l2_explainer_title')}</strong>
+                    <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>{t('flows.l2_explainer_body', { tier: rule.tier })}</p>
+                  </div>
+                )}
                 {renderRecentExecutions(rule.id)}
                 {locked && !isEnabled && (
                   <p style={{ margin: 0, fontSize: '12px', color: '#b45309', display: 'flex', gap: '6px', alignItems: 'center' }}>
@@ -1142,6 +1152,12 @@ const FlowsPage = () => {
               <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }}>
                 {t('flows.timeout_note', { max: limits.timeout_max_minutes || 60 })}
               </p>
+            )}
+            {formData.actions.some((a) => tierOf(a.kind) === 'L2') && (
+              <div style={{ border: '1px solid var(--panel-border)', borderRadius: '8px', padding: '8px 10px' }}>
+                <strong style={{ fontSize: '12px' }}>{t('flows.l2_explainer_title')}</strong>
+                <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>{t('flows.l2_explainer_body', { tier: 'L2' })}</p>
+              </div>
             )}
           </div>
 

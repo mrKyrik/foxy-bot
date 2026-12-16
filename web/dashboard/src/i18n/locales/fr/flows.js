@@ -398,4 +398,9 @@ export default {
   'flows.error_literal_required': 'Saisissez le texte littéral pour la condition de contenu.',
   'flows.error_emoji_required': 'Saisissez un emoji pour l’action de réaction.',
   'flows.emoji_hint': 'Un emoji, ex. 👋 ou <:name:id>',
+  'flows.l2_explainer_title': 'Les règles L2 nécessitent une deuxième personne pour être activées',
+  'flows.l2_explainer_body': 'Cette règle est de niveau {tier}. Seul un propriétaire du serveur qui n’est pas l’auteur de la règle peut l’activer. Appuyer sur Activer enregistre automatiquement l’approbation de la personne qui active et active la règle si son aperçu est à jour — l’auteur ne peut pas activer sa propre règle L2.',
+  'flows.save_error.l2_self_approval_denied': 'Vous avez écrit cette règle, vous ne pouvez donc pas l’activer : une règle L2 doit être activée par un propriétaire du serveur qui n’en est pas l’auteur. Demandez à un autre administrateur propriétaire du serveur d’appuyer sur Activer.',
+  'flows.graph_editor.edit_enabled_warning': 'Cette règle est actuellement activée. Enregistrer vos modifications la ramènera à l’état de test (brouillon) — elle cessera de s’exécuter en direct et aura besoin d’un nouvel aperçu avant de pouvoir être réactivée.',
+  'flows.dry_run_audit_note': 'Les exécutions d’aperçu sont enregistrées dans l’historique d’exécution sous dry_run (audit) ; rien ne s’exécute sur Discord.',
 };

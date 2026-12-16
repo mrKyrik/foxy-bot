@@ -398,4 +398,9 @@ export default {
   'flows.error_literal_required': 'İçerik koşulu için birebir metni girin.',
   'flows.error_emoji_required': 'Tepki eylemi için tek bir emoji girin.',
   'flows.emoji_hint': 'Tek emoji, örn. 👋 veya <:name:id>',
+  'flows.l2_explainer_title': 'L2 kuralları etkinleştirmek için ikinci bir kişi gerekir',
+  'flows.l2_explainer_body': 'Bu kural {tier} düzeyindedir. Yalnızca kuralın yazarı olmayan bir sunucu sahibi etkinleştirebilir. Enable düğmesine basmak, etkinleştirenin onayını otomatik olarak kaydeder ve önizleme güncel ise kuralı etkinleştirir — yazar kendi L2 kuralını etkinleştiremez.',
+  'flows.save_error.l2_self_approval_denied': 'Bu kuralı siz yazdınız, bu yüzden etkinleştiremezsiniz: L2 kuralı, yazarı olmayan bir sunucu sahibi tarafından etkinleştirilmelidir. Başka bir sunucu sahibi yöneticiden Enable düğmesine basmasını isteyin.',
+  'flows.graph_editor.edit_enabled_warning': 'Bu kural şu anda etkin. Yaptığınız değişiklikleri kaydetmek kuralı testing durumuna çeker (taslak) — canlı çalışmayı durdurur ve yeniden etkinleştirilmeden önce yeni bir önizleme gerekir.',
+  'flows.dry_run_audit_note': 'Önizleme çalıştırmaları geçmişe dry_run (audit) olarak kaydedilir; Discord’da hiçbir şey çalışmaz.',
 };

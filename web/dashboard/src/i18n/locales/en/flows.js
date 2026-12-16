@@ -398,4 +398,9 @@ export default {
   'flows.error_literal_required': 'Enter the literal text for the content condition.',
   'flows.error_emoji_required': 'Enter one emoji for the reaction action.',
   'flows.emoji_hint': 'One emoji, e.g. 👋 or <:name:id>',
+  'flows.l2_explainer_title': 'L2 rules need a second person to enable them',
+  'flows.l2_explainer_body': 'This rule is tier {tier}. Only a guild owner who is not the rule\'s author can enable it. Pressing Enable records that enabler\'s approval automatically and enables the rule if its preview is current — the author cannot enable their own L2 rule.',
+  'flows.save_error.l2_self_approval_denied': 'You wrote this rule, so you cannot enable it: an L2 rule must be enabled by a guild owner who is not its author. Ask another guild-owner admin to press Enable.',
+  'flows.graph_editor.edit_enabled_warning': 'This rule is currently enabled. Saving your edits will move it back to testing (draft) — it will stop running live and will need a new preview before it can be enabled again.',
+  'flows.dry_run_audit_note': 'Preview runs are recorded in execution history as dry_run (audit); nothing runs on Discord.',
 };
