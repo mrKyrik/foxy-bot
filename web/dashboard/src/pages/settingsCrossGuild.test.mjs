@@ -131,3 +131,12 @@ test('stale permission: read while loading, reset on switch, late responses drop
   assert.match(guildContextSource, /if \(cancelled\) return;/);
   assert.match(guildContextSource, /return \(\) => \{ cancelled = true; \};/);
 });
+
+test('resolvedPermGuildId sync effect runs AFTER the load-effect reset prologue', () => {
+  const resetIdx = settingsPageSource.indexOf('setResolvedPermGuildId(null);');
+  const syncMatch = settingsPageSource.match(/useEffect\(\(\) => \{\s*if \(!guildPermissionLoading && activeGuildId\) setResolvedPermGuildId\(activeGuildId\);\s*\}, \[guildPermissionLoading, activeGuildId, t\]\);/);
+  assert.ok(resetIdx > 0, 'prologue reset exists');
+  assert.ok(syncMatch, 'sync effect exists with [guildPermissionLoading, activeGuildId, t]');
+  assert.ok(syncMatch.index > resetIdx,
+    'sync effect must be declared after load effect so prologue reset never leaves permissionLoading stuck true');
+});

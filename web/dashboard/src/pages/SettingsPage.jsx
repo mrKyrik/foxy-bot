@@ -325,8 +325,6 @@ const SettingsPage = () => {
   // CURRENT guild resolves (epoch guard also covers the render between a
   // guild switch and GuildContext's loading flag flipping).
   const [resolvedPermGuildId, setResolvedPermGuildId] = useState(null);
-  useEffect(() => { setResolvedPermGuildId(null); setLogStatus(null); setLogBusyKey(null); }, [activeGuildId]);
-  useEffect(() => { if (!guildPermissionLoading && activeGuildId) setResolvedPermGuildId(activeGuildId); }, [guildPermissionLoading, activeGuildId]);
   const permissionLoading = guildPermissionLoading || (!!activeGuildId && resolvedPermGuildId !== activeGuildId);
   const canWrite = !permissionLoading && (guildPermission === 'write' || guildPermission === 'owner');
   const saveReason = (canSave, saving = false) => (canSave ? undefined : (saving ? t('common.saving') : permissionLoading ? t('settings.page.permission_checking') : !canWrite ? t('settings.page.save_reason_read_only') : t('settings.page.save_reason_untouched')));
@@ -959,6 +957,13 @@ const SettingsPage = () => {
       .catch(err => { if (!stillCurrentGuild()) return; setLoadError(getRequestError(err, t('settings.page.error_load_settings'))); })
       .finally(() => { if (stillCurrentGuild()) setLoading(false); });
   }, [activeGuildId, t]);
+
+  // Declared after the load effect so its reset prologue (setResolvedPermGuildId(null))
+  // cannot clobber a permission state that already settled before SettingsPage mounted
+  // or when locale `t` changes.
+  useEffect(() => {
+    if (!guildPermissionLoading && activeGuildId) setResolvedPermGuildId(activeGuildId);
+  }, [guildPermissionLoading, activeGuildId, t]);
 
 
   const handleGiveawayCancel = async (gw) => {

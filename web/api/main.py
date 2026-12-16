@@ -129,7 +129,7 @@ app.add_middleware(
 
 from fastapi.responses import JSONResponse
 
-RATE_LIMIT = 10 # 10 requests max
+RATE_LIMIT = 40 # 40 requests max (SettingsPage mounts ~15 parallel GETs)
 RATE_LIMIT_PERIOD = 2 # per 2 seconds
 
 # Paths that never consume rate-limit budget: CORS preflight is handled
