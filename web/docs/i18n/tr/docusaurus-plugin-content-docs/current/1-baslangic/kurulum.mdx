@@ -1,0 +1,186 @@
+---
+title: Kumiho Kurulumu ve Çalıştırma
+sidebar_position: 1
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 🚀 Kumiho Bot Kurulumu ve Geliştirici Ortamı Kılavuzu
+
+Kumiho Bot'u kendi yerel geliştirme ortamınızda çalıştırmanız veya mevcut sunucunuzda kullanıma almanız için gereken tüm adımlar aşağıda ayrıntılı olarak açıklanmıştır.
+
+---
+
+## 1. Discord Geliştirici Portalı Yapılandırması
+
+Botun Discord API'ye bağlanabilmesi ve mesajları, ses durumlarını ve üyeleri dinleyebilmesi için **Privileged Gateway Intents** (Ayrıcalıklı Ağ Geçidi Niyetleri) gerekir:
+
+1. [Discord Geliştirici Portalı](https://discord.com/developers/applications)'na gidin.
+2. Yeni bir uygulama oluşturun (New Application) ve **Bot** sekmesine geçin.
+3. **Privileged Gateway Intents** başlığı altında aşağıdaki 3 anahtarı açın:
+   - **Presence Intent**
+   - **Server Members Intent**
+   - **Message Content Intent** (Komutların okunabilmesi için gereklidir)
+4. Bot Token'ınızı kopyalayın.
+
+---
+
+## 2. Ortam Değişkenleri (`.env`)
+
+Proje kök dizininde bir `.env` dosyası oluşturun ve aşağıdaki anahtarları tanımlayın:
+
+```env
+# Discord Yapılandırması
+DISCORD_TOKEN=MTAyND...Buraya_Bot_Tokeninizi_Yazin
+OWNER_ID=123456789012345678
+
+# Oracle Autonomous Database Bilgileri
+DB_USER=ADMIN
+DB_PASSWORD=SuperGucluSifreniz123!
+DB_DSN=kumihodb_high
+
+# Web & OAuth2 (names must match web/api/main.py exactly)
+DISCORD_CLIENT_ID=102456789012345678
+DISCORD_CLIENT_SECRET=Buraya_Client_Secret_Yazin
+DISCORD_REDIRECT_URI=https://admin-foxy.duckdns.org/auth/callback
+JWT_SECRET=super_secret_jwt_key
+
+# Oracle wallet directory (unzip your downloaded wallet here; if unset, core/wallet/ is used)
+KUMIHO_WALLET_DIR=/path/to/kumihodb_wallet
+```
+
+> **Oracle wallet notu:** `DB_DSN=kumihodb_high` değeri, Oracle Autonomous Database konsolunuzdan indirdiğiniz wallet'ın içinde tanımlı bir TNS takma adıdır — taze bir klonda bu değer mevcut değildir. Wallet'ı indirin (Cloud TNS biçimi), tek bir dizine açın ve `KUMIHO_WALLET_DIR` değerini o dizine işaret edin (bot wallet'ı oradan okur; kod `wallet_password` değerini aynı `DB_PASSWORD` değerinden geçirir). `KUMIHO_WALLET_DIR` ayarlanmamışsa bunun yerine `core/database.py` dosyasının yanındaki `core/wallet/` dizini kullanılır.
+
+Kaynak Kodu Görüntüle: [core/database.py#L43-L52](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L43-L52)
+
+---
+
+## 3. Bağımlılıkları Kurma ve Çalıştırma
+
+**Python 3.11+** (CI 3.12 çalıştırır — `python3 --version` ile kontrol edin) ve `git` gereklidir. Önce depoyu klonlayın:
+
+```bash
+git clone https://github.com/mrKyrik/foxy-bot.git
+cd foxy-bot
+```
+
+### Yerel Ortam (WSL / Linux Önerilir)
+Proje, Linux çekirdeği ve WSL üzerinde optimize edilmiştir:
+
+```bash
+# 1. Sanal ortamı oluşturun ve aktifleştirin
+python3 -m venv venv
+source venv/bin/activate
+
+# 2. Gereksinimleri yükleyin
+pip install -r requirements.txt
+
+# 3. Botu doğrudan başlatın
+python3 main.py
+```
+
+### PM2 Süreç Yöneticisi ile Arka Planda Çalıştırma
+Canlı ortamda, botun çökme durumunda otomatik olarak yeniden başlaması için PM2 kullanılmalıdır:
+
+```bash
+# PM2 ile botu daemon olarak başlatma
+pm2 start ecosystem.config.js
+pm2 save
+pm2 logs kumiho-bot
+```
+
+### Botu sunucunuza ekleme (davet)
+
+Bot, sunucunuzun üyesi olana kadar komutları yanıtlayamaz. **Kendi** uygulamanızın istemci kimliğiyle (1. adımdaki / `DISCORD_CLIENT_ID`) bir davet URL'si oluşturun ve Discord'a giriş yapmış haldeyken bir tarayıcıda açın; sunucuyu seçin ve onaylayın. Dokümantasyon üst çubuğundaki davet bağlantısı, dağıtımın kendi istemci kimliğini kullanır, bu yüzden kendi barındırdığınız bot için çalışmaz — kendi kimliğinizi yazın:
+
+```
+https://discord.com/oauth2/authorize?client_id=<DISCORD_CLIENT_ID>&permissions=8&scope=bot%20applications.commands
+```
+
+### İlk komut doğrulaması
+
+1. Botu başlatın (yukarıdaki iki yoldan biri) ve giriş yapmasını / hazır mesajını yazdırmasını bekleyin.
+2. Davet ettiğiniz sunucunun herhangi bir kanalında **`f.ping`** yazın (veya `/ping` eğik çizgi komutunu kullanın). Ağ geçidi gecikmesiyle gelen bir pong yanıtı, token'ın, niyetlerin, davetin ve önek'in çalıştığı anlamına gelir.
+3. Ancak bundan sonra aşağıdaki 4. adımdaki etkileşimli kuruluma devam edin. `f.ping` yanıt alamazsa, başka bir şeyi hata ayıklamadan önce bot token'ını, 1. adımdaki üç ayrıcalıklı niyetin açık olduğunu ve konsol/PM2 loglarını kontrol edin.
+
+---
+
+## 4. Etkileşimli Sunucu Kurulumu (`f.setup`)
+
+Botu sunucunuza ekledikten sonra, kanalları ve rolleri tek tek ayarlamak yerine `f.setup` komutuyla açılan arayüzü kullanabilirsiniz.
+
+Kaynak Kodu Görüntüle: [Commands/administration/setup.py#L1489-L1518](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L1489-L1518)
+
+<DiscordEmbed 
+  color="#5865F2" 
+  title="🦊 Kumiho Bot Genel Kurulum Paneli" 
+  description="Lütfen yapılandırmak istediğiniz modülü aşağıdaki menüden seçin.
+• **Log Sistemi:** Olay kayıt kanalları ve şalterler
+• **Özel Ses:** Dinamik geçici ses odaları
+• **Destek (Ticket):** Yetkili yardım biletleri
+• **Seviye:** XP oranları, rol ödülleri ve çarpanlar">
+  *Seçim Menüsü: [Modül Seçiniz...]*
+</DiscordEmbed>
+
+### `setup` Komutu Nasıl Çalışır:
+1. `f.setup` komutu çalıştırıldığında [`SetupMainView`](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L1489) yüklenir.
+2. Açılır menüden bir kategori (örn. "Log Sistemi") seçildiğinde ilgili alt görünüm (`LogSetupView`), `interaction.response.edit_message` ile dinamik olarak güncellenir.
+3. Kullanıcı "Hızlı Kurulum" düğmesine tıklayarsa bot, sunucuda kategorileri ve kanalları otomatik olarak açar, izinleri yapılandırır ve veritabanına kaydeder.
+
+---
+
+## 5. Kopyala-Yapıştır: Kendi Botunuza bir `setup` Düğme Paneli Ekleme
+
+Yeni başlayan geliştiriciler için `discord.ui.View` kullanan basit, düğme tabanlı bir kurulum paneli şablonu:
+
+```python
+"""
+setup_panel_template.py
+discord.py 2.x buton ve view mimarisi kullanan interaktif kontrol paneli.
+"""
+
+import discord
+from discord.ext import commands
+
+class QuickSetupView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=180) # 3 dakika sonra butonlar devre dışı kalır
+
+    @discord.ui.button(label="🚀 Hızlı Log Kurulumu", style=discord.ButtonStyle.primary, emoji="📁")
+    async def quick_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+        # 3 saniye kuralı: Zaman alan işlemlerden önce defer çağrılır
+        await interaction.response.defer(ephemeral=True)
+        
+        guild = interaction.guild
+        # Örnek: Kategori ve kanal açma
+        category = await guild.create_category("Kumiho Loglar")
+        log_channel = await guild.create_text_channel("💬-mesaj-log", category=category)
+        
+        button.disabled = True
+        button.label = "✅ Kurulum Tamamlandı"
+        await interaction.edit_original_response(
+            content=f"Başarılı! Log kanalı oluşturuldu: {log_channel.mention}",
+            view=self
+        )
+
+    @discord.ui.button(label="❌ Kapat", style=discord.ButtonStyle.secondary)
+    async def close_panel(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.message.delete()
+
+class SetupCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+
+    @commands.command(name="setup")
+    @commands.has_permissions(administrator=True)
+    async def setup_cmd(self, ctx: commands.Context):
+        embed = discord.Embed(
+            title="⚙️ Sunucu Hızlı Yapılandırma Paneli",
+            description="Aşağıdaki butonları kullanarak otomatik kurulumu başlatabilirsiniz.",
+            color=discord.Color.blurple()
+        )
+        await ctx.send(embed=embed, view=QuickSetupView())
+
+async def setup(bot):
+    await bot.add_cog(SetupCog(bot))
+```
