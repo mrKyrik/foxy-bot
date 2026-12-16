@@ -669,7 +669,7 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             )
 
         await self.bot.db.execute(
-            "INSERT OR REPLACE INTO suggestion_config (guild_id, channel_id) VALUES (?, ?)",
+            "INSERT INTO suggestion_config (guild_id, channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET channel_id=excluded.channel_id",
             str(ctx.guild.id), str(channel.id)
         )
         await ctx.send(
@@ -702,7 +702,7 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             )
 
         await self.bot.db.execute(
-            "INSERT OR REPLACE INTO suggestion_config (guild_id, log_channel_id) VALUES (?, ?)",
+            "INSERT INTO suggestion_config (guild_id, log_channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET log_channel_id=excluded.log_channel_id",
             str(ctx.guild.id), str(channel.id)
         )
         await ctx.send(
