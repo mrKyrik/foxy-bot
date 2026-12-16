@@ -5648,6 +5648,32 @@ async def update_welcome_settings_endpoint(guild_id: str, req: WelcomeSettingsUp
     return _welcome_payload(guild_id, row)
 
 
+@app.post("/api/settings/welcome/{guild_id}/card-token")
+async def mint_welcome_card_token_endpoint(guild_id: str, payload: dict = Depends(verify_write_access)):
+    # One-time-token mint for the Discord welcome/goodbye card background
+    # upload (/setup welcome-card), mirroring the rank background token
+    # (Commands/leveling.py _create_rank_bg_token: uuid4, 15-min TTL,
+    # expired/same-minter cleanup before insert) but stored in the
+    # guild-scoped welcome_card_tokens table (core.welcome_card) because
+    # upload_tokens is user-scoped with no guild/purpose. Write-gated
+    # like the welcome PUT above. The token is a bearer secret: it is
+    # only returned here, to the write-authorized panel user, and is
+    # consumed once from Discord inside the minted guild.
+    from core.welcome_card import create_welcome_card_token
+
+    await _ensure_shared_db_pool()
+    minted_by = payload.get("user_id") if isinstance(payload, dict) else None
+    try:
+        token, expires_at = await create_welcome_card_token(
+            shared_db, str(guild_id), minted_by)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid guild_id.")
+    except Exception:
+        logger.exception("welcome card token mint failed guild_id=%s", guild_id)
+        raise HTTPException(status_code=500, detail="Could not create the upload token.")
+    return {"token": token, "expires_at": expires_at}
+
+
 # Join auto-role (Discord: f.setup -> Role Menu -> Save auto-role,
 # RoleMenuSetupView.save_auto_callback; grant: Commands/role_menus
 # on_member_join). Same stored row the setup panel writes

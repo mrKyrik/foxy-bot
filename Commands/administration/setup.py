@@ -77,6 +77,29 @@ async def _setup_interaction_allowed(interaction: discord.Interaction) -> bool:
         return False
 
 
+async def _welcome_card_caller_allowed(ctx) -> bool:
+    """Permission bar for ``/setup welcome-card``: the same setup-owner
+    bar the welcome panel uses (administrator or guild owner pass
+    directly, otherwise the ``setup``/``owner`` DB role check via
+    ``evaluate_kumiho_permissions``). Fail-closed on any error. The
+    decorator enforces it too; this in-body check keeps direct callback
+    invocation (and prefix paths) behind the same bar."""
+    author = getattr(ctx, "author", None)
+    guild = getattr(ctx, "guild", None)
+    if author is None or guild is None:
+        return False
+    perms = getattr(author, "guild_permissions", None)
+    if perms is not None and getattr(perms, "administrator", False):
+        return True
+    if getattr(author, "id", None) is not None and author.id == getattr(guild, "owner_id", None):
+        return True
+    try:
+        return bool(await evaluate_kumiho_permissions(ctx, "setup", "owner"))
+    except Exception:
+        log.warning("welcome-card permission check failed; access denied", exc_info=True)
+        return False
+
+
 async def _grant_admin_visibility(guild, category):
     """Grant admin visibility on ``category`` after closing it to @everyone.
 
@@ -3709,6 +3732,101 @@ Legacy prefix `f.sync_roles` also works (prefix-only shim in Commands/role_sync.
         from Commands.role_sync import run_role_sync
 
         await run_role_sync(ctx)
+
+    @setup_cmd.command(
+        name="welcome-card",
+        description=app_commands.locale_str("cmd.welcome-card.help"),
+    )
+    @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(
+        token=app_commands.locale_str("setup.welcome_card.param_token"),
+        image=app_commands.locale_str("setup.welcome_card.param_image"),
+    )
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    async def setup_welcome_card(
+        self,
+        ctx: commands.Context,
+        token: str,
+        image: discord.Attachment | None = None,
+    ) -> None:
+        """Set the welcome/goodbye card background from a one-time token.
+
+        Mint a token in the web panel (Settings -> Welcome), then run
+        this command in the same server with the token and an image.
+
+        **Usage:** `{prefix}setup welcome-card <token> <image>` •
+        `/setup welcome-card token:<token> image:<image>`"""
+        await ctx.defer(ephemeral=True)
+        interaction = getattr(ctx, "interaction", None)
+        loc = await _resolve_loc(self.bot, interaction if interaction is not None else ctx)
+
+        async def _reply(embed, *, success=False):
+            if interaction is not None:
+                await interaction.followup.send(embed=embed, ephemeral=True)
+            else:
+                await ctx.send(embed=embed, ephemeral=True)
+
+        def _embed(key, color):
+            return discord.Embed(
+                title=t(f"setup.welcome_card.{key}_title", loc),
+                description=t(f"setup.welcome_card.{key}_body", loc),
+                color=color,
+            )
+
+        guild = getattr(ctx, "guild", None) or getattr(interaction, "guild", None)
+        if guild is None:
+            await _reply(_embed("guild_only", discord.Color.red()))
+            return
+        if not await _welcome_card_caller_allowed(ctx):
+            await _reply(_embed("permission", discord.Color.red()))
+            return
+
+        attachment = image
+        if attachment is None:
+            message = getattr(ctx, "message", None)
+            attachments = getattr(message, "attachments", None) or []
+            if attachments:
+                attachment = attachments[0]
+        if attachment is None:
+            await _reply(_embed("no_image", discord.Color.red()))
+            return
+
+        try:
+            content = await attachment.read()
+        except Exception:
+            log.warning("welcome-card attachment read failed", exc_info=True)
+            await _reply(_embed("failed", discord.Color.red()))
+            return
+
+        from core.welcome_card import consume_welcome_card_upload
+
+        try:
+            result = await consume_welcome_card_upload(
+                self.bot.db,
+                token=token,
+                guild_id=str(guild.id),
+                content=content,
+                filename=getattr(attachment, "filename", None),
+            )
+        except Exception:
+            log.warning("welcome-card upload failed guild_id=%s", guild.id, exc_info=True)
+            await _reply(_embed("failed", discord.Color.red()))
+            return
+
+        status = result.get("status")
+        if status == "ok":
+            await _reply(_embed("saved", discord.Color.green()), success=True)
+            return
+        key_by_status = {
+            "invalid_token": "invalid_token",
+            "wrong_guild": "wrong_guild",
+            "expired": "expired",
+            "too_large": "too_large",
+            "invalid_image": "invalid_image",
+            "image_too_big": "image_too_big",
+        }
+        await _reply(_embed(key_by_status.get(status, "failed"), discord.Color.red()))
 
 
 async def setup(bot: commands.Bot) -> None:

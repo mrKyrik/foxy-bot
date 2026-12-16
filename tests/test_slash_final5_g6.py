@@ -246,9 +246,11 @@ class TestSetupSlashGrouping(unittest.TestCase):
         self.assertIn("setup", tree)
         self.assertNotIn("sync_roles", tree)  # merged under /setup
         subs = {c.name: c for c in tree["setup"].commands}
-        self.assertEqual(set(subs), {"sync-roles"})
+        # flow16: welcome-card leaf added (one-time-token card background).
+        self.assertEqual(set(subs), {"sync-roles", "welcome-card"})
         self.assertTrue(tree["setup"].default_permissions.administrator)
         self.assertTrue(subs["sync-roles"].default_permissions.administrator)
+        self.assertTrue(subs["welcome-card"].default_permissions.administrator)
 
     def test_legacy_sync_roles_prefix_shim_keeps_aliases(self) -> None:
         cmd = self.bot.get_command("sync_roles")
