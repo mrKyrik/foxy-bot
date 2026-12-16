@@ -211,14 +211,29 @@ class TestSettingsGiveawaysAPI(unittest.IsolatedAsyncioTestCase):
         with p1, p2:
             res = await self._get(_owner_headers())
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "active": EXPECTED_ACTIVE})
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "active": EXPECTED_ACTIVE,
+                                      "web_start_enabled": api_main._giveaway_web_start_enabled()})
 
     async def test_empty_when_no_file_data(self):
         p1, p2 = self._patch_all({})
         with p1, p2:
             res = await self._get(_owner_headers())
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "active": []})
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "active": [],
+                                      "web_start_enabled": api_main._giveaway_web_start_enabled()})
+
+    async def test_web_start_gate_flag_reflects_env(self):
+        # Gate-off (the default) must be visible up front so the panel
+        # can pre-disable the start form instead of failing on submit.
+        p1, p2 = self._patch_all({})
+        with p1, p2, patch.dict(os.environ, {"FLOW_GIVEAWAY_WEB_START_ENABLED": ""}):
+            res = await self._get(_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertIs(res.json()["web_start_enabled"], False)
+        p1, p2 = self._patch_all({})
+        with p1, p2, patch.dict(os.environ, {"FLOW_GIVEAWAY_WEB_START_ENABLED": "1"}):
+            res = await self._get(_owner_headers())
+        self.assertIs(res.json()["web_start_enabled"], True)
 
     async def test_read_member_can_get(self):
         auth = _FakeAuthConn(user_permission="read")
@@ -238,7 +253,8 @@ class TestSettingsGiveawaysAPI(unittest.IsolatedAsyncioTestCase):
                 res = await self._get(_owner_headers(), params=params)
                 self.assertEqual(res.status_code, 200)
                 self.assertEqual(
-                    res.json(), {"guild_id": GUILD_ID, "active": EXPECTED_ACTIVE})
+                    res.json(), {"guild_id": GUILD_ID, "active": EXPECTED_ACTIVE,
+                                   "web_start_enabled": api_main._giveaway_web_start_enabled()})
 
     async def test_include_history_normalized_sorted_guild_filtered(self):
         p1, p2 = self._patch_all(FIXTURE)
@@ -279,7 +295,8 @@ class TestSettingsGiveawaysAPI(unittest.IsolatedAsyncioTestCase):
                                   params={"include_history": "true"})
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(),
-                         {"guild_id": GUILD_ID, "active": [], "history": []})
+                         {"guild_id": GUILD_ID, "active": [], "history": [],
+                          "web_start_enabled": api_main._giveaway_web_start_enabled()})
 
     async def test_history_capped_at_latest_20(self):
         data = {"active": [], "history": [

@@ -281,6 +281,11 @@ const SettingsPage = () => {
   const [joinVerifySaved, setJoinVerifySaved] = useState(null);
   const [joinVerifyGateEnabled, setJoinVerifyGateEnabled] = useState(false);
   const [joinVerifyTextChannels, setJoinVerifyTextChannels] = useState(null);
+  // Text-capable channels from GET /channels (text_capable_channels),
+  // shared by the queued-action pickers (giveaway start, role-menu
+  // publish) so voice/category channels the bot cannot post to are
+  // never offered. Null = payload carried no typed list (fallback).
+  const [queueTextChannels, setQueueTextChannels] = useState(null);
   const [joinVerifyChannelId, setJoinVerifyChannelId] = useState("");
   const [joinVerifyRoleId, setJoinVerifyRoleId] = useState("");
   const [joinVerifyHoldSeconds, setJoinVerifyHoldSeconds] = useState("86400");
@@ -325,6 +330,8 @@ const SettingsPage = () => {
   const [giveawayStartSaving, setGiveawayStartSaving] = useState(false);
   const [giveawayStartSuccess, setGiveawayStartSuccess] = useState("");
   const [giveawayStartError, setGiveawayStartError] = useState("");
+  const [giveawayStartPending, setGiveawayStartPending] = useState(false);
+  const [giveawayWebStartEnabled, setGiveawayWebStartEnabled] = useState(null);
   // Role menus block: list mirror of the panels the bot posts in
   // Discord (f.setup -> Role Menu), plus a bot-mediated web publish
   // form (queued request, gate default OFF; only rendered for
@@ -349,6 +356,8 @@ const SettingsPage = () => {
   const [roleMenuPublishSaving, setRoleMenuPublishSaving] = useState(false);
   const [roleMenuPublishSuccess, setRoleMenuPublishSuccess] = useState("");
   const [roleMenuPublishError, setRoleMenuPublishError] = useState("");
+  const [roleMenuPublishPending, setRoleMenuPublishPending] = useState(false);
+  const [roleMenuWebPublishEnabled, setRoleMenuWebPublishEnabled] = useState(null);
 
   // Leveling role rewards: draft rows edited locally, saved as one
   // PUT replace-all (same level_rewards table the bot grants from).
@@ -441,6 +450,7 @@ const SettingsPage = () => {
   const [discordCats, setDiscordCats] = useState([]);
   const [discordVoices, setDiscordVoices] = useState([]);
   const [discordRoles, setDiscordRoles] = useState([]);
+  const [roleMenuBotTopPosition, setRoleMenuBotTopPosition] = useState(null);
   const [discordMembers, setDiscordMembers] = useState([]);
   const [selectedCat, setSelectedCat] = useState("");
   const [selectedVoice, setSelectedVoice] = useState("");
@@ -451,6 +461,7 @@ const SettingsPage = () => {
     return axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}?include_history=true`)
       .then(res => {
         if (!stillCurrentGuild()) return;
+        if (typeof res.data.web_start_enabled === 'boolean') setGiveawayWebStartEnabled(res.data.web_start_enabled);
         setGiveaways(Array.isArray(res.data.active) ? res.data.active : []);
         setGiveawayHistory((Array.isArray(res.data.history) ? res.data.history : []).slice(0, 20));
         setGiveawaysLoaded(true);
@@ -516,6 +527,11 @@ const SettingsPage = () => {
     setGiveawayRerollSuccess("");
     setGiveawayRerollError("");
     setGiveawayStartChannelId("");
+    setGiveawayStartPending(false);
+    setGiveawayWebStartEnabled(null);
+    setRoleMenuPublishPending(false);
+    setRoleMenuWebPublishEnabled(null);
+    setQueueTextChannels(null);
     setGiveawayStartPrize("");
     setGiveawayStartWinners("1");
     setGiveawayStartDurationMinutes("");
@@ -539,6 +555,7 @@ const SettingsPage = () => {
     setResolvedPermGuildId(null);
     setSettingsStatus("");
     setSettingsAlert("");
+    setRoleMenuBotTopPosition(null);
     setPollEndConfirmId("");
     setPollEndBusyId("");
     setPollEndSuccess("");
@@ -596,6 +613,7 @@ const SettingsPage = () => {
         if (!stillCurrentGuild()) return;
         setAvailableChannels(res.data.channels || []);
         setJoinVerifyTextChannels(Array.isArray(res.data.text_capable_channels) ? res.data.text_capable_channels : null);
+        setQueueTextChannels(Array.isArray(res.data.text_capable_channels) ? res.data.text_capable_channels : null);
       })
       .catch(err => { if (!stillCurrentGuild()) return; setLoadError(getRequestError(err, t('settings.page.error_load_channels'))); });
 
@@ -608,7 +626,11 @@ const SettingsPage = () => {
       .catch(err => { if (!stillCurrentGuild()) return; setLoadError(getRequestError(err, t('settings.page.error_load_discord_channels'))); });
 
     const fetchRoles = axios.get(`${API_BASE_URL}/discord-roles/${activeGuildId}`)
-      .then(res => { if (!stillCurrentGuild()) return; setDiscordRoles(Array.isArray(res.data) ? res.data : (res.data?.roles || [])); })
+      .then(res => {
+        if (!stillCurrentGuild()) return;
+        setDiscordRoles(Array.isArray(res.data) ? res.data : (res.data?.roles || []));
+        setRoleMenuBotTopPosition(res.data?.bot_top_position ?? null);
+      })
       .catch(err => { if (!stillCurrentGuild()) return; setLoadError(getRequestError(err, t('settings.page.error_load_roles'))); });
 
     const fetchMembers = axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`)
@@ -696,6 +718,7 @@ const SettingsPage = () => {
     const fetchRoleMenus = axios.get(`${API_BASE_URL}/settings/role-menus/${activeGuildId}`)
       .then(res => {
         if (!stillCurrentGuild()) return;
+        if (typeof res.data.web_publish_enabled === 'boolean') setRoleMenuWebPublishEnabled(res.data.web_publish_enabled);
         setRoleMenus(Array.isArray(res.data.menus) ? res.data.menus : []);
         setRoleMenusLoaded(true);
       })
@@ -1028,26 +1051,46 @@ const SettingsPage = () => {
   const handleGiveawayStart = async (e) => {
     const stillCurrentGuild = currentGuildRequest();
     if (e) e.preventDefault();
+    if (giveawayStartSaving || giveawayStartPending || giveawayStartGateOff) return;
+    const prize = giveawayStartPrize.trim();
+    const channelId = giveawayStartChannelId;
+    const previousIds = new Set(giveaways.map((gw) => String(gw.message_id)));
     setGiveawayStartSaving(true);
     setGiveawayStartSuccess("");
     setGiveawayStartError("");
     try {
       await axios.post(`${API_BASE_URL}/settings/giveaways/${activeGuildId}/start`, {
-        channel_id: giveawayStartChannelId,
-        prize: giveawayStartPrize.trim(),
+        channel_id: channelId,
+        prize,
         winners_count: Number(giveawayStartWinners),
         duration_minutes: Number(giveawayStartDurationMinutes),
       });
       if (!stillCurrentGuild()) return;
       setGiveawayStartSuccess(t('settings.giveaways.start_success'));
       setGiveawayStartPrize("");
-      try {
-        const res = await axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}?include_history=true`);
-        if (!stillCurrentGuild()) return;
-        setGiveaways(Array.isArray(res.data.active) ? res.data.active : []);
-        setGiveawayHistory((Array.isArray(res.data.history) ? res.data.history : []).slice(0, 20));
-        setGiveawaysLoaded(true);
-      } catch { /* refresh is optional */ }
+      // The bot drains the queue every ~10s, so poll the active list
+      // for up to ~15s for the new entry instead of one racing
+      // refetch; resubmit stays disabled while pending (dedupe).
+      setGiveawayStartPending(true);
+      let created = null;
+      for (let attempt = 0; attempt < 6 && !created; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        try {
+          const res = await axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}?include_history=true`);
+          if (!stillCurrentGuild()) return;
+          if (typeof res.data.web_start_enabled === 'boolean') setGiveawayWebStartEnabled(res.data.web_start_enabled);
+          const active = Array.isArray(res.data.active) ? res.data.active : [];
+          setGiveaways(active);
+          setGiveawayHistory((Array.isArray(res.data.history) ? res.data.history : []).slice(0, 20));
+          setGiveawaysLoaded(true);
+          created = active.find((gw) => !previousIds.has(String(gw.message_id)) && String(gw.prize) === prize && String(gw.channel_id) === String(channelId))
+            || active.find((gw) => !previousIds.has(String(gw.message_id))) || null;
+        } catch { /* keep polling until the budget runs out */ }
+      }
+      if (!stillCurrentGuild()) return;
+      setGiveawayStartSuccess(created
+        ? t('settings.giveaways.start_created', { prize })
+        : t('settings.giveaways.start_not_visible'));
     } catch (err) {
       if (!stillCurrentGuild()) return;
       const detail = err?.response?.data?.detail;
@@ -1058,11 +1101,14 @@ const SettingsPage = () => {
         invalid_winners: 'settings.giveaways.start_invalid_winners',
         invalid_duration: 'settings.giveaways.start_invalid_duration',
       }[detail];
-      setGiveawayStartError(localized
-        ? t(localized)
-        : t(err?.response?.status === 503 ? 'settings.giveaways.start_disabled' : 'settings.giveaways.start_failed'));
+      if (detail === 'feature_disabled') setGiveawayWebStartEnabled(false);
+      // Any other 503 is an outage, not the gate: generic failure copy.
+      setGiveawayStartError(localized ? t(localized) : t('settings.giveaways.start_failed'));
     } finally {
-      if (stillCurrentGuild()) setGiveawayStartSaving(false);
+      if (stillCurrentGuild()) {
+        setGiveawayStartSaving(false);
+        setGiveawayStartPending(false);
+      }
     }
   };
 
@@ -1087,24 +1133,45 @@ const SettingsPage = () => {
   const handleRoleMenuPublish = async (e) => {
     const stillCurrentGuild = currentGuildRequest();
     if (e) e.preventDefault();
+    if (roleMenuPublishSaving || roleMenuPublishPending || roleMenuPublishGateOff) return;
+    const channelId = roleMenuPublishChannelId;
+    const previousIds = new Set(roleMenus.map((m) => String(m.menu_id || m.message_id)));
     setRoleMenuPublishSaving(true);
     setRoleMenuPublishSuccess("");
     setRoleMenuPublishError("");
     try {
       await axios.post(`${API_BASE_URL}/settings/role-menus/${activeGuildId}/publish`, {
-        channel_id: roleMenuPublishChannelId,
+        channel_id: channelId,
         role_ids: roleMenuPublishRoleIds,
         mode: roleMenuPublishMode,
       });
       if (!stillCurrentGuild()) return;
       setRoleMenuPublishSuccess(t('settings.role_menus.publish_success'));
-      setRoleMenuPublishRoleIds([]);
-      try {
-        const res = await axios.get(`${API_BASE_URL}/settings/role-menus/${activeGuildId}`);
-        if (!stillCurrentGuild()) return;
-        setRoleMenus(Array.isArray(res.data.menus) ? res.data.menus : []);
-        setRoleMenusLoaded(true);
-      } catch { /* refresh is optional */ }
+      // Poll the menus list for up to ~15s (bot drains every ~10s)
+      // instead of one racing refetch; selections stay until the
+      // panel lands and resubmit is disabled while pending (dedupe).
+      setRoleMenuPublishPending(true);
+      let created = null;
+      for (let attempt = 0; attempt < 6 && !created; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        try {
+          const res = await axios.get(`${API_BASE_URL}/settings/role-menus/${activeGuildId}`);
+          if (!stillCurrentGuild()) return;
+          if (typeof res.data.web_publish_enabled === 'boolean') setRoleMenuWebPublishEnabled(res.data.web_publish_enabled);
+          const menus = Array.isArray(res.data.menus) ? res.data.menus : [];
+          setRoleMenus(menus);
+          setRoleMenusLoaded(true);
+          created = menus.find((m) => !previousIds.has(String(m.menu_id || m.message_id)) && String(m.channel_id) === String(channelId))
+            || menus.find((m) => !previousIds.has(String(m.menu_id || m.message_id))) || null;
+        } catch { /* keep polling until the budget runs out */ }
+      }
+      if (!stillCurrentGuild()) return;
+      if (created) {
+        setRoleMenuPublishRoleIds([]);
+        setRoleMenuPublishSuccess(t('settings.role_menus.publish_created'));
+      } else {
+        setRoleMenuPublishSuccess(t('settings.role_menus.publish_not_visible'));
+      }
     } catch (err) {
       if (!stillCurrentGuild()) return;
       const detail = err?.response?.data?.detail;
@@ -1114,11 +1181,14 @@ const SettingsPage = () => {
         invalid_role_ids: 'settings.role_menus.publish_invalid_roles',
         invalid_mode: 'settings.role_menus.publish_invalid_mode',
       }[detail];
-      setRoleMenuPublishError(localized
-        ? t(localized)
-        : t(err?.response?.status === 503 ? 'settings.role_menus.publish_disabled' : 'settings.role_menus.publish_failed'));
+      if (detail === 'feature_disabled') setRoleMenuWebPublishEnabled(false);
+      // Any other 503 is an outage, not the gate: generic failure copy.
+      setRoleMenuPublishError(localized ? t(localized) : t('settings.role_menus.publish_failed'));
     } finally {
-      if (stillCurrentGuild()) setRoleMenuPublishSaving(false);
+      if (stillCurrentGuild()) {
+        setRoleMenuPublishSaving(false);
+        setRoleMenuPublishPending(false);
+      }
     }
   };
 
@@ -1449,6 +1519,30 @@ const SettingsPage = () => {
   const isReadOnlyPolls = !canWrite;
   const isReadOnlyGiveawayStart = !canWrite;
   const isReadOnlyRoleMenuPublish = !canWrite;
+  // Queued-action pickers offer text-capable channels only: the typed
+  // list from GET /channels when present, else the cached list
+  // filtered by channel_type (unknown legacy types kept), else all.
+  const queueTextChannelOptions = queueTextChannels ?? availableChannels.filter(
+    (ch) => ch.channel_type === null || ch.channel_type === undefined || ch.channel_type === "" || [0, 5].includes(Number(ch.channel_type))
+  );
+  const giveawayStartGateOff = giveawayWebStartEnabled === false;
+  const roleMenuPublishGateOff = roleMenuWebPublishEnabled === false;
+  // Mirror core.role_menus.role_ineligible_reason on whatever flags the
+  // role payload carries (managed/@everyone/administrator/position vs
+  // bot top); roles without flag data stay selectable.
+  const roleMenuRoleIneligibleKey = (role) => {
+    if (!role) return 'settings.role_menus.publish_role_everyone';
+    if (String(role.id) === String(activeGuildId) || role.is_default || role.name === '@everyone') return 'settings.role_menus.publish_role_everyone';
+    if (role.managed) return 'settings.role_menus.publish_role_managed';
+    const perms = role.permissions;
+    let isAdmin = false;
+    try {
+      isAdmin = !!(perms && typeof perms === 'object' ? perms.administrator : (perms != null && (BigInt(perms) & 8n) === 8n));
+    } catch { isAdmin = false; }
+    if (isAdmin) return 'settings.role_menus.publish_role_admin';
+    if (roleMenuBotTopPosition != null && role.position != null && Number(role.position) >= Number(roleMenuBotTopPosition)) return 'settings.role_menus.publish_role_above_bot';
+    return "";
+  };
 
   // Root cause of the unreachable Welcome panel: this column used to be
   // height:100% with no overflow, nested inside LogSystemLayout's
@@ -2194,12 +2288,13 @@ const SettingsPage = () => {
             </label>
             <select
               id="settings-giveaway-start-channel"
+              disabled={giveawayStartGateOff || giveawayStartPending}
               value={giveawayStartChannelId}
               onChange={(e) => { setGiveawayStartChannelId(e.target.value); setGiveawayStartSuccess(""); setGiveawayStartError(""); }}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '12px' }}
             >
               <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.giveaways.start_pick_channel')}</option>
-              {availableChannels.map(ch => (
+              {queueTextChannelOptions.map(ch => (
                 <option key={ch.channel_id || ch.id} value={ch.channel_id || ch.id} style={{ background: 'var(--bg-color)' }}>
                   # {ch.channel_name || ch.name}
                 </option>
@@ -2210,6 +2305,7 @@ const SettingsPage = () => {
             </label>
             <input
               id="settings-giveaway-start-prize"
+              disabled={giveawayStartGateOff || giveawayStartPending}
               type="text"
               value={giveawayStartPrize}
               maxLength={100}
@@ -2221,6 +2317,7 @@ const SettingsPage = () => {
             </label>
             <input
               id="settings-giveaway-start-winners"
+              disabled={giveawayStartGateOff || giveawayStartPending}
               type="number"
               min="1"
               max="20"
@@ -2233,6 +2330,7 @@ const SettingsPage = () => {
             </label>
             <input
               id="settings-giveaway-start-duration"
+              disabled={giveawayStartGateOff || giveawayStartPending}
               type="number"
               min="1"
               max="10080"
@@ -2250,10 +2348,15 @@ const SettingsPage = () => {
                 {giveawayStartError}
               </div>
             )}
+            {giveawayStartGateOff && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }} role="alert">
+                {t('settings.giveaways.start_disabled')}
+              </div>
+            )}
             <button
               type="submit"
-              disabled={giveawayStartSaving}
-              style={{ padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600, border: 'none', borderRadius: '8px', cursor: giveawayStartSaving ? 'not-allowed' : 'pointer', opacity: giveawayStartSaving ? 0.6 : 1 }}
+              disabled={giveawayStartSaving || giveawayStartPending || giveawayStartGateOff}
+              style={{ padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600, border: 'none', borderRadius: '8px', cursor: giveawayStartSaving || giveawayStartPending || giveawayStartGateOff ? 'not-allowed' : 'pointer', opacity: giveawayStartSaving || giveawayStartPending || giveawayStartGateOff ? 0.6 : 1 }}
             >
               {giveawayStartSaving ? t('common.loading') : t('settings.giveaways.start_button')}
             </button>
@@ -2388,12 +2491,13 @@ const SettingsPage = () => {
             </label>
             <select
               id="settings-role-menu-publish-channel"
+              disabled={roleMenuPublishGateOff || roleMenuPublishPending}
               value={roleMenuPublishChannelId}
               onChange={(e) => { setRoleMenuPublishChannelId(e.target.value); setRoleMenuPublishSuccess(""); setRoleMenuPublishError(""); }}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '12px' }}
             >
               <option value="" style={{ background: 'var(--bg-color)' }}>{t('settings.role_menus.publish_pick_channel')}</option>
-              {availableChannels.map(ch => (
+              {queueTextChannelOptions.map(ch => (
                 <option key={ch.channel_id || ch.id} value={ch.channel_id || ch.id} style={{ background: 'var(--bg-color)' }}>
                   # {ch.channel_name || ch.name}
                 </option>
@@ -2404,6 +2508,7 @@ const SettingsPage = () => {
             </label>
             <select
               id="settings-role-menu-publish-mode"
+              disabled={roleMenuPublishGateOff || roleMenuPublishPending}
               value={roleMenuPublishMode}
               onChange={(e) => { setRoleMenuPublishMode(e.target.value); setRoleMenuPublishSuccess(""); setRoleMenuPublishError(""); }}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '12px' }}
@@ -2424,15 +2529,16 @@ const SettingsPage = () => {
                   const roleId = String(role.id);
                   const selected = roleMenuPublishRoleIds.includes(roleId);
                   const cap = roleMenuPublishMode === 'buttons' ? 5 : 25;
+                  const ineligibleKey = roleMenuRoleIneligibleKey(role);
                   return (
-                    <label key={roleId} style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontSize: '0.9rem', cursor: 'pointer' }}>
+                    <label key={roleId} style={{ display: 'flex', alignItems: 'center', gap: '8px', color: ineligibleKey ? 'var(--text-muted)' : 'var(--text-secondary)', fontSize: '0.9rem', cursor: ineligibleKey ? 'not-allowed' : 'pointer' }}>
                       <input
                         type="checkbox"
                         checked={selected}
-                        disabled={!selected && roleMenuPublishRoleIds.length >= cap}
+                        disabled={!!ineligibleKey || roleMenuPublishGateOff || roleMenuPublishPending || (!selected && roleMenuPublishRoleIds.length >= cap)}
                         onChange={(e) => handleRoleMenuPublishRoleToggle(roleId, e.target.checked)}
                       />
-                      @{role.name}
+                      @{role.name}{ineligibleKey ? ` (${t(ineligibleKey)})` : ''}
                     </label>
                   );
                 })}
@@ -2448,10 +2554,15 @@ const SettingsPage = () => {
                 {roleMenuPublishError}
               </div>
             )}
+            {roleMenuPublishGateOff && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }} role="alert">
+                {t('settings.role_menus.publish_disabled')}
+              </div>
+            )}
             <button
               type="submit"
-              disabled={roleMenuPublishSaving}
-              style={{ padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600, border: 'none', borderRadius: '8px', cursor: roleMenuPublishSaving ? 'not-allowed' : 'pointer', opacity: roleMenuPublishSaving ? 0.6 : 1 }}
+              disabled={roleMenuPublishSaving || roleMenuPublishPending || roleMenuPublishGateOff}
+              style={{ padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600, border: 'none', borderRadius: '8px', cursor: roleMenuPublishSaving || roleMenuPublishPending || roleMenuPublishGateOff ? 'not-allowed' : 'pointer', opacity: roleMenuPublishSaving || roleMenuPublishPending || roleMenuPublishGateOff ? 0.6 : 1 }}
             >
               {roleMenuPublishSaving ? t('common.loading') : t('settings.role_menus.publish_button')}
             </button>

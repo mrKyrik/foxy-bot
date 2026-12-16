@@ -203,7 +203,8 @@ class TestSettingsRoleMenusAPI(unittest.IsolatedAsyncioTestCase):
         with p1, p2, p3:
             res = await self._get(_owner_headers())
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "menus": EXPECTED_MENUS})
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "menus": EXPECTED_MENUS,
+                                      "web_publish_enabled": api_main._role_menu_web_publish_enabled()})
         self.assertEqual(shared.list_guild_ids, [GUILD_ID])
 
     async def test_empty_when_no_menus(self):
@@ -212,7 +213,21 @@ class TestSettingsRoleMenusAPI(unittest.IsolatedAsyncioTestCase):
         with p1, p2, p3:
             res = await self._get(_owner_headers())
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "menus": []})
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "menus": [],
+                                      "web_publish_enabled": api_main._role_menu_web_publish_enabled()})
+
+    async def test_web_publish_gate_flag_reflects_env(self):
+        shared = _FakeSharedDb()
+        p1, p2, p3 = self._patch_all(shared)
+        with p1, p2, p3, patch.dict(os.environ, {"FLOW_ROLE_MENU_WEB_PUBLISH_ENABLED": ""}):
+            res = await self._get(_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertIs(res.json()["web_publish_enabled"], False)
+        shared = _FakeSharedDb()
+        p1, p2, p3 = self._patch_all(shared)
+        with p1, p2, p3, patch.dict(os.environ, {"FLOW_ROLE_MENU_WEB_PUBLISH_ENABLED": "1"}):
+            res = await self._get(_owner_headers())
+        self.assertIs(res.json()["web_publish_enabled"], True)
 
     async def test_read_member_can_get(self):
         # Read-gating: verify_guild_access only (no write required),

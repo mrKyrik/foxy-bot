@@ -2190,7 +2190,11 @@ def get_discord_roles(guild_id: str, _: dict = Depends(verify_guild_access)):
         res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/roles", headers=headers, timeout=5)
         if res.status_code == 200:
             roles = res.json()
-            return {"roles": [{"id": str(r["id"]), "name": r["name"], "color": r.get("color", 0)} for r in roles if r["name"] != "@everyone"]}
+            return {"roles": [{"id": str(r["id"]), "name": r["name"], "color": r.get("color", 0),
+                                "managed": bool(r.get("managed", False)),
+                                "permissions": str(r.get("permissions", "0")),
+                                "position": int(r.get("position") or 0)}
+                               for r in roles if r["name"] != "@everyone" and str(r["id"]) != str(guild_id)]}
     except Exception:
         logger.error("Roles fetch error", exc_info=True)
     return {"roles": []}
@@ -5590,7 +5594,8 @@ def _role_menu_payload(guild_id: str, menus) -> dict:
             "channel_id": str(menu["channel_id"]) if menu.get("channel_id") is not None else None,
             "guild_id": str(menu.get("guild_id") or guild_id),
         })
-    return {"guild_id": str(guild_id), "menus": items}
+    return {"guild_id": str(guild_id), "menus": items,
+            "web_publish_enabled": _role_menu_web_publish_enabled()}
 
 
 @app.get("/api/settings/role-menus/{guild_id}")
@@ -6114,7 +6119,8 @@ def _giveaways_payload(guild_id: str, data: dict, include_history: bool = False)
             continue
         active.append(_normalized_giveaway(gw))
     active.sort(key=lambda g: (g["end_time"] is None, g["end_time"] or 0))
-    payload = {"guild_id": str(guild_id), "active": active}
+    payload = {"guild_id": str(guild_id), "active": active,
+               "web_start_enabled": _giveaway_web_start_enabled()}
     if include_history:
         history = []
         for gw in data.get("history") or []:
