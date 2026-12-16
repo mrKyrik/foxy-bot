@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useRef, useId } from "react";
+import { useState, useEffect, useContext, useRef, useId, useCallback } from "react";
 import { Shield, Plus, Trash2, User, Users, AlertTriangle, ChevronDown, Check, Search } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
@@ -8,8 +8,43 @@ import { GuildContext } from "../GuildContext";
 import { getRequestError } from "../utils/apiError";
 import { useLocale } from '../i18n/LocaleContext.jsx';
 
+// --- Paged member search (flow19) ---
+// GET /discord-members/{guild} is paged only when params are present:
+// any of q/limit/offset switches the bare legacy array to the envelope
+// {members,total,matched,limit,offset,q} (flow15 membersapi). The member
+// picker below adopts that envelope with a debounced q and limit/offset
+// pages appended (deduped by id); every other consumer of the endpoint
+// and the role picker keep the legacy bare-list / client-filter behaviour.
+const MEMBER_PAGE_SIZE = 50;
+const MEMBER_SEARCH_DEBOUNCE_MS = 250;
+
+const normalizeMembersEnvelope = (data) => {
+  if (Array.isArray(data)) {
+    return { members: data, matched: data.length, total: data.length };
+  }
+  if (data && Array.isArray(data.members)) {
+    return {
+      members: data.members,
+      matched: typeof data.matched === "number" ? data.matched : data.members.length,
+      total: typeof data.total === "number" ? data.total : data.members.length,
+    };
+  }
+  return { members: [], matched: 0, total: 0 };
+};
+
+const dedupeMembersById = (existing, incoming) => {
+  const seen = new Set(existing.map((m) => m.id));
+  const merged = [...existing];
+  for (const member of incoming || []) {
+    if (!member || !member.id || seen.has(member.id)) continue;
+    seen.add(member.id);
+    merged.push(member);
+  }
+  return merged;
+};
+
 // --- Custom Select Component ---
-const SearchableSelect = ({ items, type, value, onChange, placeholder, id }) => {
+const SearchableSelect = ({ items, type, value, onChange, placeholder, id, onPagedSearch }) => {
   const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -19,6 +54,88 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder, id }) => 
   const triggerRef = useRef(null);
   // External <label> is linked by id: htmlFor={id} + aria-labelledby here.
   const labelId = id ? `${id}-label` : undefined;
+
+  // Remote paging applies to the member picker only. Role selects never
+  // receive onPagedSearch and keep the client-side filter below exactly.
+  const isRemote = type === "user" && typeof onPagedSearch === "function";
+  // Rows are tagged with the search callback they were fetched through.
+  // The parent callback is rebound per guild (useCallback on
+  // activeGuildId), so pages from a previous guild derive to empty here
+  // instead of needing a reset effect; stale responses are also dropped
+  // by the request-sequence guard below.
+  const [remoteState, setRemoteState] = useState({ items: [], search: null });
+  const remoteItems = remoteState.search === onPagedSearch ? remoteState.items : [];
+  const remoteMatchedRef = useRef(null);
+  const remoteOffsetRef = useRef(0);
+  const remoteQueryRef = useRef(null);
+  const remoteLoadingRef = useRef(false);
+  const requestSeqRef = useRef(0);
+
+  // Debounced first page for the current query while the dropdown is open.
+  useEffect(() => {
+    if (!isRemote || !isOpen) return;
+    const seq = ++requestSeqRef.current;
+    const searchFn = onPagedSearch;
+    const timer = setTimeout(async () => {
+      remoteLoadingRef.current = true;
+      try {
+        const page = normalizeMembersEnvelope(
+          await searchFn({ q: query, limit: MEMBER_PAGE_SIZE, offset: 0 }),
+        );
+        if (seq !== requestSeqRef.current) return;
+        setRemoteState({ items: dedupeMembersById([], page.members), search: searchFn });
+        remoteMatchedRef.current = page.matched;
+        remoteOffsetRef.current = MEMBER_PAGE_SIZE;
+        remoteQueryRef.current = query;
+      } catch {
+        if (seq !== requestSeqRef.current) return;
+        // Degrade to the existing empty state below, never a crash.
+        setRemoteState({ items: [], search: searchFn });
+        remoteMatchedRef.current = 0;
+        remoteOffsetRef.current = 0;
+        remoteQueryRef.current = query;
+      } finally {
+        if (seq === requestSeqRef.current) remoteLoadingRef.current = false;
+      }
+    }, MEMBER_SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [isRemote, isOpen, query, onPagedSearch]);
+
+  // Next offset page, appended deduped by id. A failed later page keeps
+  // the rows already loaded and stops paging instead of crashing.
+  const loadNextMembersPage = async () => {
+    if (!isRemote || !isOpen || remoteLoadingRef.current) return;
+    if (remoteState.search !== onPagedSearch) return;
+    if (remoteMatchedRef.current === null || remoteOffsetRef.current >= remoteMatchedRef.current) return;
+    const q = remoteQueryRef.current ?? query;
+    const offset = remoteOffsetRef.current;
+    const seq = requestSeqRef.current;
+    const searchFn = onPagedSearch;
+    remoteLoadingRef.current = true;
+    try {
+      const page = normalizeMembersEnvelope(
+        await searchFn({ q, limit: MEMBER_PAGE_SIZE, offset }),
+      );
+      if (seq !== requestSeqRef.current) return;
+      setRemoteState((prev) => (prev.search === searchFn
+        ? { items: dedupeMembersById(prev.items, page.members), search: searchFn }
+        : prev));
+      remoteMatchedRef.current = page.matched;
+      remoteOffsetRef.current = offset + MEMBER_PAGE_SIZE;
+    } catch {
+      if (seq !== requestSeqRef.current) return;
+      remoteMatchedRef.current = remoteOffsetRef.current;
+    } finally {
+      if (seq === requestSeqRef.current) remoteLoadingRef.current = false;
+    }
+  };
+
+  const onListboxScroll = (e) => {
+    const el = e.currentTarget;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) {
+      loadNextMembersPage();
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -30,12 +147,15 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder, id }) => 
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredItems = items.filter((item) => {
+  // Remote member rows arrive already filtered by the server-side q, so
+  // they are shown as fetched; role rows keep the local filter verbatim.
+  const filteredItems = isRemote ? remoteItems : items.filter((item) => {
     const name = type === "role" ? item.name : item.username;
     return name.toLowerCase().includes(query.toLowerCase());
   });
 
-  const selectedItem = items.find((i) => i.id === value);
+  const selectedItem = items.find((i) => i.id === value)
+    || (isRemote ? remoteItems.find((i) => i.id === value) : undefined);
 
   const selectItem = (item) => {
     onChange(item.id); setIsOpen(false); setQuery(""); setActiveIndex(-1);
@@ -129,7 +249,7 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder, id }) => 
                 style={{ width: '100%', background: 'transparent', border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: '0.9rem' }}
               />
             </div>
-            <div role="listbox" id={listboxId} style={{ maxHeight: '200px', overflowY: 'auto' }}>
+            <div role="listbox" id={listboxId} style={{ maxHeight: '200px', overflowY: 'auto' }} onScroll={isRemote ? onListboxScroll : undefined}>
               {filteredItems.length === 0 ? (
                 <div style={{ padding: '12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>{t('pages.panelauth.no_results')}</div>
               ) : (
@@ -195,17 +315,32 @@ const PanelAuthPage = () => {
   const [newTargetType, setNewTargetType] = useState("role");
   const [newPermission, setNewPermission] = useState("read");
 
+  // Paged member pages for the user picker (flow19): params present ->
+  // envelope shape. Pages also enrich discordMembers (deduped by id) so
+  // permission rows keep resolving names for members already searched.
+  const fetchMembersPage = useCallback(async ({ q, limit, offset }) => {
+    if (!activeGuildId) return { members: [], matched: 0, total: 0 };
+    const res = await axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`, {
+      params: { q, limit, offset },
+    });
+    const page = normalizeMembersEnvelope(res.data);
+    setDiscordMembers((prev) => dedupeMembersById(prev, page.members));
+    return page;
+  }, [activeGuildId]);
+
   const fetchData = async () => {
     try {
       setLoading(true);
       const [authRes, rolesRes, membersRes] = await Promise.all([
         axios.get(`${API_BASE_URL}/panel_auth/${activeGuildId}`),
         axios.get(`${API_BASE_URL}/discord-roles/${activeGuildId}`),
-        axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`),
+        axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`, {
+          params: { q: "", limit: MEMBER_PAGE_SIZE, offset: 0 },
+        }),
       ]);
       setPermissions(authRes.data.permissions || []);
       setDiscordRoles(Array.isArray(rolesRes.data) ? rolesRes.data : []);
-      setDiscordMembers(Array.isArray(membersRes.data) ? membersRes.data : []);
+      setDiscordMembers(normalizeMembersEnvelope(membersRes.data).members);
       setError(null);
       setLoadError(null);
       setActionError('');
@@ -436,6 +571,7 @@ const PanelAuthPage = () => {
               value={newTargetId}
               onChange={setNewTargetId}
               placeholder={t('pages.panelauth.select_placeholder')}
+              onPagedSearch={newTargetType === "user" ? fetchMembersPage : undefined}
             />
           </div>
 
