@@ -54,7 +54,7 @@ test('SettingsPage wires the read-only polls section to the API', () => {
 });
 
 test('SettingsPage wires the write-gated poll end action', () => {
-  assert.match(settingsPageSource, /const isReadOnlyPolls = guildPermission !== 'write' && guildPermission !== 'owner';/);
+  assert.match(settingsPageSource, /const isReadOnlyPolls = guildPermissionLoading \|\| \(guildPermission !== 'write' && guildPermission !== 'owner'\);/);
   assert.match(settingsPageSource, /\{!isReadOnlyPolls && \(/);
   assert.match(settingsPageSource, /pollEndConfirmId === String\(poll\.message_id\)/);
   assert.match(settingsPageSource, /settings\.polls\.end_confirm/);

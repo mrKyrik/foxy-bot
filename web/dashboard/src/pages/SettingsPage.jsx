@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { motion } from 'framer-motion';
@@ -207,9 +207,22 @@ const MotionToggle = ({ isOn, toggle, label }) => {
 };
 
 const SettingsPage = () => {
-  const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { activeGuildId, guildPermission, guildPermissionLoading } = useContext(GuildContext);
   const { t } = useLocale();
   const navigate = useNavigate();
+  // Cross-guild stale-response guard (P17): every load/save captures the
+  // current epoch (bumped on each guild switch by the effect below, which
+  // is declared before the load effect so it runs first) and drops its
+  // post-await setters once the epoch moved on. A slow guild-A response
+  // can then neither overwrite guild B's screen nor roll back B's value.
+  const guildEpochRef = useRef(0);
+  useEffect(() => {
+    guildEpochRef.current += 1;
+  }, [activeGuildId]);
+  const currentGuildRequest = () => {
+    const epoch = guildEpochRef.current;
+    return () => guildEpochRef.current === epoch;
+  };
   const [activeCategory, setActiveCategory] = useState('mesaj');
   const [settings, setSettings] = useState({});
   const [channelSettings, setChannelSettings] = useState({});
@@ -414,25 +427,63 @@ const SettingsPage = () => {
   const [selectedVoice, setSelectedVoice] = useState("");
 
   // Shared by the initial load and the post-cancel refetch below.
-  const fetchGiveawaysList = () => axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}?include_history=true`)
+  const fetchGiveawaysList = () => {
+    const stillCurrentGuild = currentGuildRequest();
+    return axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}?include_history=true`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         setGiveaways(Array.isArray(res.data.active) ? res.data.active : []);
         setGiveawayHistory((Array.isArray(res.data.history) ? res.data.history : []).slice(0, 20));
         setGiveawaysLoaded(true);
       })
-      .catch(err => setGiveawayError(getRequestError(err, t('settings.giveaways.load_failed'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setGiveawayError(getRequestError(err, t('settings.giveaways.load_failed'))); });
+  };
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
     setLoadError("");
+    setSettings({});
+    setChannelSettings({});
+    setAvailableChannels([]);
+    setChannelLoading(false);
+    setPrivateVoice(null);
+    setPvLoading(false);
+    setSelectedCat("");
+    setSelectedVoice("");
+    setTicketSettings({});
+    setTicketSaving(false);
+    setServerLanguage(null);
+    setSelectedLanguage("");
     setLanguageLoaded(false);
-    setWelcomeLoaded(false);
+    setLanguageSaving(false);
+    setLanguageSuccess("");
+    setLanguageError("");
     setWelcomeSaved(null);
-    setJoinVerifyLoaded(false);
+    setWelcomeLoaded(false);
+    setWelcomeEnabled(false);
+    setWelcomeChannelId("");
+    setWelcomeChannelTyped("");
+    setWelcomeMessage("");
+    setWelcomeSaving(false);
+    setWelcomeSuccess("");
+    setWelcomeError("");
     setJoinVerifySaved(null);
-    setAutoRoleLoaded(false);
+    setJoinVerifyLoaded(false);
+    setJoinVerifyGateEnabled(false);
+    setJoinVerifyTextChannels(null);
+    setJoinVerifyChannelId("");
+    setJoinVerifyRoleId("");
+    setJoinVerifyHoldSeconds("86400");
+    setJoinVerifySaving(false);
+    setJoinVerifySuccess("");
+    setJoinVerifyError("");
     setAutoRoleSaved(null);
+    setAutoRoleLoaded(false);
+    setAutoRoleId("");
+    setAutoRoleSaving(false);
+    setAutoRoleSuccess("");
+    setAutoRoleError("");
     setGiveaways([]);
     setGiveawayHistory([]);
     setGiveawaysLoaded(false);
@@ -441,15 +492,26 @@ const SettingsPage = () => {
     setGiveawayCancelBusyId("");
     setGiveawayCancelSuccess("");
     setGiveawayCancelError("");
+    setGiveawayRerollConfirmId("");
+    setGiveawayRerollBusyId("");
+    setGiveawayRerollSuccess("");
+    setGiveawayRerollError("");
     setGiveawayStartChannelId("");
     setGiveawayStartPrize("");
     setGiveawayStartWinners("1");
     setGiveawayStartDurationMinutes("");
+    setGiveawayStartSaving(false);
     setGiveawayStartSuccess("");
     setGiveawayStartError("");
     setRoleMenus([]);
     setRoleMenusLoaded(false);
     setRoleMenuError("");
+    setRoleMenuPublishChannelId("");
+    setRoleMenuPublishMode("select");
+    setRoleMenuPublishRoleIds([]);
+    setRoleMenuPublishSaving(false);
+    setRoleMenuPublishSuccess("");
+    setRoleMenuPublishError("");
     setPolls([]);
     setPollsLoaded(false);
     setPollError("");
@@ -457,18 +519,42 @@ const SettingsPage = () => {
     setPollEndBusyId("");
     setPollEndSuccess("");
     setPollEndError("");
+    setLevelRewards([]);
     setLevelRewardsLoaded(false);
     setLevelRewardMode('stack');
+    setLevelRewardSaving(false);
+    setLevelRewardSuccess("");
     setLevelRewardError("");
+    setAutoModRules({});
+    setAutoModPunishments({});
+    setAutoModPunishmentStored({});
+    setAutoModWhitelistText("");
+    setAutoModLogChannelId("");
+    setAutoModIgnoredRoleId("");
     setAutoModLoaded(false);
-    setAutoModSavedJson("");
+    setAutoModSaving(false);
+    setAutoModSuccess("");
     setAutoModError("");
+    setAutoModSavedJson("");
+    setLevelChannelId("");
+    setLevelMinXp("");
+    setLevelMaxXp("");
+    setLevelIgnoredIds([]);
+    setLevelMultipliers([]);
     setLevelSettingsLoaded(false);
+    setLevelSettingsSaving(false);
+    setLevelSettingsSuccess("");
     setLevelSettingsError("");
+    setDiscordCats([]);
+    setDiscordVoices([]);
+    setDiscordRoles([]);
+    setDiscordMembers([]);
 
     if (!activeGuildId) { setLoading(false); return; }
+    const stillCurrentGuild = currentGuildRequest();
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         setSettings(res.data.settings || {});
         setChannelSettings(res.data.channels || {});
         setPrivateVoice(res.data.private_voice || null);
@@ -476,37 +562,38 @@ const SettingsPage = () => {
         setServerLanguage(res.data.language ?? null);
         setSelectedLanguage(res.data.language ?? "");
         setLanguageLoaded(true);
-        if (res.data.private_voice) {
-          setSelectedCat(res.data.private_voice.category_id || "");
-          setSelectedVoice(res.data.private_voice.hub_id || "");
-        }
+        setSelectedCat(res.data.private_voice?.category_id || "");
+        setSelectedVoice(res.data.private_voice?.hub_id || "");
       })
-      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setLoadError(getRequestError(err, t('settings.page.error_load_settings'))); });
 
     const fetchChannels = axios.get(`${API_BASE_URL}/channels/${activeGuildId}`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         setAvailableChannels(res.data.channels || []);
         setJoinVerifyTextChannels(Array.isArray(res.data.text_capable_channels) ? res.data.text_capable_channels : null);
       })
-      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_channels'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setLoadError(getRequestError(err, t('settings.page.error_load_channels'))); });
 
     const fetchDiscordChannels = axios.get(`${API_BASE_URL}/discord-channels/${activeGuildId}`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         if(res.data.categories) setDiscordCats(res.data.categories);
         if(res.data.voice_channels) setDiscordVoices(res.data.voice_channels);
       })
-      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_discord_channels'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setLoadError(getRequestError(err, t('settings.page.error_load_discord_channels'))); });
 
     const fetchRoles = axios.get(`${API_BASE_URL}/discord-roles/${activeGuildId}`)
-      .then(res => setDiscordRoles(Array.isArray(res.data) ? res.data : (res.data?.roles || [])))
-      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_roles'))));
+      .then(res => { if (!stillCurrentGuild()) return; setDiscordRoles(Array.isArray(res.data) ? res.data : (res.data?.roles || [])); })
+      .catch(err => { if (!stillCurrentGuild()) return; setLoadError(getRequestError(err, t('settings.page.error_load_roles'))); });
 
     const fetchMembers = axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`)
-      .then(res => setDiscordMembers(res.data || []))
-      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_members'))));
+      .then(res => { if (!stillCurrentGuild()) return; setDiscordMembers(res.data || []); })
+      .catch(err => { if (!stillCurrentGuild()) return; setLoadError(getRequestError(err, t('settings.page.error_load_members'))); });
 
     const fetchWelcome = axios.get(`${API_BASE_URL}/settings/welcome/${activeGuildId}`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         const saved = {
           enabled: !!res.data.enabled,
           channel_id: res.data.channel_id || "",
@@ -519,10 +606,11 @@ const SettingsPage = () => {
         setWelcomeMessage(saved.message);
         setWelcomeLoaded(true);
       })
-      .catch(err => setWelcomeError(getRequestError(err, t('settings.welcome.load_failed'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setWelcomeError(getRequestError(err, t('settings.welcome.load_failed'))); });
 
     const fetchJoinVerification = axios.get(`${API_BASE_URL}/settings/join-verification/${activeGuildId}`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         const saved = {
           gate_enabled: !!(res.data.gate_enabled ?? res.data.enabled),
           channel_id: res.data.channel_id || "",
@@ -536,10 +624,11 @@ const SettingsPage = () => {
         setJoinVerifyHoldSeconds(saved.hold_seconds);
         setJoinVerifyLoaded(true);
       })
-      .catch(err => setJoinVerifyError(getRequestError(err, t('settings.join_verify.load_failed'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setJoinVerifyError(getRequestError(err, t('settings.join_verify.load_failed'))); });
 
     const fetchAutoRole = axios.get(`${API_BASE_URL}/settings/auto-role/${activeGuildId}`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         const saved = {
           role_id: res.data.role_id || "",
         };
@@ -547,29 +636,30 @@ const SettingsPage = () => {
         setAutoRoleId(saved.role_id);
         setAutoRoleLoaded(true);
       })
-      .catch(err => setAutoRoleError(getRequestError(err, t('settings.auto_role.load_failed'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setAutoRoleError(getRequestError(err, t('settings.auto_role.load_failed'))); });
 
     const fetchGiveaways = fetchGiveawaysList();
 
-    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchJoinVerification, fetchAutoRole])
     const fetchLevelRewards = axios.get(`${API_BASE_URL}/level-rewards/${activeGuildId}`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         setLevelRewards((res.data.rewards || []).map(r => ({ level: String(r.level), role_id: String(r.role_id) })));
         setLevelRewardMode(res.data.mode === 'sequential' ? 'sequential' : 'stack');
         setLevelRewardsLoaded(true);
       })
-      .catch(err => setLevelRewardError(getRequestError(err, t('settings.levelrewards.load_failed'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setLevelRewardError(getRequestError(err, t('settings.levelrewards.load_failed'))); });
 
     const fetchAutoMod = axios.get(`${API_BASE_URL}/settings/automod/${activeGuildId}`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         applyAutoMod(res.data);
         setAutoModLoaded(true);
       })
-      .catch(err => setAutoModError(getRequestError(err, t('settings.automod.load_failed'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setAutoModError(getRequestError(err, t('settings.automod.load_failed'))); });
 
-    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchLevelRewards, fetchAutoMod])
     const fetchLevelSettings = axios.get(`${API_BASE_URL}/level-settings/${activeGuildId}`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         setLevelChannelId(res.data.channel_id || "");
         setLevelMinXp(res.data.min_xp === null || res.data.min_xp === undefined ? "" : String(res.data.min_xp));
         setLevelMaxXp(res.data.max_xp === null || res.data.max_xp === undefined ? "" : String(res.data.max_xp));
@@ -577,105 +667,120 @@ const SettingsPage = () => {
         setLevelMultipliers((res.data.multipliers || []).map(m => ({ role_id: String(m.role_id), multiplayer: String(m.multiplier) })));
         setLevelSettingsLoaded(true);
       })
-      .catch(err => setLevelSettingsError(getRequestError(err, t('settings.levelsettings.load_failed'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setLevelSettingsError(getRequestError(err, t('settings.levelsettings.load_failed'))); });
 
     const fetchRoleMenus = axios.get(`${API_BASE_URL}/settings/role-menus/${activeGuildId}`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         setRoleMenus(Array.isArray(res.data.menus) ? res.data.menus : []);
         setRoleMenusLoaded(true);
       })
-      .catch(err => setRoleMenuError(getRequestError(err, t('settings.role_menus.load_failed'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setRoleMenuError(getRequestError(err, t('settings.role_menus.load_failed'))); });
 
     const fetchPolls = axios.get(`${API_BASE_URL}/settings/polls/${activeGuildId}`)
       .then(res => {
+        if (!stillCurrentGuild()) return;
         setPolls(Array.isArray(res.data.active) ? res.data.active : []);
         setPollsLoaded(true);
       })
-      .catch(err => setPollError(getRequestError(err, t('settings.polls.load_failed'))));
+      .catch(err => { if (!stillCurrentGuild()) return; setPollError(getRequestError(err, t('settings.polls.load_failed'))); });
 
-    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchLevelRewards, fetchLevelSettings])
-      .catch(err => setLoadError(getRequestError(err, t('settings.page.error_load_settings'))))
-      .finally(() => setLoading(false));
+    Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers, fetchWelcome, fetchJoinVerification, fetchAutoRole, fetchGiveaways, fetchLevelRewards, fetchAutoMod, fetchLevelSettings, fetchRoleMenus, fetchPolls])
+      .catch(err => { if (!stillCurrentGuild()) return; setLoadError(getRequestError(err, t('settings.page.error_load_settings'))); })
+      .finally(() => { if (stillCurrentGuild()) setLoading(false); });
   }, [activeGuildId, t]);
 
 
   const handleGiveawayCancel = async (gw) => {
+    const stillCurrentGuild = currentGuildRequest();
     const messageId = String(gw.message_id);
     setGiveawayCancelBusyId(messageId);
     setGiveawayCancelSuccess("");
     setGiveawayCancelError("");
     try {
       await axios.post(`${API_BASE_URL}/settings/giveaways/${activeGuildId}/cancel`, { message_id: messageId });
+    if (!stillCurrentGuild()) return;
       setGiveawayCancelConfirmId("");
       setGiveawayCancelSuccess(t('settings.giveaways.cancel_queued'));
       fetchGiveawaysList();
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       if (err?.response?.status === 503 || err?.response?.data?.detail === 'feature_disabled') {
         setGiveawayCancelError(t('settings.giveaways.cancel_feature_disabled'));
       } else {
         setGiveawayCancelError(getRequestError(err, t('settings.giveaways.cancel_failed')));
       }
     } finally {
-      setGiveawayCancelBusyId("");
+      if (stillCurrentGuild()) setGiveawayCancelBusyId("");
     }
   };
 
   const handleGiveawayReroll = async (gw) => {
+    const stillCurrentGuild = currentGuildRequest();
     const messageId = String(gw.message_id);
     setGiveawayRerollBusyId(messageId);
     setGiveawayRerollSuccess("");
     setGiveawayRerollError("");
     try {
       await axios.post(`${API_BASE_URL}/settings/giveaways/${activeGuildId}/reroll`, { message_id: messageId });
+    if (!stillCurrentGuild()) return;
       setGiveawayRerollConfirmId("");
       setGiveawayRerollSuccess(t('settings.giveaways.reroll_queued'));
       fetchGiveawaysList();
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       if (err?.response?.status === 503 || err?.response?.data?.detail === 'feature_disabled') {
         setGiveawayRerollError(t('settings.giveaways.reroll_feature_disabled'));
       } else {
         setGiveawayRerollError(getRequestError(err, t('settings.giveaways.reroll_failed')));
       }
     } finally {
-      setGiveawayRerollBusyId("");
+      if (stillCurrentGuild()) setGiveawayRerollBusyId("");
     }
   };
 
   const handlePollEnd = async (poll) => {
+    const stillCurrentGuild = currentGuildRequest();
     const messageId = String(poll.message_id);
     setPollEndBusyId(messageId);
     setPollEndSuccess("");
     setPollEndError("");
     try {
       await axios.post(`${API_BASE_URL}/settings/polls/${activeGuildId}/end`, { message_id: messageId });
+    if (!stillCurrentGuild()) return;
       setPollEndConfirmId("");
       setPollEndSuccess(t('settings.polls.end_queued'));
       setPolls(prev => prev.filter(p => String(p.message_id) !== messageId));
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       if (err?.response?.status === 503 || err?.response?.data?.detail === 'feature_disabled') {
         setPollEndError(t('settings.polls.end_feature_disabled'));
       } else {
         setPollEndError(getRequestError(err, t('settings.polls.end_failed')));
       }
     } finally {
-      setPollEndBusyId("");
+      if (stillCurrentGuild()) setPollEndBusyId("");
     }
   };
 
   const handleSetupPrivateVoice = async () => {
+    const stillCurrentGuild = currentGuildRequest();
     setPvLoading(true);
     try {
       const res = await axios.post(`${API_BASE_URL}/settings/oda-kurulum/${activeGuildId}`);
+    if (!stillCurrentGuild()) return;
       setPrivateVoice({ hub_id: res.data.hub_id, category_id: res.data.category_id });
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error(err);
       alert(getRequestError(err, t('settings.page.error_setup')));
     } finally {
-      setPvLoading(false);
+      if (stillCurrentGuild()) setPvLoading(false);
     }
   };
 
   const handleManualSetupPrivateVoice = async () => {
+    const stillCurrentGuild = currentGuildRequest();
     if (!selectedCat || !selectedVoice) {
       alert(t('settings.page.manual_setup_missing'));
       return;
@@ -686,26 +791,31 @@ const SettingsPage = () => {
         category_id: selectedCat,
         hub_id: selectedVoice
       });
+    if (!stillCurrentGuild()) return;
       setPrivateVoice({ hub_id: selectedVoice, category_id: selectedCat });
       alert(t('settings.page.manual_setup_success'));
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error(err);
       alert(getRequestError(err, t('settings.page.error_setup')));
     } finally {
-      setPvLoading(false);
+      if (stillCurrentGuild()) setPvLoading(false);
     }
   };
 
   const handleDeletePrivateVoice = async () => {
+    const stillCurrentGuild = currentGuildRequest();
     setPvLoading(true);
     try {
       await axios.delete(`${API_BASE_URL}/settings/oda-kurulum/${activeGuildId}`);
+    if (!stillCurrentGuild()) return;
       setPrivateVoice(null);
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error(err);
       alert(t('settings.page.error_delete'));
     } finally {
-      setPvLoading(false);
+      if (stillCurrentGuild()) setPvLoading(false);
     }
   };
 
@@ -725,19 +835,23 @@ const SettingsPage = () => {
 
 
   const handleTicketSave = async () => {
+    const stillCurrentGuild = currentGuildRequest();
     setTicketSaving(true);
     try {
       await axios.post(`${API_BASE_URL}/settings/tickets/${activeGuildId}`, ticketSettings);
+    if (!stillCurrentGuild()) return;
       alert(t('settings.page.ticket_saved'));
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error(err);
       alert(t('settings.page.ticket_save_failed'));
     } finally {
-      setTicketSaving(false);
+      if (stillCurrentGuild()) setTicketSaving(false);
     }
   };
 
   const handleLanguageSave = async () => {
+    const stillCurrentGuild = currentGuildRequest();
     setLanguageSaving(true);
     setLanguageSuccess("");
     setLanguageError("");
@@ -745,16 +859,18 @@ const SettingsPage = () => {
       const res = await axios.post(`${API_BASE_URL}/settings/language/${activeGuildId}`, {
         language: selectedLanguage,
       });
+    if (!stillCurrentGuild()) return;
       setServerLanguage(res.data.language ?? selectedLanguage);
       setSelectedLanguage(res.data.language ?? selectedLanguage);
       setLanguageSuccess(t('settings.language.saved'));
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       const detail = err?.response?.data?.detail;
       setLanguageError(detail === 'invalid_language'
         ? t('settings.language.invalid')
         : getRequestError(err, t('settings.language.save_failed')));
     } finally {
-      setLanguageSaving(false);
+      if (stillCurrentGuild()) setLanguageSaving(false);
     }
   };
 
@@ -777,6 +893,7 @@ const SettingsPage = () => {
   const welcomeChannelUnresolved = welcomeChannelResolved.unresolved;
 
   const handleWelcomeSave = async () => {
+    const stillCurrentGuild = currentGuildRequest();
     if (welcomeChannelUnresolved) {
       setWelcomeError(t('settings.welcome.channel_unresolved', { value: welcomeChannelTyped.trim() }));
       return;
@@ -790,6 +907,7 @@ const SettingsPage = () => {
         channel_id: welcomeChannelResolved.id || null,
         message: welcomeMessage,
       });
+    if (!stillCurrentGuild()) return;
       const saved = {
         enabled: !!res.data.enabled,
         channel_id: res.data.channel_id || "",
@@ -802,14 +920,16 @@ const SettingsPage = () => {
       setWelcomeMessage(saved.message);
       setWelcomeSuccess(t('settings.welcome.saved'));
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error(err);
       setWelcomeError(getRequestError(err, t('settings.welcome.save_failed')));
     } finally {
-      setWelcomeSaving(false);
+      if (stillCurrentGuild()) setWelcomeSaving(false);
     }
   };
 
   const handleJoinVerifySave = async () => {
+    const stillCurrentGuild = currentGuildRequest();
     setJoinVerifySaving(true);
     setJoinVerifySuccess("");
     setJoinVerifyError("");
@@ -820,6 +940,7 @@ const SettingsPage = () => {
         verified_role_id: joinVerifyRoleId || "",
         hold_seconds: Number(joinVerifyHoldSeconds),
       });
+    if (!stillCurrentGuild()) return;
       const saved = {
         gate_enabled: !!(res.data.gate_enabled ?? res.data.enabled),
         channel_id: res.data.channel_id || "",
@@ -833,14 +954,16 @@ const SettingsPage = () => {
       setJoinVerifyHoldSeconds(saved.hold_seconds);
       setJoinVerifySuccess(t('settings.join_verify.saved'));
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error(err);
       setJoinVerifyError(getRequestError(err, t('settings.join_verify.save_failed')));
     } finally {
-      setJoinVerifySaving(false);
+      if (stillCurrentGuild()) setJoinVerifySaving(false);
     }
   };
 
   const handleAutoRoleSave = async () => {
+    const stillCurrentGuild = currentGuildRequest();
     setAutoRoleSaving(true);
     setAutoRoleSuccess("");
     setAutoRoleError("");
@@ -848,6 +971,7 @@ const SettingsPage = () => {
       const res = await axios.put(`${API_BASE_URL}/settings/auto-role/${activeGuildId}`, {
         role_id: autoRoleId || null,
       });
+    if (!stillCurrentGuild()) return;
       const saved = {
         role_id: res.data.role_id || "",
       };
@@ -855,10 +979,11 @@ const SettingsPage = () => {
       setAutoRoleId(saved.role_id);
       setAutoRoleSuccess(t('settings.auto_role.saved'));
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error(err);
       setAutoRoleError(getRequestError(err, t('settings.auto_role.save_failed')));
     } finally {
-      setAutoRoleSaving(false);
+      if (stillCurrentGuild()) setAutoRoleSaving(false);
     }
   };
 
@@ -867,6 +992,7 @@ const SettingsPage = () => {
   // the bot cog drains it and posts the announcement. Error details are
   // stable codes from the API, mapped to localized messages here.
   const handleGiveawayStart = async (e) => {
+    const stillCurrentGuild = currentGuildRequest();
     if (e) e.preventDefault();
     setGiveawayStartSaving(true);
     setGiveawayStartSuccess("");
@@ -878,15 +1004,18 @@ const SettingsPage = () => {
         winners_count: Number(giveawayStartWinners),
         duration_minutes: Number(giveawayStartDurationMinutes),
       });
+      if (!stillCurrentGuild()) return;
       setGiveawayStartSuccess(t('settings.giveaways.start_success'));
       setGiveawayStartPrize("");
       try {
         const res = await axios.get(`${API_BASE_URL}/settings/giveaways/${activeGuildId}?include_history=true`);
+        if (!stillCurrentGuild()) return;
         setGiveaways(Array.isArray(res.data.active) ? res.data.active : []);
         setGiveawayHistory((Array.isArray(res.data.history) ? res.data.history : []).slice(0, 20));
         setGiveawaysLoaded(true);
       } catch { /* refresh is optional */ }
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       const detail = err?.response?.data?.detail;
       const localized = {
         feature_disabled: 'settings.giveaways.start_disabled',
@@ -899,7 +1028,7 @@ const SettingsPage = () => {
         ? t(localized)
         : t(err?.response?.status === 503 ? 'settings.giveaways.start_disabled' : 'settings.giveaways.start_failed'));
     } finally {
-      setGiveawayStartSaving(false);
+      if (stillCurrentGuild()) setGiveawayStartSaving(false);
     }
   };
 
@@ -922,6 +1051,7 @@ const SettingsPage = () => {
   };
 
   const handleRoleMenuPublish = async (e) => {
+    const stillCurrentGuild = currentGuildRequest();
     if (e) e.preventDefault();
     setRoleMenuPublishSaving(true);
     setRoleMenuPublishSuccess("");
@@ -932,14 +1062,17 @@ const SettingsPage = () => {
         role_ids: roleMenuPublishRoleIds,
         mode: roleMenuPublishMode,
       });
+      if (!stillCurrentGuild()) return;
       setRoleMenuPublishSuccess(t('settings.role_menus.publish_success'));
       setRoleMenuPublishRoleIds([]);
       try {
         const res = await axios.get(`${API_BASE_URL}/settings/role-menus/${activeGuildId}`);
+        if (!stillCurrentGuild()) return;
         setRoleMenus(Array.isArray(res.data.menus) ? res.data.menus : []);
         setRoleMenusLoaded(true);
       } catch { /* refresh is optional */ }
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       const detail = err?.response?.data?.detail;
       const localized = {
         feature_disabled: 'settings.role_menus.publish_disabled',
@@ -951,7 +1084,7 @@ const SettingsPage = () => {
         ? t(localized)
         : t(err?.response?.status === 503 ? 'settings.role_menus.publish_disabled' : 'settings.role_menus.publish_failed'));
     } finally {
-      setRoleMenuPublishSaving(false);
+      if (stillCurrentGuild()) setRoleMenuPublishSaving(false);
     }
   };
 
@@ -968,6 +1101,7 @@ const SettingsPage = () => {
   };
 
   const handleAutoModSave = async () => {
+    const stillCurrentGuild = currentGuildRequest();
     setAutoModSuccess("");
     setAutoModError("");
     const rules = {};
@@ -1011,13 +1145,15 @@ const SettingsPage = () => {
         log_channel_id: autoModLogChannelId || "",
         ignored_role_id: autoModIgnoredRoleId || "",
       });
+      if (!stillCurrentGuild()) return;
       applyAutoMod(res.data);
       setAutoModSuccess(t('settings.automod.saved'));
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error(err);
       setAutoModError(getRequestError(err, t('settings.automod.save_failed')));
     } finally {
-      setAutoModSaving(false);
+      if (stillCurrentGuild()) setAutoModSaving(false);
     }
   };
 
@@ -1037,6 +1173,7 @@ const SettingsPage = () => {
   };
 
   const handleLevelRewardsSave = async () => {
+    const stillCurrentGuild = currentGuildRequest();
     setLevelRewardSuccess("");
     setLevelRewardError("");
     const seen = new Set();
@@ -1061,14 +1198,16 @@ const SettingsPage = () => {
     setLevelRewardSaving(true);
     try {
       const res = await axios.put(`${API_BASE_URL}/level-rewards/${activeGuildId}`, { rewards, mode: levelRewardMode });
+    if (!stillCurrentGuild()) return;
       setLevelRewards((res.data.rewards || rewards).map(r => ({ level: String(r.level), role_id: String(r.role_id) })));
       setLevelRewardMode(res.data.mode === 'sequential' ? 'sequential' : 'stack');
       setLevelRewardSuccess(t('settings.levelrewards.saved'));
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error(err);
       setLevelRewardError(getRequestError(err, t('settings.levelrewards.save_failed')));
     } finally {
-      setLevelRewardSaving(false);
+      if (stillCurrentGuild()) setLevelRewardSaving(false);
     }
   };
 
@@ -1103,6 +1242,7 @@ const SettingsPage = () => {
   };
 
   const handleLevelSettingsSave = async () => {
+    const stillCurrentGuild = currentGuildRequest();
     setLevelSettingsSuccess("");
     setLevelSettingsError("");
     const parseXp = (raw) => {
@@ -1149,6 +1289,7 @@ const SettingsPage = () => {
         ignored_channel_ids: levelIgnoredIds.filter(Boolean).map(String),
         multipliers,
       });
+      if (!stillCurrentGuild()) return;
       setLevelChannelId(res.data.channel_id || "");
       setLevelMinXp(res.data.min_xp === null || res.data.min_xp === undefined ? "" : String(res.data.min_xp));
       setLevelMaxXp(res.data.max_xp === null || res.data.max_xp === undefined ? "" : String(res.data.max_xp));
@@ -1156,14 +1297,16 @@ const SettingsPage = () => {
       setLevelMultipliers((res.data.multipliers || multipliers).map(m => ({ role_id: String(m.role_id), multiplier: String(m.multiplier) })));
       setLevelSettingsSuccess(t('settings.levelsettings.saved'));
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error(err);
       setLevelSettingsError(getRequestError(err, t('settings.levelsettings.save_failed')));
     } finally {
-      setLevelSettingsSaving(false);
+      if (stillCurrentGuild()) setLevelSettingsSaving(false);
     }
   };
 
   const toggleSetting = async (settingName) => {
+    const stillCurrentGuild = currentGuildRequest();
     const current  = settings[settingName] || 'off';
     const newState = current === 'on' ? 'off' : 'on';
     setSettings(prev => ({ ...prev, [settingName]: newState }));
@@ -1173,6 +1316,7 @@ const SettingsPage = () => {
         state: newState,
       });
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error('Failed to update switch:', err);
       setSettings(prev => ({ ...prev, [settingName]: current }));
       alert(getRequestError(err, t('settings.page.error_toggle_save')));
@@ -1180,6 +1324,7 @@ const SettingsPage = () => {
   };
 
   const handleChannelChange = async (columnKey, channelId) => {
+    const stillCurrentGuild = currentGuildRequest();
     const prev = channelSettings[columnKey];
     const newVal = channelId || null;
     setChannelSettings(p => ({ ...p, [columnKey]: newVal }));
@@ -1190,11 +1335,12 @@ const SettingsPage = () => {
         channel_id: newVal,
       });
     } catch (err) {
+      if (!stillCurrentGuild()) return;
       console.error('Failed to update channel setting:', err);
       setChannelSettings(p => ({ ...p, [columnKey]: prev }));
       alert(getRequestError(err, t('settings.page.error_channel_save')));
     } finally {
-      setChannelLoading(false);
+      if (stillCurrentGuild()) setChannelLoading(false);
     }
   };
 
@@ -1205,18 +1351,18 @@ const SettingsPage = () => {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const isReadOnlyLanguage = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyLanguage = guildPermissionLoading || (guildPermission !== 'write' && guildPermission !== 'owner');
   const languageDirty = languageLoaded && !!selectedLanguage && selectedLanguage !== (serverLanguage ?? "");
   const canSaveLanguage = languageLoaded && !isReadOnlyLanguage && languageDirty && !languageSaving;
   const serverLanguageUnsupported = languageLoaded && !!serverLanguage && !SUPPORTED_LOCALES.includes(serverLanguage);
-  const isReadOnlyWelcome = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyWelcome = guildPermissionLoading || (guildPermission !== 'write' && guildPermission !== 'owner');
   const welcomeDirty = welcomeLoaded && !!welcomeSaved && (
     welcomeEnabled !== welcomeSaved.enabled ||
     (welcomeChannelUnresolved ? welcomeChannelTyped.trim() : welcomeChannelResolved.id) !== (welcomeSaved.channel_id || "") ||
     welcomeMessage !== welcomeSaved.message
   );
   const canSaveWelcome = welcomeLoaded && !isReadOnlyWelcome && welcomeDirty && !welcomeSaving && !welcomeChannelUnresolved;
-  const isReadOnlyJoinVerify = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyJoinVerify = guildPermissionLoading || (guildPermission !== 'write' && guildPermission !== 'owner');
   // Text-capable channels only for the gate picker: voice/category/forum
   // channels cannot receive the verify button and would silently fail
   // open every join. Server list preferred; fall back to filtering the
@@ -1238,22 +1384,22 @@ const SettingsPage = () => {
     joinVerifyHoldSeconds !== (joinVerifySaved.hold_seconds || "86400")
   );
   const canSaveJoinVerify = joinVerifyLoaded && !isReadOnlyJoinVerify && joinVerifyDirty && !joinVerifySaving;
-  const isReadOnlyAutoRole = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyAutoRole = guildPermissionLoading || (guildPermission !== 'write' && guildPermission !== 'owner');
   const autoRoleDirty = autoRoleLoaded && !!autoRoleSaved && (
     autoRoleId !== (autoRoleSaved.role_id || "")
   );
   const canSaveAutoRole = autoRoleLoaded && !isReadOnlyAutoRole && autoRoleDirty && !autoRoleSaving;
-  const isReadOnlyLevelRewards = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyLevelRewards = guildPermissionLoading || (guildPermission !== 'write' && guildPermission !== 'owner');
   const canSaveLevelRewards = levelRewardsLoaded && !isReadOnlyLevelRewards && !levelRewardSaving;
-  const isReadOnlyAutoMod = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyAutoMod = guildPermissionLoading || (guildPermission !== 'write' && guildPermission !== 'owner');
   const autoModDirty = autoModLoaded && !!autoModSavedJson && JSON.stringify(autoModDraft) !== autoModSavedJson;
   const canSaveAutoMod = autoModLoaded && !isReadOnlyAutoMod && autoModDirty && !autoModSaving;
-  const isReadOnlyLevelSettings = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyLevelSettings = guildPermissionLoading || (guildPermission !== 'write' && guildPermission !== 'owner');
   const canSaveLevelSettings = levelSettingsLoaded && !isReadOnlyLevelSettings && !levelSettingsSaving;
-  const isReadOnlyGiveaways = guildPermission !== 'write' && guildPermission !== 'owner';
-  const isReadOnlyPolls = guildPermission !== 'write' && guildPermission !== 'owner';
-  const isReadOnlyGiveawayStart = guildPermission !== 'write' && guildPermission !== 'owner';
-  const isReadOnlyRoleMenuPublish = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyGiveaways = guildPermissionLoading || (guildPermission !== 'write' && guildPermission !== 'owner');
+  const isReadOnlyPolls = guildPermissionLoading || (guildPermission !== 'write' && guildPermission !== 'owner');
+  const isReadOnlyGiveawayStart = guildPermissionLoading || (guildPermission !== 'write' && guildPermission !== 'owner');
+  const isReadOnlyRoleMenuPublish = guildPermissionLoading || (guildPermission !== 'write' && guildPermission !== 'owner');
 
   // Root cause of the unreachable Welcome panel: this column used to be
   // height:100% with no overflow, nested inside LogSystemLayout's
@@ -2176,7 +2322,7 @@ const SettingsPage = () => {
             );
           })
         )}
-        {!isReadOnlyRoleMenuPublish && (
+        {!isReadOnlyRoleMenuPublish && roleMenusLoaded && !loading && (
           <form onSubmit={handleRoleMenuPublish} style={{ marginTop: '16px', marginBottom: '12px' }}>
             <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '12px' }}>
               🎛️ {t('settings.role_menus.publish_title')}
@@ -2765,6 +2911,7 @@ const SettingsPage = () => {
                   </div>
                 )}
                 
+                {!loading && (
                 <div style={{ marginTop: '32px', paddingTop: '32px', borderTop: '1px solid var(--panel-border)' }}>
                     <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '16px' }}>{t('settings.private_room.manual_title')}</h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -2809,6 +2956,7 @@ const SettingsPage = () => {
                        </button>
                     </div>
                 </div>
+                )}
               </div>
 
               {/* ── Discord private-room log channel picker ── */}
