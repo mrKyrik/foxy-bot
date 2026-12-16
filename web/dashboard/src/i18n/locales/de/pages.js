@@ -1,9 +1,11 @@
 export default {
+  'pages.analytics.all_time_note': 'Gesamtwerte seit jeher',
   'pages.analytics.desc_after': '.',
   'pages.analytics.desc_before': 'Aktivste Kanäle und aktivste Mitglieder nach Nachrichtenzählern. Dieselben Daten zeigt auch der Discord-Befehl ',
   'pages.analytics.empty_channels': 'Noch keine Nachrichtenzählerdaten.',
   'pages.analytics.empty_members': 'Noch keine Mitglieder-Aktivitätsdaten.',
   'pages.analytics.error_load': 'Analysedaten konnten nicht geladen werden. Bitte versuche es erneut.',
+  'pages.analytics.last_active': 'zuletzt aktiv: {when}',
   'pages.analytics.messages_count': '{count} Nachrichten',
   'pages.analytics.title': 'Community-Analyse',
   'pages.analytics.top_channels_title': 'Aktivste Kanäle',
