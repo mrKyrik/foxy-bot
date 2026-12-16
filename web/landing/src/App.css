@@ -25,6 +25,11 @@
 .nav-divider { width: 1px; height: 22px; background: var(--line-dark-strong); margin: 0 0.5rem; }
 .login-btn { background: var(--lime); color: var(--lime-on) !important; border-radius: var(--r-control); margin-left: 0.25rem; }
 .login-btn:hover { background: var(--color-cyan-hover); }
+/* Language switcher (path locale): stays visible on mobile, unlike .nav-item */
+.lang-switch { display: flex; align-items: stretch; border: 1px solid var(--line-dark-strong); border-radius: var(--r-chip); overflow: hidden; margin: 0 0.25rem; }
+.lang-btn { background: transparent; border: 0; color: var(--on-dark-72); font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; padding: 0.45rem 0.55rem; min-height: 44px; cursor: pointer; transition: color var(--motion-fast) var(--ease), background var(--motion-fast) var(--ease); }
+.lang-btn:hover { color: var(--on-dark); }
+.lang-btn.active { background: var(--lime); color: var(--lime-on); }
 
 /* Hero — editorial: mono label, Oswald headline, Garamond italic accent, square logo frame */
 .hero-content { display: flex; align-items: flex-start; justify-content: space-between; gap: 2.5rem; min-height: 100vh; padding: 9rem 0 5rem; }

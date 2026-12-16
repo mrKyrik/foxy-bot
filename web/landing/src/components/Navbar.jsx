@@ -1,32 +1,47 @@
 import React from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
+import { useLocale } from '../i18n/LocaleContext.jsx'
 
 const Navbar = ({ activeSection }) => {
+  const { locale, t, setLocale } = useLocale()
   return (
     <nav className="navbar">
-      <a href="#hero" className="nav-brand">Kumiho<small>Discord Bot</small></a>
+      <a href="#hero" className="nav-brand">Kumiho<small>{t('nav.brandSub')}</small></a>
       <div className="nav-links">
         <a href="#hero" className={`nav-item ${activeSection === 'hero' ? 'active-text' : ''}`}>
-          Home
+          {t('nav.home')}
           {activeSection === 'hero' && <motion.div layoutId="underline" className="nav-underline" />}
         </a>
         <a href="#features" className={`nav-item ${activeSection === 'features' ? 'active-text' : ''}`}>
-          Features
+          {t('nav.features')}
           {activeSection === 'features' && <motion.div layoutId="underline" className="nav-underline" />}
         </a>
         <a href="#commands" className={`nav-item ${activeSection === 'commands' ? 'active-text' : ''}`}>
-          Commands
+          {t('nav.commands')}
           {activeSection === 'commands' && <motion.div layoutId="underline" className="nav-underline" />}
         </a>
         <a href="#faq" className={`nav-item ${activeSection === 'faq' ? 'active-text' : ''}`}>
-          FAQ
+          {t('nav.faq')}
           {activeSection === 'faq' && <motion.div layoutId="underline" className="nav-underline" />}
         </a>
         <div className="nav-divider"></div>
-        <a href="https://docs-foxy.duckdns.org" className="nav-item">Docs</a>
+        <div className="lang-switch" role="group" aria-label={t('nav.language')}>
+          {['en', 'tr'].map((code) => (
+            <button
+              key={code}
+              type="button"
+              className={`lang-btn ${locale === code ? 'active' : ''}`}
+              aria-pressed={locale === code}
+              onClick={() => setLocale(code)}
+            >
+              {code.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        <a href="https://docs-foxy.duckdns.org" className="nav-item">{t('nav.docs')}</a>
         <a href="https://admin-foxy.duckdns.org" className="nav-item login-btn">
-          Admin Panel <ArrowUpRight size={16} />
+          {t('nav.adminPanel')} <ArrowUpRight size={16} />
         </a>
       </div>
     </nav>

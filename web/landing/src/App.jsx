@@ -3,6 +3,7 @@ import Navbar from './components/Navbar'
 import ScrollProgress from './components/ScrollProgress'
 import CommandTicker from './components/CommandTicker'
 import Hero from './components/Hero'
+import { LocaleProvider } from './i18n/LocaleContext.jsx'
 import './App.css'
 
 // Below-fold panels: route/code-split with React.lazy (same pattern as
@@ -58,6 +59,7 @@ function App() {
   }, []);
 
   return (
+    <LocaleProvider>
     <div className="app-container">
       <ScrollProgress />
       <Navbar activeSection={activeSection} />
@@ -79,8 +81,9 @@ function App() {
 
       {/* PANEL 5: Footer & CTA */}
       {suspended(<Footer />)}
-      
+
     </div>
+    </LocaleProvider>
   )
 }
 
