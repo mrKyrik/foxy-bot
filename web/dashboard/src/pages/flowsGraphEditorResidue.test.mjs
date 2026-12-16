@@ -99,10 +99,13 @@ test('flow21 logic gates: load mapping turns bool groups into gates without data
   // Applied on both load paths (remote rule + preset draft seed).
   assert.match(src, /setNodes\(normalizeGateNodes\(g\.nodes \|\| \[\]\)\)/);
   assert.match(src, /useState\(\(\) => normalizeGateNodes\(draftNodes\)\)/);
-  // Save compile: OR/NOT gates back to canonical bool nodes, AND stays gate.
+  // Save compile: OR/NOT gates back to canonical bool nodes; AND gates
+  // spliced by the catalog layer so no kind gate reaches the backend.
   assert.match(src, /const compileGateNodesForSave/);
   assert.match(src, /if \(op === 'or' \|\| op === 'not'\) \{\s+return \{ \.\.\.n, kind: op, params: \{ op, children: gateChildrenOf\(n\) \} \};/);
-  assert.match(src, /cleanGraph\(compileGateNodesForSave\(applyChannelIsDefaultsToNodes\(nodes, channels\)\)/);
+  assert.match(src, /return spliceAndGateNodes\(mapped, edges\);/);
+  assert.match(src, /cleanGraph\(compiledGraph\.nodes, compiledGraph\.edges, catalog\)/);
+  assert.match(src, /cleanGraph\(compiledDry\.nodes, compiledDry\.edges, catalog\)/);
 });
 
 test('flow21 logic gates: circuit faces show glyph, child count, invalid styling', () => {

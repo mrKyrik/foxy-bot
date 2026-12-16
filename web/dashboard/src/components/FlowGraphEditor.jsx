@@ -20,7 +20,7 @@ import {
   removeBoolChild, toggleNotEntry,
   normalizeMembers, MEMBER_PICKER_LIMIT,
   memberPageParams, parseMemberPage, memberPageHasMore, nextMemberPageParams,
-  appendMemberPage, visibleActorMembers,
+  appendMemberPage, visibleActorMembers, spliceAndGateNodes,
   withChannelIsDefault, applyChannelIsDefaultsToNodes,
 } from './flowCatalog.js';
 import {
@@ -254,16 +254,21 @@ const gateNodeFromLoaded = (node) => {
 const normalizeGateNodes = (nodes) => (Array.isArray(nodes) ? nodes : []).map((n) => gateNodeFromLoaded(n));
 // Save-time compile for the ops the backend already executes
 // natively: OR/NOT gates become canonical bool-group nodes
-// (kind=op, params {op, children}); AND gates stay kind 'gate'
-// for the sibling catalog conversion layer. Canvas state is never
-// mutated by this — only the outgoing payload.
-const compileGateNodesForSave = (nodes) => (Array.isArray(nodes) ? nodes : []).map((n) => {
-  const op = gateOpOf(n);
-  if (op === 'or' || op === 'not') {
-    return { ...n, kind: op, params: { op, children: gateChildrenOf(n) } };
-  }
-  return n;
-});
+// (kind=op, params {op, children}); AND gates are spliced into
+// their children by the catalog layer (spliceAndGateNodes) so the
+// payload never carries kind 'gate' — the backend validate_graph
+// rejects that kind outright. Canvas state is never mutated by
+// this — only the outgoing payload.
+const compileGateNodesForSave = (nodes, edges) => {
+  const mapped = (Array.isArray(nodes) ? nodes : []).map((n) => {
+    const op = gateOpOf(n);
+    if (op === 'or' || op === 'not') {
+      return { ...n, kind: op, params: { op, children: gateChildrenOf(n) } };
+    }
+    return n;
+  });
+  return spliceAndGateNodes(mapped, edges);
+};
 
 // Neutral seed for a new rule: trigger-only, generic message_created
 // event, no pre-seeded action. The old seed (level_up into an empty
@@ -777,7 +782,8 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
 
   const saveGraph = async () => {
     setBusy('save'); setError(''); setMessage('');
-    const payload = { ...cleanGraph(compileGateNodesForSave(applyChannelIsDefaultsToNodes(nodes, channels)), edges, catalog), cooldown_seconds: Math.max(0, parseInt(cooldown, 10) || 0) };
+    const compiledGraph = compileGateNodesForSave(applyChannelIsDefaultsToNodes(nodes, channels), edges);
+    const payload = { ...cleanGraph(compiledGraph.nodes, compiledGraph.edges, catalog), cooldown_seconds: Math.max(0, parseInt(cooldown, 10) || 0) };
     // Existing rule: an empty name field means "keep current name"
     // (PUT treats a missing name as unchanged); a new draft sends the
     // empty name so the API surfaces its reason.
@@ -802,7 +808,8 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
     if (!ruleId) { setError(t('flows.graph_editor.error_dry_run_save_first')); return; }
     setBusy('dry'); setError(''); setMessage('');
     try {
-      const res = await axios.post(`${API_BASE_URL}/flows/${guildId}/${ruleId}/graph/dry-run`, { graph: cleanGraph(compileGateNodesForSave(applyChannelIsDefaultsToNodes(nodes, channels)), edges, catalog) }, FLOW_OPTS);
+      const compiledDry = compileGateNodesForSave(applyChannelIsDefaultsToNodes(nodes, channels), edges);
+      const res = await axios.post(`${API_BASE_URL}/flows/${guildId}/${ruleId}/graph/dry-run`, { graph: cleanGraph(compiledDry.nodes, compiledDry.edges, catalog) }, FLOW_OPTS);
       setDryResult(res.data);
       await onAfterChange?.();
     } catch (e) {

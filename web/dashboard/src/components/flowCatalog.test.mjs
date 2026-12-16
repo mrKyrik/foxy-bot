@@ -22,7 +22,7 @@ import {
   conditionEntryToGateEntry, conditionEntriesToGateEntries,
   normalizeMembers, filterMembers, MEMBER_PICKER_LIMIT,
   memberPageParams, parseMemberPage, memberPageHasMore, nextMemberPageParams,
-  appendMemberPage, visibleActorMembers,
+  appendMemberPage, visibleActorMembers, spliceAndGateNodes,
 } from './flowCatalog.js';
 
 // Phase-3 editor catalog definitions must mirror the backend graph
@@ -761,4 +761,43 @@ test('visibleActorMembers: server page as-is when q matches; client filter only 
   // Pre-fetch (no server page yet) and fetch-failed: bare-list fallback.
   assert.deepEqual(visibleActorMembers({ members: [], serverQ: null, query: 'zey', fallback }).map((m) => m.id), ['9']);
   assert.deepEqual(visibleActorMembers({ members: loaded, serverQ: 'a', query: 'zey', fallback, failed: true }).map((m) => m.id), ['9']);
+});
+
+test('spliceAndGateNodes: AND gate splices children into the chain with edges rewired', () => {
+  const nodes = [
+    { id: 'trigger', type: 'trigger', kind: 'voice_join', params: {}, position: { x: 0, y: 0 } },
+    { id: 'gate1', type: 'condition', kind: 'gate', params: { op: 'and', children: [
+      { kind: 'channel_is', channel_id: '111' },
+      { kind: 'level_at_least', level: 5 },
+    ] }, position: { x: 100, y: 0 } },
+    { id: 'act1', type: 'action', kind: 'send_message', params: { template: 'hi' }, position: { x: 200, y: 0 } },
+  ];
+  const edges = [{ from: 'trigger', to: 'gate1' }, { from: 'gate1', to: 'act1' }];
+  const out = spliceAndGateNodes(nodes, edges);
+  assert.deepEqual(out.nodes.map((n) => n.id), ['trigger', 'gate1-and-0', 'gate1-and-1', 'act1']);
+  assert.equal(out.nodes[1].kind, 'channel_is');
+  assert.deepEqual(out.nodes[1].params, { channel_id: '111' });
+  assert.equal(out.nodes[2].kind, 'level_at_least');
+  assert.deepEqual(out.nodes[2].params, { level: 5 });
+  assert.ok(out.edges.some((e) => e.from === 'trigger' && e.to === 'gate1-and-0'));
+  assert.ok(out.edges.some((e) => e.from === 'gate1-and-0' && e.to === 'gate1-and-1'));
+  assert.ok(out.edges.some((e) => e.from === 'gate1-and-1' && e.to === 'act1'));
+  assert.ok(!out.nodes.some((n) => n.kind === 'gate'), 'no gate kind reaches the backend payload');
+});
+
+test('spliceAndGateNodes: nested AND flattens, OR child becomes bool node, zero-child AND untouched', () => {
+  const orChild = { op: 'or', children: [{ kind: 'channel_is', channel_id: '1' }, { kind: 'channel_is', channel_id: '2' }] };
+  const nested = { kind: 'gate', params: { op: 'and', children: [{ kind: 'level_at_least', level: 3 }, orChild] } };
+  const nodes = [
+    { id: 'g', type: 'condition', kind: 'gate', params: { op: 'and', children: [nested, { kind: 'actor_is', actor_id: '9' }] }, position: { x: 0, y: 0 } },
+    { id: 'g0', type: 'condition', kind: 'gate', params: { op: 'and', children: [] }, position: { x: 0, y: 0 } },
+  ];
+  const out = spliceAndGateNodes(nodes, [{ from: 'g', to: 'g0' }]);
+  assert.deepEqual(out.nodes.map((n) => n.kind), ['level_at_least', 'or', 'actor_is', 'gate']);
+  assert.equal(out.nodes[1].params.op, 'or');
+  assert.deepEqual(out.edges, [
+    { from: 'g-and-1', to: 'g0' },
+    { from: 'g-and-0-0', to: 'g-and-0-1' },
+    { from: 'g-and-0-1', to: 'g-and-1' },
+  ]);
 });

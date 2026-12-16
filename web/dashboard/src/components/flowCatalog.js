@@ -988,6 +988,61 @@ export const conditionEntriesToGateEntries = (entries) => (
   (Array.isArray(entries) ? entries : []).map((e) => conditionEntryToGateEntry(e))
 );
 
+// Save-graph AND splicing (integration wiring): the editor compiles
+// OR/NOT gates to canonical bool-group nodes itself, but AND gates
+// must never reach the backend as kind 'gate' (validate_graph
+// rejects that kind outright). This pure helper replaces each AND
+// gate node in a graph node list with its compiled children (nested
+// ANDs flattened, OR/NOT children becoming bool-group nodes) and
+// rewires edges: incoming edge lands on the first child, outgoing
+// leaves from the last child, and consecutive children are chained.
+// A zero-child AND gate is left untouched so the backend rejects it
+// loudly instead of silently dropping conditions.
+export const spliceAndGateNodes = (nodes, edges) => {
+  const list = Array.isArray(nodes) ? nodes : [];
+  const edgeList = Array.isArray(edges) ? edges : [];
+  const outNodes = [];
+  const chains = new Map();
+  const childToNodes = (entry, baseId, position) => {
+    const paramsObj = entry?.params && typeof entry.params === 'object' && !Array.isArray(entry.params) ? entry.params : null;
+    const kids = Array.isArray(entry?.children) ? entry.children
+      : (Array.isArray(paramsObj?.children) ? paramsObj.children : null);
+    const rawOp = paramsObj?.op || entry?.op || null;
+    const op = GATE_OPS.includes(rawOp) ? rawOp : (BOOL_OPS.includes(entry?.kind) ? entry.kind : null);
+    if (kids && GATE_OPS.includes(op)) {
+      if (op === 'and') return kids.flatMap((c, i) => childToNodes(c, `${baseId}-${i}`, position));
+      return [{ id: baseId, type: 'condition', kind: op, params: { op, children: kids }, position }];
+    }
+    const { kind: _kind, op: _op, children: _children, ...rest } = (entry || {});
+    const params = paramsObj ? { ...paramsObj } : rest;
+    const kind = entry?.kind && entry.kind !== GATE_KIND ? entry.kind : 'channel_is';
+    return [{ id: baseId, type: 'condition', kind, params, position }];
+  };
+  for (const n of list) {
+    const op = isGateEntry(n) ? gateOpOf(n) : null;
+    const kids = op === 'and' && Array.isArray(n?.params?.children) ? n.params.children : null;
+    if (kids && kids.length > 0) {
+      const compiled = kids.flatMap((c, i) => childToNodes(c, `${n.id}-and-${i}`, n.position || { x: 0, y: 0 }));
+      if (compiled.length > 0) {
+        chains.set(n.id, compiled.map((c) => c.id));
+        outNodes.push(...compiled);
+        continue;
+      }
+    }
+    outNodes.push(n);
+  }
+  const outEdges = [];
+  for (const e of edgeList) {
+    const fromChain = chains.get(e.from);
+    const toChain = chains.get(e.to);
+    outEdges.push({ from: fromChain ? fromChain[fromChain.length - 1] : e.from, to: toChain ? toChain[0] : e.to });
+  }
+  chains.forEach((chain) => {
+    for (let i = 0; i < chain.length - 1; i += 1) outEdges.push({ from: chain[i], to: chain[i + 1] });
+  });
+  return { nodes: outNodes, edges: outEdges };
+};
+
 export const embedColorsOf = (catalog) => {
   const advertised = (catalog?.embed_colors || []).filter((c) => typeof c === 'string' && c);
   return advertised.length ? advertised : EMBED_COLORS;
