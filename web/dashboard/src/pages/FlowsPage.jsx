@@ -66,6 +66,87 @@ const STATE_LABEL_KEYS = {
   suspended: 'flows.state_suspended',
   disabled: 'flows.state_disabled',
 };
+// Live execution vocabulary (core/flows.py dispatcher + web/api writers):
+// localized via flows.outcome.* / flows.reason.* in the five flows locales;
+// unknown codes fall back to the raw code (never blank, never crash).
+const OUTCOME_LABEL_KEYS = {
+  executed: 'flows.outcome.executed',
+  dry_run: 'flows.outcome.dry_run',
+  denied_rate: 'flows.outcome.denied_rate',
+  denied_ceiling: 'flows.outcome.denied_ceiling',
+  denied_loop: 'flows.outcome.denied_loop',
+  denied_depth: 'flows.outcome.denied_depth',
+  denied_target: 'flows.outcome.denied_target',
+  suppressed_bot_origin: 'flows.outcome.suppressed_bot_origin',
+  queue_full: 'flows.outcome.queue_full',
+  breaker_trip: 'flows.outcome.breaker_trip',
+  discord_error: 'flows.outcome.discord_error',
+};
+const REASON_LABEL_KEYS = {
+  ok: 'flows.reason.ok',
+  bot_origin: 'flows.reason.bot_origin',
+  cross_guild: 'flows.reason.cross_guild',
+  feature_off: 'flows.reason.feature_off',
+  trace_reentry: 'flows.reason.trace_reentry',
+  event_rule_cap: 'flows.reason.event_rule_cap',
+  send_cap_exceeded: 'flows.reason.send_cap_exceeded',
+  action_not_allowlisted: 'flows.reason.action_not_allowlisted',
+  kill_switch_global: 'flows.reason.kill_switch_global',
+  kill_switch_guild: 'flows.reason.kill_switch_guild',
+  invoke_feature_off: 'flows.reason.invoke_feature_off',
+  depth_exceeded: 'flows.reason.depth_exceeded',
+  daily_guild_cap: 'flows.reason.daily_guild_cap',
+  guild_unavailable: 'flows.reason.guild_unavailable',
+  member_not_in_guild: 'flows.reason.member_not_in_guild',
+  target_role_missing: 'flows.reason.target_role_missing',
+  target_channel_missing: 'flows.reason.target_channel_missing',
+  target_guild_owner: 'flows.reason.target_guild_owner',
+  target_rule_owner: 'flows.reason.target_rule_owner',
+  bot_initiated_leave: 'flows.reason.bot_initiated_leave',
+  bad_action_params: 'flows.reason.bad_action_params',
+  invoke_not_allowlisted: 'flows.reason.invoke_not_allowlisted',
+  invoke_bad_args: 'flows.reason.invoke_bad_args',
+  ceiling_owner_lost: 'flows.reason.ceiling_owner_lost',
+  panic_locked: 'flows.reason.panic_locked',
+  ceiling_role_elevated: 'flows.reason.ceiling_role_elevated',
+  ceiling_owner_perm_lost: 'flows.reason.ceiling_owner_perm_lost',
+  ceiling_bot_lost: 'flows.reason.ceiling_bot_lost',
+  target_bot_owner: 'flows.reason.target_bot_owner',
+  target_above_bot: 'flows.reason.target_above_bot',
+  target_above_owner: 'flows.reason.target_above_owner',
+  invoke_guild_denied: 'flows.reason.invoke_guild_denied',
+  invoke_panic_locked: 'flows.reason.invoke_panic_locked',
+  invoke_owner_lost: 'flows.reason.invoke_owner_lost',
+  invoke_bot_lost: 'flows.reason.invoke_bot_lost',
+  rate_rule_actor: 'flows.reason.rate_rule_actor',
+  rate_rule: 'flows.reason.rate_rule',
+  rate_guild: 'flows.reason.rate_guild',
+  invoke_cooldown: 'flows.reason.invoke_cooldown',
+  rendered_too_long: 'flows.reason.rendered_too_long',
+  bad_color: 'flows.reason.bad_color',
+  bad_rendered_nickname: 'flows.reason.bad_rendered_nickname',
+  missing_message_ref: 'flows.reason.missing_message_ref',
+  reward_cap_daily: 'flows.reason.reward_cap_daily',
+  reward_cap_weekly: 'flows.reason.reward_cap_weekly',
+  reward_cap_guild_daily: 'flows.reason.reward_cap_guild_daily',
+  reward_cap_unknown: 'flows.reason.reward_cap_unknown',
+  already_paid: 'flows.reason.already_paid',
+  l2_second_admin_approval: 'flows.reason.l2_second_admin_approval',
+  enabled_l0_bypass: 'flows.reason.enabled_l0_bypass',
+  rule_unavailable: 'flows.reason.rule_unavailable',
+  rule_not_enabled: 'flows.reason.rule_not_enabled',
+  stale_decision: 'flows.reason.stale_decision',
+  suspend_unpersisted: 'flows.reason.suspend_unpersisted',
+  discord_429_backoff: 'flows.reason.discord_429_backoff',
+  discord_error: 'flows.reason.discord_error',
+  target_missing: 'flows.reason.target_missing',
+  invoke_grant_owner_only: 'flows.reason.invoke_grant_owner_only',
+  invoke_unknown_key: 'flows.reason.invoke_unknown_key',
+  invoke_grant_already: 'flows.reason.invoke_grant_already',
+  invoke_grant_granted: 'flows.reason.invoke_grant_granted',
+  invoke_grant_not_found: 'flows.reason.invoke_grant_not_found',
+  invoke_grant_revoked: 'flows.reason.invoke_grant_revoked',
+};
 const STATE_COLORS = {
   draft: '#64748b',
   testing: '#92400e',
@@ -122,6 +203,8 @@ const FlowsPage = () => {
   const actionLabel = (k) => (ACTION_LABEL_KEYS[k] ? t(ACTION_LABEL_KEYS[k]) : k);
   const conditionLabel = (k) => (CONDITION_LABEL_KEYS[k] ? t(CONDITION_LABEL_KEYS[k]) : k);
   const stateLabel = (k) => (STATE_LABEL_KEYS[k] ? t(STATE_LABEL_KEYS[k]) : k);
+  const outcomeLabel = (k) => (k && OUTCOME_LABEL_KEYS[k] ? t(OUTCOME_LABEL_KEYS[k]) : k || '—');
+  const reasonLabel = (k) => (k && REASON_LABEL_KEYS[k] ? t(REASON_LABEL_KEYS[k]) : k || '—');
   const channelKindLabel = (k) => t(k === 'voice' ? 'flows.kind_voice' : 'flows.kind_text');
   const canWrite = guildPermission === 'owner' || guildPermission === 'write';
   const [rules, setRules] = useState([]);
@@ -776,8 +859,8 @@ const FlowsPage = () => {
   const updateAction = (i, patch) => setFormData((f) => ({ ...f, actions: f.actions.map((a, idx) => (idx === i ? { ...a, ...patch } : a)) }));
   const insertTemplateVar = (i, v) => updateAction(i, { template: `${formData.actions[i].template || ''}{${v}}` });
 
-  const badge = (text, color) => (
-    <span style={{ background: color, color: '#ffffff', borderRadius: '999px', padding: '2px 10px', fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap' }}>{text}</span>
+  const badge = (text, color, title) => (
+    <span title={title || undefined} style={{ background: color, color: '#ffffff', borderRadius: '999px', padding: '2px 10px', fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap' }}>{text}</span>
   );
   // Per-rule recent executions (newest first, already per-rule capped
   // by recentExecutionsByRule). Hidden until the unfiltered fetch
@@ -795,9 +878,9 @@ const FlowsPage = () => {
             {rows.map((ex) => (
               <li key={ex.execution_id || `${ex.rule_id}-${ex.created_at}`} style={{ fontSize: '12px' }}>
                 <span style={{ color: 'var(--text-muted)' }}>{ex.created_at ? String(ex.created_at).replace('T', ' ').slice(0, 19) : '—'}</span>
-                {' · '}{badge(ex.outcome || '—', ex.outcome === 'executed' ? '#15803d' : ex.outcome === 'dry_run' ? '#92400e' : '#b91c1c')}
+                {' · '}{badge(outcomeLabel(ex.outcome), ex.outcome === 'executed' ? '#15803d' : ex.outcome === 'dry_run' ? '#92400e' : '#b91c1c', ex.outcome || undefined)}
                 {ex.action_kind ? ` · ${actionLabel(ex.action_kind)}` : ''}
-                {ex.reason_code ? ` · ${ex.reason_code}` : ''}
+                {ex.reason_code ? <> · <span title={ex.reason_code}>{reasonLabel(ex.reason_code)}</span></> : ''}
               </li>
             ))}
           </ul>
@@ -1137,8 +1220,8 @@ const FlowsPage = () => {
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <strong>{d.action_kind ? actionLabel(d.action_kind) : '—'}</strong>
                     {d.action_tier && badge(d.action_tier, '#475569')}
-                    {badge(d.outcome || '—', d.outcome === 'dry_run' ? '#92400e' : '#b91c1c')}
-                    {!d.message && d.reason && <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{d.reason}</span>}
+                    {badge(outcomeLabel(d.outcome), d.outcome === 'dry_run' ? '#92400e' : '#b91c1c', d.outcome || undefined)}
+                    {!d.message && d.reason && <span title={d.reason} style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{reasonLabel(d.reason)}</span>}
                   </div>
                   {d.message && <p style={{ margin: '6px 0 0', color: '#b45309', fontSize: '13px', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{d.message}</p>}
                   {d.rendered && <p style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{d.rendered}</p>}
@@ -1441,8 +1524,8 @@ const FlowsPage = () => {
                   <td style={{ padding: '8px 12px' }}>{ruleNameOf(ex.rule_id)}</td>
                   <td style={{ padding: '8px 12px' }}>{ex.trigger_type ? eventLabel(ex.trigger_type) : '—'}</td>
                   <td style={{ padding: '8px 12px' }}>{ex.action_kind ? `${actionLabel(ex.action_kind)}${ex.action_tier ? ` [${ex.action_tier}]` : ''}` : '—'}</td>
-                  <td style={{ padding: '8px 12px' }}>{badge(ex.outcome || '—', ex.outcome === 'executed' ? '#15803d' : ex.outcome === 'dry_run' ? '#92400e' : '#b91c1c')}</td>
-                  <td style={{ padding: '8px 12px' }}>{ex.reason_code || '—'}</td>
+                  <td style={{ padding: '8px 12px' }}>{badge(outcomeLabel(ex.outcome), ex.outcome === 'executed' ? '#15803d' : ex.outcome === 'dry_run' ? '#92400e' : '#b91c1c', ex.outcome || undefined)}</td>
+                  <td style={{ padding: '8px 12px' }}>{ex.reason_code ? <span title={ex.reason_code}>{reasonLabel(ex.reason_code)}</span> : '—'}</td>
                   <td style={{ padding: '8px 12px' }}>
                     {[
                       ex.target_role_id ? roleName(ex.target_role_id) : '',
