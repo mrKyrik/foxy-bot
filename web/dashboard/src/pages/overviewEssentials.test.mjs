@@ -26,6 +26,24 @@ const ESSENTIAL_KEYS = [
   'overview.essentials.language_default',
 ];
 
+const FIRST_GLANCE_KEYS = [
+  'overview.first_glance.aria',
+  'overview.first_glance.checking',
+  'overview.first_glance.ready',
+  'overview.first_glance.missing_one',
+  'overview.first_glance.missing_many',
+  'overview.first_glance.unverified_welcome',
+  'overview.first_glance.item_log_channels',
+  'overview.first_glance.item_language',
+  'overview.first_glance.item_welcome',
+  'overview.first_glance.action_log_channels',
+  'overview.first_glance.action_language',
+  'overview.first_glance.action_welcome',
+  'overview.first_glance.action_check_welcome',
+  'overview.first_glance.action_recent_activity',
+  'overview.first_glance.action_flows',
+];
+
 test('log channel count ignores null/empty channel values', () => {
   assert.equal(countLogChannels({ msg_channel: '111', ses_channel: null, mod_channel: '', ticket_channel: '222' }), 2);
   assert.equal(countLogChannels({}), 0);
@@ -101,4 +119,48 @@ test('essentials locale keys exist in all five locales', () => {
       assert.notEqual(bundle[key], key, `${loc}: ${key}`);
     }
   }
+});
+
+test('first-glance locale keys exist in all five locales with matching placeholders', () => {
+  const locales = { tr: overviewTr, en: overviewEn, de: overviewDe, fr: overviewFr, es: overviewEs };
+  for (const [loc, bundle] of Object.entries(locales)) {
+    for (const key of FIRST_GLANCE_KEYS) {
+      assert.ok(typeof bundle[key] === 'string' && bundle[key].length > 0, `${loc}: ${key}`);
+      assert.notEqual(bundle[key], key, `${loc}: ${key}`);
+    }
+    assert.match(bundle['overview.first_glance.missing_one'], /\{item\}/, `${loc}: missing_one placeholder`);
+    assert.match(bundle['overview.first_glance.missing_many'], /\{count\}/, `${loc}: missing_many count`);
+    assert.match(bundle['overview.first_glance.missing_many'], /\{items\}/, `${loc}: missing_many items`);
+  }
+});
+
+test('first-glance layer: status sentence before details, one primary action', () => {
+  // Status + action render right after the header, before the essentials
+  // card and the stats ledger (hierarchy: status, next action, details).
+  const glanceIdx = overviewSource.indexOf("{firstGlanceStatus}");
+  const essentialsIdx = overviewSource.indexOf("setup?.allSet ? (");
+  const ledgerIdx = overviewSource.indexOf("overview.summary_aria");
+  assert.ok(glanceIdx > 0, 'status sentence rendered');
+  assert.ok(glanceIdx < essentialsIdx, 'first-glance status precedes essentials card');
+  assert.ok(glanceIdx < ledgerIdx, 'first-glance status precedes stats ledger');
+  assert.match(overviewSource, /overview\.first_glance\.ready/);
+  assert.match(overviewSource, /overview\.first_glance\.missing_one/);
+  assert.match(overviewSource, /overview\.first_glance\.missing_many/);
+  assert.match(overviewSource, /overview\.first_glance\.unverified_welcome/);
+  assert.match(overviewSource, /overview\.first_glance\.checking/);
+  // Derived only from already-loaded data: verifiably missing = done === false.
+  assert.match(overviewSource, /setupItems\.filter\(\(item\) => item\.done === false\)/);
+  assert.match(overviewSource, /new Intl\.ListFormat\(locale/);
+  // Primary action: first missing essential's exact Settings anchor.
+  assert.match(overviewSource, /firstMissingEssential\.to/);
+  assert.match(overviewSource, /overview\.first_glance\.action_\$\{firstMissingEssential\.key\}/);
+  // Nothing missing (allSet): strongest on-page card, else Flows.
+  assert.match(overviewSource, /to: '#overview-recent-activity', labelKey: 'overview\.first_glance\.action_recent_activity'/);
+  assert.match(overviewSource, /id="overview-recent-activity"/);
+  assert.match(overviewSource, /stats\?\.recent_logs\?\.length/);
+  assert.match(overviewSource, /to: '\/flows', labelKey: 'overview\.first_glance\.action_flows'/);
+  // Unverified welcome (no verifiable missing, not allSet): honest check action.
+  assert.match(overviewSource, /to: ESSENTIAL_LINKS\.welcome, labelKey: 'overview\.first_glance\.action_check_welcome'/);
+  // No new fetch introduced by the first-glance layer.
+  assert.equal((overviewSource.match(/axios\.get/g) || []).length, 3, 'still only the three pre-existing GETs (stats, settings, welcome)');
 });
