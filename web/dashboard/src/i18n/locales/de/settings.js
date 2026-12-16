@@ -25,6 +25,8 @@ export default {
   'settings.welcome.message_hint': 'Tipp: {member}, {guild} und {mention} in geschweiften Klammern verwenden — sie werden durch das neue Mitglied, diesen Server und die Erwähnung ersetzt. Ausschalten entfernt die gespeicherte Willkommens-Einstellung.',
   'settings.welcome.save': 'Willkommens-Einstellungen speichern',
   'settings.welcome.save_hint': 'Ändern Sie ein Feld, um zu speichern.',
+  'settings.welcome.disabled_reason': 'Schalten Sie den Willkommens-Schalter ein, um den Willkommenskanal und die Nachricht zu bearbeiten. Speichern bei ausgeschaltetem Schalter entfernt die gespeicherten Willkommens-Einstellungen.',
+  'settings.welcome.disable_confirm': 'Willkommen ausschalten und speichern? Die gespeicherten Willkommens-Einstellungen (Kanal und Nachricht) werden entfernt.',
   'settings.welcome.saved': 'Willkommens-Einstellungen gespeichert.',
   'settings.welcome.save_failed': 'Willkommens-Einstellungen konnten nicht gespeichert werden. Bitte erneut versuchen.',
   'settings.welcome.load_failed': 'Willkommens-Einstellungen konnten nicht geladen werden. Bitte erneut versuchen.',

@@ -25,6 +25,8 @@ export default {
   'settings.welcome.message_hint': 'İpucu: {member}, {guild} ve {mention} yer tutucularını süslü parantezle kullan — yeni üye, bu sunucu ve üye etiketiyle değiştirilir. Anahtarı kapatmak kayıtlı karşılama ayarını kaldırır.',
   'settings.welcome.save': 'Karşılama Ayarlarını Kaydet',
   'settings.welcome.save_hint': 'Kaydetmek için bir alanı değiştir.',
+  'settings.welcome.disabled_reason': 'Karşılama kanalını ve mesajını düzenlemek için karşılama anahtarını açın. Kapalıyken kaydetmek, kayıtlı karşılama ayarlarını kaldırır.',
+  'settings.welcome.disable_confirm': 'Karşılama kapatılıp kaydedilsin mi? Kayıtlı karşılama ayarları (kanal ve mesaj) kaldırılacak.',
   'settings.welcome.saved': 'Karşılama ayarları kaydedildi.',
   'settings.welcome.save_failed': 'Karşılama ayarları kaydedilemedi. Tekrar deneyin.',
   'settings.welcome.load_failed': 'Karşılama ayarları yüklenemedi. Tekrar deneyin.',

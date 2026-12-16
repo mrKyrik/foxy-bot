@@ -25,6 +25,8 @@ export default {
   'settings.welcome.message_hint': 'Astuce : utilisez {member}, {guild} et {mention} entre accolades — ils sont remplacés par le nouveau membre, ce serveur et la mention du membre. Désactiver supprime le réglage de bienvenue enregistré.',
   'settings.welcome.save': 'Enregistrer les réglages de bienvenue',
   'settings.welcome.save_hint': 'Modifiez un champ pour enregistrer.',
+  'settings.welcome.disabled_reason': 'Activez le commutateur de bienvenue pour modifier le canal et le message de bienvenue. Enregistrer alors qu\'il est désactivé supprime les réglages de bienvenue enregistrés.',
+  'settings.welcome.disable_confirm': 'Désactiver la bienvenue et enregistrer ? Les réglages de bienvenue enregistrés (canal et message) seront supprimés.',
   'settings.welcome.saved': 'Réglages de bienvenue enregistrés.',
   'settings.welcome.save_failed': 'Les réglages de bienvenue n\'ont pas pu être enregistrés. Réessayez.',
   'settings.welcome.load_failed': 'Les réglages de bienvenue n\'ont pas pu être chargés. Réessayez.',
