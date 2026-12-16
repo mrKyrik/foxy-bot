@@ -11,6 +11,9 @@ const FlowGraphEditor = lazy(() => import('../components/FlowGraphEditor'));
 import { useModalDialog } from '../hooks/useModalDialog';
 import { presetDraftGraph, normalizeMembers } from '../components/flowCatalog';
 import { flowGateState, mergeSwitchSources, recentExecutionsByRule } from '../components/flowObservability';
+import {
+  parseFlowSaveError, localizeFlowSaveError, findLikelyOffendingFormIssue,
+} from '../components/flowSaveErrors';
 
 // Logic flows (event -> conditions -> allowlisted actions). The API is
 // the authority: closed vocabularies + caps come from the live catalog
@@ -29,13 +32,29 @@ const ACTION_LABEL_KEYS = {
   grant_role: 'flows.action_grant_role',
   revoke_role: 'flows.action_revoke_role',
   timeout_member: 'flows.action_timeout_member',
+  add_reaction: 'flows.graph_editor.action_add_reaction',
+  untimeout_member: 'flows.graph_editor.action_untimeout_member',
+  set_nickname: 'flows.graph_editor.action_set_nickname',
+  grant_xp: 'flows.graph_editor.action_grant_xp',
+  grant_coins: 'flows.graph_editor.action_grant_coins',
+  send_embed: 'flows.graph_editor.action_send_embed',
+  invoke_command: 'flows.graph_editor.action_invoke_command',
 };
 const CONDITION_LABEL_KEYS = {
   level_at_least: 'flows.condition_level_at_least',
   actor_has_role: 'flows.condition_actor_has_role',
   actor_lacks_role: 'flows.condition_actor_lacks_role',
   channel_is: 'flows.condition_channel_is',
+  content_exact: 'flows.graph_editor.condition_content_exact',
+  content_prefix: 'flows.graph_editor.condition_content_prefix',
+  content_contains: 'flows.graph_editor.condition_content_contains',
+  content_word: 'flows.graph_editor.condition_content_word',
+  actor_is: 'flows.graph_editor.condition_actor_is',
+  msg_burst: 'flows.graph_editor.condition_msg_burst',
+  voice_minutes_at_least: 'flows.graph_editor.condition_voice_minutes_at_least',
+  stream_minutes_at_least: 'flows.graph_editor.condition_stream_minutes_at_least',
 };
+const CONTENT_CONDITION_KINDS_FORM = ['content_exact', 'content_prefix', 'content_contains', 'content_word'];
 const STATE_LABEL_KEYS = {
   draft: 'flows.state_draft',
   testing: 'flows.state_testing',
@@ -88,8 +107,8 @@ const FALLBACK_CATALOG = {
     embed_footer_max_chars: 2048,
   },
 };
-const blankCondition = (kind) => ({ kind: kind || 'level_at_least', level: 15, role_id: '', channel_id: '' });
-const blankAction = (kind) => ({ kind: kind || 'send_message', template: '', channel_id: '', role_id: '', minutes: 10 });
+const blankCondition = (kind) => ({ kind: kind || 'level_at_least', level: 15, role_id: '', channel_id: '', literal: '', actor_id: '' });
+const blankAction = (kind) => ({ kind: kind || 'send_message', template: '', channel_id: '', role_id: '', minutes: 10, emoji: '' });
 const FLOW_OPTS = { skipForbiddenLogout: true };
 
 const FlowsPage = () => {
@@ -256,6 +275,11 @@ const FlowsPage = () => {
     }
   }, [activeGuildId, fetchAll]);
 
+  // Editing the form makes a previous list preview stale: clear it
+  // instead of leaving a verdict that no longer describes the rule
+  // being edited (startEdit also lands here, which is correct).
+  useEffect(() => { setDryRunResult(null); }, [formData]);
+
   const limits = catalog.limits || FALLBACK_CATALOG.limits;
   const tierOf = (kind) => (catalog.actions || []).find((a) => a.kind === kind)?.tier || FALLBACK_CATALOG.actions.find((a) => a.kind === kind)?.tier || '';
   const locked = !!switches.kill_switch_global || !!switches.guild_suspended;
@@ -292,6 +316,7 @@ const FlowsPage = () => {
     if (a.kind === 'send_message') return `${label} → ${a.channel_id ? channelName(a.channel_id) : t('flows.event_channel')}: “${String(a.template || '').slice(0, 60)}”${tier ? ` [${tier}]` : ''}`;
     if (a.kind === 'grant_role' || a.kind === 'revoke_role') return `${label}: ${roleName(a.role_id)}${tier ? ` [${tier}]` : ''}`;
     if (a.kind === 'timeout_member') return `${label}: ${t('flows.action_minutes', { minutes: a.minutes ?? '?' })}${tier ? ` [${tier}]` : ''}`;
+    if (a.kind === 'add_reaction') return `${label}: ${a.emoji || '—'}${tier ? ` [${tier}]` : ''}`;
     return `${label}${tier ? ` [${tier}]` : ''}`;
   };
   const ruleNameOf = (ruleId) => rules.find((r) => String(r.id) === String(ruleId))?.name || String(ruleId || '—').slice(0, 8);
@@ -326,11 +351,14 @@ const FlowsPage = () => {
     const conditions = formData.conditions.map((c) => {
       if (c.kind === 'level_at_least') return { kind: c.kind, level: parseInt(c.level, 10) || 0 };
       if (c.kind === 'channel_is') return { kind: c.kind, channel_id: c.channel_id || null };
+      if (CONTENT_CONDITION_KINDS_FORM.includes(c.kind)) return { kind: c.kind, literal: c.literal || '' };
+      if (c.kind === 'actor_is') return { kind: c.kind, actor_id: c.actor_id || null };
       return { kind: c.kind, role_id: c.role_id || null };
-    }).filter((c) => (c.kind === 'level_at_least' ? c.level >= 1 : (c.role_id || c.channel_id)));
+    }).filter((c) => (c.kind === 'level_at_least' ? c.level >= 1 : (c.role_id || c.channel_id || c.literal || c.actor_id)));
     const actions = formData.actions.map((a) => {
       if (a.kind === 'send_message') return { kind: a.kind, template: a.template, ...(a.channel_id ? { channel_id: a.channel_id } : {}) };
       if (a.kind === 'grant_role' || a.kind === 'revoke_role') return { kind: a.kind, role_id: a.role_id || null };
+      if (a.kind === 'add_reaction') return { kind: a.kind, emoji: a.emoji || '', ...(a.channel_id ? { channel_id: a.channel_id } : {}) };
       return { kind: a.kind, minutes: parseInt(a.minutes, 10) || 0 };
     });
     return {
@@ -362,6 +390,12 @@ const FlowsPage = () => {
     if (payload.actions.some((a) => a.kind === 'timeout_member' && (a.minutes < 1 || a.minutes > (limits.timeout_max_minutes || 60)))) {
       setFormError(t('flows.error_timeout_range', { max: limits.timeout_max_minutes || 60 })); return;
     }
+    if (formData.conditions.some((c) => CONTENT_CONDITION_KINDS_FORM.includes(c.kind) && !String(c.literal || '').trim())) {
+      setFormError(t('flows.error_literal_required')); return;
+    }
+    if (formData.actions.some((a) => a.kind === 'add_reaction' && !String(a.emoji || '').trim())) {
+      setFormError(t('flows.error_emoji_required')); return;
+    }
     try {
       if (editingId) {
         await axios.put(`${API_BASE_URL}/flows/${activeGuildId}/${editingId}`, payload, FLOW_OPTS);
@@ -371,7 +405,15 @@ const FlowsPage = () => {
       resetForm();
       await fetchAll();
     } catch (error) {
-      setFormError(getRequestError(error, t('flows.error_save')));
+      // Localized sentence naming the likely form field (never the raw code).
+      const { code } = parseFlowSaveError(error);
+      let sentence = localizeFlowSaveError(error, t, t('flows.error_save'));
+      const likely = findLikelyOffendingFormIssue(formData, code);
+      if (likely) {
+        const label = likely.section === 'condition' ? conditionLabel(likely.kind) : actionLabel(likely.kind);
+        sentence += ` ${t('flows.save_error_likely_form_field', { label })}`;
+      }
+      setFormError(sentence);
     }
   };
 
@@ -783,6 +825,7 @@ const FlowsPage = () => {
             {dryRunResult.data.kill_switch_global ? t('flows.dry_run_kill_switch_note') : ''}
             {dryRunResult.data.guild_suspended ? t('flows.dry_run_suspended_note') : ''}
           </p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '0 0 12px' }}>{t('flows.dry_run_synthetic_note')}</p>
           {dryRunResult.data.message && (
             <p style={{ color: '#b45309', fontSize: '13px', margin: '0 0 12px' }}>{dryRunResult.data.message}</p>
           )}
@@ -966,6 +1009,12 @@ const FlowsPage = () => {
                     {channels.map((ch) => <option key={ch.id} value={ch.id}>#{ch.name} ({channelKindLabel(ch.kind)})</option>)}
                   </select>
                 )}
+                {CONTENT_CONDITION_KINDS_FORM.includes(c.kind) && (
+                  <input style={{ ...inputStyle, flex: '1 1 200px' }} type="text" placeholder={t('flows.graph_editor.param_literal_hint', { max: limits.content_literal_max_chars || 128 })} maxLength={limits.content_literal_max_chars || 128} value={c.literal || ''} onChange={(e) => updateCondition(i, { literal: e.target.value })} aria-label={t('flows.graph_editor.param_literal')} />
+                )}
+                {c.kind === 'actor_is' && (
+                  <input style={{ ...inputStyle, flex: '1 1 200px' }} type="text" inputMode="numeric" placeholder={t('flows.graph_editor.actor_snowflake_placeholder')} value={c.actor_id || ''} onChange={(e) => updateCondition(i, { actor_id: e.target.value.replace(/[^0-9]/g, '') })} aria-label={t('flows.graph_editor.param_actor_id')} />
+                )}
                 <button type="button" onClick={() => setFormData((f) => ({ ...f, conditions: f.conditions.filter((_, idx) => idx !== i) }))} style={{ ...smallBtn, color: '#b91c1c' }} title={t('flows.remove_condition_title')} aria-label={t('flows.remove_condition_title')}><Trash2 size={14} /></button>
               </div>
             ))}
@@ -1014,6 +1063,12 @@ const FlowsPage = () => {
                 )}
                 {a.kind === 'timeout_member' && (
                   <input style={inputStyle} type="number" min="1" max={limits.timeout_max_minutes || 60} placeholder={t('flows.minutes_placeholder', { max: limits.timeout_max_minutes || 60 })} value={a.minutes} onChange={(e) => updateAction(i, { minutes: e.target.value })} aria-label={t('flows.minutes_aria')} />
+                )}
+                {a.kind === 'add_reaction' && (
+                  <>
+                    <input style={inputStyle} type="text" placeholder={t('flows.emoji_hint')} value={a.emoji || ''} onChange={(e) => updateAction(i, { emoji: e.target.value })} aria-label={t('flows.graph_editor.param_emoji')} />
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('flows.emoji_hint')}</span>
+                  </>
                 )}
               </div>
             ))}

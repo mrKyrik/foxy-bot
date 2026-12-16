@@ -185,6 +185,69 @@ export const defaultParams = (kind) => {
   }
 };
 
+// First text channel id for a channel_is default. Channels arrive in
+// both dashboard shapes: FlowsPage normalises to {id, kind:'text'|'voice'}
+// while raw API rows may carry kind/type/channel_type text-ish values.
+// Falls back to the first entry with an id when no kind is recorded.
+export const firstTextChannelId = (channels) => {
+  const list = Array.isArray(channels) ? channels : [];
+  const kindOf = (c) => String(c?.kind || c?.type || c?.channel_type || '').toLowerCase();
+  const text = list.find((c) => c?.id && (kindOf(c) === 'text' || kindOf(c).includes('text')));
+  const any = text || list.find((c) => c?.id && !kindOf(c).includes('voice'));
+  return any ? String(any.id) : '';
+};
+
+// channel_is must never keep the empty "event channel" default: cleanParams
+// drops an empty channel_id and the server then rejects bad_condition.
+// Preselect the first text channel instead (less surprising than blocking
+// save) whenever a channel_is params object has no concrete channel yet.
+export const withChannelIsDefault = (params, kind, channels) => {
+  const out = { ...(params || {}) };
+  if (kind === 'channel_is' && (out.channel_id === undefined || out.channel_id === null || out.channel_id === '')) {
+    const first = firstTextChannelId(channels);
+    if (first) out.channel_id = first;
+  }
+  return out;
+};
+
+// Fill every still-empty channel_is node (and bool-group child carrying
+// channel_is) with the first text channel. Returns the SAME array when
+// nothing changes so callers can skip a re-render/setState round-trip.
+export const applyChannelIsDefaultsToNodes = (nodes, channels) => {
+  const first = firstTextChannelId(channels);
+  if (!first || !Array.isArray(nodes)) return nodes;
+  let changed = false;
+  const fixParams = (params) => {
+    if (!params || params.channel_id) return params;
+    changed = true;
+    return { ...params, channel_id: first };
+  };
+  const next = nodes.map((node) => {
+    if (node?.kind === 'channel_is' && node.type === 'condition') {
+      const params = fixParams(node.params || {});
+      return params === (node.params || {}) && params.channel_id === node.params?.channel_id ? node : { ...node, params };
+    }
+    const children = node?.params?.children;
+    if (Array.isArray(children)) {
+      const nextChildren = children.map((child) => {
+        const target = child?.kind === 'channel_is' ? child : null;
+        if (!target) return child;
+        const params = target.params && typeof target.params === 'object' ? target.params : target;
+        if (params.channel_id) return child;
+        changed = true;
+        return target.params && typeof target.params === 'object'
+          ? { ...child, params: { ...target.params, channel_id: first } }
+          : { ...child, channel_id: first };
+      });
+      if (nextChildren.some((c, i) => c !== children[i])) {
+        return { ...node, params: { ...node.params, children: nextChildren } };
+      }
+    }
+    return node;
+  });
+  return changed ? next : nodes;
+};
+
 // Payload hygiene only (never widening): drop empty channel_id (the
 // "event channel" default) so the API's allowlist sees rule-shaped
 // params; coerce numeric params; and normalise invoke_command's
