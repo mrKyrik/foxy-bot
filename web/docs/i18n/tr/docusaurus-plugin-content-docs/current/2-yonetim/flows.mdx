@@ -1,0 +1,208 @@
+---
+title: Mantık Akışları (Olay Otomasyonları)
+sidebar_position: 8
+---
+
+# 🔀 Mantık Akışları
+
+Bir **akış**, üç parçadan oluşturduğunuz küçük bir otomasyondur:
+
+1. **Olay** — sunucunuzda bir şey olur (bir üye seviye atlar, sese katılır, sesten ayrılır veya sunucuya katılır).
+2. **Koşul** (isteğe bağlı) — ayrıca doğru olması gereken ek bir kontrol (üye 15. seviyeye ulaştı, bir role sahip, belirli bir kanalda...).
+3. **Eylem** — olay ve tüm koşullar eşleştiğinde botun yaptığı şey (bir mesaj göndermek, bir rol vermek veya kaldırmak ya da bir üyeye zaman aşımı uygulamak).
+
+Akışları `f.akıs` komut grubuyla yönetirsiniz. **Sunucuyu Yönet** iznine ihtiyacınız vardır ve akışlar yalnızca bir sunucu içinde çalışır (asla DM'lerde çalışmaz).
+
+> **Akılda tutulması gereken tek cümle:** bir akış, şu anda sizin + botun yapabileceklerinizden asla fazlasını yapamaz. Siz veya bot bir izni kaybederse, akış bunu aşmak yerine durur.
+
+---
+
+## 🚀 İlk kuralınız, adım adım
+
+> **Ön koşul — genel anahtar:** Akışlar **varsayılan olarak kapalıdır**. Herhangi bir kural (deneme çalıştırması dahil) çalışmadan önce, **bot sahibi** (sohbetteki bir sunucu yöneticisi değil) botun ortamına `FLOW_ENABLED=1` değerini ayarlamalı (kabul edilen değerler: `1`, `true`, `yes`, `on`) ve botu yeniden başlatmalıdır. Anahtar kapalıyken, her akış `kill_switch_global` olarak reddedilir ve sessizce hiçbir şey yapmaz. Aşağıdaki örneklerin etkisi yoksa, önce bu anahtarı kontrol etmesi için bot sahibine sorun.
+
+Her kural aynı yaşam döngüsünden geçer: **taslak → test (deneme çalıştırması) → etkinleştir**. Yeni bir kural, test edip etkinleştirene kadar asla tetiklenmez.
+
+```
+f.akıs ekle <name> | on=<event> | <conditions> | action=<action> ...
+f.akıs test <name>        → deneme çalıştırması: ne *olacağını* gösterir, hiçbir şeyi değiştirmez
+f.akıs enable <name>      → kuralı açar
+f.akıs liste              → kurallarınızı durumlarıyla birlikte listeler
+f.akıs disable <name>     → kuralı kapatır (korunur, yeniden etkinleştirilebilir)
+f.akıs sil <name>         → kuralı siler
+```
+
+Kural adları tek bir kelimedir (boşluk içermez), çünkü sonraki komutlar kurala bu tek kelimeyle başvurur.
+
+### Örnek 1 — "15. seviye bir rol verir"
+
+```
+f.akıs ekle Seviye15 | on=level_up | min_level=15 | action=grant_role role=@Level15
+f.akıs test Seviye15
+f.akıs enable Seviye15
+```
+
+- `on=level_up` olaydır, `min_level=15` koşuldur.
+- Koşul **geçiş** semantiğini kullanır: kural, bir üye 15. seviyeye yükseldiğinde bir kez tetiklenir; 16., 17. seviyelerde tekrar tetiklenmez.
+- Rol kuralları etkinleştirilmeden önce her zaman başarılı bir deneme çalıştırmasına ihtiyaç duyar — her L1/L2 eylemi de öyle (bkz. Koruma Önlemleri altında **Önce deneme çalıştırması**); yalnızca L0 `send_message` içeren bir kural bunu atlayabilir.
+
+### Örnek 2 — "Sese katılmak bir mesaj gönderir"
+
+```
+f.akıs ekle Hosgeldin | on=voice_join | action=send_message channel=#genel text=meow {user}
+f.akıs test Hosgeldin
+f.akıs enable Hosgeldin
+```
+
+- Mesaj **bot olarak** gönderilir (asla bir kullanıcının taklidi olarak değil) ve kimseyi etiketlemez.
+- `channel=` alanını atlarsanız, mesaj olayın gerçekleştiği kanala gider.
+- `text=` o bölümdeki her şeyi alır, bu yüzden mesaj metni boşluk içerebilir. `text=` alanını en sona koyun.
+
+### Örnek 3 — "Sesten ayrılmak bir zaman aşımı uygular" (ek sahip kapısı)
+
+```
+f.akıs ekle Mola | on=voice_leave | action=timeout minutes=30
+f.akıs test Mola
+f.akıs enable Mola
+```
+
+Bu, en hassas yerleşik eylem olduğu için normal kuralların üzerinde ek bir kapı taşır:
+
+- **Siz** (kural sahibi), kural tetiklendiğinde **Üyeleri Yönet** iznine (veya Yönetici iznine, ya da sunucu sahibi olmaya) sahip olmalısınız — yalnızca kuralı oluşturduğunuzda değil. İzni kaybederseniz, zaman aşımı çalışmayı bırakır.
+- Botun da o anda Üyeleri Yönet iznine sahip olması gerekir.
+- Zaman aşımı 1 ile 60 dakika arasında sürer.
+- Aynı üyeye aynı kural tarafından **saatte en fazla bir kez** zaman aşımı uygulanabilir — ses kanalına girip çıkmak zaman aşımı spam'i yaratamaz.
+- Sunucu panik kilidindeyken, akışlardan gelen zaman aşımıları engellenir.
+- Not: bu aşamada, bir moderatörün bir üyeyi ses kanalından sürüklemesi de "ayrılma" olarak sayılır. İstediğiniz bu değilse, bu kuralı etkinleştirmeyin — ya da kullandıktan sonra devre dışı bırakın.
+
+---
+
+## 🧩 Yapı taşları
+
+### Olaylar (`on=`)
+
+| Olay | Tetiklendiği durum |
+|---|---|
+| `level_up` | Bir üye seviye kazanır (olay eski ve yeni seviyeyi taşır, böylece `min_level=` geçişi kontrol edebilir) |
+| `voice_join` | Bir üye bir ses kanalına katılır |
+| `voice_leave` | Bir üye bir ses kanalından ayrılır |
+| `member_join` | Bir üye sunucuya katılır (varsa katılım kapısından sonra) |
+| `message_created` | Bir üye bir sunucu mesajı gönderir (içerik koşulları yalnızca bellekteki metinle eşleşir; bot komutları içerik eşleştirmesinde atlanır) |
+
+### Koşullar (`on=` ile `action=` arasındaki bölümler, hepsi doğru olmalıdır)
+
+| Koşul | Anlamı | Örnek |
+|---|---|---|
+| `min_level=<n>` | Üye en az bu seviyeye geçiş yapar — bir **geçiş testi** (`level_at_least`): yalnızca üye eşiğe ulaştığında/geçtiğinde tetiklenir, eşiğin üzerinde olma durumunun **predikatı değildir** | `min_level=15` |
+| `has_role=@Role` | Üye şu anda bu role sahiptir | `has_role=@VIP` |
+| `lacks_role=@Role` | Üye bu role **sahip değildir** (kanonik karşılığı olan `not_has_role=` için kabul edilen takma ad; `not_has_role=` tercih edilir — `group=any` grubu içinde de birleşir) | `lacks_role=@Muted` |
+| `channel_is=#channel` | Olay bu kanalda gerçekleşti (`kanal=` eski takma ad olarak kabul edilir). **`member_join` üzerinde kullanılamaz:** bu olayın kanalı yoktur, bu yüzden `channel_is=` orada asla eşleşemez (`{channel}` şablon değişkeni de `member_join` üzerinde kullanılamaz) | `channel_is=#genel` |
+| `content_exact=<literal>` / `content_prefix=<literal>` / `content_contains=<literal>` / `content_word=<literal>` | `message_created` mesajına karşı büyük/küçük harf duyarlı, kapalı literal eşleştirme (exact = kırpılmış mesajın tamamı, prefix = şununla başlar, contains = alt dize, word = tam kelime). En fazla 128 karakter; eşleşen içerik asla saklanmaz. | `content_contains=!sos` |
+| `actor_is=<user>` | Olay aktörü tam olarak bu kullanıcıdır. Değer bir kullanıcı etiketi (`<@id>`), çıplak bir kullanıcı ID'si veya üye adı olabilir (isteğe bağlı başındaki `@` kabul edilir); rol/kanal adları ve rol etiketleri kullanıcı olarak **çözülmez**. Kural başına en fazla 3 (ve yine aşağıdaki toplam 3 koşul sınırının içindedir) | `actor_is=<@123456789012345678>` |
+| `msg_burst=<count>[/<window>]` | Mesaj hızı (yalnızca `message_created` kuralları): üye `<window>` içinde en az `<count>` mesaj gönderir — çıplak saniye veya `90s` / `3m` gibi bir `s`/`m` eki. Her sonraki mesajda değil, yalnızca patlamaya geçişte tetiklenir. Takma ad: `message_velocity_at_least=`. Sayı 1–100, pencere 1–600 saniye; çıplak bir sayı varsayılan olarak 20 mesaj / 180 saniye kullanır. Sunucu sahibinin `FLOW_BURST_CONDITIONS_ENABLED` anahtarının açık olması gerekir (varsayılan kapalı — kapalıyken bu koşulu kullanan kurallar `feature_off` olarak reddedilir) | `msg_burst=20/3m` |
+| `voice_minutes_at_least=<minutes>` / `stream_minutes_at_least=<minutes>` | En az bu kadar dakika kümülatif ses/yayın süresi (1–10080). Yalnızca `voice_leave` kuralları, oturum sona erdiğinde değerlendirilir. Toplamlar **yalnızca bellekte** tutulur: bot yeniden başlatıldığında sıfırlanır ve yeniden başlatma, o anda hâlâ açık olan oturumu da kaybeder. Sunucu sahibinin `FLOW_VOICE_TIME_CONDITIONS_ENABLED` anahtarının açık olması gerekir (varsayılan kapalı — kapalıyken bu koşulları kullanan kurallar `feature_off` olarak reddedilir) | `voice_minutes_at_least=60` |
+| `cooldown=<seconds>` | Aynı üye için bu kuralın iki tetiklenmesi arasındaki en az saniye (0–86400; bu yalnızca bir kuralı yavaşlatabilir, aşağıdaki yerleşik sınırların ötesine hızlandıramaz) | `cooldown=60` |
+| `not_<condition>` (kanonik; kabul edilen takma ad `!<condition>`) | Yalnızca o tek koşulu olumsuzlar (`{"op": "not", "children": [<leaf>]}`) | `not_has_role=@Muted` |
+| `group=any` … `group=end` koşul bölümlerinin etrafında (kanonik OR biçimi) | OR grubu (`{"op": "or", "children": [...]}`): herhangi bir üye doğruysa doğrudur; üyeler `not_` ile olumsuzlanabilir. Grup iç içe geçme derinliği en fazla 2 (bkz. aşağıdaki mantık notu); tek bölümlük kabul edilen takma ad `any_of=<condition>;<condition>` (kabul edilen takma ad `or=`) de çalışır | `group=any \| has_role=@VIP \| has_role=@Sponsor \| group=end` |
+
+Mantık dil bilgisi: koşul girişleri AND ile birleşir (grup üyeleri dahil toplam en fazla 3 koşul yaprağı — gruplar koşulları yeniden düzenler, çoğaltmaz; grup iç içe geçme derinliği en fazla 2). Kanonik yazımlar OR için `group=any` … `group=end` ve olumsuzlama için `not_<condition>` şeklindedir; `any_of=`/`or=`, `!` ve `lacks_role=` yalnızca kabul edilen takma adlardır. Uyarı: `not_min_level=` bir `level_up` kuralında, eşiği geçmeyen her seviye artışında doğrudur, bu yüzden bir soğuma süresi ayarlanmadığı sürece tekrar tekrar tetiklenebilir. Mantıksal birleşimler **özel bir anahtar olmadan** canlıdır — yalnızca genel akış açma/kapama anahtarı (`FLOW_ENABLED`) geçerlidir (birleşim içindeki içerik koşulları hâlâ yukarıdaki gibi kendi anahtarlarına ihtiyaç duyar). Benzer şekilde, `actor_is=` için de özel bir anahtar yoktur.
+
+### Eylemler (`action=` bölümünü tekrarlamak daha fazlasını ekler, en fazla 3 — ancak tetiklenme başına en fazla **bir** gönderme eylemi)
+
+> **Tetiklenme başına bir gönderme:** bir kural en fazla bir `send_message`/`send_embed` eylemini birleşik içerebilir (`MAX_SENDS_PER_FIRE = 1`); ikinci bir gönderme eylemi kural kaydedilirken reddedilir (`too_many_send_actions`). 3 eylem sınırı kuralın tamamına uygulanır — örneğin bir mesaj eylemi artı bir rol eylemi uygundur, iki mesaj eylemi uygun değildir.
+
+| Eylem | Parametreler | Notlar |
+|---|---|---|
+| `send_message` | `channel=#channel` (isteğe bağlı), `text=<template>` | Bot olarak gönderilir, kimseyi etiketlemez. `channel=` yoksa, olayın kanalını kullanır. |
+| `send_embed` | `channel=#channel` (isteğe bağlı), `title=<template>`, `text=<template>`, `color=<colour>`, `footer=<template>` (en az biri `title=`/`text=`) | Bot olarak bir gömülü mesaj gönderir (L1 katmanı, özel anahtar yok — yalnızca genel akış anahtarı geçerlidir; botun Embed Bağlantıları iznine ihtiyacı vardır). Aşağıdaki şablon değişkenleri `title=`, `text=` ve `footer=` alanlarında görüntülenir. Kaydedilen uzunluklar başlık 256 / metin 4096 / alt bilgi 2048 karakterle sınırlıdır (görüntülenen taşma kırpılır). `color=` bir palet adı (`black, white, red, green, blue, blurple, yellow, gold, orange, purple, pink, teal, grey, gray, dark`), bir `#RRGGBB` veya `0xRRGGBB` onaltılık değeri ya da 0–16777215 arası ondalık bir değer kabul eder; aksi her şey kural kaydedilirken reddedilir. `send_message` ile tek gönderme başına tetiklenme bütçesini paylaşır — bir kural tek tetiklenmede ikisini birden gönderemez. |
+| `grant_role` | `role=@Role` | Rol, **en yüksek rolünüzün altında ve botun en yüksek rolünün altında** olmalıdır. |
+| `revoke_role` | `role=@Role` | `grant_role` ile aynı konum kuralları. |
+| `timeout` | `minutes=<1-60>` | Sahip kapısı için Örnek 3'e bakın. |
+| `untimeout` | — | Bir akış zaman aşımını olay üyesinden kaldırır. |
+| `add_reaction` | `emoji=<emoji>` | Tetikleyici mesaja emojiye tepki verir. `message_created` üzerinde canlı çalışır (tetikleyici mesaj); mesajı olmayan olaylarda `missing_message_ref` olarak reddedilir. |
+| `set_nickname` | `text=<template>` | Olay üyesinin takma adını şablondan ayarlar (görüntülenen en fazla 32 karakter). |
+| `grant_xp` | `amount=<1-1000>` | Olay üyesine XP verir (tetiklenme başına sınır; günlük/haftalık sınırlar uygulanır). |
+| `grant_coins` | `amount=<1-10000>` | Olay üyesinin cüzdanına para verir (tetiklenme başına, günlük ve sunucu geneli sınırlar uygulanır). |
+
+### Mesaj şablonları (`text=`)
+
+Şablonlar şu değişkenleri kullanabilir; `{...}` içindeki başka her şey kuralı kaydederken reddedilir:
+
+| Değişken | Yerine geçeni |
+|---|---|
+| `{user}` | Olayın ilgili olduğu üyenin etiketi |
+| `{user.id}` | Üyenin kullanıcı ID'si |
+| `{user.name}` | Üyenin görünen adı (temizlenmiş) |
+| `{server.name}` | Sunucu adı |
+| `{channel}` | Kanalın etiketi |
+| `{role}` | Varsa eylem tarafından kullanılan rolün etiketi |
+| `{level}` | Üyenin yeni seviyesi |
+| `{duration}` | Üyenin seste geçirdiği dakika (yalnızca voice_leave) |
+
+Kullanıcılardan gelen adlar bir mesaja yerleştirilmeden önce kaçışlanır: `@everyone`/`@here` etiketleyemez, markdown karakterleri etkisiz hale getirilir ve kelimesi kelimesine `{level}` içeren bir ad düz metin olarak kalır — değerler asla yeniden ayrıştırılmaz. Şablonlar 2000 karakterle sınırlıdır ve değişkenler doldurulduktan sonra tekrar kontrol edilir. Aynı değişkenler bir `send_embed` eyleminin `title=`, `text=` ve `footer=` alanlarında da görüntülenir.
+
+### Hazır ayarlar (`from=`)
+
+Bir hazır ayar, tamamen yazabileceğiniz bir kuralın kısaltmasıdır: `f.akıs ekle <name> from=<preset> [params…]` (barlar isteğe bağlıdır; çok kelimeli bir `text=` alanını en sona koyun). Normal doğrulama yolundan düz bir kurala genişler — hazır ayar biçimli hiçbir şey saklanmaz — ve ardından aynı taslak → test → etkinleştir yaşam döngüsünü izler. `f.akıs templates` beş canlı hazır ayarı listeler. Herhangi bir hazır ayar ayrıca `cooldown=<seconds>` (0–86400) alabilir.
+
+| Hazır ayar | Parametreler (önce gerekli olanlar) | Genişlediği şey |
+|---|---|---|
+| `person-watch` | `user=<@user>` gerekli; isteğe bağlı `text=` (varsayılan: yerelleştirilmiş "\{user\} joined the voice channel!"), `channel=` | O kullanıcı sese katıldığında `voice_join` → bir mesaj gönderir (bot olarak) |
+| `person-speak` | `user=<@user>` gerekli; isteğe bağlı `emoji=` (varsayılan 👀), `content_contains=` | O kullanıcıdan `message_created` (isteğe bağlı olarak yalnızca mesaj literali içerdiğinde) → emojiye tepki verir |
+| `selam-reaction` | `channel=#channel` gerekli; isteğe bağlı `emoji=` (varsayılan 👋), `content_contains=` (varsayılan `selam`) | Literali içeren o kanaldaki `message_created` → emojiye tepki verir (içerik parçası olağan içerik koşulları anahtarının altındadır) |
+| `level-swap` | `revoke_role=@Role` ve `grant_role=@Role` gerekli; isteğe bağlı `min_level=` (varsayılan 10) | O seviyeyi geçen `level_up` → ilk rolü kaldırır, sonra ikinci rolü verir |
+| `welcome-voice` | hepsi isteğe bağlı: `text=` (varsayılan yerelleştirilmiş "Welcome \{user\}!"), `channel=` | `voice_join` → karşılama mesajını gönderir |
+
+---
+
+## 🛡️ Koruma önlemleri, sade dille
+
+Akışlar güçlüdür çünkü kimse komut yazmadan çalışırlar. Bu sınırlar yerleşik olarak gelir; bir kuraldan bunları kaldıramazsınız:
+
+- **İzin tavanı.** Bir akış, şu anda sizin + botun yapabileceklerinizden asla fazlasını yapamaz. Bir kural tetiklendiği anda bot hem sizi (kural sahibi) hem de kendisini yeniden kontrol eder. İlgili rol, en yüksek rolünüzün *altında* ve botun en yüksek rolünün *altında* olmalıdır. Yönetici, Sunucuyu Yönet, Rolleri Yönet, Üyeleri At, Üyeleri Yasakla veya Herkesi Etiketle izinlerini taşıyan roller, kural sahibi kim olursa olsun bir akış tarafından **asla** verilemez. Bir kuralın bağlı olduğu yetkiyi kaybederseniz, kural izinleri düzeltip yeniden etkinleştirebilmeniz için otomatik olarak askıya alınır (silinmez, korunur).
+- **Döngü yok.** Akışlar asla botun kendi eylemlerine tepki vermez, kendine geri besleyecek bir kural kaydedilirken reddedilir ve zincirler derinliği 3 ile sınırlıdır; olay başına bellekle aynı kural tek zincirde iki kez tetiklenemez. Sonsuz bir rol/mesaj ping-pong'u inşa etmenin yolu yoktur.
+- **Hız sınırları.** Kural nasıl yazılmış olursa olsun: üye başına kural başına 5 saniyede en fazla bir kez (`cooldown=` ayarlarsanız daha uzun), kural başına dakikada en fazla 10 eylem (patlama 20), sunucunun tamamı için dakikada en fazla 120 (patlama 240), tek olayda tetiklenen en fazla 5 kural ve sunucu başına günde en fazla 10.000 akış yürütmesi. Reddedilen tetiklenmeler sohbette sessizdir — üyeler bir sınıra takıldıkları için hata spam'i asla görmez.
+- **Devre kesiciler.** Bir kural bir dakika içinde 50 reddedilmiş tetiklenme veya art arda 10 Discord hatası biriktirirse, kendini askıya alır ve bir yönetici yeniden etkinleştirene kadar kapalı kalır. Kötü davranan bir kural daha gürültülü olmak yerine sessizleşir.
+- **Önce deneme çalıştırması.** Her **L1/L2** kuralı — rol verme/kaldırma, `send_embed`, `add_reaction`, `set_nickname`, `grant_xp`, `grant_coins` ve L2 zaman aşımı/untimeout eylemleri — mevcut kural metnine karşı bir deneme çalıştırması başarılı olana kadar etkinleştirilemez; bu katmanlar için atlama yolu yoktur. Yalnızca L0 `send_message` içeren bir kural, denetim günlüğüne kaydedilen `f.akıs enable <name> bypass` ile testsiz etkinleştirilebilir.
+- **Bir kurala başka bir şey yaptıramazsınız.** "Komut çalıştırma", betik, regex, webhook taklidi, DM gönderme, atma/yasaklama veya sunucular arası eylem yoktur. Bilinmeyen eylemler kural kaydedilirken reddedilir.
+
+---
+
+## 📏 Sınırlar
+
+| Sınır | Değer |
+|---|---|
+| Sunucu başına kurallar | 50 |
+| Kural başına eylemler | 3 |
+| Kural başına koşullar | Toplam 3 yaprak (mantıksal gruplar yapraklarını sayar; iç içe geçme derinliği ≤ 2) |
+| Kural başına `actor_is=` | 3 |
+| Mesaj patlaması (`msg_burst=`) | 1–600 saniyede 1–100 mesaj (varsayılan 20 / 180s); yalnızca `message_created` |
+| Ses/yayın dakikası koşulları | 1–10080 dakika; yalnızca `voice_leave`; bellek içi (yeniden başlatmada kaybolur) |
+| Gömülü alanlar (`send_embed`) | başlık ≤ 256, metin ≤ 4096, alt bilgi ≤ 2048 karakter; tetiklenme başına en fazla 1 gönderme eylemi değerinde, `send_message` ile paylaşılır |
+| Kural adı | 1 kelime, en fazla 64 karakter |
+| Mesaj şablonu | 2000 karakter (değişkenler doldurulmadan önce ve sonra) |
+| Zaman aşımı süresi | 1–60 dakika |
+| (kural, üye) başına zaman aşımı | Saatte en fazla bir kez |
+| Ayarlayabileceğiniz soğuma süresi (`cooldown=`) | 0–86400 saniye |
+| Kural başına tetiklenmeler | Dakikada 10 sürekli, patlama 20 |
+| Sunucu başına tetiklenmeler | Dakikada 120 sürekli, patlama 240; günde 10.000 |
+| Tek olayda tetiklenen kurallar | 5 |
+
+---
+
+## 🔍 Sorun giderme: "Kuralım neden tetiklenmedi?"
+
+Bu listeyi sırayla gözden geçirin. `f.akıs liste` her kuralın durumunu gösterir; `f.akıs test <name>` bir deneme çalıştırmasının eylem başına ürettiği sonucu ve nedeni gösterir — hangi kontrolün başarısız olduğunu görmenin en hızlı yolu budur.
+
+1. **Durum.** Kural `enabled` mi? Bir `draft` hiç test edilmedi, `testing` durumunda bir kural deneme çalıştırmasını geçti ama henüz canlı değil, `disabled` bir kural kapatıldı ve `suspended` bir kural otomatik olarak durduruldu (aşağıda 4–6'ya bakın). `f.akıs test <name>` çalıştırın, sonra `f.akıs enable <name>`.
+2. **Koşul karşılanmadı.** `min_level=` yalnızca o tam eşiğin yukarı geçişinde tetiklenir — halihazırda eşiğin üzerinde olup seviye atlamaya devam eden bir üye bunu yeniden tetiklemez. `has_role=`/`lacks_role=` üyenin rollerini olay anında okur. `channel_is=` olayın kanalıyla eşleşmelidir. `actor_is=` olaya neden olan tam üyeyi adlandırmalıdır. Bir `msg_burst=` kuralının patlama anahtarı açık olmalı ve yalnızca geçişte tetiklenir; bir ses/yayın-dakikası kuralının anahtarı açık olmalı, bir `voice_leave` kuralı olmalı ve toplamları bot her yeniden başlatıldığında sıfırdan başlar. Bir deneme çalıştırması `feature_off` bildirirse, o koşulun anahtarı kapalıdır — bot sahibine sorun; mantıksal birleşimler, `actor_is=`, `send_embed` veya hazır ayarlar için küresel akış anahtarının ötesinde özellik başına bir anahtar yoktur.
+3. **Olay aktörü bir bot.** Akışlar bot aktörleri ve botun kendisinin neden olduğu her şeyi bilerek yok sayar, böylece akış eylemleri asla diğer akışlara zincirlenemez.
+4. **İzin tavanı kaybedildi (`suspended`).** Siz (sahip) artık kuralın ihtiyaç duyduğunu tutmuyorsunuz — örneğin rol en yüksek rolünüzün üzerine çıktı, bir zaman aşımı kuralı için Üyeleri Yönet iznini kaybettiniz, bot iznini veya kanal erişimini kaybetti, ya da anlık görüntü alınan bir rol sizden kaldırıldı. İzni geri yükleyin, sonra deneme çalıştırması yapıp yeniden etkinleştirin. Bir terfi eski bir kuralı sessizce genişletmez: yeniden etkinleştirme yeni bir kontrol kaydeder.
+5. **Kesici devreye girdi (`suspended`).** Dakikada 50 reddedilme veya art arda 10 Discord hatası kuralı askıya alır. Olağan neden, sürekli eşleşen bir koşul (örn. ses kanalına girip çıkma) veya silinmiş bir rol/kanal hedefidir. Nedeni düzeltin, bir `cooldown=` ekleyin, sonra yeniden etkinleştirin.
+6. **Hız sınırı.** Hızlı tekrarlar sessizce reddedilir: 5 saniyelik üye başına alt sınır, kendi `cooldown=` değeriniz, kural başına ve sunucu başına dakika kovaları, olay başına 5 kural sınırı veya günlük sınır. Ses katılıp ayrılma dalgalanması klasik durumdur — bir soğuma süresi ekleyin.
+7. **Hedef sorunu.** Rol veya kanal silindi, kanal artık botun gönderi yapabileceği bir kanal değil (`send_embed` için botun orada ayrıca Embed Bağlantıları iznine ihtiyacı vardır) veya eylem sunucu sahibini hedefliyor (her zaman reddedilir). Hedefi yeniden oluşturun, kuralı güncelleyin, deneme çalıştırması yapın, yeniden etkinleştirin.
+8. **Panik kilidi.** Bir sunucu panik kilidindeyken, akış zaman aşımıları engellenir.
+
+Her tetiklenme kararı — yürütülmüş, deneme çalıştırması veya reddedilmiş, gerekçesiyle birlikte — akış denetim günlüğüne yazılır (`flow_executions`, yalnızca meta veri; görüntülenen mesaj metni asla saklanmaz). Bu günlüğün oyun içi görünümü olarak deneme çalıştırması çıktısını ve `f.akıs liste` içindeki kural durumunu kullanın: orada `ceiling_owner_lost`, `rate_rule_actor` gibi bir neden ya da bir kesici kodu görünürse, yukarıdaki kontroller hangisi olduğunu söyler.
+
+Son güvenlik ağı olarak, bot sahibi akışları küresel olarak kapatabilir ve tek bir kural `f.akıs disable <name>` ile anında durdurulabilir — devre dışı bırakmak kuralı ya da geçmişini asla silmez.

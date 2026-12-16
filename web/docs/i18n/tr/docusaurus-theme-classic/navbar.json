@@ -1,0 +1,26 @@
+{
+  "title": {
+    "message": "Kumiho Bot",
+    "description": "The title in the navbar"
+  },
+  "logo.alt": {
+    "message": "Kumiho Bot Logo",
+    "description": "The alt text of navbar logo"
+  },
+  "item.label.Dokümantasyon": {
+    "message": "Dokümantasyon",
+    "description": "Navbar item with label Dokümantasyon"
+  },
+  "item.label.Admin Panel": {
+    "message": "Admin Panel",
+    "description": "Navbar item with label Admin Panel"
+  },
+  "item.label.🤖 Sunucuna Ekle": {
+    "message": "🤖 Sunucuna Ekle",
+    "description": "Navbar item with label 🤖 Sunucuna Ekle"
+  },
+  "item.label.GitHub": {
+    "message": "GitHub",
+    "description": "Navbar item with label GitHub"
+  }
+}

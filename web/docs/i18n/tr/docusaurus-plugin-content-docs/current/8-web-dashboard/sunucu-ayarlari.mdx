@@ -1,0 +1,140 @@
+---
+title: Sunucu Ayarları ve Log Şalterleri
+sidebar_position: 2
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# ⚙️ Sunucu Ayarları ve Log Şalterleri
+
+Web Dashboard'ın **Ayarlar (`SettingsPage.jsx`)** modülü, sunucu yöneticilerinin bot önekini, log kanallarını ve 30'dan fazla bağımsız olay şalterini tek tıklamayla yapılandırmasını sağlar. Ayrıca aşağıda belgelenen katılım doğrulama, otomatik rol, seviye sistemi, AutoMod ve çekiliş bölümlerini de taşır.
+
+---
+
+## 🎛️ Modül Mimarisi ve Kategoriler
+
+Panelde, her log kategorisi için hedef bir metin kanalı atanabilir ve o kategoriye ait alt olaylar birbirinden bağımsız olarak açılıp kapatılabilir.
+
+Kaynak Kodu Görüntüle: [web/dashboard/src/pages/SettingsPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/SettingsPage.jsx)
+
+```javascript
+// web/dashboard/src/pages/SettingsPage.jsx içerisinden kategori ve kanal eşleştirme haritası
+const CATEGORIES = [
+  { id: 'mesaj',   label: 'Mesaj Şalterleri',    icon: <MessageSquare size={18} />, channelKey: 'msg_channel'     },
+  { id: 'ses',     label: 'Ses Şalterleri',       icon: <Mic size={18} />,          channelKey: 'ses_channel'     },
+  { id: 'mod',     label: 'Moderatör Şalterleri', icon: <Shield size={18} />,       channelKey: 'mod_channel'     },
+  { id: 'sunucu',  label: 'Sunucu Şalterleri',    icon: <Server size={18} />,       channelKey: 'sunucu_channel'  },
+  { id: 'uyari',   label: 'Uyarı Şalterleri',     icon: <AlertTriangle size={18} />,channelKey: 'uyari_channel'  },
+  { id: 'ticket',  label: 'Ticket Şalterleri',    icon: <Ticket size={18} />,       channelKey: 'ticket_channel'  },
+  { id: 'basvuru', label: 'Başvuru Şalterleri',   icon: <UserCheck size={18} />,    channelKey: 'basvuru_channel' },
+  { id: 'davet',   label: 'Davet Şalterleri',     icon: <UserPlus size={18} />,     channelKey: 'davet_channel'   },
+  { id: 'rol',     label: 'Rol Geçmişi',          icon: <Users size={18} />,        channelKey: 'rol_channel'     },
+  { id: 'oda',     label: 'Özel Oda Sistemi',     icon: <Headphones size={18} />,   channelKey: 'oda_channel'     },
+];
+```
+
+---
+
+## 📋 Ayrıntılı Olay Şalter Matrisi
+
+Her kategorinin altında, Oracle Cloud DB ve Discord kanal loglarını tetikleyen bağımsız şalterler bulunur:
+
+| Kategori | Şalter ID | Açıklama |
+|:---|:---|:---|
+| **Mesaj** | `msg_delete_on` | Silinen mesajların eski içeriğini ve yazarını kaydeder. |
+| | `msg_edit_on` | Düzenlenen mesajların öncesi ve sonrası durumunu kaydeder. |
+| **Ses** | `ses_join_on` | Kullanıcıların ses kanallarına katılımını ve ayrılışını kaydeder. |
+| | `ses_switch_on` | Ses kanalları arasındaki geçişleri ve sürelerini kaydeder. |
+| | `ses_stream_on` | Canlı ekran paylaşımı ve yayın başlatma/durdurma olayları. |
+| | `ses_camera_on` | Kamera açık/kapalı durumları. |
+| **Moderatör** | `mod_role_on` | Moderatörlerin üyelere rol vermesi veya rollerini kaldırması. |
+| | `mod_channel_on` | Kanal oluşturma, silme veya izin değişiklikleri. |
+| | `mod_msg_on` | Moderatörlerin diğer üyelerin mesajlarını temizlemesi. |
+| **Sunucu** | `srv_update_on` | Sunucu adı, simgesi ve bölge değişiklikleri. |
+| | `srv_emoji_on` | Özel emoji veya çıkartma ekleme/silme olayları. |
+| | `srv_role_on` | Sunucu genelinde rol oluşturma ve silme eylemleri. |
+| | `srv_perm_on` | Kanal izin ayarlarındaki değişiklikler. |
+| **Uyarı ve Ticket** | `warn_add_on` / `warn_remove_on` | Resmi uyarıların verilmesi ve kaldırılması. |
+| | `ticket_create_on` / `ticket_close_on` | Destek talebi açılışları ve transkript kapatışları. |
+| **Başvuru ve Davet** | `app_create_on`, `app_accept_on`, `app_reject_on` | Form başvurusu gönderimleri, onayları ve reddedilmeleri. |
+| | `invite_create_on` / `invite_use_on` | Davet bağlantısı oluşturma ve hangi üyenin kimin davetiyle katıldığı. |
+| **Özel Oda** | `oda_create_on`, `oda_delete_on`, `oda_update_on` | Dinamik geçici ses kanallarının oluşturulması ve silinmesinin logları. |
+
+---
+
+## 🔄 İki Yönlü Veritabanı Senkronizasyonu
+
+Panel üzerinden bir şalter açıldığında veya kapatıldığında, arka plan API'si hem Discord içi gömülü mesaj bildirimlerini (`log_settings`) hem de Web Dashboard arşivini (`db_log_settings`) aynı anda günceller:
+
+```python
+# API arka planında çalışan şalter güncelleme mantığı
+await bot.db.execute(
+    f"UPDATE log_settings SET {column_name}=? WHERE guild_id=?", 
+    val, str(guild_id)
+)
+await bot.db.execute(
+    f"UPDATE db_log_settings SET {column_name}=? WHERE guild_id=?", 
+    val, str(guild_id)
+)
+```
+
+---
+
+## 🧩 Ek Ayar Bölümleri
+
+Yukarıdaki log şalterlerinin ötesinde, **Ayarlar** sayfası artık katılım üyesi kapısı, seviye sistemi, moderasyon filtreleri, çekilişler, anketler ve rol menüleri için özel bölümler taşır. Her bölüm, Discord'da kullanılan aynı depolamayı okur ve yazar; bu yüzden panelde yapılan bir değişiklik anında görünür — ve eşleşen Discord komutuyla yönetilebilir — olur.
+
+| Bölüm | Kontrol ettiği şey | Discord'daki aynı ayar |
+|:---|:---|:---|
+| **Katılım Doğrulaması** | Doğrulanmamış üyeler kaldırılmadan önce kapı (doğrulama) kanalı, doğrulanmış rol ve bekleme süresi (1h / 6h / 24h / 3d / asla). Kanalı boş bırakmak doğrulamayı kapatır. | `f.setup` → Join Verification |
+| **Katılım Otomatik Rolü** | Her yeni üyenin katılımda aldığı tek rol; boş = kapalı. Botlar bunu asla almaz. | `f.setup` → Role Menu (aynı kaydedilmiş rol) |
+| **Seviye Ödülleri** | Bir üye bir seviyeye ulaştığında verilen rol (seviyeler 1–100, seviye satırı başına bir rol). | `level reward_add` / `reward_remove` / `reward_list` |
+| **Seviye Sistemi Ayarları** | Seviye atlama duyuru kanalı, mesaj başına min/maks XP (varsayılan 15–25), XP yoksayılan kanallar ve rol başına XP çarpanları. | `level channel_set` / `xp_rate_set` / `ignore_add` / `multiplier_add` |
+| **AutoMod** | Spam, etiket spam'i, büyük harf, tekrar, bağlantı/davet, küfür ve zalgo filtreleri — her biri eşik, zaman penceresi ve ceza (sil / uyar / zaman aşımı / at) ile — artı bir bağlantı izin listesi, AutoMod log kanalı ve yoksayılabilir (izin listesi) bir rol. Kanal/rol muafiyetleri ve ceza merdivenleri Discord'a özeldir. | `/automod`, `f.setup` |
+| **Çekilişler** | Etkin çekilişlerin salt okunur listesi (kanal, bitiş zamanı, kazanan sayısı) artı son 20 geçmiş çekilişin geçmişi ve her geçmiş satırda bir yeniden çekme düğmesi. İptal düğmesi, başlatma formu ve geçmiş satır yeniden çekmesi bot aracılı kuyruktaki eylemlerdir — API yalnızca isteği kuyruğa alır ve bot kuyruğu döngüsünde boşaltır — `FLOW_GIVEAWAY_WEB_CANCEL_ENABLED` / `FLOW_GIVEAWAY_WEB_START_ENABLED` / `FLOW_GIVEAWAY_WEB_REROLL_ENABLED` arkasındadır (varsayılan KAPALI; kapı kapalıyken API 503 (`feature_disabled`) döndürür). | `/giveaway list`, `/giveaway start`, `/giveaway cancel`, `/giveaway reroll` (bitirme Discord'a özel kalır) |
+| **Anketler** | Etkin anketlerin listesi (soru, kanal, bitiş zamanı, seçenekler, oy sayısı) ve her satırda bir bitir düğmesi. Anketi web üzerinden bitirmek bot aracılı kuyruktaki bir eylemdir — API yalnızca isteği kuyruğa alır ve bot kuyruğu döngüsünde boşaltır — `FLOW_POLL_WEB_END_ENABLED` arkasındadır (varsayılan KAPALI; kapı kapalıyken API 503 (`feature_disabled`) döndürür). Anket oluşturma ve oylama Discord'a özel kalır. | `/poll list`, `/poll end` (oluşturma/oylama Discord'a özel kalır) |
+| **Rol Menüleri** | Yayınlanmış rol menülerinin listesi artı yeni bir panel oluşturup gönderen bir yayınlama formu (kanal, roller ve seçim/düğme modu). Web üzerinden yayınlama bot aracılı kuyruktaki bir eylemdir — API yalnızca isteği kuyruğa alır ve bot kuyruğu döngüsünde boşaltır — `FLOW_ROLE_MENU_WEB_PUBLISH_ENABLED` arkasındadır (varsayılan KAPALI; kapı kapalıyken API 503 (`feature_disabled`) döndürür). Mevcut bir paneli yerinde düzenlemek Discord'a özel kalır. | `f.setup` → Role Menu (mevcut panelleri yerinde düzenleme Discord'a özel kalır) |
+
+> **Not:** Katılım Otomatik Rolü bölümündeki rol-menüsü ipucu, Discord rol-menüsü paneline bilerek işaret eder — her iki yüzey de *aynı* sunucu başına otomatik rol satırını kaydeder, bu yüzden uzlaştırılacak ikinci, ayrışan bir otomatik rol asla olmaz.
+
+---
+
+## 👁️ Discord Gömülü Önizlemesi: Ayar Senkronu
+
+Bir yönetici panel üzerinden ayarları kaydettiğinde, Discord log kanalına otomatik olarak bir bildirim gelir:
+
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="⚙️ Sunucu Ayarları Güncellendi" 
+  description="Web Dashboard üzerinden sunucu log yapılandırması başarıyla kaydedildi.
+
+• **Ses Log Kanalı:** #ses-kayitlari
+• **Mod Log Kanalı:** #mod-denetim
+• **Aktif Şalterler:** `ses_join`, `ses_switch`, `msg_delete`, `mod_role`
+• **Güncelleyen:** Admin (Web Dashboard)">
+  <div><em>IP: 144.24.xxx.xxx • Zaman: Şimdi</em></div>
+</DiscordEmbed>
+
+---
+
+## 💻 Geliştirici Kılavuzu: Şalter Değiştirme İsteği Gönderme
+
+React panelinizde bir log şalterini API'ye kaydetmek için örnek asenkron fonksiyon:
+
+```javascript
+import axios from 'axios';
+
+async function updateLogSwitch(guildId, switchId, newValue, token) {
+  try {
+    const response = await axios.post(
+      `http://localhost:8000/api/settings/${guildId}/toggle`,
+      { switch_key: switchId, enabled: newValue ? 1 : 0 },
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Şalter güncellenemedi:", error);
+    throw error;
+  }
+}
+```
