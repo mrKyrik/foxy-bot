@@ -5,6 +5,7 @@ import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { buildTicketDepthPayload, isAutocloseOff } from '../utils/ticketDepthPayload';
 
 // GAP G9R ticket depth (rating / reminder / autoclose) + GAP-B1
 // suggestion channels. Bot counterparts: ticket rating/reminder/
@@ -60,12 +61,9 @@ const TicketDepthPage = () => {
     setSaveError('');
     setSaved('');
     try {
-      await axios.post(`${API_BASE_URL}/settings/ticket-depth/${activeGuildId}`, {
-        rating_enabled: Boolean(depth.rating_enabled),
-        reminder_hours: parseInt(depth.reminder_hours, 10) || 0,
-        autoclose_hours: parseInt(depth.autoclose_hours, 10) || 0,
-        autoclose_grace_hours: parseInt(depth.autoclose_grace_hours, 10) || 0,
-      });
+      // Blank numeric fields are omitted (keep stored value) — see
+      // buildTicketDepthPayload; never coerce blank to 0.
+      await axios.post(`${API_BASE_URL}/settings/ticket-depth/${activeGuildId}`, buildTicketDepthPayload(depth));
       setSaved('depth');
     } catch (error) {
       setSaveError(getRequestError(error, t('pages.ticketdepth.depth_save_error')));
@@ -146,6 +144,7 @@ const TicketDepthPage = () => {
   };
   const inputStyle = { width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' };
   const labelStyle = { display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 };
+  const hintStyle = { color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '6px', marginBottom: 0 };
   const buttonStyle = { padding: '10px 18px', borderRadius: '8px', border: 'none', background: '#5865F2', color: '#ffffff', cursor: 'pointer' };
   const cardStyle = { background: 'var(--card-bg, #ffffff)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '20px', marginBottom: '24px' };
 
@@ -170,13 +169,17 @@ const TicketDepthPage = () => {
           </p>
           {saved === 'depth' && <div style={{ color: '#15803d', marginBottom: '12px' }}>{t('pages.ticketdepth.depth_saved')}</div>}
           <div style={{ display: 'grid', gap: '12px', maxWidth: '480px' }}>
-            <label style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <input type="checkbox" checked={Boolean(depth.rating_enabled)} disabled={!canWrite} onChange={(e) => setDepthField('rating_enabled', e.target.checked)} />
-              {t('pages.ticketdepth.rating_label')}
-            </label>
+            <div>
+              <label style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <input type="checkbox" checked={Boolean(depth.rating_enabled)} disabled={!canWrite} onChange={(e) => setDepthField('rating_enabled', e.target.checked)} />
+                {t('pages.ticketdepth.rating_label')}
+              </label>
+              <p style={hintStyle}>{t('pages.ticketdepth.rating_hint')}</p>
+            </div>
             <div>
               <label style={labelStyle} htmlFor="ticket-reminder">{t('pages.ticketdepth.reminder_label')}</label>
               <input id="ticket-reminder" style={inputStyle} type="number" min="0" max="8760" value={depth.reminder_hours} disabled={!canWrite} onChange={(e) => setDepthField('reminder_hours', e.target.value)} />
+              <p style={hintStyle}>{t('pages.ticketdepth.reminder_hint')}</p>
             </div>
             <div>
               <label style={labelStyle} htmlFor="ticket-autoclose">{t('pages.ticketdepth.autoclose_label')}</label>
@@ -184,8 +187,13 @@ const TicketDepthPage = () => {
             </div>
             <div>
               <label style={labelStyle} htmlFor="ticket-grace">{t('pages.ticketdepth.grace_label')}</label>
-              <input id="ticket-grace" style={inputStyle} type="number" min="0" max="8760" value={depth.autoclose_grace_hours} disabled={!canWrite} onChange={(e) => setDepthField('autoclose_grace_hours', e.target.value)} />
+              <input id="ticket-grace" style={{ ...inputStyle, ...(isAutocloseOff(depth.autoclose_hours) ? { opacity: 0.6 } : {}) }} type="number" min="0" max="8760" value={depth.autoclose_grace_hours} disabled={!canWrite || isAutocloseOff(depth.autoclose_hours)} onChange={(e) => setDepthField('autoclose_grace_hours', e.target.value)} />
+              <p style={hintStyle}>{t('pages.ticketdepth.grace_hint')}</p>
+              {isAutocloseOff(depth.autoclose_hours) && (
+                <p style={hintStyle}>{t('pages.ticketdepth.grace_inert_hint')}</p>
+              )}
             </div>
+            <p style={hintStyle}>{t('pages.ticketdepth.blank_hint')}</p>
             {canWrite && <button type="submit" style={buttonStyle}>{t('common.save')}</button>}
           </div>
         </form>
