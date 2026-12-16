@@ -1003,12 +1003,35 @@ class Leveling(commands.Cog):
                         guild_id_str, exc_info=True,
                     )
 
+            # Per-guild reward mode (web PUT /api/level-rewards `mode`,
+            # Discord setup toggle): 'stack' (historical: roles
+            # accumulate) or 'sequential' (only the current rank's role
+            # stays). Grant is rare, so read it directly here like the
+            # rewards refresh above; DBs without the accessor, a failed
+            # read, or an unknown value all fall back to 'stack'.
+            # Level-down/revoke has no hook here: sequential only
+            # reconciles at the next level-up grant.
+            _reward_mode = "stack"
+            _get_reward_mode = getattr(self.db, "get_level_reward_mode", None)
+            if _get_reward_mode is not None:
+                try:
+                    _mode_value = await _get_reward_mode(guild_id_str)
+                    if _mode_value in ("stack", "sequential"):
+                        _reward_mode = _mode_value
+                except Exception:
+                    log.warning(
+                        "level reward mode read failed: guild_id=%s",
+                        guild_id_str, exc_info=True,
+                    )
+
             if guild_id_str in self.level_rewards and new_level in self.level_rewards[guild_id_str]:
                 role_id = self.level_rewards[guild_id_str][new_level]
                 role = member.guild.get_role(role_id)
                 if role:
+                    _granted = False
                     try:
                         await member.add_roles(role, reason="Level role reward")
+                        _granted = True
                     except Exception:
                         log.warning(
                             "level reward role failed: guild_id=%s member_id=%s role_id=%s",
@@ -1030,6 +1053,56 @@ class Leveling(commands.Cog):
                                     "level reward grant failure notice failed: guild_id=%s member_id=%s role_id=%s",
                                     guild_id_str, user_id_str, role_id,
                                 )
+                    # Sequential: only after the new role actually
+                    # landed (a failed grant keeps the previous role).
+                    # Removes only this guild's OTHER reward roles the
+                    # member holds -- never unrelated roles.
+                    if _granted and _reward_mode == "sequential":
+                        await self._remove_other_level_reward_roles(
+                            member,
+                            set(self.level_rewards[guild_id_str].values()),
+                            role_id,
+                        )
+
+    async def _remove_other_level_reward_roles(self, member, reward_role_ids, keep_role_id) -> list:
+        """Sequential mode: drop the member's other level-reward roles.
+
+        Only roles in ``reward_role_ids`` (this guild's reward set,
+        minus the just-granted ``keep_role_id``) that the member
+        currently holds are touched. @everyone (id == guild id),
+        managed roles, and roles at/above the bot's top role are
+        skipped (the same hierarchy guard as the save paths); a
+        removal failure is logged and skipped, never raised -- the
+        member then simply keeps both roles until a later grant.
+        Returns the removed role ids.
+        """
+        removed = []
+        guild_id = getattr(getattr(member, "guild", None), "id", None)
+        for held in list(getattr(member, "roles", None) or []):
+            held_id = getattr(held, "id", None)
+            if held_id is None or held_id == keep_role_id:
+                continue
+            if held_id not in reward_role_ids:
+                continue
+            if guild_id is not None and held_id == guild_id:
+                continue
+            if getattr(held, "managed", False):
+                continue
+            if _role_above_bot(member.guild, held):
+                log.warning(
+                    "level reward sequential removal skipped (role at/above bot): guild_id=%s member_id=%s role_id=%s",
+                    guild_id, getattr(member, "id", None), held_id,
+                )
+                continue
+            try:
+                await member.remove_roles(held, reason="Level role reward (sequential)")
+                removed.append(held_id)
+            except Exception:
+                log.warning(
+                    "level reward sequential removal failed: guild_id=%s member_id=%s role_id=%s",
+                    guild_id, getattr(member, "id", None), held_id, exc_info=True,
+                )
+        return removed
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:

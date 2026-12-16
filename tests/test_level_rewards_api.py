@@ -41,6 +41,8 @@ class FakeSharedDB:
     def __init__(self):
         self.level_rewards = {}  # level -> role_id
         self.replace_calls = []
+        self.mode = "stack"
+        self.mode_set_calls = []
 
     async def get_level_rewards(self, guild_id):
         return sorted(self.level_rewards.items())
@@ -49,6 +51,14 @@ class FakeSharedDB:
         self.replace_calls.append(list(rewards))
         self.level_rewards = {int(level): str(role) for level, role in rewards}
         return sorted(self.level_rewards.items())
+
+    async def get_level_reward_mode(self, guild_id):
+        return self.mode
+
+    async def set_level_reward_mode(self, guild_id, mode):
+        self.mode_set_calls.append(mode)
+        self.mode = mode
+        return mode
 
 
 class LevelRewardsBase(unittest.TestCase):
@@ -93,15 +103,18 @@ class LevelRewardsBase(unittest.TestCase):
         self.addCleanup(main.app.dependency_overrides.clear)
         self.client = TestClient(main.app, raise_server_exceptions=False)
 
-    def put(self, rewards):
-        return self.client.put(f"/api/level-rewards/{GUILD}", json={"rewards": rewards})
+    def put(self, rewards, mode=None):
+        payload = {"rewards": rewards}
+        if mode is not None:
+            payload["mode"] = mode
+        return self.client.put(f"/api/level-rewards/{GUILD}", json=payload)
 
 
 class TestLevelRewardsApi(LevelRewardsBase):
     def test_get_empty_then_put_replaces_all_sorted(self):
         r = self.client.get(f"/api/level-rewards/{GUILD}")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json(), {"guild_id": GUILD, "rewards": []})
+        self.assertEqual(r.json(), {"guild_id": GUILD, "rewards": [], "mode": "stack"})
 
         r = self.put([
             {"level": 10, "role_id": ROLE_B},
@@ -165,6 +178,39 @@ class TestLevelRewardsApi(LevelRewardsBase):
         r = self.client.get(f"/api/level-rewards/{GUILD}")
         self.assertEqual(r.status_code, 200)
 
+    def test_mode_defaults_stack_and_round_trips(self):
+        r = self.client.get(f"/api/level-rewards/{GUILD}")
+        self.assertEqual(r.json()["mode"], "stack")  # unset -> historical default
+
+        r = self.put([{"level": 5, "role_id": ROLE_A}], mode="sequential")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["mode"], "sequential")
+        self.assertEqual(self.db.mode_set_calls, ["sequential"])
+
+        r = self.client.get(f"/api/level-rewards/{GUILD}")
+        self.assertEqual(r.json()["mode"], "sequential")
+
+        # Omitted mode keeps the current value (no setter call).
+        r = self.put([{"level": 5, "role_id": ROLE_A}])
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["mode"], "sequential")
+        self.assertEqual(self.db.mode_set_calls, ["sequential"])
+
+        r = self.put([], mode="stack")
+        self.assertEqual(r.json()["mode"], "stack")
+
+    def test_invalid_mode_400_without_any_write(self):
+        self.put([{"level": 5, "role_id": ROLE_A}], mode="sequential")
+        replace_calls = len(self.db.replace_calls)
+        set_calls = len(self.db.mode_set_calls)
+        for bad in ("both", "", "STACKED", "seq"):
+            r = self.put([{"level": 5, "role_id": ROLE_A}], mode=bad)
+            self.assertEqual(r.status_code, 400, bad)
+        self.assertEqual(len(self.db.replace_calls), replace_calls)
+        self.assertEqual(len(self.db.mode_set_calls), set_calls)
+        r = self.client.get(f"/api/level-rewards/{GUILD}")
+        self.assertEqual(r.json()["mode"], "sequential")
+
 
 class TestLevelRewardsDbAccessors(unittest.TestCase):
     def _db(self):
@@ -192,6 +238,13 @@ class TestLevelRewardsDbAccessors(unittest.TestCase):
         db.fetchall = fake_fetchall
         db.execute = fake_execute
         db.executemany = fake_executemany
+        db.mode_row = {"reward_mode": "sequential"}
+
+        async def fake_fetchone(query, *args):
+            db.calls.append(("fetchone", query, args))
+            return db.mode_row
+
+        db.fetchone = fake_fetchone
         return db
 
     def test_get_parses_dict_rows(self):
@@ -219,6 +272,32 @@ class TestLevelRewardsDbAccessors(unittest.TestCase):
         asyncio.run(db.replace_level_rewards(GUILD, []))
         kinds = [c[0] for c in db.calls]
         self.assertEqual(kinds, ["execute", "fetchall"])
+
+    def test_mode_get_defaults_stack_on_missing_or_unknown_row(self):
+        import asyncio
+
+        db = self._db()
+        db.mode_row = None
+        self.assertEqual(asyncio.run(db.get_level_reward_mode(GUILD)), "stack")
+        db.mode_row = {"reward_mode": "bogus"}
+        self.assertEqual(asyncio.run(db.get_level_reward_mode(GUILD)), "stack")
+        db.mode_row = {"reward_mode": "sequential"}
+        self.assertEqual(asyncio.run(db.get_level_reward_mode(GUILD)), "sequential")
+        self.assertIn("level_reward_settings", db.calls[-1][1])
+
+    def test_mode_set_deletes_then_inserts_and_validates(self):
+        import asyncio
+
+        db = self._db()
+        self.assertEqual(asyncio.run(db.set_level_reward_mode(GUILD, "sequential")), "sequential")
+        kinds = [c[0] for c in db.calls]
+        self.assertEqual(kinds, ["execute", "execute"])
+        self.assertIn("DELETE FROM level_reward_settings", db.calls[0][1])
+        self.assertEqual(db.calls[1][2], (GUILD, "sequential"))
+        db.calls.clear()
+        with self.assertRaises(ValueError):
+            asyncio.run(db.set_level_reward_mode(GUILD, "both"))
+        self.assertEqual(db.calls, [])  # invalid mode never writes
 
 
 if __name__ == "__main__":

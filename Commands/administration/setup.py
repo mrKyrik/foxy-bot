@@ -1101,6 +1101,13 @@ class LevelSetupView(_GuardedSetupView):
         self._view_button.callback = self.btn_view_settings
         self.add_item(self._view_button)
 
+        self._reward_mode_button = discord.ui.Button(
+            label=t("setup.level.reward_mode_btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="🔁", row=3,
+        )
+        self._reward_mode_button.callback = self.btn_reward_mode
+        self.add_item(self._reward_mode_button)
+
     async def update_save_button(self, interaction: discord.Interaction):
         if self.channel_id:
             self._save_button.disabled = False
@@ -1152,6 +1159,7 @@ class LevelSetupView(_GuardedSetupView):
             loc = await _resolve_loc(self.bot, it)
             await self.bot.db.execute("DELETE FROM level_settings WHERE guild_id=?", guild_id)
             await self.bot.db.execute("DELETE FROM level_rewards WHERE guild_id=?", guild_id)
+            await self.bot.db.execute("DELETE FROM level_reward_settings WHERE guild_id=?", guild_id)
             await self.bot.db.execute("DELETE FROM level_ignores WHERE guild_id=?", guild_id)
             embed = discord.Embed(
                 title=t("setup.level.reset_done_title", loc),
@@ -1168,6 +1176,45 @@ class LevelSetupView(_GuardedSetupView):
     async def btn_reward(self, interaction: discord.Interaction):
         loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.edit_message(view=RewardRoleSelectView(self.bot, self, loc=loc))
+
+    async def btn_reward_mode(self, interaction: discord.Interaction):
+        """Toggle stack <-> sequential for this guild's level rewards.
+
+        Permission is re-checked by ``_GuardedSetupView.interaction_check``
+        on every click. DBs without the mode accessors fall back to a
+        direct table read/write; a missing table reads as 'stack'.
+        """
+        loc = await _resolve_loc(self.bot, interaction)
+        guild_id = str(interaction.guild.id)
+        db = self.bot.db
+        current = "stack"
+        getter = getattr(db, "get_level_reward_mode", None)
+        if getter is not None:
+            try:
+                value = await getter(guild_id)
+                if value in ("stack", "sequential"):
+                    current = value
+            except Exception:
+                log.exception("setup level reward-mode read failed: guild_id=%s", guild_id)
+        new_mode = "sequential" if current == "stack" else "stack"
+        try:
+            setter = getattr(db, "set_level_reward_mode", None)
+            if setter is not None:
+                await setter(guild_id, new_mode)
+            else:
+                await db.execute("DELETE FROM level_reward_settings WHERE guild_id=?", guild_id)
+                await db.execute(
+                    "INSERT INTO level_reward_settings (guild_id, reward_mode) VALUES (?, ?)",
+                    guild_id, new_mode,
+                )
+        except Exception:
+            log.exception("setup level reward-mode write failed: guild_id=%s", guild_id)
+            await interaction.response.send_message(
+                t("setup.level.op_error", loc), ephemeral=True)
+            return
+        mode_label = t(f"setup.level.reward_mode_{new_mode}", loc)
+        await interaction.response.send_message(
+            t("setup.level.reward_mode_switched", loc, mode=mode_label), ephemeral=True)
 
     async def btn_mult(self, interaction: discord.Interaction):
         loc = await _resolve_loc(self.bot, interaction)
@@ -1188,6 +1235,17 @@ class LevelSetupView(_GuardedSetupView):
             desc += "\n".join([t("setup.level.reward_line", loc, level=r['level'], role_id=r['role_id']) for r in rewards])
         else:
             desc += t("setup.level.none_word", loc)
+
+        _mode = "stack"
+        _get_mode = getattr(self.bot.db, "get_level_reward_mode", None)
+        if _get_mode is not None:
+            try:
+                _value = await _get_mode(str(interaction.guild.id))
+                if _value in ("stack", "sequential"):
+                    _mode = _value
+            except Exception:
+                log.exception("setup level view reward-mode read failed: guild_id=%s", interaction.guild.id)
+        desc += "\n\n" + t("setup.level.reward_mode_current", loc, mode=t(f"setup.level.reward_mode_{_mode}", loc))
 
         desc += "\n\n" + t("setup.level.mults_label", loc)
         if mults:

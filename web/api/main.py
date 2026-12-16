@@ -4983,6 +4983,9 @@ class LevelRewardItem(BaseModel):
 
 class LevelRewardsUpdate(BaseModel):
     rewards: List[LevelRewardItem] = []
+    # Optional per-guild stack|sequential choice; omitted = keep current.
+    # Plain str (not Literal) so an invalid value is our 400, not 422.
+    mode: Optional[str] = None
 
 
 def _fetch_guild_role_ids(guild_id: str):
@@ -5038,26 +5041,58 @@ def _validate_level_rewards(guild_id: str, items) -> list:
     return pairs
 
 
-def _level_rewards_payload(guild_id: str, pairs) -> dict:
+def _level_rewards_payload(guild_id: str, pairs, mode: str = "stack") -> dict:
     return {
         "guild_id": str(guild_id),
         "rewards": [{"level": int(level), "role_id": str(role_id)} for level, role_id in pairs],
+        "mode": mode if mode in ("stack", "sequential") else "stack",
     }
+
+
+async def _current_level_reward_mode(guild_id: str) -> str:
+    """Stored reward mode, or 'stack' when unset/unavailable.
+
+    DBs/fakes without ``get_level_reward_mode`` keep the historical
+    stack behaviour (mirrors the bot grant-path fallback).
+    """
+    getter = getattr(shared_db, "get_level_reward_mode", None)
+    if getter is None:
+        return "stack"
+    try:
+        value = await getter(guild_id)
+    except Exception:
+        logger.error("Level rewards: mode read failed", exc_info=True)
+        return "stack"
+    return value if value in ("stack", "sequential") else "stack"
 
 
 @app.get("/api/level-rewards/{guild_id}")
 async def get_level_rewards(guild_id: str, _: dict = Depends(verify_guild_access)):
     await _ensure_shared_db_pool()
     rewards = await shared_db.get_level_rewards(guild_id)
-    return _level_rewards_payload(guild_id, rewards)
+    mode = await _current_level_reward_mode(guild_id)
+    return _level_rewards_payload(guild_id, rewards, mode)
 
 
 @app.put("/api/level-rewards/{guild_id}")
 async def replace_level_rewards_endpoint(guild_id: str, req: LevelRewardsUpdate, _: dict = Depends(verify_write_access)):
+    # Validate mode before any write (invalid mode never touches rows).
+    requested_mode = None
+    if req.mode is not None:
+        requested_mode = str(req.mode).strip().lower()
+        if requested_mode not in ("stack", "sequential"):
+            raise HTTPException(status_code=400, detail="Invalid mode (stack or sequential).")
     pairs = _validate_level_rewards(guild_id, req.rewards)
     await _ensure_shared_db_pool()
     rewards = await shared_db.replace_level_rewards(guild_id, pairs)
-    return {"status": "success", **_level_rewards_payload(guild_id, rewards)}
+    mode = await _current_level_reward_mode(guild_id)
+    if requested_mode is not None:
+        setter = getattr(shared_db, "set_level_reward_mode", None)
+        if setter is not None:
+            mode = await setter(guild_id, requested_mode)
+        else:
+            mode = requested_mode
+    return {"status": "success", **_level_rewards_payload(guild_id, rewards, mode)}
 
 def _validate_hours(name: str, value) -> None:
     # Mirrors the cog bounds (Commands/tickets.py: 0 disables, 8760 max).

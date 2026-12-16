@@ -6585,6 +6585,7 @@ Richte das XP- und Level-Up-Ankündigungssystem ein.
 - 🎁 Belohnung hinzufügen
 - ⚡ Multiplikator hinzufügen
 - 📊 Einstellungen anzeigen
+- 🔁 Belohnungsmodus
 **Beispiel nach dem Speichern**
 **📈 Level-System**
 ✅ Benutzerdefinierte Einrichtung abgeschlossen!
