@@ -128,55 +128,78 @@ const AUTOMOD_ACTIONS = ['delete', 'warn', 'timeout', 'kick'];
 // ─── ON/OFF switches ────────────────────────────────────────────────────────
 const SETTINGS_MAP = {
   'mesaj': [
-    { id: 'msg_delete_on', labelKey: 'settings.toggle.msg_delete_on.label', descKey: 'settings.toggle.msg_delete_on.desc' },
-    { id: 'msg_edit_on', labelKey: 'settings.toggle.msg_edit_on.label', descKey: 'settings.toggle.msg_edit_on.desc' },
+    { id: 'msg_delete_on', labelKey: 'settings.toggle.msg_delete_on.label', descKey: 'settings.toggle.msg_delete_on.desc', discordHint: 'f.log text delete on/off' },
+    { id: 'msg_edit_on', labelKey: 'settings.toggle.msg_edit_on.label', descKey: 'settings.toggle.msg_edit_on.desc', discordHint: 'f.log text edit on/off' },
   ],
   'ses': [
-    { id: 'ses_join_on', labelKey: 'settings.toggle.ses_join_on.label', descKey: 'settings.toggle.ses_join_on.desc' },
-    { id: 'ses_switch_on', labelKey: 'settings.toggle.ses_switch_on.label', descKey: 'settings.toggle.ses_switch_on.desc' },
-    { id: 'ses_stream_on', labelKey: 'settings.toggle.ses_stream_on.label', descKey: 'settings.toggle.ses_stream_on.desc' },
-    { id: 'ses_camera_on', labelKey: 'settings.toggle.ses_camera_on.label', descKey: 'settings.toggle.ses_camera_on.desc' },
+    { id: 'ses_join_on', labelKey: 'settings.toggle.ses_join_on.label', descKey: 'settings.toggle.ses_join_on.desc', discordHint: 'f.log voice join on/off' },
+    { id: 'ses_switch_on', labelKey: 'settings.toggle.ses_switch_on.label', descKey: 'settings.toggle.ses_switch_on.desc', discordHint: 'f.log voice switch on/off' },
+    { id: 'ses_stream_on', labelKey: 'settings.toggle.ses_stream_on.label', descKey: 'settings.toggle.ses_stream_on.desc', discordHint: 'f.log voice stream on/off' },
+    { id: 'ses_camera_on', labelKey: 'settings.toggle.ses_camera_on.label', descKey: 'settings.toggle.ses_camera_on.desc', webOnly: true },
   ],
   'mod': [
-    { id: 'mod_role_on', labelKey: 'settings.toggle.mod_role_on.label', descKey: 'settings.toggle.mod_role_on.desc' },
-    { id: 'mod_channel_on', labelKey: 'settings.toggle.mod_channel_on.label', descKey: 'settings.toggle.mod_channel_on.desc' },
-    { id: 'mod_msg_on', labelKey: 'settings.toggle.mod_msg_on.label', descKey: 'settings.toggle.mod_msg_on.desc' },
-    { id: 'member_nick_on', labelKey: 'settings.toggle.member_nick_on.label', descKey: 'settings.toggle.member_nick_on.desc' },
-    { id: 'member_avatar_on', labelKey: 'settings.toggle.member_avatar_on.label', descKey: 'settings.toggle.member_avatar_on.desc' },
-    { id: 'thread_state_on', labelKey: 'settings.toggle.thread_state_on.label', descKey: 'settings.toggle.thread_state_on.desc' },
+    { id: 'mod_role_on', labelKey: 'settings.toggle.mod_role_on.label', descKey: 'settings.toggle.mod_role_on.desc', discordHint: 'f.log mod role on/off' },
+    { id: 'mod_channel_on', labelKey: 'settings.toggle.mod_channel_on.label', descKey: 'settings.toggle.mod_channel_on.desc', discordHint: 'f.log mod channel on/off' },
+    { id: 'mod_msg_on', labelKey: 'settings.toggle.mod_msg_on.label', descKey: 'settings.toggle.mod_msg_on.desc', discordHint: 'f.log mod msg on/off' },
+    { id: 'member_nick_on', labelKey: 'settings.toggle.member_nick_on.label', descKey: 'settings.toggle.member_nick_on.desc', discordHint: 'f.log mod nick on/off' },
+    { id: 'member_avatar_on', labelKey: 'settings.toggle.member_avatar_on.label', descKey: 'settings.toggle.member_avatar_on.desc', discordHint: 'f.log mod avatar on/off' },
+    { id: 'thread_state_on', labelKey: 'settings.toggle.thread_state_on.label', descKey: 'settings.toggle.thread_state_on.desc', discordHint: 'f.log mod thread on/off' },
   ],
   'sunucu': [
-    { id: 'srv_update_on', labelKey: 'settings.toggle.srv_update_on.label', descKey: 'settings.toggle.srv_update_on.desc' },
-    { id: 'srv_emoji_on', labelKey: 'settings.toggle.srv_emoji_on.label', descKey: 'settings.toggle.srv_emoji_on.desc' },
-    { id: 'srv_role_on', labelKey: 'settings.toggle.srv_role_on.label', descKey: 'settings.toggle.srv_role_on.desc' },
-    { id: 'srv_perm_on', labelKey: 'settings.toggle.srv_perm_on.label', descKey: 'settings.toggle.srv_perm_on.desc' },
+    { id: 'srv_update_on', labelKey: 'settings.toggle.srv_update_on.label', descKey: 'settings.toggle.srv_update_on.desc', discordHint: 'f.log server update on/off' },
+    { id: 'srv_emoji_on', labelKey: 'settings.toggle.srv_emoji_on.label', descKey: 'settings.toggle.srv_emoji_on.desc', discordHint: 'f.log server emoji on/off' },
+    { id: 'srv_role_on', labelKey: 'settings.toggle.srv_role_on.label', descKey: 'settings.toggle.srv_role_on.desc', discordHint: 'f.log server role on/off' },
+    { id: 'srv_perm_on', labelKey: 'settings.toggle.srv_perm_on.label', descKey: 'settings.toggle.srv_perm_on.desc', discordHint: 'f.log server perm on/off' },
   ],
   'uyari': [
-    { id: 'warn_add_on', labelKey: 'settings.toggle.warn_add_on.label', descKey: 'settings.toggle.warn_add_on.desc' },
-    { id: 'warn_remove_on', labelKey: 'settings.toggle.warn_remove_on.label', descKey: 'settings.toggle.warn_remove_on.desc' },
+    { id: 'warn_add_on', labelKey: 'settings.toggle.warn_add_on.label', descKey: 'settings.toggle.warn_add_on.desc', discordHint: 'f.log warn add on/off' },
+    { id: 'warn_remove_on', labelKey: 'settings.toggle.warn_remove_on.label', descKey: 'settings.toggle.warn_remove_on.desc', discordHint: 'f.log warn remove on/off' },
   ],
   'ticket': [
-    { id: 'ticket_create_on', labelKey: 'settings.toggle.ticket_create_on.label', descKey: 'settings.toggle.ticket_create_on.desc' },
-    { id: 'ticket_close_on', labelKey: 'settings.toggle.ticket_close_on.label', descKey: 'settings.toggle.ticket_close_on.desc' },
+    { id: 'ticket_create_on', labelKey: 'settings.toggle.ticket_create_on.label', descKey: 'settings.toggle.ticket_create_on.desc', discordHint: 'f.log ticket create on/off' },
+    { id: 'ticket_close_on', labelKey: 'settings.toggle.ticket_close_on.label', descKey: 'settings.toggle.ticket_close_on.desc', discordHint: 'f.log ticket close on/off' },
   ],
   'basvuru': [
-    { id: 'app_create_on', labelKey: 'settings.toggle.app_create_on.label', descKey: 'settings.toggle.app_create_on.desc' },
-    { id: 'app_accept_on', labelKey: 'settings.toggle.app_accept_on.label', descKey: 'settings.toggle.app_accept_on.desc' },
-    { id: 'app_reject_on', labelKey: 'settings.toggle.app_reject_on.label', descKey: 'settings.toggle.app_reject_on.desc' },
+    { id: 'app_create_on', labelKey: 'settings.toggle.app_create_on.label', descKey: 'settings.toggle.app_create_on.desc', discordHint: 'f.log app create on/off' },
+    { id: 'app_accept_on', labelKey: 'settings.toggle.app_accept_on.label', descKey: 'settings.toggle.app_accept_on.desc', discordHint: 'f.log app accept on/off' },
+    { id: 'app_reject_on', labelKey: 'settings.toggle.app_reject_on.label', descKey: 'settings.toggle.app_reject_on.desc', discordHint: 'f.log app reject on/off' },
   ],
   'davet': [
-    { id: 'invite_create_on', labelKey: 'settings.toggle.invite_create_on.label', descKey: 'settings.toggle.invite_create_on.desc' },
-    { id: 'invite_use_on', labelKey: 'settings.toggle.invite_use_on.label', descKey: 'settings.toggle.invite_use_on.desc' },
+    { id: 'invite_create_on', labelKey: 'settings.toggle.invite_create_on.label', descKey: 'settings.toggle.invite_create_on.desc', discordHint: 'f.log invite create on/off' },
+    { id: 'invite_use_on', labelKey: 'settings.toggle.invite_use_on.label', descKey: 'settings.toggle.invite_use_on.desc', discordHint: 'f.log invite use on/off' },
   ],
   'rol': [
-    { id: 'role_add_on', labelKey: 'settings.toggle.role_add_on.label', descKey: 'settings.toggle.role_add_on.desc' },
-    { id: 'role_remove_on', labelKey: 'settings.toggle.role_remove_on.label', descKey: 'settings.toggle.role_remove_on.desc' },
+    { id: 'role_add_on', labelKey: 'settings.toggle.role_add_on.label', descKey: 'settings.toggle.role_add_on.desc', discordHint: 'f.log role add on/off' },
+    { id: 'role_remove_on', labelKey: 'settings.toggle.role_remove_on.label', descKey: 'settings.toggle.role_remove_on.desc', discordHint: 'f.log role remove on/off' },
   ],
   'oda': [
-    { id: 'oda_create_on', labelKey: 'settings.toggle.oda_create_on.label', descKey: 'settings.toggle.oda_create_on.desc' },
-    { id: 'oda_delete_on', labelKey: 'settings.toggle.oda_delete_on.label', descKey: 'settings.toggle.oda_delete_on.desc' },
-    { id: 'oda_update_on', labelKey: 'settings.toggle.oda_update_on.label', descKey: 'settings.toggle.oda_update_on.desc' },
+    { id: 'oda_create_on', labelKey: 'settings.toggle.oda_create_on.label', descKey: 'settings.toggle.oda_create_on.desc', webOnly: true },
+    { id: 'oda_delete_on', labelKey: 'settings.toggle.oda_delete_on.label', descKey: 'settings.toggle.oda_delete_on.desc', webOnly: true },
+    { id: 'oda_update_on', labelKey: 'settings.toggle.oda_update_on.label', descKey: 'settings.toggle.oda_update_on.desc', webOnly: true },
   ],
+};
+
+// Discord-equivalent hint per log toggle: the command is the verified
+// prefix command that dual-writes the same column (Commands/administration/
+// settings.py `_toggle_log` writes log_settings + db_log_settings). Toggles
+// with webOnly have no Discord counterpart (see settings.page.discord_only_note).
+const ToggleHint = ({ item }) => {
+  const { t } = useLocale();
+  if (item.discordHint) {
+    return (
+      <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '4px' }}>
+        {t('settings.toggle.discord_hint_prefix')} <code>{item.discordHint}</code>
+      </div>
+    );
+  }
+  if (item.webOnly) {
+    return (
+      <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '4px' }}>
+        {t('settings.toggle.web_only')}
+      </div>
+    );
+  }
+  return null;
 };
 
 const MotionToggle = ({ isOn, toggle, label, disabled = false, disabledReason }) => {
@@ -1698,6 +1721,9 @@ const SettingsPage = () => {
         </p>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
           {t('settings.language.panel_note')}
+        </p>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+          {t('settings.language.discord_hint')}
         </p>
 
         {!languageLoaded ? (
@@ -3389,6 +3415,7 @@ const SettingsPage = () => {
                       <div>
                         <div style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '1.05rem', marginBottom: '4px' }}>{t(setting.labelKey)}</div>
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t(setting.descKey)}</div>
+                        <ToggleHint item={setting} />
                       </div>
                       <MotionToggle isOn={isOn} label={t(setting.labelKey)} disabled={!canWrite || !!logBusyKey} disabledReason={!canWrite ? t('settings.page.save_reason_read_only') : t('common.saving')} toggle={() => toggleSetting(setting.id)} />
                     </div>
@@ -3478,6 +3505,7 @@ const SettingsPage = () => {
                         <div style={{ paddingRight: '24px' }}>
                           <div style={{ fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: '6px', fontWeight: 600 }}>{t(item.labelKey)}</div>
                           <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{t(item.descKey)}</div>
+                          <ToggleHint item={item} />
                         </div>
                         <MotionToggle isOn={isOn} label={t(item.labelKey)} disabled={!canWrite || !!logBusyKey} disabledReason={!canWrite ? t('settings.page.save_reason_read_only') : t('common.saving')} toggle={() => toggleSetting(item.id)} />
                       </div>
