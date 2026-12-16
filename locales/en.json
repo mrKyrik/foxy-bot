@@ -2073,7 +2073,17 @@
       "switch_leave_text": "Switched Channel (Left): {channel}",
       "switch_title": "🔀 Switched Voice Channel"
     },
-    "welcome_ping": "Welcome {mention}! I prepared a small tour for you 🧭"
+    "welcome_ping": "Welcome {mention}! I prepared a small tour for you 🧭",
+    "welcome_card": {
+      "greeting": "Welcome!",
+      "user_id": "User ID: {user_id}",
+      "member_count": "Member #{count}"
+    },
+    "goodbye_card": {
+      "greeting": "Goodbye!",
+      "user_id": "User ID: {user_id}",
+      "member_count": "Member #{count}"
+    }
   },
   "flows": {
     "action_not_allowlisted": "That action is not allowlisted (send_message, send_embed, grant_role, revoke_role, timeout, untimeout, add_reaction, set_nickname, grant_xp, grant_coins).",
