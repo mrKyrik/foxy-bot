@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Settings } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
+import { Link } from 'react-router-dom';
 import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import DiscordMention from '../components/DiscordMention';
@@ -84,6 +85,7 @@ const ServerLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
   return (
     <LogPageLayout
       title={t('logs.serverLog.title')}
+      subtitle={t('logs.serverLog.subtitle')}
       icon={<Settings />}
       iconColor="#a855f7"
       eventOptions={EVENT_OPTIONS}
@@ -93,7 +95,12 @@ const ServerLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
       setViewWindow={setViewWindow}
       globalRange={globalRange}
       hasAnyData={hasAnyData}
-      emptyMessage={t('logs.serverLog.empty')}
+      emptyMessage={
+        <span>
+          {t('logs.serverLog.empty')}{' '}
+          <Link to="/logs/settings#settings-section-log-switches" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+        </span>
+      }
     >
       <LogGanttChart
         title={t('logs.serverLog.chart_category')}

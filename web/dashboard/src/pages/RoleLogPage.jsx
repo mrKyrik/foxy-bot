@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Tag } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
+import { Link } from 'react-router-dom';
 import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import UserAvatar from '../components/UserAvatar';
@@ -137,6 +138,7 @@ const sessionTooltip = ({ event: ev }) => {
   return (
     <LogPageLayout
       title={t('logs.roleLog.title')}
+      subtitle={t('logs.roleLog.subtitle')}
       icon={<Tag />}
       iconColor="var(--accent)"
       eventOptions={null}
@@ -146,7 +148,12 @@ const sessionTooltip = ({ event: ev }) => {
       setViewWindow={setViewWindow}
       globalRange={globalRange}
       hasAnyData={hasAnyData}
-      emptyMessage={t('logs.roleLog.empty')}
+      emptyMessage={
+        <span>
+          {t('logs.roleLog.empty')}{' '}
+          <Link to="/logs/settings#settings-section-log-switches" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+        </span>
+      }
       headerRight={tabs}
     >
         {activeTab === 'user' && Object.values(parsed.userParsed).map(user => (

@@ -54,6 +54,7 @@ const InviteLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
   return (
     <LogPageLayout
       title={t('logs.invite.title')}
+      subtitle={t('logs.invite.subtitle')}
       icon={<UserPlus />}
       iconColor="var(--accent-steel)"
       eventOptions={EVENT_OPTIONS}
@@ -65,8 +66,8 @@ const InviteLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
       hasAnyData={hasAnyData}
       emptyMessage={
         <span>
-          {t('logs.common.empty_dual_cause')}{' '}
-          <Link to="/logs/settings" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+          {t('logs.invite.subtitle')}{' '}{t('logs.common.empty_dual_cause')}{' '}
+          <Link to="/logs/settings#settings-section-log-switches" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
         </span>
       }
     >

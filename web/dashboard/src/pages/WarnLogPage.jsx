@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
+import { Link } from 'react-router-dom';
 import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import { useLogFilter } from '../hooks/useLogFilter';
@@ -100,6 +101,7 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
   return (
     <LogPageLayout
       title={t('logs.warnLog.title')}
+      subtitle={t('logs.warnLog.subtitle')}
       icon={<AlertTriangle />}
       iconColor="var(--accent-yellow)"
       eventOptions={EVENT_OPTIONS}
@@ -109,7 +111,12 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
       setViewWindow={setViewWindow}
       globalRange={globalRange}
       hasAnyData={hasAnyData}
-      emptyMessage={t('logs.warnLog.empty')}
+      emptyMessage={
+        <span>
+          {t('logs.warnLog.empty')}{' '}
+          <Link to="/logs/settings#settings-section-log-switches" style={{ color: 'var(--accent-blue)' }}>{t('logs.common.empty_settings_link')}</Link>
+        </span>
+      }
       headerRight={tabs}
     >
       {activeTab === 'global' && (

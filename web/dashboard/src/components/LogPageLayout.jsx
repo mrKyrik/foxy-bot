@@ -18,7 +18,8 @@ const LogPageLayout = ({
     hasAnyData,
     emptyMessage,
     children,
-    headerRight
+    headerRight,
+    subtitle
 }) => {
   const { t } = useLocale();
   return (
@@ -30,9 +31,12 @@ const LogPageLayout = ({
       style={{ flex: 1, minHeight: 0 }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {React.cloneElement(icon, { size: 24, color: iconColor })} {title}
-          </h2>
+          <div>
+            <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {React.cloneElement(icon, { size: 24, color: iconColor })} {title}
+            </h2>
+            {subtitle && <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: '640px' }}>{subtitle}</p>}
+          </div>
           {headerRight && <div>{headerRight}</div>}
       </div>
       
