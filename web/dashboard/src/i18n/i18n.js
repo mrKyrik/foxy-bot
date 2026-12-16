@@ -1,7 +1,11 @@
 // Hafif panel i18n singleton'i (plan DASHBOARD-I18N-PLAN §4, karar A — paket yok).
 // Sozlesme bot core/i18n.py ile ayni: t('a.b.key', {param}) -> "{param}" interpolasyonu,
 // eksik anahtar: aktif dil -> en -> tr -> anahtarin kendisi.
-// Panel dili zinciri (§3.2): localStorage[kumiho_ui_lang] > navigator.language > 'tr'.
+// Panel dili zinciri (§3.2, yol öneki en üstte): URL ilk segmenti (path)
+//   > localStorage[kumiho_ui_lang] > navigator.language > 'tr'.
+// Path öneki (/tr /en /de /fr /es): ilk segment SUPPORTED_LOCALES'ta ise dili
+// belirler ve BrowserRouter basename'i olarak ayrilir (bkz. LocaleContext/main).
+// Gecersiz segment normal routing'e dokunmadan dusulur (criterion 4).
 // Guild dili zincire GIRMEZ; bu modul yalniz panel (kullanicinin ekrani) dilidir.
 //
 // Async locale yukleme (bundle pass-2): tr varsayilan dildir ve ilk boyama icin
@@ -43,9 +47,95 @@ export function normalizeLocale(raw) {
   return SUPPORTED_LOCALES.includes(code) ? code : null;
 }
 
-/** Saf tespit: stored > navigatorLanguage > DEFAULT_LOCALE. Test edilebilir. */
-export function detectLocale({ stored = null, navigatorLanguage = null } = {}) {
-  return normalizeLocale(stored) || normalizeLocale(navigatorLanguage) || DEFAULT_LOCALE;
+/**
+ * Saf tespit: path > stored > navigatorLanguage > DEFAULT_LOCALE. Test edilebilir.
+ * `path` tam pathname ('/tr/logs/settings') ya da tek segment ('tr') olabilir;
+ * ilk segment desteklenmiyorsa null sayilir ve zincirde sonraki halkaya dusulur.
+ */
+export function detectLocale({ path = null, stored = null, navigatorLanguage = null } = {}) {
+  return getLocaleFromPath(path) || normalizeLocale(stored) || normalizeLocale(navigatorLanguage) || DEFAULT_LOCALE;
+}
+
+/**
+ * Pathname'in ilk segmentinden dil: '/tr/logs/settings' -> 'tr', '/en' -> 'en',
+ * '/logs/settings'/'/xx/logs'/''/null -> null (segment normalizeLocale ile cozunur,
+ * bu yuzden 'EN'/'tr-TR' de gecerlidir). Routing'e hic dokunmaz; saf fonksiyon.
+ */
+export function getLocaleFromPath(pathname) {
+  if (pathname == null) return null;
+  const segments = String(pathname).split('/').filter(Boolean);
+  if (segments.length === 0) return null;
+  return normalizeLocale(segments[0]);
+}
+
+/** Router basename'i: gecerli onek -> '/tr'; yok/gecersiz -> undefined (basename yok, bare davranis). */
+export function getRouterBasename(pathname) {
+  const loc = getLocaleFromPath(pathname);
+  return loc ? `/${loc}` : undefined;
+}
+
+/**
+ * Gecerli dil onekini pathname'den atar: '/tr/logs/settings' -> '/logs/settings',
+ * '/tr' -> '/', '/tr/' -> '/'. Onek yok/gecersizse pathname aynen (leading '/' korunur).
+ */
+export function stripLocalePrefix(pathname) {
+  const raw = pathname == null || pathname === '' ? '/' : String(pathname);
+  const withSlash = raw.startsWith('/') ? raw : `/${raw}`;
+  const segments = withSlash.split('/').filter(Boolean);
+  if (segments.length === 0 || !getLocaleFromPath(withSlash)) return withSlash;
+  const rest = segments.slice(1);
+  return rest.length ? `/${rest.join('/')}` : '/';
+}
+
+/**
+ * Pathname'e dil oneki yazar (varsa eskisini degistirir):
+ * '/tr/logs/settings'+'en' -> '/en/logs/settings'; '/logs'+'en' -> '/en/logs';
+ * '/'+'en' -> '/en'; '/tr'+'en' -> '/en'. Gecersiz onek route suffix'i sayilir
+ * ('/xx/logs'+'en' -> '/en/xx/logs'). Gecersiz kodda pathname aynen doner.
+ * Trailing slash kok disinda korunur ('/tr/logs/' -> '/en/logs/').
+ */
+export function withLocalePrefix(pathname, code) {
+  const loc = normalizeLocale(code);
+  if (!loc) return pathname;
+  const raw = pathname == null || pathname === '' ? '/' : String(pathname);
+  const stripped = stripLocalePrefix(raw);
+  if (stripped === '/') return `/${loc}`;
+  const trailing = raw.endsWith('/') ? '/' : '';
+  return `/${loc}${stripped}${trailing}`;
+}
+
+function currentPathname() {
+  try { return globalThis.location?.pathname ?? null; } catch { return null; }
+}
+
+/**
+ * Secilen dili URL onekine yansitir (pushState; replace istenirse replaceState),
+ * suffix/search/hash korunur, sayfa yenilenmez. Browser-benzeri global yoksa
+ * (node testleri) no-op -> null. URL zaten dogru onekteyse hicbir sey yapmaz.
+ * pushState sonrasi popstate dispatch edilir; router + LocaleContext senkron olur.
+ */
+export function syncUrlLocalePrefix(code, { replace = false } = {}) {
+  const loc = normalizeLocale(code);
+  if (!loc) return null;
+  let location;
+  let history;
+  try { location = globalThis.location; history = globalThis.history; } catch { return null; }
+  if (!location || !history || typeof history.pushState !== 'function') return null;
+  const pathname = location.pathname || '/';
+  const nextPath = withLocalePrefix(pathname, loc);
+  if (nextPath === pathname) return nextPath;
+  const url = `${nextPath}${location.search || ''}${location.hash || ''}`;
+  try {
+    if (replace) history.replaceState(null, '', url);
+    else history.pushState(null, '', url);
+  } catch { return null; }
+  try {
+    const event = typeof globalThis.PopStateEvent === 'function'
+      ? new PopStateEvent('popstate', { state: null })
+      : new Event('popstate');
+    globalThis.dispatchEvent?.(event);
+  } catch { /* olay firlatilamazsa URL yine de guncel; router bir sonraki navigasyonda senkron olur */ }
+  return nextPath;
 }
 
 function readStored() {
@@ -58,10 +148,15 @@ function writeStored(code) {
   } catch { /* storage yoksa sessiz gec (guvenli mod vb.) */ }
 }
 
+const initialPathLocale = getLocaleFromPath(currentPathname());
 let currentLocale = detectLocale({
+  path: currentPathname(),
   stored: readStored(),
   navigatorLanguage: globalThis.navigator?.language ?? null,
 });
+// URL öneki açık bir seçimdir: bare yüzeylere (örn. 401 sonrasi '/') taşinabilmesi
+// için stored'a da yazilir. Öneksiz boot'ta zincir aynen eskisi gibi calisir.
+if (initialPathLocale) writeStored(initialPathLocale);
 const listeners = new Set();
 const warnedKeys = new Set();
 
@@ -123,6 +218,9 @@ export function setLocale(code) {
   currentLocale = next;
   writeStored(next);
   notify();
+  // Panel içi dil değişimi URL öneğini de günceller (suffix korunur, reload yok).
+  // Browser globali yoksa (node) syncUrlLocalePrefix no-op'tur.
+  syncUrlLocalePrefix(next);
   if (!isLocaleLoaded(next)) void loadLocale(next);
   return true;
 }
@@ -131,10 +229,12 @@ export function setLocale(code) {
 export function resetLocale() {
   writeStored(null);
   currentLocale = detectLocale({
+    path: currentPathname(),
     stored: null,
     navigatorLanguage: globalThis.navigator?.language ?? null,
   });
   notify();
+  syncUrlLocalePrefix(currentLocale);
   if (!isLocaleLoaded(currentLocale)) void loadLocale(currentLocale);
   return currentLocale;
 }
