@@ -295,6 +295,13 @@ const PanelAuthPage = () => {
     }
   };
 
+  // First-glance summary counts, derived only from the already-loaded
+  // permission rows ({target_id, target_type, permission_level}). These
+  // are rule counts, not headcounts: the payload carries no role-member
+  // counts, so a role rule is counted once (see summary_role_note).
+  const writeRuleCount = permissions.filter((p) => p?.permission_level === "write").length;
+  const readRuleCount = permissions.filter((p) => p?.permission_level === "read").length;
+
   if (loading) {
     return (
       <div style={{ padding: '32px', color: 'var(--text-secondary)' }}><h1 className="visually-hidden">{t('pages.panelauth.title')}</h1>{t('common.loading')}</div>
@@ -369,11 +376,17 @@ const PanelAuthPage = () => {
           <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
             <Shield size={32} color="var(--accent-orange)" /> {t('pages.panelauth.title')}
           </h1>
+          <p style={{ color: 'var(--text-primary)', fontWeight: 600, marginTop: '8px', lineHeight: 1.6 }}>
+            {t('pages.panelauth.summary_line', { writeCount: writeRuleCount, readCount: readRuleCount, totalCount: permissions.length })}
+          </p>
+          <p style={{ color: 'var(--text-secondary)', marginTop: '4px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('pages.panelauth.summary_role_note')}</p>
           <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>
             {t('pages.panelauth.description')}
           </p>
-          <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('pages.panelauth.discord_note')}</p>
           <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('pages.panelauth.entry_gate_note')}</p>
+          <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('pages.panelauth.highest_wins_note')}</p>
+          <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('pages.panelauth.revoke_note')}</p>
+          <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('pages.panelauth.discord_note')}</p>
         </div>
       </header>
 
@@ -514,7 +527,23 @@ const PanelAuthPage = () => {
                             {p.target_type === "role" ? <Users size={18} color="var(--accent-blue)" /> : <User size={18} color="var(--accent-green)" />}
                           </div>
                           <div>
-                            <div style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{getEntityName(p.target_id, p.target_type)}</div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{getEntityName(p.target_id, p.target_type)}</span>
+                              <span
+                                data-tier-chip={p.permission_level === "write" ? "write" : "read"}
+                                style={{
+                                  padding: '2px 8px',
+                                  borderRadius: '99px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 600,
+                                  background: p.permission_level === "write" ? 'rgba(249, 115, 22, 0.12)' : 'rgba(17, 21, 8, 0.06)',
+                                  color: p.permission_level === "write" ? 'var(--accent-orange)' : 'var(--text-secondary)',
+                                  border: `1px solid ${p.permission_level === "write" ? 'rgba(249, 115, 22, 0.35)' : 'rgba(17, 21, 8, 0.15)'}`
+                                }}
+                              >
+                                {p.permission_level === "write" ? t('pages.panelauth.tier_write_chip') : t('pages.panelauth.tier_read_chip')}
+                              </span>
+                            </div>
                             <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontFamily: 'monospace' }}>{p.target_id}</div>
                           </div>
                         </div>
@@ -568,11 +597,6 @@ const PanelAuthPage = () => {
               </AnimatePresence>
             </tbody>
           </table>
-        </div>
-        <div style={{ padding: '16px 24px', background: 'rgba(0,0,0,0.1)', borderTop: '1px solid var(--panel-border)', fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-          <Shield size={16} color="var(--accent-orange)" />
-          <span><strong>{t('pages.panelauth.note_label')}</strong>{t('pages.panelauth.note_before_full')}<strong>{t('pages.panelauth.note_full_permission')}</strong>{t('pages.panelauth.note_after_full')}</span>
-          <span style={{ flexBasis: '100%' }}>{t('pages.panelauth.revoke_note')}</span>
         </div>
       </motion.div>
     </div>
