@@ -236,6 +236,7 @@ TABLE_PRIMARY_KEYS = {
     "ticket_archive": ["guild_id", "ticket_id"],
     "ticket_reminders": ["guild_id", "ticket_id"],
     "ticket_depth_settings": ["guild_id"],
+    "welcome_card_tokens": ["token_value"],
     "log_settings": ["guild_id"],
     "db_log_settings": ["guild_id"],
     "join_gate_settings": ["guild_id"],
