@@ -334,6 +334,149 @@ class TestDiscordMembersLive(_DiscordLiveBase):
         mock_get.assert_not_called()
 
 
+class TestDiscordMembersPagination(_DiscordLiveBase):
+    """Additive q/limit/offset contract (flow15).
+
+    No new params -> legacy bare list, upstream order, single fetch.
+    Any new param -> envelope {members, total, matched, limit, offset, q}
+    with deterministic (username casefold, numeric id) ordering; members
+    past the first upstream 1000 are reached via the `after` cursor.
+    """
+    URL = f"/api/discord-members/{GUILD_ID}"
+
+    # Deliberately unsorted upstream order to prove default parity vs
+    # paged-mode deterministic ordering.
+    PAYLOAD = [
+        {"user": {"id": "30", "username": "zeynep", "avatar": None,
+                  "global_name": "Zeynep Yılmaz"}},
+        {"user": {"id": "10", "username": "Ali", "avatar": "a1"},
+         "nick": "Ali Veli"},
+        {"user": {"id": "20", "username": "veli", "avatar": None,
+                  "global_name": "Veli Demir"}},
+        {"user": {"id": "40", "username": "ayşe", "avatar": None}},
+    ]
+
+    async def _get(self, params=None):
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get",
+                             return_value=_FakeResp(200, list(self.PAYLOAD))) as mock_get:
+            resp = await self.client.get(
+                self.URL, params=params or {}, headers=_owner_headers())
+        return resp, mock_get
+
+    async def test_default_no_params_exact_legacy_parity(self):
+        resp, mock_get = await self._get()
+        self.assertEqual(resp.status_code, 200)
+        # Bare list (not envelope), upstream order/content unchanged.
+        self.assertEqual(resp.json(), [
+            {"id": "30", "username": "zeynep", "avatar": None},
+            {"id": "10", "username": "Ali", "avatar": "a1"},
+            {"id": "20", "username": "veli", "avatar": None},
+            {"id": "40", "username": "ayşe", "avatar": None},
+        ])
+        mock_get.assert_called_once_with(
+            f"https://discord.com/api/v10/guilds/{GUILD_ID}/members?limit=1000",
+            headers={"Authorization": f"Bot {BOT_TOKEN}"}, timeout=5)
+
+    async def test_q_case_insensitive_over_username_and_display_name(self):
+        resp, _ = await self._get({"q": "ALI"})
+        body = resp.json()
+        self.assertEqual(body["total"], 4)
+        self.assertEqual(body["matched"], 1)
+        self.assertEqual(body["limit"], 1000)  # default preserves today
+        self.assertEqual(body["offset"], 0)
+        self.assertEqual([m["username"] for m in body["members"]], ["Ali"])
+        # global_name (display name) hit, not username
+        resp, _ = await self._get({"q": "demir"})
+        self.assertEqual([m["username"] for m in resp.json()["members"]], ["veli"])
+        # nick (server display name) hit
+        resp, _ = await self._get({"q": "VELI"})
+        names = [m["username"] for m in resp.json()["members"]]
+        self.assertIn("veli", names)
+        self.assertIn("Ali", names)  # nick "Ali Veli" also matches
+        # no match -> matched 0, total still reports fetched count
+        resp, _ = await self._get({"q": "yokboyle"})
+        self.assertEqual(resp.json()["matched"], 0)
+        self.assertEqual(resp.json()["total"], 4)
+        self.assertEqual(resp.json()["members"], [])
+
+    async def test_limit_offset_paging_stable_no_dup_no_gap(self):
+        resp_all, _ = await self._get({"limit": 1000})
+        all_members = resp_all.json()["members"]
+        self.assertEqual(resp_all.json()["total"], 4)
+        self.assertEqual(resp_all.json()["matched"], 4)
+        # Deterministic order regardless of upstream order.
+        self.assertEqual([m["username"] for m in all_members],
+                         ["Ali", "ayşe", "veli", "zeynep"])
+        pages = []
+        for off in (0, 2, 4):
+            resp, _ = await self._get({"limit": 2, "offset": off})
+            body = resp.json()
+            self.assertEqual(body["limit"], 2)
+            self.assertEqual(body["offset"], off)
+            self.assertEqual(body["matched"], 4)
+            pages.extend(body["members"])
+        self.assertEqual(pages, all_members)  # no dup, no gap
+        ids = [m["id"] for m in pages]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    async def test_invalid_limit_and_offset_are_400_without_upstream_call(self):
+        for params in ({"limit": 0}, {"limit": 1001}, {"offset": -1}):
+            with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                    patch.object(api_main.requests, "get") as mock_get:
+                resp = await self.client.get(
+                    self.URL, params=params, headers=_owner_headers())
+            self.assertEqual(resp.status_code, 400, params)
+            self.assertIn("detail", resp.json())
+            mock_get.assert_not_called()
+
+    async def test_paged_permission_denial_unchanged(self):
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get") as mock_get:
+            resp401 = await self.client.get(self.URL, params={"q": "a", "limit": 5})
+            resp403 = await self.client.get(
+                self.URL, params={"q": "a", "limit": 5},
+                headers=_outsider_headers())
+        self.assertEqual(resp401.status_code, 401)
+        self.assertEqual(resp403.status_code, 403)
+        mock_get.assert_not_called()
+
+    async def test_paged_no_token_and_non200_empty_envelope(self):
+        with _env_without_token(), \
+                patch.object(api_main.requests, "get") as mock_get:
+            resp = await self.client.get(self.URL, params={"q": "a"},
+                                         headers=_owner_headers())
+        self.assertEqual(resp.json(), {"members": [], "total": 0, "matched": 0,
+                                       "limit": 1000, "offset": 0, "q": "a"})
+        mock_get.assert_not_called()
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get",
+                             return_value=_FakeResp(500, [])):
+            resp = await self.client.get(self.URL, params={"limit": 10},
+                                         headers=_owner_headers())
+        self.assertEqual(resp.json()["members"], [])
+        self.assertEqual(resp.json()["total"], 0)
+
+    async def test_paged_mode_walks_after_cursor_beyond_first_1000(self):
+        first = [{"user": {"id": str(1000 + i), "username": f"user{i:04d}"}}
+                 for i in range(1000)]
+        second = [{"user": {"id": "9999", "username": "zzlast"}}]
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get",
+                             side_effect=[_FakeResp(200, first),
+                                          _FakeResp(200, second)]) as mock_get:
+            resp = await self.client.get(self.URL, params={"q": "zzlast"},
+                                         headers=_owner_headers())
+        body = resp.json()
+        self.assertEqual(body["total"], 1001)
+        self.assertEqual(body["matched"], 1)
+        self.assertEqual(body["members"][0]["username"], "zzlast")
+        urls = [c.args[0] for c in mock_get.call_args_list]
+        self.assertEqual(urls[0],
+                         f"https://discord.com/api/v10/guilds/{GUILD_ID}/members?limit=1000")
+        self.assertIn("&after=1999", urls[1])  # last id of first page
+
+
 class TestRolesSearch(_DiscordLiveBase):
     URL = f"/api/roles/{GUILD_ID}"
 
