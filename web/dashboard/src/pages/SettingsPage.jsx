@@ -376,6 +376,27 @@ const SettingsPage = () => {
   const [welcomeSaving, setWelcomeSaving] = useState(false);
   const [welcomeSuccess, setWelcomeSuccess] = useState("");
   const [welcomeError, setWelcomeError] = useState("");
+  // Welcome/goodbye CARD block (inside the welcome section, separate from
+  // the welcome text fields above): background image + per-direction card
+  // toggles/phrases stored in Data/welcome_cards/ via the card endpoints.
+  // Its saved snapshot, dirty flag and save handler are independent of the
+  // welcome text block, so neither save clobbers the other's edits.
+  const [welcomeCardSaved, setWelcomeCardSaved] = useState(null);
+  const [welcomeCardEnabled, setWelcomeCardEnabled] = useState(false);
+  const [goodbyeCardEnabled, setGoodbyeCardEnabled] = useState(false);
+  const [welcomeCardPhrase, setWelcomeCardPhrase] = useState("");
+  const [goodbyeCardPhrase, setGoodbyeCardPhrase] = useState("");
+  const [welcomeCardHasBackground, setWelcomeCardHasBackground] = useState(false);
+  const [welcomeCardBackgroundVersion, setWelcomeCardBackgroundVersion] = useState(0);
+  const [welcomeCardPreviewUrl, setWelcomeCardPreviewUrl] = useState(null);
+  const [welcomeCardSaving, setWelcomeCardSaving] = useState(false);
+  const [welcomeCardUploading, setWelcomeCardUploading] = useState(false);
+  const [welcomeCardBusy, setWelcomeCardBusy] = useState(false);
+  const [welcomeCardTokenMinting, setWelcomeCardTokenMinting] = useState(false);
+  const [welcomeCardToken, setWelcomeCardToken] = useState(null);
+  const [welcomeCardSuccess, setWelcomeCardSuccess] = useState("");
+  const [welcomeCardError, setWelcomeCardError] = useState("");
+  const welcomeCardFileRef = useRef(null);
   // Join-verification block: same saved-vs-editable pattern as Welcome.
   // Two switches: the master join gate (gate_enabled/enabled, the main
   // switch verification_active() requires) and verify_enabled, which the
@@ -526,6 +547,50 @@ const SettingsPage = () => {
     };
   };
 
+  // Welcome card snapshot -> editable fields (saved-vs-editable pattern,
+  // same as applyAutoMod below). Tolerates a payload with no card block.
+  const welcomeCardFrom = (card) => ({
+    has_background: !!card?.has_background,
+    welcome_enabled: !!card?.welcome_enabled,
+    goodbye_enabled: !!card?.goodbye_enabled,
+    welcome_phrase: card?.welcome_phrase || "",
+    goodbye_phrase: card?.goodbye_phrase || "",
+  });
+  const applyWelcomeCard = (card) => {
+    const saved = welcomeCardFrom(card);
+    setWelcomeCardSaved(saved);
+    setWelcomeCardEnabled(saved.welcome_enabled);
+    setGoodbyeCardEnabled(saved.goodbye_enabled);
+    setWelcomeCardPhrase(saved.welcome_phrase);
+    setGoodbyeCardPhrase(saved.goodbye_phrase);
+    setWelcomeCardHasBackground(saved.has_background);
+    return saved;
+  };
+
+  // Live background preview: the preview endpoint is guild-access gated
+  // (Bearer), so an <img src> cannot load it -- fetch a blob through the
+  // shared axios instance (auth interceptor applies) and mint an object
+  // URL, revoked on guild switch / background change / unmount.
+  useEffect(() => {
+    if (!activeGuildId || !welcomeCardHasBackground) {
+      return undefined;
+    }
+    const guildId = String(activeGuildId);
+    let cancelled = false;
+    let objectUrl = null;
+    axios.get(`${API_BASE_URL}/settings/welcome/${activeGuildId}/card/background`, { responseType: 'blob' })
+      .then((res) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(res.data);
+        setWelcomeCardPreviewUrl({ guildId, url: objectUrl });
+      })
+      .catch(() => { if (!cancelled) setWelcomeCardPreviewUrl(null); });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [activeGuildId, welcomeCardHasBackground, welcomeCardBackgroundVersion]);
+
   const applyAutoMod = (data) => {
     const draft = autoModDraftFrom(data);
     setAutoModRules(draft.rules);
@@ -615,6 +680,21 @@ const SettingsPage = () => {
     setWelcomeSaving(false);
     setWelcomeSuccess("");
     setWelcomeError("");
+    setWelcomeCardSaved(null);
+    setWelcomeCardEnabled(false);
+    setGoodbyeCardEnabled(false);
+    setWelcomeCardPhrase("");
+    setGoodbyeCardPhrase("");
+    setWelcomeCardHasBackground(false);
+    setWelcomeCardBackgroundVersion(0);
+    setWelcomeCardPreviewUrl(null);
+    setWelcomeCardSaving(false);
+    setWelcomeCardUploading(false);
+    setWelcomeCardBusy(false);
+    setWelcomeCardTokenMinting(false);
+    setWelcomeCardToken(null);
+    setWelcomeCardSuccess("");
+    setWelcomeCardError("");
     setJoinVerifySaved(null);
     setJoinVerifyLoaded(false);
     setJoinVerifyGateEnabled(false);
@@ -777,6 +857,8 @@ const SettingsPage = () => {
         setWelcomeChannelId(saved.channel_id);
         setWelcomeChannelTyped(saved.channel_id || "");
         setWelcomeMessage(saved.message);
+        applyWelcomeCard(res.data.card);
+        setWelcomeCardBackgroundVersion((v) => v + 1);
         setWelcomeLoaded(true);
       })
       .catch(err => { if (!stillCurrentGuild()) return; setWelcomeError(getRequestError(err, t('settings.welcome.load_failed'))); });
@@ -1114,6 +1196,120 @@ const SettingsPage = () => {
       setWelcomeError(getRequestError(err, t('settings.welcome.save_failed')));
     } finally {
       if (stillCurrentGuild()) setWelcomeSaving(false);
+    }
+  };
+
+  // Welcome card handlers: independent of handleWelcomeSave above (the
+  // welcome text save never touches card state and vice versa).
+  const handleWelcomeCardSave = async () => {
+    const stillCurrentGuild = currentGuildRequest();
+    if (!canWrite) return;
+    setWelcomeCardSaving(true);
+    setWelcomeCardSuccess("");
+    setWelcomeCardError("");
+    try {
+      const res = await axios.put(`${API_BASE_URL}/settings/welcome/${activeGuildId}/card`, {
+        welcome_enabled: welcomeCardEnabled,
+        goodbye_enabled: goodbyeCardEnabled,
+        welcome_phrase: welcomeCardPhrase,
+        goodbye_phrase: goodbyeCardPhrase,
+      });
+    if (!stillCurrentGuild()) return;
+      applyWelcomeCard(res.data.card);
+      setWelcomeCardSuccess(t('settings.welcome.card.saved'));
+    } catch (err) {
+      if (!stillCurrentGuild()) return;
+      console.error(err);
+      setWelcomeCardError(getRequestError(err, t('settings.welcome.card.save_failed')));
+    } finally {
+      if (stillCurrentGuild()) setWelcomeCardSaving(false);
+    }
+  };
+
+  const handleWelcomeCardUpload = async (e) => {
+    const stillCurrentGuild = currentGuildRequest();
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !canWrite) return;
+    // Client-side mirror of the rank BannerUpload checks + the API caps.
+    if (!['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(file.type)) {
+      setWelcomeCardError(t('settings.welcome.card.invalid_image'));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setWelcomeCardError(t('settings.welcome.card.image_too_large'));
+      return;
+    }
+    setWelcomeCardUploading(true);
+    setWelcomeCardSuccess("");
+    setWelcomeCardError("");
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      const res = await axios.post(`${API_BASE_URL}/settings/welcome/${activeGuildId}/card/background`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 30000,
+      });
+    if (!stillCurrentGuild()) return;
+      applyWelcomeCard(res.data.card);
+      setWelcomeCardBackgroundVersion((v) => v + 1);
+      setWelcomeCardSuccess(t('settings.welcome.card.uploaded'));
+    } catch (err) {
+      if (!stillCurrentGuild()) return;
+      console.error(err);
+      setWelcomeCardError(getRequestError(err, t('settings.welcome.card.upload_failed')));
+    } finally {
+      if (stillCurrentGuild()) setWelcomeCardUploading(false);
+    }
+  };
+
+  const handleWelcomeCardDelete = async () => {
+    const stillCurrentGuild = currentGuildRequest();
+    if (!canWrite) return;
+    setWelcomeCardBusy(true);
+    setWelcomeCardSuccess("");
+    setWelcomeCardError("");
+    try {
+      const res = await axios.delete(`${API_BASE_URL}/settings/welcome/${activeGuildId}/card/background`);
+    if (!stillCurrentGuild()) return;
+      applyWelcomeCard(res.data.card);
+      setWelcomeCardPreviewUrl(null);
+      setWelcomeCardBackgroundVersion((v) => v + 1);
+      setWelcomeCardSuccess(t('settings.welcome.card.removed'));
+    } catch (err) {
+      if (!stillCurrentGuild()) return;
+      console.error(err);
+      setWelcomeCardError(getRequestError(err, t('settings.welcome.card.remove_failed')));
+    } finally {
+      if (stillCurrentGuild()) setWelcomeCardBusy(false);
+    }
+  };
+
+  // Discord one-time-token mint. CONTRACT (sibling-owned endpoint, not
+  // implemented here): POST /settings/welcome/{guild_id}/card-token
+  // returns JSON { token, expires_at }. The button only renders what
+  // that contract returns; wording mirrors the rank-bg DM flow
+  // (single-use code, expires soon, paste it where the bot asks).
+  const handleWelcomeCardToken = async () => {
+    const stillCurrentGuild = currentGuildRequest();
+    if (!canWrite) return;
+    setWelcomeCardTokenMinting(true);
+    setWelcomeCardToken(null);
+    setWelcomeCardError("");
+    try {
+      const res = await axios.post(`${API_BASE_URL}/settings/welcome/${activeGuildId}/card-token`, {});
+    if (!stillCurrentGuild()) return;
+      if (!res.data?.token) {
+        setWelcomeCardError(t('settings.welcome.card.token_failed'));
+        return;
+      }
+      setWelcomeCardToken({ token: res.data.token, expires_at: res.data.expires_at ?? null });
+    } catch (err) {
+      if (!stillCurrentGuild()) return;
+      console.error(err);
+      setWelcomeCardError(getRequestError(err, t('settings.welcome.card.token_failed')));
+    } finally {
+      if (stillCurrentGuild()) setWelcomeCardTokenMinting(false);
     }
   };
 
@@ -1728,6 +1924,18 @@ const SettingsPage = () => {
     welcomeMessage !== welcomeSaved.message
   );
   const canSaveWelcome = welcomeLoaded && !isReadOnlyWelcome && welcomeDirty && !welcomeSaving && !welcomeChannelUnresolved;
+  const welcomeCardDirty = welcomeLoaded && !!welcomeCardSaved && (
+    welcomeCardEnabled !== welcomeCardSaved.welcome_enabled ||
+    goodbyeCardEnabled !== welcomeCardSaved.goodbye_enabled ||
+    welcomeCardPhrase !== welcomeCardSaved.welcome_phrase ||
+    goodbyeCardPhrase !== welcomeCardSaved.goodbye_phrase
+  );
+  const canSaveWelcomeCard = welcomeLoaded && !isReadOnlyWelcome && welcomeCardDirty && !welcomeCardSaving && !welcomeCardUploading && !welcomeCardBusy;
+  const welcomeCardTokenExpiresLabel = welcomeCardToken?.expires_at == null ? "" : (
+    typeof welcomeCardToken.expires_at === 'number'
+      ? new Date(welcomeCardToken.expires_at * 1000).toLocaleString()
+      : String(welcomeCardToken.expires_at)
+  );
   const isReadOnlyJoinVerify = !canWrite;
   // Text-capable channels only for the gate picker: voice/category/forum
   // channels cannot receive the verify button and would silently fail
@@ -1775,7 +1983,7 @@ const SettingsPage = () => {
   const privateVoiceManualDirty = selectedCat !== (privateVoice?.category_id || "") || selectedVoice !== (privateVoice?.hub_id || "");
   // Single derived dirty flag for the leave guard: OR of the existing
   // per-section snapshot comparisons above, no parallel dirty state.
-  const isSettingsDirty = languageDirty || welcomeDirty || joinVerifyDirty || autoRoleDirty || autoModDirty || levelRewardsDirty || levelSettingsDirty || ticketDirty || privateVoiceManualDirty;
+  const isSettingsDirty = languageDirty || welcomeDirty || welcomeCardDirty || joinVerifyDirty || autoRoleDirty || autoModDirty || levelRewardsDirty || levelSettingsDirty || ticketDirty || privateVoiceManualDirty;
   const isSettingsDirtyRef = useRef(false);
   useEffect(() => { isSettingsDirtyRef.current = isSettingsDirty; }, [isSettingsDirty]);
   const leaveBypassRef = useRef(false);
@@ -2153,6 +2361,188 @@ const SettingsPage = () => {
             >
               {welcomeSaving ? t('common.loading') : t('settings.welcome.save')}
             </button>
+
+            {/* ── Welcome/goodbye card background (same welcome section) ── */}
+            <div style={{ marginTop: '24px', paddingTop: '16px', borderTop: '1px solid var(--panel-border)' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+                {t('settings.welcome.card.title')}
+              </h3>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+                {t('settings.welcome.card.desc')}
+              </p>
+
+              {welcomeCardHasBackground && welcomeCardPreviewUrl?.guildId === String(activeGuildId) && welcomeCardPreviewUrl?.url ? (
+                <img
+                  src={welcomeCardPreviewUrl.url}
+                  alt={t('settings.welcome.card.preview_alt')}
+                  style={{ width: '100%', maxWidth: '520px', borderRadius: '10px', border: '1px solid var(--panel-border)', display: 'block', marginBottom: '12px' }}
+                />
+              ) : (
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '12px' }}>
+                  {t('settings.welcome.card.no_background')}
+                </p>
+              )}
+
+              <input
+                ref={welcomeCardFileRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleWelcomeCardUpload}
+                disabled={isReadOnlyWelcome || welcomeCardUploading || welcomeCardBusy}
+                style={{ display: 'none' }}
+                aria-label={t('settings.welcome.card.upload')}
+              />
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => welcomeCardFileRef.current?.click()}
+                  disabled={isReadOnlyWelcome || welcomeCardUploading || welcomeCardBusy}
+                  style={{
+                    padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
+                    border: 'none', borderRadius: '8px', cursor: (isReadOnlyWelcome || welcomeCardUploading) ? 'not-allowed' : 'pointer', opacity: (isReadOnlyWelcome || welcomeCardUploading) ? 0.6 : 1,
+                  }}
+                >
+                  {welcomeCardUploading ? t('common.loading') : t('settings.welcome.card.upload')}
+                </button>
+                {welcomeCardHasBackground && (
+                  <button
+                    type="button"
+                    onClick={handleWelcomeCardDelete}
+                    disabled={isReadOnlyWelcome || welcomeCardUploading || welcomeCardBusy}
+                    style={{
+                      padding: '10px 20px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--accent-red)', fontWeight: 600,
+                      border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: '8px', cursor: (isReadOnlyWelcome || welcomeCardBusy) ? 'not-allowed' : 'pointer', opacity: (isReadOnlyWelcome || welcomeCardBusy) ? 0.6 : 1,
+                    }}
+                  >
+                    {welcomeCardBusy ? t('common.loading') : t('settings.welcome.card.remove')}
+                  </button>
+                )}
+              </div>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+                {t('settings.welcome.card.upload_hint')}
+              </p>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 600, cursor: (isReadOnlyWelcome || !welcomeCardHasBackground) ? 'not-allowed' : 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={welcomeCardEnabled}
+                  disabled={isReadOnlyWelcome || !welcomeCardHasBackground || welcomeCardUploading || welcomeCardBusy}
+                  onChange={(e) => { setWelcomeCardEnabled(e.target.checked); setWelcomeCardSuccess(""); setWelcomeCardError(""); }}
+                />
+                {t('settings.welcome.card.welcome_enabled')}
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 600, cursor: (isReadOnlyWelcome || !welcomeCardHasBackground) ? 'not-allowed' : 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={goodbyeCardEnabled}
+                  disabled={isReadOnlyWelcome || !welcomeCardHasBackground || welcomeCardUploading || welcomeCardBusy}
+                  onChange={(e) => { setGoodbyeCardEnabled(e.target.checked); setWelcomeCardSuccess(""); setWelcomeCardError(""); }}
+                />
+                {t('settings.welcome.card.goodbye_enabled')}
+              </label>
+              {!welcomeCardHasBackground && (
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+                  {t('settings.welcome.card.needs_background')}
+                </p>
+              )}
+
+              <label htmlFor="settings-welcome-card-phrase" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                {t('settings.welcome.card.welcome_phrase')}
+              </label>
+              <input
+                id="settings-welcome-card-phrase"
+                type="text"
+                value={welcomeCardPhrase}
+                disabled={isReadOnlyWelcome || welcomeCardUploading || welcomeCardBusy}
+                maxLength={1000}
+                placeholder={t('settings.welcome.card.phrase_placeholder')}
+                onChange={(e) => { setWelcomeCardPhrase(e.target.value); setWelcomeCardSuccess(""); setWelcomeCardError(""); }}
+                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '8px', boxSizing: 'border-box' }}
+              />
+              <label htmlFor="settings-goodbye-card-phrase" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                {t('settings.welcome.card.goodbye_phrase')}
+              </label>
+              <input
+                id="settings-goodbye-card-phrase"
+                type="text"
+                value={goodbyeCardPhrase}
+                disabled={isReadOnlyWelcome || welcomeCardUploading || welcomeCardBusy}
+                maxLength={1000}
+                placeholder={t('settings.welcome.card.phrase_placeholder')}
+                onChange={(e) => { setGoodbyeCardPhrase(e.target.value); setWelcomeCardSuccess(""); setWelcomeCardError(""); }}
+                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '8px', boxSizing: 'border-box' }}
+              />
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+                {t('settings.welcome.card.phrase_hint')}
+              </p>
+
+              {isReadOnlyWelcome && (
+                <div id="settings-save-reason-welcome-card" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                  {permissionLoading ? t('settings.page.permission_checking') : t('settings.welcome.read_only')}
+                </div>
+              )}
+              {!isReadOnlyWelcome && !welcomeCardDirty && (
+                <div id="settings-save-reason-welcome-card" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                  {t('settings.welcome.card.save_hint')}
+                </div>
+              )}
+              {welcomeCardSuccess && (
+                <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                  {welcomeCardSuccess}
+                </div>
+              )}
+              {welcomeCardError && (
+                <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }} role="alert">
+                  {welcomeCardError}
+                </div>
+              )}
+              <button
+                className="settings-sticky-save"
+                onClick={handleWelcomeCardSave}
+                disabled={!canSaveWelcomeCard}
+                title={saveReason(canSaveWelcomeCard, welcomeCardSaving)}
+                aria-describedby={saveReason(canSaveWelcomeCard, welcomeCardSaving) ? 'settings-save-reason-welcome-card' : undefined}
+                style={{
+                  padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
+                  border: 'none', borderRadius: '8px', cursor: canSaveWelcomeCard ? 'pointer' : 'not-allowed', opacity: canSaveWelcomeCard ? 1 : 0.6,
+                }}
+              >
+                {welcomeCardSaving ? t('common.loading') : t('settings.welcome.card.save')}
+              </button>
+
+              {!isReadOnlyWelcome && (
+                <div style={{ marginTop: '24px', paddingTop: '16px', borderTop: '1px solid var(--panel-border)' }}>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+                    {t('settings.welcome.card.token_title')}
+                  </h3>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '12px' }}>
+                    {t('settings.welcome.card.token_hint')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleWelcomeCardToken}
+                    disabled={welcomeCardTokenMinting}
+                    style={{
+                      padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
+                      border: 'none', borderRadius: '8px', cursor: welcomeCardTokenMinting ? 'not-allowed' : 'pointer', opacity: welcomeCardTokenMinting ? 0.6 : 1,
+                    }}
+                  >
+                    {welcomeCardTokenMinting ? t('common.loading') : t('settings.welcome.card.token_button')}
+                  </button>
+                  {welcomeCardToken?.token && (
+                    <div style={{ marginTop: '12px' }}>
+                      <code style={{ display: 'block', padding: '10px 14px', borderRadius: '8px', background: 'rgba(17, 21, 8, 0.05)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', wordBreak: 'break-all' }}>
+                        {welcomeCardToken.token}
+                      </code>
+                      <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
+                        {t('settings.welcome.card.token_how')}
+                        {welcomeCardTokenExpiresLabel && ` ${t('settings.welcome.card.token_expires', { when: welcomeCardTokenExpiresLabel })}`}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </>
         )}
       </div>

@@ -29,7 +29,7 @@ test('dirty-leave confirm string exists in all five dashboard locales', () => {
 });
 
 test('isSettingsDirty is derived from the existing snapshot comparisons (no parallel state)', () => {
-  assert.match(settingsPage, /const isSettingsDirty = languageDirty \|\| welcomeDirty \|\| joinVerifyDirty \|\| autoRoleDirty \|\| autoModDirty \|\| levelRewardsDirty \|\| levelSettingsDirty \|\| ticketDirty \|\| privateVoiceManualDirty;/);
+  assert.match(settingsPage, /const isSettingsDirty = languageDirty \|\| welcomeDirty \|\| welcomeCardDirty \|\| joinVerifyDirty \|\| autoRoleDirty \|\| autoModDirty \|\| levelRewardsDirty \|\| levelSettingsDirty \|\| ticketDirty \|\| privateVoiceManualDirty;/);
   assert.doesNotMatch(settingsPage, /const \[isSettingsDirty/, 'no parallel dirty useState');
   assert.match(settingsPage, /const levelRewardsDirty = levelRewardsLoaded && !!levelRewardsSavedJson && JSON\.stringify\(\{ rewards: levelRewards, mode: levelRewardMode \}\) !== levelRewardsSavedJson;/);
   assert.match(settingsPage, /const ticketDirty = !!ticketSettingsSavedJson && JSON\.stringify\(ticketSettings\) !== ticketSettingsSavedJson;/);

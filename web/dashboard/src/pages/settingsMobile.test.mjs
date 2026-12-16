@@ -17,6 +17,7 @@ const logLayoutSource = readFileSync(join(here, '../layouts/LogSystemLayout.jsx'
 const STICKY_SAVES = [
   ['handleLanguageSave', 'canSaveLanguage'],
   ['handleWelcomeSave', 'canSaveWelcome'],
+  ['handleWelcomeCardSave', 'canSaveWelcomeCard'],
   ['handleJoinVerifySave', 'canSaveJoinVerify'],
   ['handleAutoRoleSave', 'canSaveAutoRole'],
   ['handleAutoModSave', 'canSaveAutoMod'],
