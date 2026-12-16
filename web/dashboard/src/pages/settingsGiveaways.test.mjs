@@ -49,6 +49,8 @@ const GIVEAWAY_KEYS = [
   'settings.giveaways.start_invalid_prize',
   'settings.giveaways.start_invalid_winners',
   'settings.giveaways.start_invalid_duration',
+  'settings.giveaways.start_created',
+  'settings.giveaways.start_not_visible',
 ];
 
 test('giveaway keys exist in all five locales', () => {
@@ -122,4 +124,31 @@ test('SettingsPage wires the write-gated giveaway reroll action in history rows'
   // 503 / feature_disabled gate: localized feature-disabled message.
   assert.match(settingsPageSource, /settings\.giveaways\.reroll_feature_disabled/);
   assert.match(settingsPageSource, /getRequestError\(err, t\('settings\.giveaways\.reroll_failed'\)\)/);
+});
+
+test('SettingsPage queues giveaway start with text-only picker, gate probe and post-submit polling', () => {
+  // Picker offers the typed text_capable_channels list, not every cached channel.
+  assert.match(settingsPageSource, /setQueueTextChannels\(Array\.isArray\(res\.data\.text_capable_channels\)/);
+  assert.match(settingsPageSource, /const queueTextChannelOptions = queueTextChannels \?\? availableChannels\.filter\(/);
+  assert.match(settingsPageSource, /settings-giveaway-start-channel[\s\S]*?\{queueTextChannelOptions\.map\(ch => \(/);
+  // Gate state comes from the giveaways GET payload and pre-disables the form.
+  assert.match(settingsPageSource, /res\.data\.web_start_enabled/);
+  assert.match(settingsPageSource, /const giveawayStartGateOff = giveawayWebStartEnabled === false;/);
+  assert.match(settingsPageSource, /disabled=\{giveawayStartGateOff \|\| giveawayStartPending\}/);
+  assert.match(settingsPageSource, /disabled=\{giveawayStartSaving \|\| giveawayStartPending \|\| giveawayStartGateOff\}/);
+  assert.match(settingsPageSource, /\{giveawayStartGateOff && \(/);
+  // After the queue POST: poll the active list (~15s), show created/not-visible, dedupe resubmit.
+  assert.match(settingsPageSource, /settings\.giveaways\.start_created', \{ prize \}/);
+  assert.match(settingsPageSource, /settings\.giveaways\.start_not_visible/);
+  assert.match(settingsPageSource, /for \(let attempt = 0; attempt < 6 && !created; attempt\+\+\)/);
+  assert.match(settingsPageSource, /setGiveawayStartPending\(true\)/);
+  // Any-503 tolerance: only detail=feature_disabled maps to the disabled copy.
+  assert.match(settingsPageSource, /if \(detail === 'feature_disabled'\) setGiveawayWebStartEnabled\(false\);/);
+  assert.doesNotMatch(settingsPageSource, /err\?\.response\?\.status === 503 \? 'settings\.giveaways\.start_disabled'/);
+  // Corrected global-flag wording (no per-server blame) in every locale.
+  for (const [loc, bundle] of Object.entries({ tr: settingsTr, en: settingsEn, de: settingsDe, es: settingsEs, fr: settingsFr })) {
+    assert.match(bundle['settings.giveaways.start_disabled'], /FLOW_GIVEAWAY_WEB_START_ENABLED/, loc);
+    assert.match(bundle['settings.giveaways.start_disabled'], /\/giveaway start/, loc);
+    assert.doesNotMatch(bundle['settings.giveaways.start_disabled'], /bu sunucuda|on this server|auf diesem Server|en este servidor|sur ce serveur/, loc);
+  }
 });

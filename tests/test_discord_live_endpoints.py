@@ -230,12 +230,30 @@ class TestDiscordRolesLive(_DiscordLiveBase):
                              return_value=_FakeResp(200, payload)) as mock_get:
             resp = await self.client.get(self.URL, headers=_owner_headers())
         self.assertEqual(resp.json(), {"roles": [
-            {"id": "123", "name": "Mod", "color": 16711680},
-            {"id": "124", "name": "Üye", "color": 0},
+            {"id": "123", "name": "Mod", "color": 16711680, "managed": False, "permissions": "0", "position": 0},
+            {"id": "124", "name": "Üye", "color": 0, "managed": False, "permissions": "0", "position": 0},
         ]})
         mock_get.assert_called_once_with(
             f"https://discord.com/api/v10/guilds/{GUILD_ID}/roles",
             headers={"Authorization": f"Bot {BOT_TOKEN}"}, timeout=5)
+
+    async def test_eligibility_flags_surfaced(self):
+        # managed/permissions/position let the role-menu picker mirror
+        # the bot's partition_menu_roles instead of offering roles the
+        # drain would silently strip.
+        payload = [
+            {"id": "42", "name": "@everyone", "color": 0},
+            {"id": "7", "name": "BotRolü", "color": 1, "managed": True, "permissions": "0", "position": 5},
+            {"id": "8", "name": "Admin", "color": 2, "managed": False, "permissions": "8", "position": 9},
+        ]
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get",
+                             return_value=_FakeResp(200, payload)):
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json(), {"roles": [
+            {"id": "7", "name": "BotRolü", "color": 1, "managed": True, "permissions": "0", "position": 5},
+            {"id": "8", "name": "Admin", "color": 2, "managed": False, "permissions": "8", "position": 9},
+        ]})
 
     async def test_non_200_returns_empty_roles(self):
         with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \

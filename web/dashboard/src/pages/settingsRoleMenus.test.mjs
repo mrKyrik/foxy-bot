@@ -35,6 +35,12 @@ const ROLE_MENU_KEYS = [
   'settings.role_menus.publish_invalid_roles',
   'settings.role_menus.publish_invalid_mode',
   'settings.role_menus.publish_failed',
+  'settings.role_menus.publish_created',
+  'settings.role_menus.publish_not_visible',
+  'settings.role_menus.publish_role_everyone',
+  'settings.role_menus.publish_role_managed',
+  'settings.role_menus.publish_role_admin',
+  'settings.role_menus.publish_role_above_bot',
 ];
 
 test('role menu keys exist in all five locales', () => {
@@ -64,7 +70,7 @@ test('SettingsPage wires the bot-mediated role-menu publish form (write-gated)',
   // Publish POST (queued for the bot; 503 feature_disabled while the
   // FLOW_ROLE_MENU_WEB_PUBLISH_ENABLED gate is off).
   assert.match(settingsPageSource, /axios\.post\(`\$\{API_BASE_URL\}\/settings\/role-menus\/\$\{activeGuildId\}\/publish`, \{/);
-  assert.match(settingsPageSource, /channel_id: roleMenuPublishChannelId/);
+  assert.match(settingsPageSource, /channel_id: channelId,/);
   assert.match(settingsPageSource, /role_ids: roleMenuPublishRoleIds/);
   assert.match(settingsPageSource, /mode: roleMenuPublishMode/);
   assert.match(settingsPageSource, /settings\.role_menus\.publish_success/);
@@ -86,4 +92,35 @@ test('SettingsPage wires the bot-mediated role-menu publish form (write-gated)',
   assert.match(settingsPageSource, /discordRoles\.map/);
   assert.match(settingsPageSource, /type="checkbox"/);
   assert.match(settingsPageSource, /roleMenuPublishMode === 'buttons' \? 5 : 25/);
+});
+
+test('SettingsPage publishes with text-only picker, eligible roles, gate probe and polling', () => {
+  // Picker offers the typed text_capable_channels list.
+  assert.match(settingsPageSource, /settings-role-menu-publish-channel[\s\S]*?\{queueTextChannelOptions\.map\(ch => \(/);
+  // Gate state from the role-menus GET payload pre-disables the form.
+  assert.match(settingsPageSource, /res\.data\.web_publish_enabled/);
+  assert.match(settingsPageSource, /const roleMenuPublishGateOff = roleMenuWebPublishEnabled === false;/);
+  assert.match(settingsPageSource, /disabled=\{roleMenuPublishSaving \|\| roleMenuPublishPending \|\| roleMenuPublishGateOff\}/);
+  assert.match(settingsPageSource, /\{roleMenuPublishGateOff && \(/);
+  // Ineligible roles (flags when present) are annotated and disabled.
+  assert.match(settingsPageSource, /const roleMenuRoleIneligibleKey = \(role\) => \{/);
+  assert.match(settingsPageSource, /publish_role_managed/);
+  assert.match(settingsPageSource, /publish_role_everyone/);
+  assert.match(settingsPageSource, /publish_role_admin/);
+  assert.match(settingsPageSource, /publish_role_above_bot/);
+  assert.match(settingsPageSource, /disabled=\{!!ineligibleKey \|\| roleMenuPublishGateOff/);
+  assert.match(settingsPageSource, /@\{role\.name\}\{ineligibleKey \? ` \(\$\{t\(ineligibleKey\)\}\)` : ''\}/);
+  // Poll the menus list after the queue POST; dedupe while pending.
+  assert.match(settingsPageSource, /settings\.role_menus\.publish_created/);
+  assert.match(settingsPageSource, /settings\.role_menus\.publish_not_visible/);
+  assert.match(settingsPageSource, /for \(let attempt = 0; attempt < 6 && !created; attempt\+\+\)/);
+  assert.match(settingsPageSource, /setRoleMenuPublishPending\(true\)/);
+  // Any-503 tolerance: only feature_disabled detail maps to disabled copy.
+  assert.match(settingsPageSource, /if \(detail === 'feature_disabled'\) setRoleMenuWebPublishEnabled\(false\);/);
+  assert.doesNotMatch(settingsPageSource, /err\?\.response\?\.status === 503 \? 'settings\.role_menus\.publish_disabled'/);
+  for (const [loc, bundle] of Object.entries({ tr: settingsTr, en: settingsEn, de: settingsDe, es: settingsEs, fr: settingsFr })) {
+    assert.match(bundle['settings.role_menus.publish_disabled'], /FLOW_ROLE_MENU_WEB_PUBLISH_ENABLED/, loc);
+    assert.match(bundle['settings.role_menus.publish_disabled'], /f\.setup/, loc);
+    assert.doesNotMatch(bundle['settings.role_menus.publish_disabled'], /bu sunucuda|on this server|auf diesem Server|en este servidor|sur ce serveur/, loc);
+  }
 });
