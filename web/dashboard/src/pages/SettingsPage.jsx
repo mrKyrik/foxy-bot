@@ -304,6 +304,7 @@ const SettingsPage = () => {
   // Leveling role rewards: draft rows edited locally, saved as one
   // PUT replace-all (same level_rewards table the bot grants from).
   const [levelRewards, setLevelRewards] = useState([]);
+  const [levelRewardMode, setLevelRewardMode] = useState('stack');
   const [levelRewardsLoaded, setLevelRewardsLoaded] = useState(false);
   const [levelRewardSaving, setLevelRewardSaving] = useState(false);
   const [levelRewardSuccess, setLevelRewardSuccess] = useState("");
@@ -435,6 +436,7 @@ const SettingsPage = () => {
     setPollEndSuccess("");
     setPollEndError("");
     setLevelRewardsLoaded(false);
+    setLevelRewardMode('stack');
     setLevelRewardError("");
     setAutoModLoaded(false);
     setAutoModSavedJson("");
@@ -526,6 +528,7 @@ const SettingsPage = () => {
     const fetchLevelRewards = axios.get(`${API_BASE_URL}/level-rewards/${activeGuildId}`)
       .then(res => {
         setLevelRewards((res.data.rewards || []).map(r => ({ level: String(r.level), role_id: String(r.role_id) })));
+        setLevelRewardMode(res.data.mode === 'sequential' ? 'sequential' : 'stack');
         setLevelRewardsLoaded(true);
       })
       .catch(err => setLevelRewardError(getRequestError(err, t('settings.levelrewards.load_failed'))));
@@ -1027,8 +1030,9 @@ const SettingsPage = () => {
     }
     setLevelRewardSaving(true);
     try {
-      const res = await axios.put(`${API_BASE_URL}/level-rewards/${activeGuildId}`, { rewards });
+      const res = await axios.put(`${API_BASE_URL}/level-rewards/${activeGuildId}`, { rewards, mode: levelRewardMode });
       setLevelRewards((res.data.rewards || rewards).map(r => ({ level: String(r.level), role_id: String(r.role_id) })));
+      setLevelRewardMode(res.data.mode === 'sequential' ? 'sequential' : 'stack');
       setLevelRewardSuccess(t('settings.levelrewards.saved'));
     } catch (err) {
       console.error(err);
@@ -2469,6 +2473,20 @@ const SettingsPage = () => {
               )}
 
               <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', lineHeight: 1.6 }}>{t('settings.levelrewards.desc')}</p>
+
+              <div style={{ marginBottom: '24px', minWidth: '260px', maxWidth: '420px' }}>
+                <label htmlFor="levelreward-mode" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.levelrewards.mode_label')}</label>
+                <select
+                  id="levelreward-mode"
+                  value={levelRewardMode}
+                  disabled={isReadOnlyLevelRewards}
+                  onChange={e => { setLevelRewardMode(e.target.value); setLevelRewardSuccess(""); }}
+                  style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
+                >
+                  <option value="stack">{t('settings.levelrewards.mode_stack')}</option>
+                  <option value="sequential">{t('settings.levelrewards.mode_sequential')}</option>
+                </select>
+              </div>
 
               {levelRewardError && (
                 <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '16px' }}>

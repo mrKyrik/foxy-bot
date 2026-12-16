@@ -29,6 +29,9 @@ const LEVEL_REWARD_KEYS = [
   'settings.levelrewards.duplicate_level',
   'settings.levelrewards.role_missing',
   'settings.levelrewards.level_value',
+  'settings.levelrewards.mode_label',
+  'settings.levelrewards.mode_stack',
+  'settings.levelrewards.mode_sequential',
 ];
 
 test('level-reward keys exist in all five locales', () => {
@@ -50,4 +53,14 @@ test('SettingsPage wires the seviye rewards editor to the level-rewards API', ()
   assert.match(settingsPageSource, /handleRemoveLevelRewardRow/);
   assert.match(settingsPageSource, /handleLevelRewardsSave/);
   assert.match(settingsPageSource, /min="1" max="100"/);
+});
+
+test('SettingsPage wires the reward-mode select into load and save', () => {
+  assert.match(settingsPageSource, /levelRewardMode/);
+  assert.match(settingsPageSource, /id="levelreward-mode"/);
+  assert.match(settingsPageSource, /settings\.levelrewards\.mode_label/);
+  assert.match(settingsPageSource, /value="stack"/);
+  assert.match(settingsPageSource, /value="sequential"/);
+  assert.match(settingsPageSource, /setLevelRewardMode\(res\.data\.mode === 'sequential' \? 'sequential' : 'stack'\)/);
+  assert.match(settingsPageSource, /mode: levelRewardMode/);
 });

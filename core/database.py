@@ -133,6 +133,7 @@ TABLE_PRIMARY_KEYS = {
     "form_admin_roles": ["guild_id"],
     "ragepoints": ["guild_id", "user_id"],
     "level_rewards": ["guild_id", "level"],
+    "level_reward_settings": ["guild_id"],
     "suggestion_config": ["guild_id"],
     "suggestion_vote_counts": ["guild_id", "suggestion_id"],
     "suggestion_votes": ["guild_id", "suggestion_id", "user_id"],
@@ -409,6 +410,7 @@ class Database:
                 await self._ensure_guild_string_overrides()
                 await self._ensure_analytics_tables()
                 await self._ensure_rep_tables()
+                await self._ensure_level_reward_settings()
                 await self._ensure_member_update_log_columns()
         except Exception as e:
             self.pool = None
@@ -3758,6 +3760,81 @@ class Database:
                 pairs,
             )
         return await self.get_level_rewards(guild_id)
+
+    async def _ensure_level_reward_settings(self) -> None:
+        """Create the per-guild level-reward mode table when missing.
+
+        Idempotent, copies ``_ensure_welcome_settings``: CREATE TABLE is
+        attempted and ORA-00955 ("name already used") swallowed; any
+        other error is logged and never raised -- a missing table must
+        not block startup (the grant path then falls back to the
+        historical 'stack' behaviour, no row means 'stack').
+
+        A dedicated one-row-per-guild table (not a new column on
+        ``level_settings``): ``replace_level_settings`` DELETEs and
+        re-INSERTs that row on every web level-settings save, which
+        would silently wipe a mode column living there, and a guild
+        may have reward rows with no ``level_settings`` row at all.
+        """
+        ddl = (
+            "CREATE TABLE level_reward_settings "
+            "(guild_id VARCHAR2(20) PRIMARY KEY, "
+            "reward_mode VARCHAR2(20) DEFAULT 'stack' NOT NULL)"
+        )
+        try:
+            await self.execute(ddl)
+            log.info("level_reward_settings table created by _ensure_level_reward_settings.")
+        except Exception as e:
+            msg = str(e)
+            if "00955" in msg or "already exists" in msg.lower():
+                pass
+            else:
+                log.error("level_reward_settings table could not be created: %s", e)
+
+    async def get_level_reward_mode(self, guild_id) -> str:
+        """Return one guild's level-reward mode: 'stack' or 'sequential'.
+
+        Absent row, NULL, or any unexpected value reads as 'stack' --
+        the historical accumulate-roles behaviour -- so existing
+        guilds keep working unchanged with no migration write.
+        """
+        row = await self.fetchone(
+            "SELECT reward_mode FROM level_reward_settings WHERE guild_id = ?",
+            str(guild_id),
+        )
+        if row is None:
+            return "stack"
+        try:
+            value = row["reward_mode"]
+        except (KeyError, IndexError, TypeError):
+            try:
+                value = row[0]
+            except (KeyError, IndexError, TypeError):
+                return "stack"
+        value = str(value or "").strip().lower()
+        return value if value in ("stack", "sequential") else "stack"
+
+    async def set_level_reward_mode(self, guild_id, mode) -> str:
+        """Persist one guild's level-reward mode (DELETE+INSERT replace).
+
+        ``mode`` must be 'stack' or 'sequential' (caller/API validates;
+        anything else raises ValueError before any write). Plain
+        DELETE+INSERT keeps the statement Oracle-safe like
+        ``replace_level_rewards``. Returns the stored normalized mode.
+        """
+        normalized = str(mode or "").strip().lower()
+        if normalized not in ("stack", "sequential"):
+            raise ValueError(f"invalid level reward mode: {mode!r}")
+        await self.execute(
+            "DELETE FROM level_reward_settings WHERE guild_id = ?",
+            str(guild_id),
+        )
+        await self.execute(
+            "INSERT INTO level_reward_settings (guild_id, reward_mode) VALUES (?, ?)",
+            str(guild_id),
+            normalized,
+        )
+        return normalized
 
     async def get_level_settings(self, guild_id) -> dict:
         """Return one guild's leveling settings as a plain dict.

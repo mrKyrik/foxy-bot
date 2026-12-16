@@ -6585,6 +6585,7 @@ Set up the XP and level-up announcement system.
 - 🎁 Add Reward
 - ⚡ Add Multiplier
 - 📊 View Settings
+- 🔁 Reward Mode
 **After-save example**
 **📈 Leveling System**
 ✅ Custom setup complete!

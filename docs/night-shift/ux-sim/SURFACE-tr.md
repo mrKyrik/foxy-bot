@@ -6585,6 +6585,7 @@ XP ve seviye atlama duyuru sistemini kurabilirsiniz.
 - 🎁 Ödül Ekle
 - ⚡ Çarpan Ekle
 - 📊 Ayarları Görüntüle
+- 🔁 Ödül Modu
 **Kayıt sonrası örnek**
 **📈 Seviye (Leveling) Sistemi**
 ✅ Özel kurulum tamamlandı!
