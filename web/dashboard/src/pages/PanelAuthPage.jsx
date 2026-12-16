@@ -189,6 +189,7 @@ const PanelAuthPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  const [actionError, setActionError] = useState('');
 
   const [newTargetId, setNewTargetId] = useState("");
   const [newTargetType, setNewTargetType] = useState("role");
@@ -207,6 +208,7 @@ const PanelAuthPage = () => {
       setDiscordMembers(Array.isArray(membersRes.data) ? membersRes.data : []);
       setError(null);
       setLoadError(null);
+      setActionError('');
     } catch (err) {
       console.error(err);
       setLoadError(getRequestError(err, t('pages.panelauth.load_error')));
@@ -238,6 +240,7 @@ const PanelAuthPage = () => {
   const handleAddPermission = async (e) => {
     e.preventDefault();
     if (!newTargetId) return;
+    setActionError('');
 
     try {
       await axios.post(`${API_BASE_URL}/panel_auth/${activeGuildId}`, {
@@ -249,12 +252,13 @@ const PanelAuthPage = () => {
       fetchData();
     } catch (err) {
       console.error(err);
-      alert(getRequestError(err, t('pages.panelauth.add_error')));
+      setActionError(getRequestError(err, t('pages.panelauth.add_error')));
     }
   };
 
   const handleDelete = async (targetId) => {
     if (!window.confirm(t('pages.panelauth.delete_confirm'))) return;
+    setActionError('');
     try {
       await axios.delete(
         `${API_BASE_URL}/panel_auth/${activeGuildId}/${targetId}`,
@@ -262,11 +266,12 @@ const PanelAuthPage = () => {
       fetchData();
     } catch (err) {
       console.error(err);
-      alert(getRequestError(err, t('pages.panelauth.delete_error')));
+      setActionError(getRequestError(err, t('pages.panelauth.delete_error')));
     }
   };
 
   const handlePermissionChange = async (targetId, targetType, newLevel) => {
+    setActionError('');
     try {
       await axios.post(`${API_BASE_URL}/panel_auth/${activeGuildId}`, {
         target_id: targetId,
@@ -276,7 +281,7 @@ const PanelAuthPage = () => {
       fetchData();
     } catch (err) {
       console.error(err);
-      alert(getRequestError(err, t('pages.panelauth.update_error')));
+      setActionError(getRequestError(err, t('pages.panelauth.update_error')));
     }
   };
 
@@ -308,7 +313,7 @@ const PanelAuthPage = () => {
           <AlertTriangle size={64} style={{ color: 'var(--accent-red)', marginBottom: '24px', opacity: 0.8 }} />
           <h1 className="visually-hidden">{t('pages.panelauth.title')}</h1>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>{t('pages.panelauth.data_load_failed_title')}</h2>
-          <p style={{ color: 'var(--text-secondary)' }}>{loadError}</p>
+          <p role="alert" style={{ color: 'var(--text-secondary)' }}>{loadError}</p>
         </motion.div>
       </div>
     );
@@ -326,7 +331,7 @@ const PanelAuthPage = () => {
           <AlertTriangle size={64} style={{ color: 'var(--accent-red)', marginBottom: '24px', opacity: 0.8 }} />
           <h1 className="visually-hidden">{t('pages.panelauth.title')}</h1>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>{t('pages.panelauth.access_denied_title')}</h2>
-          <p style={{ color: 'var(--text-secondary)' }}>{error}</p>
+          <p role="alert" style={{ color: 'var(--text-secondary)' }}>{error}</p>
         </motion.div>
       </div>
     );
@@ -371,6 +376,12 @@ const PanelAuthPage = () => {
           <p style={{ color: 'var(--text-muted)', marginTop: '8px', fontSize: '0.9rem', lineHeight: 1.6 }}>{t('pages.panelauth.entry_gate_note')}</p>
         </div>
       </header>
+
+      {actionError && (
+        <div role="alert" style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
+          {actionError}
+        </div>
+      )}
 
       {/* Ekleme Kartı */}
       <motion.div
@@ -541,13 +552,12 @@ const PanelAuthPage = () => {
                       </td>
                       <td style={{ padding: '16px 24px', textAlign: 'right' }}>
                         <button
+                          type="button"
                           className="panelauth-delete-btn"
                           onClick={() => handleDelete(p.target_id)}
-                          style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '8px' }}
-                          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--accent-red)'; e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.borderRadius = '8px'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}
+                          style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.35)', color: 'var(--accent-red)', cursor: 'pointer', padding: '8px', borderRadius: '8px', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', opacity: 1 }}
                           title={t('pages.panelauth.remove_permission_title')}
-                          aria-label={t('pages.panelauth.remove_permission_title')}
+                          aria-label={t('pages.panelauth.remove_permission_named', { name: getEntityName(p.target_id, p.target_type) })}
                         >
                           <Trash2 size={18} />
                         </button>

@@ -17,6 +17,7 @@ const GlobalTimePicker = ({ setFetchRange }) => {
   const uid = useId().replace(/:/g, '');
   const startId = `${uid}-start`;
   const endId = `${uid}-end`;
+  const [customError, setCustomError] = useState('');
   
   // Custom date states
   const [customStart, setCustomStart] = useState(() => {
@@ -44,9 +45,10 @@ const GlobalTimePicker = ({ setFetchRange }) => {
     const start = new Date(customStart).getTime();
     const end = new Date(customEnd).getTime();
     if (start >= end) {
-      alert(t('logs.timepicker.end_after_start_alert'));
+      setCustomError(t('logs.timepicker.end_after_start_alert'));
       return;
     }
+    setCustomError('');
     setFetchRange({ start, end, isLive: false });
     setMode('custom');
     setIsOpen(false);
@@ -67,7 +69,7 @@ const GlobalTimePicker = ({ setFetchRange }) => {
   return (
     <div ref={containerRef} style={{ position: 'relative', zIndex: 50 }}>
       <button 
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => { setIsOpen(!isOpen); setCustomError(''); }}
         style={{ 
           display: 'flex', alignItems: 'center', gap: '8px', 
           padding: '8px 16px', borderRadius: '6px', 
@@ -131,6 +133,9 @@ const GlobalTimePicker = ({ setFetchRange }) => {
                   style={{ width: '100%', padding: '8px', background: '#ffffff', border: '1px solid var(--border-color)', borderRadius: '4px', color: 'var(--text-primary)', boxSizing: 'border-box' }}
                 />
               </div>
+              {customError && (
+                <p role="alert" style={{ margin: '8px 0 0', color: 'var(--accent-red)', fontSize: '0.85rem' }}>{customError}</p>
+              )}
               <button 
                 onClick={applyCustom}
                 style={{

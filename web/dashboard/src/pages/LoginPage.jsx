@@ -14,6 +14,7 @@ const LoginPage = () => {
   // null until /global_stats settles: never present a fabricated 0/0.
   const [stats, setStats] = useState(null);
   const [statsError, setStatsError] = useState(false);
+  const [loginError, setLoginError] = useState('');
   // Forced-logout reason stashed by the 401/403 interceptor (config.js);
   // consumed once here so the reload explains itself instead of vanishing.
   const [authReasonKey] = useState(() => {
@@ -59,6 +60,7 @@ const LoginPage = () => {
   }, []);
 
   const handleLogin = async () => {
+    setLoginError('');
     try {
       // Generate PKCE parameters
       const codeVerifier = generateCodeVerifier();
@@ -79,7 +81,7 @@ const LoginPage = () => {
       window.location.href = DISCORD_OAUTH_URL;
     } catch (err) {
       console.error("Login error:", err);
-      alert(getRequestError(err, t('common.login_start_failed')));
+      setLoginError(getRequestError(err, t('common.login_start_failed')));
     }
   };
 
@@ -115,7 +117,10 @@ const LoginPage = () => {
           {t('common.login_subtitle')}
         </p>
 
-        {authReasonKey && (
+        {loginError && (
+          <p role="alert" className="terms-text" style={{ color: 'var(--accent-red, #ff4444)' }}>{loginError}</p>
+        )}
+        {!loginError && authReasonKey && (
           <p role="alert" className="terms-text" style={{ color: 'var(--accent-red, #ff4444)' }}>{t(authReasonKey)}</p>
         )}
 

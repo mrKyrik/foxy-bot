@@ -11,6 +11,8 @@ const RoomAdminPanel = ({ channelId }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const [actionError, setActionError] = useState('');
+  const [actionStatus, setActionStatus] = useState('');
   const token = localStorage.getItem('kumiho_token');
 
   const fetchLiveData = async () => {
@@ -43,6 +45,8 @@ const RoomAdminPanel = ({ channelId }) => {
 
   const handleDeleteRoom = async () => {
     if (!window.confirm(t('pages.roomadmin.confirm_delete_room'))) return;
+    setActionError('');
+    setActionStatus('');
     try {
       const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}`, {
         method: 'DELETE',
@@ -55,15 +59,17 @@ const RoomAdminPanel = ({ channelId }) => {
         setError(null);
         setLiveData(null);
       } else {
-        alert(t('pages.roomadmin.error_message', { error: getApiError(data, t('pages.roomadmin.unknown_error')) }));
+        setActionError(t('pages.roomadmin.error_message', { error: getApiError(data, t('pages.roomadmin.unknown_error')) }));
       }
     } catch {
-      alert(t('pages.roomadmin.delete_failed'));
+      setActionError(t('pages.roomadmin.delete_failed'));
     }
   };
 
   const handleKickUser = async (userId, userName) => {
     if (!window.confirm(t('pages.roomadmin.confirm_kick_user', { userName }))) return;
+    setActionError('');
+    setActionStatus('');
     try {
       const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}/kick/${userId}`, {
         method: 'POST',
@@ -72,13 +78,13 @@ const RoomAdminPanel = ({ channelId }) => {
       });
       const data = await res.json();
       if (data.success) {
-        alert(t('pages.roomadmin.user_kicked'));
+        setActionStatus(t('pages.roomadmin.user_kicked'));
         fetchLiveData(); // Yenile
       } else {
-        alert(t('pages.roomadmin.error_message', { error: getApiError(data, t('pages.roomadmin.unknown_error')) }));
+        setActionError(t('pages.roomadmin.error_message', { error: getApiError(data, t('pages.roomadmin.unknown_error')) }));
       }
     } catch {
-      alert(t('pages.roomadmin.kick_failed'));
+      setActionError(t('pages.roomadmin.kick_failed'));
     }
   };
 
@@ -92,7 +98,7 @@ const RoomAdminPanel = ({ channelId }) => {
 
   if (error) {
     return (
-      <div style={{ padding: '16px', color: 'var(--accent-red)', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)', marginTop: '16px' }}>
+      <div role="alert" style={{ padding: '16px', color: 'var(--accent-red)', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)', marginTop: '16px' }}>
         ⚠️ {error}
       </div>
     );
@@ -100,7 +106,7 @@ const RoomAdminPanel = ({ channelId }) => {
 
   if (success) {
     return (
-      <div style={{ padding: '16px', color: 'var(--accent-green)', background: 'rgba(77, 124, 15, 0.1)', borderRadius: '8px', border: '1px solid rgba(77, 124, 15, 0.2)', marginTop: '16px' }}>
+      <div role="status" aria-live="polite" style={{ padding: '16px', color: 'var(--accent-green)', background: 'rgba(77, 124, 15, 0.1)', borderRadius: '8px', border: '1px solid rgba(77, 124, 15, 0.2)', marginTop: '16px' }}>
         ✅ {success}
       </div>
     );
@@ -110,6 +116,12 @@ const RoomAdminPanel = ({ channelId }) => {
 
   return (
     <div style={{ background: '#f2f6e4', borderRadius: '8px', padding: '16px', border: '1px solid rgba(17,21,8,0.05)', marginTop: '16px' }}>
+      {actionError && (
+        <div role="alert" style={{ padding: '12px', color: 'var(--accent-red)', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)', marginBottom: '16px' }}>{actionError}</div>
+      )}
+      {actionStatus && (
+        <div role="status" aria-live="polite" style={{ padding: '12px', color: 'var(--accent-green)', background: 'rgba(77, 124, 15, 0.1)', borderRadius: '8px', border: '1px solid rgba(77, 124, 15, 0.2)', marginBottom: '16px' }}>{actionStatus}</div>
+      )}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid rgba(17,21,8,0.1)' }}>
         <h4 style={{ margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Activity size={18} color="var(--color-cyan)" /> {t('pages.roomadmin.live_room_status')}
