@@ -33,6 +33,17 @@ export function LocaleProvider({ children }) {
     return () => globalThis.removeEventListener?.('popstate', onPopState);
   }, []);
 
+  // <html lang> senkronu (P26): hicbir sey document dilini guncellemiyordu;
+  // yardimci teknolojiler + arama motorlari her path-locale render'inda
+  // statik sablon dilini (index.html lang="tr") goruyordu. Aktif dil mount'ta
+  // ve her degisimde tek effect ile yazilir; path-oneki boot'u index.html'deki
+  // inline script ilk boyamadan once kapsar, stored/navigator zinciri buradan.
+  useEffect(() => {
+    if (globalThis.document?.documentElement) {
+      globalThis.document.documentElement.lang = locale;
+    }
+  }, [locale]);
+
   const basename = pathLocale ? `/${pathLocale}` : undefined;
   const value = useMemo(
     () => ({ locale, setLocale, resetLocale, t, pathLocale, basename }),

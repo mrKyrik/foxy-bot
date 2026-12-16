@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import {
   SUPPORTED_LOCALES, LANGUAGE_NAMES, DEFAULT_LOCALE, normalizeLocale, detectLocale,
   getLocale, setLocale, resetLocale, loadLocale, isLocaleLoaded, getLocaleSnapshot, t,
@@ -574,4 +577,53 @@ test('boot: path stored/navigator onunde; bare boot stored zincirini korur', asy
       else delete globalThis[key];
     }
   }
+});
+
+// --- P26: <html lang> senkronu (LocaleContext effect + index.html boot) ---
+// JSX node:test'te import edilemez; diger i18n testleri gibi kaynak pini +
+// index.html inline bootstrap'i gercekten calistirarak davranis pini.
+
+const hereDir = dirname(fileURLToPath(import.meta.url));
+const localeContextSource = readFileSync(join(hereDir, 'LocaleContext.jsx'), 'utf8');
+const indexHtmlSource = readFileSync(join(hereDir, '../../index.html'), 'utf8');
+
+test('P26: LocaleContext tek effect ile documentElement.lang = aktif locale yazar (mount + her degisim)', () => {
+  assert.match(
+    localeContextSource,
+    /useEffect\(\(\) => \{\s*if \(globalThis\.document\?\.documentElement\) \{\s*globalThis\.document\.documentElement\.lang = locale;\s*\}\s*\}, \[locale\]\);/,
+    'lang senkronu [locale] bagimli tek effect olmali',
+  );
+  const assignments = localeContextSource.match(/documentElement\.lang\s*=/g) || [];
+  assert.equal(assignments.length, 1, 'lang tek yerden yazilmali (cleanup/world gereksiz)');
+  // Aktif locale getLocale()'den beslenir; effect bu deger degisince rerun olur.
+  assert.match(localeContextSource, /const locale = getLocale\(\);/);
+});
+
+test('P26: index.html statik varsayilan lang DEFAULT_LOCALE ile ayni (JSsiz/bare dogru deger)', () => {
+  assert.equal(DEFAULT_LOCALE, 'tr');
+  assert.match(indexHtmlSource, new RegExp(`<html lang="${DEFAULT_LOCALE}">`));
+});
+
+test('P26: index.html boot scripti path-onek dilini ilk boyamadan once langa yansitir (davranis pini)', () => {
+  const m = indexHtmlSource.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(m, 'head icinde inline boot scripti olmali');
+  assert.ok(indexHtmlSource.indexOf(m[0]) < indexHtmlSource.indexOf('</head>'), 'boot scripti head ekseninde, <body> oncesi');
+  // Boot script gercek davranisi: sahte document/location ile calistir.
+  const runBoot = (pathname) => {
+    const fakeDocument = { documentElement: { lang: DEFAULT_LOCALE } };
+    new Function('document', 'location', m[1])(fakeDocument, { pathname });
+    return fakeDocument.documentElement.lang;
+  };
+  for (const loc of SUPPORTED_LOCALES) {
+    assert.equal(runBoot(`/${loc}`), loc, `/${loc} -> lang="${loc}"`);
+    assert.equal(runBoot(`/${loc}/logs/settings`), loc, `/${loc}/logs/settings -> lang="${loc}"`);
+  }
+  assert.equal(runBoot('/EN/logs'), 'en', 'buyuk harf normalize edilir');
+  assert.equal(runBoot('/tr-TR/logs'), 'tr', 'bolge kodu normalize edilir');
+  // Oneksiz/gecersiz: statik varsayilan korunur (stored/navigator halkasi effect'ten gelir).
+  assert.equal(runBoot('/'), DEFAULT_LOCALE, 'bare -> statik varsayilan');
+  assert.equal(runBoot('/xx/logs'), DEFAULT_LOCALE, 'gecersiz onek -> statik varsayilan');
+  assert.equal(runBoot('/auth/callback'), DEFAULT_LOCALE, 'callback -> statik varsayilan');
+  // Boot script yalniz path halkasini kapsar: storage okumaz (zincirin tek kaynagi i18n.js).
+  assert.doesNotMatch(m[1], /localStorage|sessionStorage/);
 });
