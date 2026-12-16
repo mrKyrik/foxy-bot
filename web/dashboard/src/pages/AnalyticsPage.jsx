@@ -89,13 +89,13 @@ const AnalyticsPage = () => {
             <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: 0 }}>
               <MessageSquare size={18} /> {t('pages.analytics.top_channels_title')}
             </h3>
-            <p style={captionStyle}>{t('pages.analytics.all_time_note')}</p>
+            <p style={captionStyle}>{t('pages.analytics.top_channels_subtitle')}</p>
             {data?.top_channels?.length ? (
               <div>
                 {data.top_channels.map((entry) => (
                   <div key={entry.channel_id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--panel-border)' }}>
                     <span title={String(entry.channel_id)}>{analyticsChannelLabel(entry, channelMap)}</span>
-                    <span>{t('pages.analytics.messages_count', { count: Number(entry.total || 0).toLocaleString(locale) })}</span>
+                    <span title={t('pages.analytics.messages_total_note')}>{t('pages.analytics.messages_count', { count: Number(entry.total || 0).toLocaleString(locale) })}</span>
                   </div>
                 ))}
               </div>
@@ -107,7 +107,7 @@ const AnalyticsPage = () => {
             <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: 0 }}>
               <Users size={18} /> {t('pages.analytics.top_members_title')}
             </h3>
-            <p style={captionStyle}>{t('pages.analytics.all_time_note')}</p>
+            <p style={captionStyle}>{t('pages.analytics.top_members_subtitle')}</p>
             {data?.top_members?.length ? (
               <div>
                 {data.top_members.map((entry) => (
@@ -118,7 +118,7 @@ const AnalyticsPage = () => {
                         <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }} title={String(entry.last_active)}>{formatLastActive(entry.last_active)}</span>
                       )}
                     </span>
-                    <span>{t('pages.analytics.messages_count', { count: Number(entry.total || 0).toLocaleString(locale) })}</span>
+                    <span title={t('pages.analytics.messages_total_note')}>{t('pages.analytics.messages_count', { count: Number(entry.total || 0).toLocaleString(locale) })}</span>
                   </div>
                 ))}
               </div>
