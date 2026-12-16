@@ -18,7 +18,7 @@ const config = {
 
   i18n: {
     defaultLocale: 'en',
-    locales: ['en'],
+    locales: ['en', 'tr'],
   },
 
   presets: [
@@ -66,6 +66,10 @@ const config = {
           src: 'img/logo.svg', // Will need to replace this later
         },
         items: [
+          {
+            type: 'localeDropdown',
+            position: 'right',
+          },
           {
             type: 'docSidebar',
             sidebarId: 'tutorialSidebar',

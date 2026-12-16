@@ -1,0 +1,70 @@
+{
+  "version.label": {
+    "message": "Next",
+    "description": "The label for version current"
+  },
+  "sidebar.tutorialSidebar.category.🚀 Başlangıç": {
+    "message": "🚀 Başlangıç",
+    "description": "The label for category '🚀 Başlangıç' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.🚀 Başlangıç.link.generated-index.description": {
+    "message": "Kumiho Bot kurulumu ve temel bilgiler.",
+    "description": "The generated-index page description for category '🚀 Başlangıç' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.🛡️ Yönetim ve Moderasyon": {
+    "message": "🛡️ Yönetim ve Moderasyon",
+    "description": "The label for category '🛡️ Yönetim ve Moderasyon' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.🛡️ Yönetim ve Moderasyon.link.generated-index.description": {
+    "message": "Sunucu yönetimi ve moderasyon komutları.",
+    "description": "The generated-index page description for category '🛡️ Yönetim ve Moderasyon' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.💰 Ekonomi Sistemi": {
+    "message": "💰 Ekonomi Sistemi",
+    "description": "The label for category '💰 Ekonomi Sistemi' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.💰 Ekonomi Sistemi.link.generated-index.description": {
+    "message": "Gelişmiş ekonomi, market ve şans oyunları.",
+    "description": "The generated-index page description for category '💰 Ekonomi Sistemi' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.📈 Seviye Sistemi": {
+    "message": "📈 Seviye Sistemi",
+    "description": "The label for category '📈 Seviye Sistemi' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.📈 Seviye Sistemi.link.generated-index.description": {
+    "message": "Kullanıcı seviye ve sıralama komutları.",
+    "description": "The generated-index page description for category '📈 Seviye Sistemi' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.🎟️ Özel Sistemler": {
+    "message": "🎟️ Özel Sistemler",
+    "description": "The label for category '🎟️ Özel Sistemler' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.🎟️ Özel Sistemler.link.generated-index.description": {
+    "message": "Formlar, forumlar, destek talepleri ve özel ses odaları.",
+    "description": "The generated-index page description for category '🎟️ Özel Sistemler' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.🎉 Eğlence ve Etkileşim": {
+    "message": "🎉 Eğlence ve Etkileşim",
+    "description": "The label for category '🎉 Eğlence ve Etkileşim' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.🎉 Eğlence ve Etkileşim.link.generated-index.description": {
+    "message": "Eğlenceli oyunlar ve kullanıcı etkileşimleri.",
+    "description": "The generated-index page description for category '🎉 Eğlence ve Etkileşim' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.🔞 NSFW": {
+    "message": "🔞 NSFW",
+    "description": "The label for category '🔞 NSFW' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.🔞 NSFW.link.generated-index.description": {
+    "message": "Sadece yaş kısıtlamalı kanallar içindir.",
+    "description": "The generated-index page description for category '🔞 NSFW' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.🌐 Web Dashboard": {
+    "message": "🌐 Web Dashboard",
+    "description": "The label for category '🌐 Web Dashboard' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.🌐 Web Dashboard.link.generated-index.description": {
+    "message": "Kumiho Bot Web Dashboard modern arayüzü, canlı denetim kayıtları, komut matrisi ve sunucu yapılandırma kılavuzları.",
+    "description": "The generated-index page description for category '🌐 Web Dashboard' in sidebar 'tutorialSidebar'"
+  }
+}

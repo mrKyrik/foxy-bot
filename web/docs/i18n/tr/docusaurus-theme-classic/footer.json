@@ -1,0 +1,22 @@
+{
+  "link.title.Bağlantılar": {
+    "message": "Bağlantılar",
+    "description": "The title of the footer links column with title=Bağlantılar in the footer"
+  },
+  "link.item.label.Dokümantasyon": {
+    "message": "Dokümantasyon",
+    "description": "The label of footer link with label=Dokümantasyon linking to /"
+  },
+  "link.item.label.Admin Panel": {
+    "message": "Admin Panel",
+    "description": "The label of footer link with label=Admin Panel linking to https://admin-foxy.duckdns.org"
+  },
+  "link.item.label.🤖 Sunucuna Ekle": {
+    "message": "🤖 Sunucuna Ekle",
+    "description": "The label of footer link with label=🤖 Sunucuna Ekle linking to https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands"
+  },
+  "copyright": {
+    "message": "Copyright © 2026 Kumiho Bot. Docusaurus ile oluşturuldu.",
+    "description": "The footer copyright"
+  }
+}
