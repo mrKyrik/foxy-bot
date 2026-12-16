@@ -2073,7 +2073,17 @@
       "switch_leave_text": "Cambio de canal (salida): {channel}",
       "switch_title": "🔀 Cambio de canal de voz"
     },
-    "welcome_ping": "¡Bienvenido {mention}! Te preparé un pequeño recorrido 🧭"
+    "welcome_ping": "¡Bienvenido {mention}! Te preparé un pequeño recorrido 🧭",
+    "welcome_card": {
+      "greeting": "¡Bienvenido!",
+      "user_id": "ID de usuario: {user_id}",
+      "member_count": "Miembro #{count}"
+    },
+    "goodbye_card": {
+      "greeting": "¡Adiós!",
+      "user_id": "ID de usuario: {user_id}",
+      "member_count": "Miembro #{count}"
+    }
   },
   "flows": {
     "action_not_allowlisted": "Esa acción no está en la lista permitida (send_message, send_embed, grant_role, revoke_role, timeout, untimeout, add_reaction, set_nickname, grant_xp, grant_coins).",

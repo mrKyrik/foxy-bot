@@ -2073,7 +2073,17 @@
       "switch_leave_text": "Changement de salon (quitté) : {channel}",
       "switch_title": "🔀 Changement de salon vocal"
     },
-    "welcome_ping": "Bienvenue {mention} ! Je t’ai préparé une petite visite 🧭"
+    "welcome_ping": "Bienvenue {mention} ! Je t’ai préparé une petite visite 🧭",
+    "welcome_card": {
+      "greeting": "Bienvenue !",
+      "user_id": "ID utilisateur : {user_id}",
+      "member_count": "Membre #{count}"
+    },
+    "goodbye_card": {
+      "greeting": "Au revoir !",
+      "user_id": "ID utilisateur : {user_id}",
+      "member_count": "Membre #{count}"
+    }
   },
   "flows": {
     "action_not_allowlisted": "Cette action n'est pas dans la liste autorisée (send_message, send_embed, grant_role, revoke_role, timeout, untimeout, add_reaction, set_nickname, grant_xp, grant_coins).",

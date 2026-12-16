@@ -2068,7 +2068,17 @@
       "switch_leave_text": "Kanal Değiştirdi (Ayrıldı): {channel}",
       "switch_title": "🔀 Ses Kanalı Değiştirildi"
     },
-    "welcome_ping": "Hoş geldin {mention}! Sana küçük bir tur hazırladım 🧭"
+    "welcome_ping": "Hoş geldin {mention}! Sana küçük bir tur hazırladım 🧭",
+    "welcome_card": {
+      "greeting": "Hoş geldin!",
+      "user_id": "Kullanıcı ID: {user_id}",
+      "member_count": "Üye #{count}"
+    },
+    "goodbye_card": {
+      "greeting": "Güle güle!",
+      "user_id": "Kullanıcı ID: {user_id}",
+      "member_count": "Üye #{count}"
+    }
   },
   "flows": {
     "action_not_allowlisted": "Bu eylem izin listesinde yok (send_message, send_embed, grant_role, revoke_role, timeout, untimeout, add_reaction, set_nickname, grant_xp, grant_coins).",
