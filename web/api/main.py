@@ -2207,26 +2207,130 @@ def get_discord_roles(guild_id: str, _: dict = Depends(verify_guild_access)):
         logger.error("Roles fetch error", exc_info=True)
     return {"roles": []}
 
+# Discord members pagination (additive, flow15):
+# - No new params -> legacy bare [{id, username, avatar}] list, single
+#   upstream ?limit=1000 fetch, upstream order preserved (exact parity;
+#   every dashboard consumer calls it this way and PanelAuthPage checks
+#   Array.isArray on the result).
+# - Any of q/limit/offset present -> envelope
+#   {members, total, matched, limit, offset, q} where members items keep
+#   the legacy {id, username, avatar} shape. limit defaults to 1000
+#   (today's behaviour) with a hard max of 1000 per page (the Discord
+#   per-request cap); offset defaults to 0. q is a case-insensitive
+#   substring match over username and display name (global_name / nick).
+#   Ordering is deterministic ((username casefold, numeric id)) so
+#   successive offset pages neither duplicate nor skip members. In
+#   paged mode the upstream list is walked with the `after` cursor
+#   (bounded by DISCORD_MEMBERS_MAX_FETCH_PAGES) so members beyond the
+#   first 1000 are reachable; total is the fetched (deduped) count and
+#   matched is the count after q filtering, before paging.
+DISCORD_MEMBERS_MAX_LIMIT = 1000  # hard max page size returned by this endpoint
+DISCORD_MEMBERS_MAX_FETCH_PAGES = 10  # paged-mode upstream safety cap (10 x 1000)
+
 @app.get("/api/discord-members/{guild_id}")
-def get_discord_members(guild_id: str, _: dict = Depends(verify_guild_access)):
+def get_discord_members(guild_id: str, q: Optional[str] = None,
+                        limit: Optional[int] = None, offset: Optional[int] = None,
+                        _: dict = Depends(verify_guild_access)):
+    paged = q is not None or limit is not None or offset is not None
+    if not paged:
+        DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
+        if not DISCORD_TOKEN:
+            return []
+        try:
+            headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
+            # max 1000 limit, requires GUILD_MEMBERS intent (which is True)
+            res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/members?limit=1000", headers=headers, timeout=5)
+            if res.status_code == 200:
+                members = res.json()
+                # return simplified list
+                return [{
+                    "id": str(m["user"]["id"]),
+                    "username": m["user"]["username"],
+                    "avatar": m["user"].get("avatar")
+                } for m in members]
+        except Exception:
+            logger.error("Members fetch error", exc_info=True)
+        return []
+
+    eff_limit = DISCORD_MEMBERS_MAX_LIMIT if limit is None else limit
+    eff_offset = 0 if offset is None else offset
+    if not 1 <= eff_limit <= DISCORD_MEMBERS_MAX_LIMIT:
+        raise HTTPException(status_code=400, detail="Invalid limit (1..1000).")
+    if eff_offset < 0:
+        raise HTTPException(status_code=400, detail="Invalid offset (>= 0).")
+    needle = str(q or "").strip().casefold()
+
+    def _empty_envelope():
+        return {"members": [], "total": 0, "matched": 0,
+                "limit": eff_limit, "offset": eff_offset, "q": q or ""}
+
     DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
     if not DISCORD_TOKEN:
-        return []
+        return _empty_envelope()
+    headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
+    collected = []
+    seen_ids = set()
+    after = None
     try:
-        headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
-        # max 1000 limit, requires GUILD_MEMBERS intent (which is True)
-        res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/members?limit=1000", headers=headers, timeout=5)
-        if res.status_code == 200:
-            members = res.json()
-            # return simplified list
-            return [{
-                "id": str(m["user"]["id"]), 
-                "username": m["user"]["username"], 
-                "avatar": m["user"].get("avatar")
-            } for m in members]
+        for _page_no in range(DISCORD_MEMBERS_MAX_FETCH_PAGES):
+            url = f"https://discord.com/api/v10/guilds/{guild_id}/members?limit=1000"
+            if after is not None:
+                url += f"&after={after}"
+            res = requests.get(url, headers=headers, timeout=5)
+            if res.status_code != 200:
+                break
+            raw = res.json() or []
+            if not isinstance(raw, list) or not raw:
+                break
+            added = 0
+            for m in raw:
+                user = (m or {}).get("user") or {}
+                uid = str(user.get("id") or "")
+                if not uid or uid in seen_ids:
+                    continue
+                seen_ids.add(uid)
+                added += 1
+                collected.append({
+                    "id": uid,
+                    "username": user.get("username") or "",
+                    "avatar": user.get("avatar"),
+                    "_search": [user.get("username") or "",
+                                user.get("global_name") or "",
+                                (m or {}).get("nick") or ""],
+                })
+            if len(raw) < DISCORD_MEMBERS_MAX_LIMIT or added == 0:
+                break
+            last_user = (raw[-1] or {}).get("user") or {}
+            new_after = str(last_user.get("id") or "")
+            if not new_after or new_after == after:
+                break  # cursor not advancing; never loop on a stale page
+            after = new_after
     except Exception:
         logger.error("Members fetch error", exc_info=True)
-    return []
+        if not collected:
+            return _empty_envelope()
+
+    def _sort_key(member):
+        uid = member["id"]
+        return (member["username"].casefold(),
+                (0, int(uid)) if uid.isdigit() else (1, uid))
+
+    ordered = sorted(collected, key=_sort_key)
+    if needle:
+        filtered = [m for m in ordered
+                    if any(needle in str(text).casefold() for text in m["_search"])]
+    else:
+        filtered = ordered
+    page = filtered[eff_offset:eff_offset + eff_limit]
+    return {
+        "members": [{"id": m["id"], "username": m["username"], "avatar": m["avatar"]}
+                    for m in page],
+        "total": len(collected),
+        "matched": len(filtered),
+        "limit": eff_limit,
+        "offset": eff_offset,
+        "q": q or "",
+    }
 
 
 @app.post("/api/settings/{guild_id}")
