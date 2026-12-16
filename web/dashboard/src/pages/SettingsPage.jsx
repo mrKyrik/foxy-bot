@@ -358,6 +358,16 @@ const SettingsPage = () => {
   const [roleMenuPublishError, setRoleMenuPublishError] = useState("");
   const [roleMenuPublishPending, setRoleMenuPublishPending] = useState(false);
   const [roleMenuWebPublishEnabled, setRoleMenuWebPublishEnabled] = useState(null);
+  // Edit-in-place form for one existing panel (roles + mode only;
+  // channel is read-only). Queued like publish; outcome polled by
+  // watching that menu's role_ids/mode in the refreshed list.
+  const [roleMenuEditMenuId, setRoleMenuEditMenuId] = useState("");
+  const [roleMenuEditMode, setRoleMenuEditMode] = useState("select");
+  const [roleMenuEditRoleIds, setRoleMenuEditRoleIds] = useState([]);
+  const [roleMenuEditSaving, setRoleMenuEditSaving] = useState(false);
+  const [roleMenuEditPending, setRoleMenuEditPending] = useState(false);
+  const [roleMenuEditSuccess, setRoleMenuEditSuccess] = useState("");
+  const [roleMenuEditError, setRoleMenuEditError] = useState("");
 
   // Leveling role rewards: draft rows edited locally, saved as one
   // PUT replace-all (same level_rewards table the bot grants from).
@@ -547,6 +557,13 @@ const SettingsPage = () => {
     setRoleMenuPublishSaving(false);
     setRoleMenuPublishSuccess("");
     setRoleMenuPublishError("");
+    setRoleMenuEditMenuId("");
+    setRoleMenuEditMode("select");
+    setRoleMenuEditRoleIds([]);
+    setRoleMenuEditSaving(false);
+    setRoleMenuEditPending(false);
+    setRoleMenuEditSuccess("");
+    setRoleMenuEditError("");
     setPolls([]);
     setPollsLoaded(false);
     setPollError("");
@@ -1188,6 +1205,93 @@ const SettingsPage = () => {
       if (stillCurrentGuild()) {
         setRoleMenuPublishSaving(false);
         setRoleMenuPublishPending(false);
+      }
+    }
+  };
+
+  // Edit-in-place for one existing panel: roles + mode editable,
+  // channel read-only (moving = delete the Discord message +
+  // publish a new menu). Same queue/gate/polling shape as publish:
+  // POST queues action=edit, then poll the list until that menu's
+  // role_ids/mode match what was submitted (or ~15s elapse).
+  const handleRoleMenuEditOpen = (menu) => {
+    setRoleMenuEditMenuId(String(menu.menu_id));
+    setRoleMenuEditMode(menu.menu_mode || menu.mode || 'select');
+    setRoleMenuEditRoleIds((Array.isArray(menu.role_ids) ? menu.role_ids : []).map((r) => String(r)));
+    setRoleMenuEditSuccess("");
+    setRoleMenuEditError("");
+  };
+
+  const handleRoleMenuEditRoleToggle = (roleId, checked) => {
+    const id = String(roleId);
+    setRoleMenuEditSuccess("");
+    setRoleMenuEditError("");
+    setRoleMenuEditRoleIds((prev) => {
+      if (checked) {
+        const cap = roleMenuEditMode === 'buttons' ? 5 : 25;
+        return prev.includes(id) || prev.length >= cap ? prev : [...prev, id];
+      }
+      return prev.filter((r) => r !== id);
+    });
+  };
+
+  const handleRoleMenuEdit = async (e) => {
+    const stillCurrentGuild = currentGuildRequest();
+    if (e) e.preventDefault();
+    if (roleMenuEditSaving || roleMenuEditPending || roleMenuPublishGateOff) return;
+    const menuId = roleMenuEditMenuId;
+    const submittedMode = roleMenuEditMode;
+    const submittedRoleIds = [...roleMenuEditRoleIds].map((r) => String(r)).sort();
+    setRoleMenuEditSaving(true);
+    setRoleMenuEditSuccess("");
+    setRoleMenuEditError("");
+    try {
+      await axios.post(`${API_BASE_URL}/settings/role-menus/${activeGuildId}/edit`, {
+        menu_id: menuId,
+        role_ids: roleMenuEditRoleIds,
+        mode: roleMenuEditMode,
+      });
+      if (!stillCurrentGuild()) return;
+      setRoleMenuEditSuccess(t('settings.role_menus.edit_success'));
+      setRoleMenuEditPending(true);
+      let updated = null;
+      for (let attempt = 0; attempt < 6 && !updated; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        try {
+          const res = await axios.get(`${API_BASE_URL}/settings/role-menus/${activeGuildId}`);
+          if (!stillCurrentGuild()) return;
+          if (typeof res.data.web_publish_enabled === 'boolean') setRoleMenuWebPublishEnabled(res.data.web_publish_enabled);
+          const menus = Array.isArray(res.data.menus) ? res.data.menus : [];
+          setRoleMenus(menus);
+          setRoleMenusLoaded(true);
+          updated = menus.find((m) => String(m.menu_id) === String(menuId)
+            && String(m.menu_mode || m.mode) === submittedMode
+            && (Array.isArray(m.role_ids) ? m.role_ids : []).map((r) => String(r)).sort().join(',') === submittedRoleIds.join(',')) || null;
+        } catch { /* keep polling until the budget runs out */ }
+      }
+      if (!stillCurrentGuild()) return;
+      if (updated) {
+        setRoleMenuEditMenuId("");
+        setRoleMenuEditRoleIds([]);
+        setRoleMenuEditSuccess(t('settings.role_menus.edit_updated'));
+      } else {
+        setRoleMenuEditSuccess(t('settings.role_menus.edit_not_visible'));
+      }
+    } catch (err) {
+      if (!stillCurrentGuild()) return;
+      const detail = err?.response?.data?.detail;
+      const localized = {
+        feature_disabled: 'settings.role_menus.publish_disabled',
+        invalid_menu_id: 'settings.role_menus.edit_invalid_menu',
+        invalid_role_ids: 'settings.role_menus.publish_invalid_roles',
+        invalid_mode: 'settings.role_menus.publish_invalid_mode',
+      }[detail];
+      if (detail === 'feature_disabled') setRoleMenuWebPublishEnabled(false);
+      setRoleMenuEditError(localized ? t(localized) : t('settings.role_menus.edit_failed'));
+    } finally {
+      if (stillCurrentGuild()) {
+        setRoleMenuEditSaving(false);
+        setRoleMenuEditPending(false);
       }
     }
   };
@@ -2477,9 +2581,94 @@ const SettingsPage = () => {
                 {' • '}{t('settings.role_menus.channel')}: {menu.channel_id ? (chan ? chan.name : `#${menu.channel_id}`) : '—'}
                 {' • '}{t('settings.role_menus.message')}: {menu.message_id || '—'}
                 {' • '}{t('settings.role_menus.roles')}: {roleNames.length > 0 ? roleNames.join(', ') : '—'}
+                {!isReadOnlyRoleMenuPublish && (
+                  <button
+                    type="button"
+                    onClick={() => handleRoleMenuEditOpen(menu)}
+                    style={{ marginLeft: '10px', padding: '4px 12px', background: 'transparent', color: 'var(--text-primary)', fontWeight: 600, border: '1px solid var(--panel-border)', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem' }}
+                  >
+                    {t('settings.role_menus.edit_button')}
+                  </button>
+                )}
+                {!isReadOnlyRoleMenuPublish && roleMenuEditMenuId === String(menu.menu_id) && (
+                  <form onSubmit={handleRoleMenuEdit} style={{ marginTop: '12px' }}>
+                    <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '12px' }}>
+                      ✏️ {t('settings.role_menus.edit_title')}
+                    </h3>
+                    <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '12px' }}>
+                      {t('settings.role_menus.edit_channel_readonly', { channel: chan ? `#${chan.name || chan.channel_name || chan.id}` : (menu.channel_id ? `#${menu.channel_id}` : '—') })}
+                    </div>
+                    <label htmlFor="settings-role-menu-edit-mode" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                      {t('settings.role_menus.mode')}
+                    </label>
+                    <select
+                      id="settings-role-menu-edit-mode"
+                      disabled={roleMenuPublishGateOff || roleMenuEditPending}
+                      value={roleMenuEditMode}
+                      onChange={(e) => { setRoleMenuEditMode(e.target.value); setRoleMenuEditSuccess(""); setRoleMenuEditError(""); }}
+                      style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', background: 'rgba(17, 21, 8, 0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '12px' }}
+                    >
+                      <option value="select" style={{ background: 'var(--bg-color)' }}>{t('settings.role_menus.publish_mode_select')}</option>
+                      <option value="buttons" style={{ background: 'var(--bg-color)' }}>{t('settings.role_menus.publish_mode_buttons')}</option>
+                    </select>
+                    <span style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
+                      {t('settings.role_menus.roles')}
+                    </span>
+                    {discordRoles.length === 0 ? (
+                      <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '12px' }}>
+                        {t('settings.role_menus.publish_no_roles')}
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '12px' }}>
+                        {discordRoles.map(role => {
+                          const roleId = String(role.id);
+                          const selected = roleMenuEditRoleIds.includes(roleId);
+                          const cap = roleMenuEditMode === 'buttons' ? 5 : 25;
+                          const ineligibleKey = roleMenuRoleIneligibleKey(role);
+                          return (
+                            <label key={roleId} style={{ display: 'flex', alignItems: 'center', gap: '8px', color: ineligibleKey ? 'var(--text-muted)' : 'var(--text-secondary)', fontSize: '0.9rem', cursor: ineligibleKey ? 'not-allowed' : 'pointer' }}>
+                              <input
+                                type="checkbox"
+                                checked={selected}
+                                disabled={!!ineligibleKey || roleMenuPublishGateOff || roleMenuEditPending || (!selected && roleMenuEditRoleIds.length >= cap)}
+                                onChange={(e) => handleRoleMenuEditRoleToggle(roleId, e.target.checked)}
+                              />
+                              @{role.name}{ineligibleKey ? ` (${t(ineligibleKey)})` : ''}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={roleMenuEditSaving || roleMenuEditPending || roleMenuPublishGateOff}
+                      style={{ padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600, border: 'none', borderRadius: '8px', cursor: roleMenuEditSaving || roleMenuEditPending || roleMenuPublishGateOff ? 'not-allowed' : 'pointer', opacity: roleMenuEditSaving || roleMenuEditPending || roleMenuPublishGateOff ? 0.6 : 1 }}
+                    >
+                      {roleMenuEditSaving ? t('common.loading') : t('settings.role_menus.edit_button')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={roleMenuEditSaving || roleMenuEditPending}
+                      onClick={() => { setRoleMenuEditMenuId(""); setRoleMenuEditRoleIds([]); setRoleMenuEditSuccess(""); setRoleMenuEditError(""); }}
+                      style={{ marginLeft: '8px', padding: '10px 20px', background: 'transparent', color: 'var(--text-primary)', fontWeight: 600, border: '1px solid var(--panel-border)', borderRadius: '8px', cursor: 'pointer' }}
+                    >
+                      {t('common.cancel')}
+                    </button>
+                  </form>
+                )}
               </div>
             );
           })
+        )}
+        {roleMenuEditSuccess && (
+          <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+            {roleMenuEditSuccess}
+          </div>
+        )}
+        {roleMenuEditError && (
+          <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }} role="alert">
+            {roleMenuEditError}
+          </div>
         )}
         {!isReadOnlyRoleMenuPublish && roleMenusLoaded && !loading && (
           <form onSubmit={handleRoleMenuPublish} style={{ marginTop: '16px', marginBottom: '12px' }}>

@@ -124,3 +124,52 @@ test('SettingsPage publishes with text-only picker, eligible roles, gate probe a
     assert.doesNotMatch(bundle['settings.role_menus.publish_disabled'], /bu sunucuda|on this server|auf diesem Server|en este servidor|sur ce serveur/, loc);
   }
 });
+
+const ROLE_MENU_EDIT_KEYS = [
+  'settings.role_menus.edit_button',
+  'settings.role_menus.edit_title',
+  'settings.role_menus.edit_channel_readonly',
+  'settings.role_menus.edit_success',
+  'settings.role_menus.edit_updated',
+  'settings.role_menus.edit_not_visible',
+  'settings.role_menus.edit_invalid_menu',
+  'settings.role_menus.edit_failed',
+];
+
+test('role menu edit keys exist in all five locales', () => {
+  const locales = { tr: settingsTr, en: settingsEn, de: settingsDe, fr: settingsFr, es: settingsEs };
+  for (const [loc, bundle] of Object.entries(locales)) {
+    for (const key of ROLE_MENU_EDIT_KEYS) {
+      assert.ok(typeof bundle[key] === 'string' && bundle[key].length > 0, `${loc}: ${key}`);
+      assert.notEqual(bundle[key], key, `${loc}: ${key}`);
+    }
+    // Channel copy must carry the delete + republish guidance.
+    assert.match(bundle['settings.role_menus.edit_channel_readonly'], /\{channel\}/, loc);
+  }
+});
+
+test('SettingsPage wires the queued role-menu edit form (write-gated, channel read-only)', () => {
+  // Edit POST to the bot-mediated /edit endpoint (no channel_id sent).
+  assert.match(settingsPageSource, /axios\.post\(`\$\{API_BASE_URL\}\/settings\/role-menus\/\$\{activeGuildId\}\/edit`, \{/);
+  assert.match(settingsPageSource, /menu_id: menuId,/);
+  assert.match(settingsPageSource, /role_ids: roleMenuEditRoleIds,/);
+  assert.match(settingsPageSource, /mode: roleMenuEditMode,/);
+  assert.doesNotMatch(settingsPageSource, /settings\/role-menus\/\$\{activeGuildId\}\/edit`, \{[^}]*channel_id/);
+  // Localized outcome/error mappings from the stable API detail codes.
+  assert.match(settingsPageSource, /invalid_menu_id: 'settings\.role_menus\.edit_invalid_menu'/);
+  assert.match(settingsPageSource, /settings\.role_menus\.edit_failed/);
+  assert.match(settingsPageSource, /settings\.role_menus\.edit_success/);
+  assert.match(settingsPageSource, /settings\.role_menus\.edit_updated/);
+  assert.match(settingsPageSource, /settings\.role_menus\.edit_not_visible/);
+  // Edit button per menu row opens a prefilled form; channel is text only.
+  assert.match(settingsPageSource, /onClick=\{\(\) => handleRoleMenuEditOpen\(menu\)\}/);
+  assert.match(settingsPageSource, /settings\.role_menus\.edit_button/);
+  assert.match(settingsPageSource, /settings\.role_menus\.edit_title/);
+  assert.match(settingsPageSource, /settings\.role_menus\.edit_channel_readonly/);
+  assert.match(settingsPageSource, /id="settings-role-menu-edit-mode"/);
+  assert.match(settingsPageSource, /roleMenuEditRoleIds\.includes\(roleId\)/);
+  assert.match(settingsPageSource, /roleMenuEditMode === 'buttons' \? 5 : 25/);
+  // Prefill comes from the stored menu row.
+  assert.match(settingsPageSource, /setRoleMenuEditMode\(menu\.menu_mode \|\| menu\.mode \|\| 'select'\)/);
+  assert.match(settingsPageSource, /setRoleMenuEditMenuId\(String\(menu\.menu_id\)\)/);
+});

@@ -378,6 +378,32 @@ class TestDatabaseAccessors(unittest.IsolatedAsyncioTestCase):
         other = await db.list_role_menus(888)
         self.assertEqual([m["menu_id"] for m in other], ["m-other"])
 
+    async def test_update_role_menu_roundtrip_real_sqlite(self):
+        # update_role_menu through the REAL Database SQL path: mode +
+        # roles are replaced guild-scoped; channel/message untouched;
+        # wrong-guild / unknown menus are a no-op returning False.
+        tests_dir = os.path.dirname(os.path.abspath(__file__))
+        if tests_dir not in sys.path:
+            sys.path.insert(0, tests_dir)
+        from test_db_execute_rowcount_contract import make_sqlite_database
+
+        db, _raw = make_sqlite_database()
+        await db._ensure_role_menu_tables()
+        await db.create_role_menu("m1", 999, 555, 777, "select", 111, [41, 42])
+        self.assertTrue(await db.update_role_menu("m1", 999, [43], "buttons"))
+        menu = await db.get_role_menu("m1", 999)
+        self.assertEqual(menu["menu_mode"], "buttons")
+        self.assertEqual(menu["mode"], "buttons")
+        self.assertEqual(menu["role_ids"], ["43"])
+        self.assertEqual(menu["channel_id"], "555")
+        self.assertEqual(menu["message_id"], "777")
+        # Wrong guild and unknown menu: no-op, row unchanged.
+        self.assertFalse(await db.update_role_menu("m1", 888, [99], "select"))
+        self.assertFalse(await db.update_role_menu("nope", 999, [99], "select"))
+        menu = await db.get_role_menu("m1", 999)
+        self.assertEqual(menu["menu_mode"], "buttons")
+        self.assertEqual(menu["role_ids"], ["43"])
+
     async def test_auto_role_get_set(self):
         db = self.make_db()
         self.assertEqual(await db.get_guild_auto_role(999), "61")

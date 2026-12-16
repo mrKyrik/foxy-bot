@@ -778,6 +778,37 @@ class Database:
                 menus.append(menu)
         return menus
 
+    async def update_role_menu(self, menu_id, guild_id, role_ids, menu_mode):
+        """Replace one menu's mode + offered roles (guild-scoped).
+
+        Edit-in-place accessor for the web edit queue: updates
+        ``menu_mode`` and rewrites the ``role_menu_roles`` rows for
+        exactly ``(menu_id, guild_id)``. ``channel_id``/``message_id``
+        are never touched (moving a panel means delete + republish).
+        No-op returning ``False`` when no menu with that id exists in
+        the guild; returns ``True`` when the stored row was updated.
+        Existence is probed via ``get_role_menu`` because ``rowcount``
+        is not a reliable success measure across sqlite/Oracle drivers.
+        """
+        existing = await self.get_role_menu(menu_id, guild_id)
+        if existing is None:
+            return False
+        await self.execute(
+            "UPDATE role_menus SET menu_mode=? WHERE menu_id=? AND guild_id=?",
+            str(menu_mode or "select"), str(menu_id), str(guild_id),
+        )
+        await self.execute(
+            "DELETE FROM role_menu_roles WHERE menu_id=? AND guild_id=?",
+            str(menu_id), str(guild_id),
+        )
+        rows = [(str(menu_id), str(guild_id), str(r)) for r in role_ids or []]
+        if rows:
+            await self.executemany(
+                "INSERT INTO role_menu_roles (menu_id, guild_id, role_id) VALUES (?, ?, ?)",
+                rows,
+            )
+        return True
+
     async def set_guild_auto_role(self, guild_id, role_id) -> None:
         """Upsert the guild's single join auto-role; None stores NULL (off)."""
         await self.execute(

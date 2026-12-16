@@ -331,6 +331,79 @@ async def publish_role_menu(bot, guild, channel, roles, mode="select", created_b
     return menu_id, message
 
 
+async def _maybe_await(value):
+    return await value if inspect.isawaitable(value) else value
+
+
+async def edit_role_menu(bot, guild, menu, roles, mode="select", loc="en"):
+    """Edit an existing panel message in place with new roles/mode.
+
+    ``menu`` is the stored ``get_role_menu`` dict: its ``channel_id``
+    /``message_id`` are read-only here (moving a panel means delete +
+    republish). Rebuilds embed + persistent view from ``roles``
+    (callers pass only currently-eligible roles, as in
+    ``publish_role_menu`` — any ineligible role raises and nothing is
+    edited), edits the message, and only then rewrites the stored row via
+    ``db.update_role_menu`` so a failed message edit never leaves the
+    DB describing a panel Discord does not show. Raises ValueError for
+    an empty/ineligible set or >5 button roles; message-fetch/edit
+    failures propagate as ``discord.HTTPException`` (or whatever the
+    channel raised) for the caller to log and drop.
+    """
+    roles = list(roles or [])
+    if not roles:
+        raise ValueError("no roles selected for the role menu")
+    if mode == "buttons" and len(roles) > WEB_BUTTONS_MAX_ROLES:
+        raise ValueError("button role menus are limited to 5 roles")
+    eligible, rejected = partition_menu_roles(roles, _bot_top_position(guild))
+    if rejected or not eligible:
+        raise ValueError("role menu contains ineligible roles")
+    if mode == "buttons" and len(eligible) > WEB_BUTTONS_MAX_ROLES:
+        raise ValueError("button role menus are limited to 5 roles")
+    menu_id = str(menu.get("menu_id"))
+    channel_id = _web_int_or_none(menu.get("channel_id"))
+    message_id = _web_int_or_none(menu.get("message_id"))
+    if not channel_id or not message_id:
+        raise ValueError("role menu has no channel/message to edit")
+    channel = None
+    get_channel = getattr(guild, "get_channel", None)
+    if get_channel is not None:
+        channel = get_channel(channel_id)
+    if channel is None:
+        fetch_channel = getattr(bot, "fetch_channel", None)
+        if fetch_channel is not None:
+            try:
+                channel = await _maybe_await(fetch_channel(channel_id))
+            except Exception:
+                channel = None
+        chan_guild = getattr(channel, "guild", None) if channel else None
+        if chan_guild is not None and getattr(chan_guild, "id", None) != getattr(guild, "id", None):
+            channel = None
+    if channel is None:
+        raise ValueError("role menu channel could not be resolved")
+    fetch_message = getattr(channel, "fetch_message", None)
+    if fetch_message is None:
+        raise ValueError("role menu channel cannot fetch messages")
+    message = await _maybe_await(fetch_message(message_id))
+    view = build_role_menu_view(menu_id, eligible, mode=mode, loc=loc)
+    await _maybe_await(message.edit(embed=build_role_menu_embed(loc), view=view))
+    db = getattr(bot, "db", None)
+    if db is not None and hasattr(db, "update_role_menu"):
+        await _maybe_await(db.update_role_menu(
+            menu_id, guild.id, [r.id for r in eligible], mode,
+        ))
+    else:
+        log.warning(
+            "role menu message edited but no db.update_role_menu available menu_id=%s guild_id=%s",
+            menu_id, getattr(guild, "id", None),
+        )
+    log.info(
+        "role menu edited guild_id=%s channel_id=%s menu_id=%s mode=%s roles=%s",
+        guild.id, channel_id, menu_id, mode, len(eligible),
+    )
+    return menu_id, message
+
+
 def _web_int_or_none(value):
     if isinstance(value, bool):
         return None
@@ -418,24 +491,29 @@ class RoleMenus(commands.Cog):
         items = _load_role_menu_publish_request_items()
         if not items:
             return []
-        published = []
+        handled = []
         for _path, req in items:
             if not isinstance(req, dict):
                 continue
-            if str(req.get("action") or "publish") != "publish":
-                continue
+            action = str(req.get("action") or "publish")
             try:
-                result = await self._publish_one_web_role_menu_request(req)
+                if action == "edit":
+                    result = await self._edit_one_web_role_menu_request(req)
+                elif action == "publish":
+                    result = await self._publish_one_web_role_menu_request(req)
+                else:
+                    log.warning("dropping web role menu request with unknown action=%r", action)
+                    continue
             except Exception:
                 log.exception(
-                    "web role menu publish failed (guild_id=%s, channel_id=%s)",
-                    req.get("guild_id"), req.get("channel_id"),
+                    "web role menu %s failed (guild_id=%s, menu_id=%s, channel_id=%s)",
+                    action, req.get("guild_id"), req.get("menu_id"), req.get("channel_id"),
                 )
                 result = None
             if result is not None:
-                published.append(result)
+                handled.append(result)
         _clear_drained_role_menu_publish_requests([path for path, _req in items])
-        return published
+        return handled
 
     async def _publish_one_web_role_menu_request(self, req: dict):
         """Validate one web publish request and call ``publish_role_menu``.
@@ -534,6 +612,108 @@ class RoleMenus(commands.Cog):
             self.bot, guild, channel, eligible,
             mode=mode, created_by=created_by, loc=loc,
         )
+
+    async def _edit_one_web_role_menu_request(self, req: dict):
+        """Validate one web edit request and call ``edit_role_menu``.
+
+        Resolves the menu by ``menu_id`` + ``guild_id`` (guild-scoped
+        ``get_role_menu``, so another guild's panel is invisible and
+        dropped), then edits that menu's stored message in place with
+        the new roles/mode. Channel is taken from the stored row only
+        -- any ``channel_id`` in the request is ignored. Returns the
+        ``edit_role_menu`` result on success, ``None`` when malformed
+        or unresolvable (the caller still drops/clears the request;
+        the stored panel row is left untouched on every failure path,
+        including a deleted Discord message).
+        """
+        guild_id = _web_int_or_none(req.get("guild_id"))
+        menu_id = str(req.get("menu_id") or "").strip()
+        mode = str(req.get("mode") or "select").strip().lower()
+        raw_role_ids = req.get("role_ids")
+        if (
+            not guild_id or guild_id <= 0
+            or not menu_id or len(menu_id) > 64 or not re.fullmatch(r"[A-Za-z0-9_-]+", menu_id)
+            or mode not in WEB_PUBLISH_MODES
+            or not isinstance(raw_role_ids, list)
+            or not (1 <= len(raw_role_ids) <= WEB_PUBLISH_MAX_ROLES)
+        ):
+            log.warning("dropping malformed web role menu edit request: %r", req)
+            return None
+        role_ids = []
+        seen = set()
+        for raw in raw_role_ids:
+            role_id = _web_int_or_none(raw)
+            if not role_id or role_id <= 0 or role_id == guild_id or role_id in seen:
+                log.warning("dropping web role menu edit request with invalid role id: %r", req)
+                return None
+            seen.add(role_id)
+            role_ids.append(role_id)
+
+        get_guild = getattr(self.bot, "get_guild", None)
+        guild = get_guild(guild_id) if get_guild else None
+        if guild is None:
+            log.warning("dropping web role menu edit for unknown guild_id=%s", guild_id)
+            return None
+
+        db = getattr(self.bot, "db", None)
+        if db is None or not hasattr(db, "get_role_menu"):
+            log.warning("dropping web role menu edit without db access menu_id=%s guild_id=%s", menu_id, guild_id)
+            return None
+        try:
+            menu = await _maybe_await(db.get_role_menu(menu_id, str(guild_id)))
+        except Exception:
+            log.warning("dropping web role menu edit: menu lookup failed menu_id=%s guild_id=%s", menu_id, guild_id, exc_info=True)
+            return None
+        if not isinstance(menu, dict) or not menu:
+            log.warning("dropping web role menu edit for unknown menu_id=%s guild_id=%s", menu_id, guild_id)
+            return None
+        if not menu.get("channel_id") or not menu.get("message_id"):
+            log.warning("dropping web role menu edit: panel has no channel/message menu_id=%s guild_id=%s", menu_id, guild_id)
+            return None
+
+        roles = []
+        get_role = getattr(guild, "get_role", None)
+        for role_id in role_ids:
+            role = get_role(role_id) if get_role is not None else None
+            if role is not None:
+                roles.append(role)
+        eligible, rejected = partition_menu_roles(roles, _bot_top_position(guild))
+        if rejected:
+            log.warning(
+                "web role menu edit dropped ineligible roles menu_id=%s guild_id=%s reasons=%s",
+                menu_id, guild_id, [reason for _role, reason in rejected],
+            )
+        if not eligible:
+            log.warning("dropping web role menu edit with no eligible roles menu_id=%s guild_id=%s", menu_id, guild_id)
+            return None
+        if mode == "buttons" and len(eligible) > WEB_BUTTONS_MAX_ROLES:
+            log.warning(
+                "dropping web role menu edit: buttons mode allows at most %s roles menu_id=%s guild_id=%s",
+                WEB_BUTTONS_MAX_ROLES, menu_id, guild_id,
+            )
+            return None
+
+        created_by = _web_int_or_none(req.get("requested_by"))
+        member = None
+        get_member = getattr(guild, "get_member", None)
+        if get_member is not None and created_by:
+            member = get_member(created_by)
+        try:
+            loc = await _resolve_loc(self.bot, _AutoRoleInteraction(member, guild))
+        except Exception:
+            loc = "en"
+        try:
+            return await edit_role_menu(
+                self.bot, guild, menu, eligible, mode=mode, loc=loc,
+            )
+        except Exception:
+            # Deleted message / no edit permission / etc.: log and drop;
+            # the stored row keeps describing the (now stale) panel.
+            log.warning(
+                "dropping web role menu edit: message edit failed menu_id=%s guild_id=%s channel_id=%s message_id=%s",
+                menu_id, guild_id, menu.get("channel_id"), menu.get("message_id"), exc_info=True,
+            )
+            return None
 
     async def apply_auto_role(self, member) -> bool:
         """Grant the guild's configured join auto-role to ``member``.
