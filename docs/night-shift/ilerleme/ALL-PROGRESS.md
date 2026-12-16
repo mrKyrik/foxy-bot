@@ -548,10 +548,12 @@ html lang FLOW15. Landing: TR-heavy -> EN showcase -> en+tr 84 -> de/fr/es in fl
 T1-T6/EN-CLEAN -> en+tr locales FLOW13 -> TR admin batch flow19. Code English: comments 0/959 TR
 verified Dec 13; logs English-only since EN-CLEAN-5.
 
-## 28. Work in flight at `be4c21b1` — the flow19 wave
+## 28. The flow19 wave — integrated after `be4c21b1`
 
-Five branches, each exactly 1 commit ahead of `be4c21b1` (verified `rev-list --left-right --count` 0/1),
-committed but unmerged/unshipped at HEAD:
+Five branches, each exactly 1 commit ahead of `be4c21b1`, merged to local `main` immediately
+after this compendium was compiled (merges `028769e6`, `80e52231`, `e3fbf929`, `dcdba635`,
+`67267a8b`; docs `7602c2c8`). Verified on the merged tree: targeted python 85 passed,
+dashboard 296/296, landing 6/6, docs build en+tr green.
 
 | Branch | Tip | Carries |
 |---|---|---|
@@ -561,7 +563,9 @@ committed but unmerged/unshipped at HEAD:
 | `night/flow19-landingi18n` | `2ca2a2b2` | Landing locales de/fr/es full parity (96 lines each) + Navbar/i18n wiring + tests |
 | `night/flow19-docstr` | `91d27aba` | Docs Turkish batch: 6 admin pages (intro/kurulum/ayarlar/overview/commands/audit, 922 lines) |
 
-Nothing else in flight: FLOW18 closed clarity; sibling `flow20-*` worktrees sit at `be4c21b1` (0 ahead).
+Next in flight after the flow19 integration: the flow20 wave (welcome-block residue,
+graph-editor residue, oda log parity, automod normalizer unification, remaining member
+consumers) plus this compendium branch itself, merged above.
 
 ## 29. Open owner decisions
 
