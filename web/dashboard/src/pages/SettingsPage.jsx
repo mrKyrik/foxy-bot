@@ -1177,6 +1177,12 @@ const SettingsPage = () => {
 
   const handleWelcomeSave = async () => {
     const stillCurrentGuild = currentGuildRequest();
+    // Turning welcome off deletes the saved row server-side (enabled =
+    // row existence), so confirm before any state change or request;
+    // cancelling returns here and changes nothing.
+    if (welcomeSaved?.enabled && !welcomeEnabled) {
+      if (!window.confirm(t('settings.welcome.disable_confirm'))) return;
+    }
     if (welcomeChannelUnresolved) {
       setWelcomeError(t('settings.welcome.channel_unresolved', { value: welcomeChannelTyped.trim() }));
       return;
@@ -2277,6 +2283,12 @@ const SettingsPage = () => {
               {t('settings.welcome.enabled')}
             </label>
 
+            {!isReadOnlyWelcome && !welcomeEnabled && (
+              <div id="settings-welcome-disabled-reason" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.welcome.disabled_reason')}
+              </div>
+            )}
+
             <label htmlFor="settings-welcome-channel" style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px' }}>
               {t('settings.welcome.channel')}
             </label>
@@ -2284,6 +2296,7 @@ const SettingsPage = () => {
               id="settings-welcome-channel"
               value={welcomeChannelId}
               disabled={isReadOnlyWelcome || !welcomeEnabled}
+              aria-describedby={!isReadOnlyWelcome && !welcomeEnabled ? 'settings-welcome-disabled-reason' : undefined}
               onChange={(e) => {
                 const picked = availableChannels.find((ch) => String(ch.channel_id) === e.target.value);
                 setWelcomeChannelId(e.target.value);
@@ -2303,6 +2316,7 @@ const SettingsPage = () => {
               type="text"
               value={welcomeChannelTyped}
               disabled={isReadOnlyWelcome || !welcomeEnabled}
+              aria-describedby={!isReadOnlyWelcome && !welcomeEnabled ? 'settings-welcome-disabled-reason' : undefined}
               placeholder="#channel-name"
               onChange={(e) => {
                 const typed = e.target.value;
@@ -2330,6 +2344,7 @@ const SettingsPage = () => {
               id="settings-welcome-message"
               value={welcomeMessage}
               disabled={isReadOnlyWelcome || !welcomeEnabled}
+              aria-describedby={!isReadOnlyWelcome && !welcomeEnabled ? 'settings-welcome-disabled-reason' : undefined}
               maxLength={1000}
               rows={4}
               placeholder={t('settings.welcome.message_placeholder')}

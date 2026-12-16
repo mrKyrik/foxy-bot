@@ -5784,6 +5784,35 @@ async def get_welcome_settings_endpoint(guild_id: str, _: dict = Depends(verify_
     return _welcome_payload(guild_id, row)
 
 
+async def _known_welcome_channels(guild_id: str):
+    """Channels known for this guild as {id: type|None}, or None.
+
+    Reuses the suggestion-settings lookup: a live Discord fetch first
+    (carries text/announcement types), falling back to channel_cache
+    ids (existence only, no type). None means neither source answered
+    (no token / empty or unreadable cache); callers then fall back to
+    the digit/mention shape check only, rather than rejecting a real
+    channel whose cache has not synced yet -- the bot stays the
+    ultimate validator, exactly like suggestions/giveaways.
+    """
+    return await _known_suggestion_channels(str(guild_id))
+
+
+def _validate_welcome_channel(channel_id, field: str, known):
+    """Existence/type check for a welcome channel already shape-checked
+    by _valid_channel_or_none. Unknown guild channels (known=None) pass
+    through; known entries must exist in this guild and, when a type is
+    known, be text (0) or announcement (5)."""
+    if not channel_id or known is None:
+        return channel_id
+    if channel_id not in known:
+        raise HTTPException(status_code=400, detail=f"Invalid {field}: channel does not exist in this guild (pick a channel from the list).")
+    channel_type = known.get(channel_id)
+    if channel_type is not None and channel_type not in SUGGESTION_TEXT_CHANNEL_TYPES:
+        raise HTTPException(status_code=400, detail=f"Invalid {field}: channel must be a text channel.")
+    return channel_id
+
+
 @app.put("/api/settings/welcome/{guild_id}")
 async def update_welcome_settings_endpoint(guild_id: str, req: WelcomeSettingsUpdate, _: dict = Depends(verify_write_access)):
     # Mirrors exactly what the bot reads (core.onboarding.fetch_welcome_settings
@@ -5795,6 +5824,11 @@ async def update_welcome_settings_endpoint(guild_id: str, req: WelcomeSettingsUp
     if len(message) > 1000:  # welcome_message VARCHAR2(1000) / setup modal max
         raise HTTPException(status_code=400, detail="Invalid message (at most 1000 characters).")
     channel_id = _valid_channel_or_none(guild_id, req.channel_id, "channel_id")
+    if req.enabled is not False and channel_id:
+        # Validate before any write; the disable (DELETE) path discards
+        # the channel, so it is not validated against guild channels.
+        known = await _known_welcome_channels(str(guild_id))
+        channel_id = _validate_welcome_channel(channel_id, "channel_id", known)
     await _ensure_shared_db_pool()
     if req.enabled is False:
         await shared_db.execute(

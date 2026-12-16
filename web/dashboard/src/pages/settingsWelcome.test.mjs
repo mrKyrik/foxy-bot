@@ -137,3 +137,49 @@ test('welcome card block wires upload/delete/preview/card-save and the Discord t
   assert.match(settingsPageSource, /onClick=\{handleWelcomeCardToken\}/);
   assert.match(settingsPageSource, /welcomeCardToken\.token/);
 });
+
+test('welcome disabled-reason line and disable confirm exist in all five locales', () => {
+  const locales = { tr: settingsTr, en: settingsEn, de: settingsDe, fr: settingsFr, es: settingsEs };
+  for (const [loc, bundle] of Object.entries(locales)) {
+    for (const key of ['settings.welcome.disabled_reason', 'settings.welcome.disable_confirm']) {
+      assert.ok(typeof bundle[key] === 'string' && bundle[key].length > 0, `${loc}: ${key}`);
+      assert.notEqual(bundle[key], key, `${loc}: ${key}`);
+    }
+  }
+  // The confirm names the destructive consequence (saved settings removed).
+  assert.match(settingsEn['settings.welcome.disable_confirm'], /will be removed/);
+  assert.match(settingsEn['settings.welcome.disabled_reason'], /welcome switch on/);
+});
+
+test('welcome controls explain the off-switch disabled state inline', () => {
+  // Flow18 section subtitle stays intact above the block.
+  assert.match(settingsPageSource, /id="settings-section-welcome"[\s\S]{0,500}className="settings-section-subtitle"[\s\S]{0,200}t\('settings\.welcome\.desc'\)/);
+  assert.match(settingsPageSource, /\{!isReadOnlyWelcome && !welcomeEnabled && \(/);
+  assert.match(settingsPageSource, /id="settings-welcome-disabled-reason"/);
+  assert.match(settingsPageSource, /t\('settings\.welcome\.disabled_reason'\)/);
+  // Select, typed channel input and message textarea all point at it.
+  const described = settingsPageSource.match(/aria-describedby=\{!isReadOnlyWelcome && !welcomeEnabled \? 'settings-welcome-disabled-reason' : undefined\}/g) || [];
+  assert.equal(described.length, 3);
+  // Read-only still has its own separate reason line (pattern reused).
+  assert.match(settingsPageSource, /id="settings-save-reason-welcome"/);
+  assert.match(settingsPageSource, /t\('settings\.welcome\.read_only'\)/);
+});
+
+test('turning welcome off behind a saved row confirms before any request', () => {
+  const start = settingsPageSource.indexOf('const handleWelcomeSave = async');
+  assert.ok(start > 0, 'handleWelcomeSave located');
+  const end = settingsPageSource.indexOf('const handleWelcomeCardSave', start);
+  assert.ok(end > start, 'handleWelcomeCardSave follows');
+  const handler = settingsPageSource.slice(start, end);
+  assert.match(handler, /welcomeSaved\?\.enabled && !welcomeEnabled/);
+  assert.match(handler, /if \(!window\.confirm\(t\('settings\.welcome\.disable_confirm'\)\)\) return;/);
+  const confirmAt = handler.indexOf("window.confirm(t('settings.welcome.disable_confirm'))");
+  assert.ok(confirmAt > 0);
+  // Cancel path: confirm (and its early return) precedes every state
+  // change and the PUT, so cancelling sends no request and changes nothing.
+  assert.ok(handler.indexOf('const stillCurrentGuild = currentGuildRequest();') < confirmAt);
+  assert.ok(confirmAt < handler.indexOf('setWelcomeSaving(true)'));
+  assert.ok(confirmAt < handler.indexOf('setWelcomeSuccess("")'));
+  assert.ok(confirmAt < handler.indexOf('axios.put(`${API_BASE_URL}/settings/welcome/${activeGuildId}`'));
+  assert.match(handler, /axios\.put\(`\$\{API_BASE_URL\}\/settings\/welcome\/\$\{activeGuildId\}`, \{/);
+});

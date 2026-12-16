@@ -25,6 +25,8 @@ export default {
   'settings.welcome.message_hint': 'Tip: use {member}, {guild} and {mention} in braces — they are replaced with the new member, this server and the member mention. Turning the switch off removes the saved welcome setting.',
   'settings.welcome.save': 'Save Welcome Settings',
   'settings.welcome.save_hint': 'Change a field to save.',
+  'settings.welcome.disabled_reason': 'Turn the welcome switch on to edit the welcome channel and message. Saving while it is off removes the saved welcome settings.',
+  'settings.welcome.disable_confirm': 'Turn off welcome and save? The saved welcome settings (channel and message) will be removed.',
   'settings.welcome.saved': 'Welcome settings saved.',
   'settings.welcome.save_failed': 'Welcome settings could not be saved. Please try again.',
   'settings.welcome.load_failed': 'Welcome settings could not be loaded. Please try again.',

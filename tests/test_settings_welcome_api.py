@@ -310,6 +310,72 @@ class TestSettingsWelcomeAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 400)
         self.assertEqual(shared.rows, {})
 
+    # ---------------------------------------------- known-channel validation
+
+    TEXT_ID = "123456789012345678"
+    ANNOUNCE_ID = "123456789012345679"
+    VOICE_ID = "123456789012345680"
+    CATEGORY_ID = "123456789012345681"
+    UNKNOWN_ID = "999999999999999999"
+
+    def _patch_known(self, mapping):
+        async def fake_known(guild_id):
+            return mapping
+        return patch.object(api_main, "_known_welcome_channels", fake_known)
+
+    async def test_known_guild_rejects_unknown_channel_400_no_write(self):
+        shared = _FakeSharedDb()
+        p1, p2, p3 = self._patch_all(shared)
+        with p1, p2, p3, self._patch_known({self.TEXT_ID: 0}):
+            res = await self._put(_owner_headers(), {
+                "enabled": True, "channel_id": self.UNKNOWN_ID, "message": "x"})
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("does not exist in this guild", res.json()["detail"])
+        self.assertEqual(shared.rows, {})
+
+    async def test_known_guild_rejects_non_text_channels_400_no_write(self):
+        shared = _FakeSharedDb()
+        known = {self.TEXT_ID: 0, self.VOICE_ID: 2, self.CATEGORY_ID: 4}
+        p1, p2, p3 = self._patch_all(shared)
+        with p1, p2, p3, self._patch_known(known):
+            for bad in (self.VOICE_ID, self.CATEGORY_ID):
+                res = await self._put(_owner_headers(), {
+                    "enabled": True, "channel_id": bad, "message": "x"})
+                self.assertEqual(res.status_code, 400, bad)
+                self.assertIn("must be a text channel", res.json()["detail"])
+        self.assertEqual(shared.rows, {})
+
+    async def test_known_guild_accepts_text_and_announcement_channels(self):
+        shared = _FakeSharedDb()
+        known = {self.TEXT_ID: 0, self.ANNOUNCE_ID: 5}
+        p1, p2, p3 = self._patch_all(shared)
+        with p1, p2, p3, self._patch_known(known):
+            for good in (self.TEXT_ID, self.ANNOUNCE_ID, f"<#{self.TEXT_ID}>"):
+                res = await self._put(_owner_headers(), {
+                    "enabled": True, "channel_id": good, "message": "x"})
+                self.assertEqual(res.status_code, 200, good)
+        self.assertEqual(shared.rows[GUILD_ID][0], self.TEXT_ID)
+
+    async def test_unknown_guild_channels_fall_back_to_shape_only(self):
+        # known=None (no live answer, empty cache): digit shape still
+        # saves -- a real channel must not be rejected pre-sync.
+        shared = _FakeSharedDb()
+        p1, p2, p3 = self._patch_all(shared)
+        with p1, p2, p3, self._patch_known(None):
+            res = await self._put(_owner_headers(), {
+                "enabled": True, "channel_id": self.UNKNOWN_ID, "message": "x"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(shared.rows[GUILD_ID], (self.UNKNOWN_ID, "x"))
+
+    async def test_disabled_put_skips_channel_validation_and_deletes(self):
+        shared = _FakeSharedDb(rows={GUILD_ID: (self.TEXT_ID, "metin")})
+        p1, p2, p3 = self._patch_all(shared)
+        with p1, p2, p3, self._patch_known({self.TEXT_ID: 0}):
+            res = await self._put(_owner_headers(), {
+                "enabled": False, "channel_id": self.UNKNOWN_ID, "message": "metin"})
+        self.assertEqual(res.status_code, 200)
+        self.assertNotIn(GUILD_ID, shared.rows)
+
 
 if __name__ == "__main__":
     unittest.main()

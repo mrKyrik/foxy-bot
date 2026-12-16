@@ -181,6 +181,8 @@ export default {
   'settings.welcome.message_hint': 'Consejo: usa {member}, {guild} y {mention} entre llaves — se sustituyen por el nuevo miembro, este servidor y la mención del miembro. Apagar el interruptor elimina el ajuste de bienvenida guardado.',
   'settings.welcome.save': 'Guardar ajustes de bienvenida',
   'settings.welcome.save_hint': 'Cambia un campo para guardar.',
+  'settings.welcome.disabled_reason': 'Activa el interruptor de bienvenida para editar el canal y el mensaje de bienvenida. Guardar con el interruptor desactivado elimina los ajustes de bienvenida guardados.',
+  'settings.welcome.disable_confirm': '¿Desactivar la bienvenida y guardar? Se eliminarán los ajustes de bienvenida guardados (canal y mensaje).',
   'settings.welcome.saved': 'Ajustes de bienvenida guardados.',
   'settings.welcome.save_failed': 'No se pudieron guardar los ajustes de bienvenida. Inténtalo de nuevo.',
   'settings.welcome.load_failed': 'No se pudieron cargar los ajustes de bienvenida. Inténtalo de nuevo.',
