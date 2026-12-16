@@ -176,10 +176,20 @@ class TestSettingsAutoModAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(body["rules"]["antiduplicate"]["window"], 30)
         for key in ("antispam", "antimention", "anticaps", "antiduplicate",
                     "antilink", "antiprofanity", "antizalgo"):
+            self.assertEqual(body["ladders"][key], [])
+        # Effective punishments: antispam's legacy timeout (10 min) is
+        # reported as timeout/10, every other unset filter is delete/0,
+        # and nothing is stored yet.
+        self.assertEqual(body["punishments"]["antispam"], {
+            "action": "timeout", "timeout_minutes": 10,
+            "exempt_channels": [], "exempt_roles": []})
+        for key in ("antimention", "anticaps", "antiduplicate",
+                    "antilink", "antiprofanity", "antizalgo"):
             self.assertEqual(body["punishments"][key], {
                 "action": "delete", "timeout_minutes": 0,
                 "exempt_channels": [], "exempt_roles": []})
-            self.assertEqual(body["ladders"][key], [])
+        self.assertEqual(body["punishment_stored"],
+                         {key: False for key in body["punishments"]})
         self.assertEqual(body["whitelist"], [])
         self.assertIsNone(body["log_channel_id"])
         self.assertIsNone(body["ignored_role_id"])
@@ -317,6 +327,137 @@ class TestSettingsAutoModAPI(unittest.IsolatedAsyncioTestCase):
         self.assertIs(stored["antilink"][OTHER_GUILD_ID], True)
         self.assertEqual(stored["whitelist"][OTHER_GUILD_ID], ["example.org"])
         self.assertEqual(get_other.status_code, 403)
+
+    # ------------------------------------------- punishment dirty-detection
+    # (flow13 P23: an untouched web save must not materialize delete/0
+    # punishments, which would shadow antispam's legacy 10-min timeout
+    # and the depth rules' legacy rule-level timeouts forever.)
+
+    def _legacy_seed(self):
+        return {
+            "antispam": {GUILD_ID: True},
+            "anticaps": {GUILD_ID: {"enabled": True, "threshold": 80,
+                                     "timeout_minutes": 5}},
+        }
+
+    def _effective_echo(self):
+        # What the dashboard submits for an untouched filter after
+        # loading the (effective) GET payload.
+        return {
+            "antispam": {"action": "timeout", "timeout_minutes": 10},
+            "antimention": {"action": "delete", "timeout_minutes": 0},
+            "anticaps": {"action": "timeout", "timeout_minutes": 5},
+            "antiduplicate": {"action": "delete", "timeout_minutes": 0},
+            "antilink": {"action": "delete", "timeout_minutes": 0},
+            "antiprofanity": {"action": "delete", "timeout_minutes": 0},
+            "antizalgo": {"action": "delete", "timeout_minutes": 0},
+        }
+
+    async def test_put_whitelist_only_leaves_punishments_unmaterialized(self):
+        p1, p2 = self._patch_all(seed=self._legacy_seed())
+        with p1, p2:
+            res = await self._put(_owner_headers(), {"whitelist": ["google.com"]})
+            get_res = await self._get(_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        stored = self._stored()
+        self.assertEqual(stored["whitelist"][GUILD_ID], ["google.com"])
+        # No punishment entry materialized anywhere.
+        self.assertFalse(stored.get("punishments", {}).get(GUILD_ID))
+        body = get_res.json()
+        # Legacy behaviour survives: antispam timeout/10, anticaps
+        # timeout/5 (its rule-level timeout), the rest plain delete.
+        self.assertEqual(body["punishments"]["antispam"]["action"], "timeout")
+        self.assertEqual(body["punishments"]["antispam"]["timeout_minutes"], 10)
+        self.assertEqual(body["punishments"]["anticaps"], {
+            "action": "timeout", "timeout_minutes": 5,
+            "exempt_channels": [], "exempt_roles": []})
+        self.assertEqual(body["punishments"]["antilink"]["action"], "delete")
+        self.assertFalse(any(body["punishment_stored"].values()))
+
+    async def test_put_echoed_effective_punishments_not_materialized(self):
+        p1, p2 = self._patch_all(seed=self._legacy_seed())
+        with p1, p2:
+            res = await self._put(_owner_headers(), {
+                "rules": {"antilink": {"enabled": True}},
+                "punishments": self._effective_echo(),
+            })
+        self.assertEqual(res.status_code, 200)
+        stored = self._stored()
+        self.assertIs(stored["antilink"][GUILD_ID], True)
+        self.assertFalse(stored.get("punishments", {}).get(GUILD_ID))
+
+    async def test_put_explicit_punishment_change_persists_only_that_filter(self):
+        echo = self._effective_echo()
+        echo["antispam"] = {"action": "timeout", "timeout_minutes": 20}
+        echo["antilink"] = {"action": "uyari", "timeout_minutes": 0}
+        p1, p2 = self._patch_all(seed=self._legacy_seed())
+        with p1, p2:
+            res = await self._put(_owner_headers(), {"punishments": echo})
+        self.assertEqual(res.status_code, 200)
+        stored_pun = self._stored()["punishments"][GUILD_ID]
+        self.assertEqual(set(stored_pun), {"antispam", "antilink"})
+        self.assertEqual(stored_pun["antispam"]["timeout_minutes"], 20)
+        self.assertEqual(stored_pun["antilink"]["action"], "warn")
+        body = res.json()
+        self.assertTrue(body["punishment_stored"]["antispam"])
+        self.assertTrue(body["punishment_stored"]["antilink"])
+        self.assertFalse(body["punishment_stored"]["anticaps"])
+        # Untouched anticaps still derives from its rule-level timeout.
+        self.assertEqual(body["punishments"]["anticaps"]["timeout_minutes"], 5)
+
+    async def test_put_timeout_zero_is_an_explicit_delete_only_punishment(self):
+        p1, p2 = self._patch_all(seed=self._legacy_seed())
+        with p1, p2:
+            res = await self._put(_owner_headers(), {"punishments": {
+                "antispam": {"action": "timeout", "timeout_minutes": 0}}})
+        self.assertEqual(res.status_code, 200)
+        # timeout/0 differs from the effective timeout/10, so it is an
+        # explicit edit and persists (delete-only, no timeout applied).
+        stored_pun = self._stored()["punishments"][GUILD_ID]
+        self.assertEqual(stored_pun["antispam"], {
+            "action": "timeout", "timeout_minutes": 0,
+            "exempt_channels": [], "exempt_roles": []})
+        self.assertEqual(res.json()["punishments"]["antispam"]["timeout_minutes"], 0)
+        self.assertTrue(res.json()["punishment_stored"]["antispam"])
+
+    async def test_put_explicit_delete_and_exempt_only_preserve_legacy_base(self):
+        p1, p2 = self._patch_all(seed=self._legacy_seed())
+        with p1, p2:
+            # Explicit delete for antispam: differs from timeout/10, persists.
+            res = await self._put(_owner_headers(), {"punishments": {
+                "antispam": {"action": "delete", "timeout_minutes": 0}}})
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(
+                self._stored()["punishments"][GUILD_ID]["antispam"]["action"],
+                "delete")
+        # Exempt-only edit on a fresh guild copy: the candidate is built
+        # on the effective base, so antispam keeps its legacy timeout/10.
+        p1, p2 = self._patch_all(seed=self._legacy_seed())
+        with p1, p2:
+            res = await self._put(_owner_headers(), {"punishments": {
+                "antispam": {"exempt_channels": ["9001"]}}})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(self._stored()["punishments"][GUILD_ID]["antispam"], {
+            "action": "timeout", "timeout_minutes": 10,
+            "exempt_channels": ["9001"], "exempt_roles": []})
+
+    async def test_put_rule_timeout_change_with_echoed_punishment_not_materialized(self):
+        # Snapshot is taken before rules are applied: echoing the old
+        # effective timeout/5 while raising the rule-level timeout to
+        # 10 must leave the legacy source (now 10) in charge.
+        p1, p2 = self._patch_all(seed=self._legacy_seed())
+        with p1, p2:
+            res = await self._put(_owner_headers(), {
+                "rules": {"anticaps": {"timeout_minutes": 10}},
+                "punishments": {"anticaps": {"action": "timeout",
+                                             "timeout_minutes": 5}},
+            })
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(self._stored().get("punishments", {}).get(GUILD_ID))
+        body = res.json()
+        self.assertEqual(body["rules"]["anticaps"]["timeout_minutes"], 10)
+        self.assertEqual(body["punishments"]["anticaps"]["timeout_minutes"], 10)
+        self.assertFalse(body["punishment_stored"]["anticaps"])
 
     # --------------------------------------------------------------- 403s
 

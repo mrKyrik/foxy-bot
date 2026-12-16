@@ -331,6 +331,10 @@ const SettingsPage = () => {
   // by the API's partial PUT, so they are not part of the draft.
   const [autoModRules, setAutoModRules] = useState({});
   const [autoModPunishments, setAutoModPunishments] = useState({});
+  // Per-filter flag: a punishment entry is actually stored (vs the
+  // legacy-derived effective value the API reports). Stored entries
+  // shadow the depth rules' legacy timeout_minutes field.
+  const [autoModPunishmentStored, setAutoModPunishmentStored] = useState({});
   const [autoModWhitelistText, setAutoModWhitelistText] = useState("");
   const [autoModLogChannelId, setAutoModLogChannelId] = useState("");
   const [autoModIgnoredRoleId, setAutoModIgnoredRoleId] = useState("");
@@ -370,6 +374,7 @@ const SettingsPage = () => {
     const draft = autoModDraftFrom(data);
     setAutoModRules(draft.rules);
     setAutoModPunishments(draft.punishments);
+    setAutoModPunishmentStored(data?.punishment_stored || {});
     setAutoModWhitelistText(draft.whitelist);
     setAutoModLogChannelId(draft.log_channel_id);
     setAutoModIgnoredRoleId(draft.ignored_role_id);
@@ -1707,6 +1712,11 @@ const SettingsPage = () => {
                           <input id={`settings-automod-${key}-timeout`} type="number" min="0" max="1440" step="1"
                             value={ruleDraft.timeout_minutes} disabled={isReadOnlyAutoMod}
                             onChange={(e) => handleAutoModRuleChange(key, 'timeout_minutes', e.target.value)} style={inputStyle} />
+                          {autoModPunishmentStored[key] && (
+                            <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '6px', marginBottom: 0 }}>
+                              {t('settings.automod.rule_timeout_legacy_hint')}
+                            </p>
+                          )}
                         </div>
                       </div>
                     )}
@@ -1726,6 +1736,11 @@ const SettingsPage = () => {
                           <input id={`settings-automod-${key}-punishment-timeout`} type="number" min="0" max="1440" step="1"
                             value={punDraft.timeout_minutes} disabled={isReadOnlyAutoMod}
                             onChange={(e) => handleAutoModPunishmentChange(key, 'timeout_minutes', e.target.value)} style={inputStyle} />
+                          {String(punDraft.timeout_minutes).trim() !== '' && Number(punDraft.timeout_minutes) === 0 && (
+                            <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '6px', marginBottom: 0 }}>
+                              {t('settings.automod.timeout_zero_hint')}
+                            </p>
+                          )}
                         </div>
                       )}
                     </div>

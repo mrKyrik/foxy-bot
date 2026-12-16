@@ -316,6 +316,8 @@ export default {
   "settings.automod.read_only": "You need write permission to change these settings.",
   "settings.automod.not_loaded": "AutoMod settings could not be loaded. Refresh the page and try again.",
   "settings.automod.limits_invalid": "Limits are out of range (check the threshold/window/timeout values).",
+  "settings.automod.timeout_zero_hint": "0 = only deletes, no timeout",
+  "settings.automod.rule_timeout_legacy_hint": "Legacy setting: ignored while a punishment is set for this filter.",
   'settings.levelsettings.title': 'Leveling Settings',
   'settings.levelsettings.desc': 'Where level-up announcements go, how much XP a message earns, which channels earn no XP, and role XP multipliers. You can manage the same settings in Discord with `level channel_set/xp_rate_set/ignore_add/multiplier_add`.',
   'settings.levelsettings.channel': 'Level-up announcement channel',

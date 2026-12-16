@@ -316,6 +316,8 @@ export default {
   "settings.automod.read_only": "Sie benötigen Schreibrechte, um diese Einstellungen zu ändern.",
   "settings.automod.not_loaded": "AutoMod-Einstellungen konnten nicht geladen werden. Bitte Seite neu laden.",
   "settings.automod.limits_invalid": "Grenzwerte außerhalb des Bereichs (Schwelle/Zeitfenster/Timeout prüfen).",
+  "settings.automod.timeout_zero_hint": "0 = löscht nur, keine Sperre",
+  "settings.automod.rule_timeout_legacy_hint": "Alt-Einstellung: wird ignoriert, solange eine Strafe für diesen Filter gesetzt ist.",
   'settings.levelsettings.title': 'Stufen-Einstellungen',
   'settings.levelsettings.desc': 'Wohin Stufenaufstiege gemeldet werden, wie viel XP eine Nachricht gibt, welche Kanäle keine XP geben und Rollen-XP-Multiplikatoren. Dieselben Einstellungen kannst du in Discord mit `level channel_set/xp_rate_set/ignore_add/multiplier_add` verwalten.',
   'settings.levelsettings.channel': 'Kanal für Stufenaufstiege',

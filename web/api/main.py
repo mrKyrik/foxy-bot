@@ -5586,8 +5586,45 @@ def _automod_bool_enabled(raw) -> bool:
     return bool(raw)
 
 
+def _automod_legacy_timeout(data: dict, gid: str, key: str) -> int:
+    """Legacy (pre-punishment-section) timeout for one filter.
+
+    Mirrors ``Commands/automod.py`` ``_punishment_for`` callers: antispam
+    hard-codes 10 minutes, the GAP-B2 depth rules carry their own
+    rule-level ``timeout_minutes``, every other filter had none.
+    """
+    from core.automod_rules import validate_rule_config
+
+    if key == "antispam":
+        return 10
+    if key in _AUTOMOD_DEPTH_RULES:
+        return int(validate_rule_config(data[key].get(gid), key)["timeout_minutes"])
+    return 0
+
+
+def _automod_effective_punishment(data: dict, gid: str, key: str) -> dict:
+    """Punishment actually in force for one filter.
+
+    A stored ``punishments`` entry wins; with none stored, the legacy
+    timeout (when non-zero) becomes a timeout action, everything else
+    stays a plain delete -- exactly the cog's ``_punishment_for``.
+    """
+    from core.automod_rules import validate_punishment_config
+
+    stored = data["punishments"].get(gid, {})
+    raw = stored.get(key) if isinstance(stored, dict) else None
+    cfg = validate_punishment_config(raw)
+    if raw is None:
+        legacy = _automod_legacy_timeout(data, gid, key)
+        if legacy:
+            cfg["action"] = "timeout"
+            cfg["timeout_minutes"] = legacy
+            cfg = validate_punishment_config(cfg)
+    return cfg
+
+
 def _automod_payload(guild_id: str, data: dict) -> dict:
-    from core.automod_rules import RULE_KEYS, validate_ladder, validate_punishment_config, validate_rule_config
+    from core.automod_rules import RULE_KEYS, validate_ladder, validate_rule_config
 
     gid = str(guild_id)
     rules = {}
@@ -5598,11 +5635,16 @@ def _automod_payload(guild_id: str, data: dict) -> dict:
         else:
             rules[key] = {"enabled": _automod_bool_enabled(raw)}
     punishments = {}
+    punishment_stored = {}
     ladders = {}
     for key in RULE_KEYS:
         stored = data["punishments"].get(gid, {})
         raw = stored.get(key) if isinstance(stored, dict) else None
-        punishments[key] = validate_punishment_config(raw)
+        # Report the punishment actually in force (legacy-derived when
+        # nothing is stored), not the bare stored default: otherwise the
+        # dashboard shows "delete" for a filter that really times out.
+        punishments[key] = _automod_effective_punishment(data, gid, key)
+        punishment_stored[key] = raw is not None
         stored_ladders = data["ladders"].get(gid, {})
         ladders[key] = validate_ladder(
             stored_ladders.get(key) if isinstance(stored_ladders, dict) else None)
@@ -5613,6 +5655,7 @@ def _automod_payload(guild_id: str, data: dict) -> dict:
         "guild_id": gid,
         "rules": rules,
         "punishments": punishments,
+        "punishment_stored": punishment_stored,
         "ladders": ladders,
         "whitelist": whitelist,
         "log_channel_id": str(log_channel_id) if log_channel_id else None,
@@ -5661,6 +5704,16 @@ async def update_automod_settings(guild_id: str, req: AutoModSettingsUpdate, _: 
 
     gid = str(guild_id)
     data = _automod_load()
+    # Dirty-detection snapshot, taken BEFORE any section of this request
+    # is applied (rules included): a punishment submission that merely
+    # echoes the punishment already in force -- stored, or legacy-derived
+    # when nothing is stored -- must not materialize a stored entry.
+    # Materializing delete/0 for antispam would silently kill its legacy
+    # 10-minute timeout, and once stored, the entry shadows every legacy
+    # source. Only a candidate that differs from this snapshot is written.
+    effective_punishments = {
+        key: _automod_effective_punishment(data, gid, key) for key in RULE_KEYS
+    }
     if req.rules:
         for key, upd in req.rules.items():
             if key not in RULE_KEYS:
@@ -5685,9 +5738,13 @@ async def update_automod_settings(guild_id: str, req: AutoModSettingsUpdate, _: 
         for key, upd in req.punishments.items():
             if key not in RULE_KEYS:
                 raise HTTPException(status_code=400, detail=f"Unknown automod filter: {key}")
-            stored = data["punishments"].get(gid, {})
-            raw = stored.get(key) if isinstance(stored, dict) else None
-            cfg = validate_punishment_config(raw)
+            base = effective_punishments[key]
+            cfg = {
+                "action": base["action"],
+                "timeout_minutes": base["timeout_minutes"],
+                "exempt_channels": list(base["exempt_channels"]),
+                "exempt_roles": list(base["exempt_roles"]),
+            }
             if upd.action is not None:
                 canonical = normalize_action(upd.action)
                 if canonical is None:
@@ -5699,7 +5756,13 @@ async def update_automod_settings(guild_id: str, req: AutoModSettingsUpdate, _: 
                 cfg["exempt_channels"] = _automod_id_list(upd.exempt_channels, "exempt_channels")
             if upd.exempt_roles is not None:
                 cfg["exempt_roles"] = _automod_id_list(upd.exempt_roles, "exempt_roles")
-            data["punishments"].setdefault(gid, {})[key] = validate_punishment_config(cfg)
+            candidate = validate_punishment_config(cfg)
+            # Skip untouched sections entirely: writing the validated
+            # candidate would materialize a punishment the user never
+            # changed (see snapshot comment above). Validation above
+            # still runs, so invalid submissions 400 exactly as before.
+            if candidate != base:
+                data["punishments"].setdefault(gid, {})[key] = candidate
     if req.ladders:
         for key, steps in req.ladders.items():
             if key not in RULE_KEYS:

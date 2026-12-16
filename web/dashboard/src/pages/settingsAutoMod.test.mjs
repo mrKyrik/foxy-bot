@@ -29,7 +29,8 @@ const AUTOMOD_KEYS = [
   'settings.automod.save_hint', 'settings.automod.saved',
   'settings.automod.save_failed', 'settings.automod.load_failed',
   'settings.automod.read_only', 'settings.automod.not_loaded',
-  'settings.automod.limits_invalid',
+  'settings.automod.limits_invalid', 'settings.automod.timeout_zero_hint',
+  'settings.automod.rule_timeout_legacy_hint',
 ];
 
 test('automod keys exist in all five locales', () => {
@@ -52,4 +53,9 @@ test('SettingsPage wires the AutoMod section to the automod settings API', () =>
   assert.match(settingsPageSource, /settings-automod-whitelist/);
   assert.match(settingsPageSource, /settings-automod-log-channel/);
   assert.match(settingsPageSource, /settings-automod-ignored-role/);
+  // flow13 P23: timeout-0 hint, legacy rule-timeout mark, stored flags.
+  assert.match(settingsPageSource, /settings\.automod\.timeout_zero_hint/);
+  assert.match(settingsPageSource, /settings\.automod\.rule_timeout_legacy_hint/);
+  assert.match(settingsPageSource, /punishment_stored/);
+  assert.match(settingsPageSource, /autoModPunishmentStored/);
 });

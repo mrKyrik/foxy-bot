@@ -316,6 +316,8 @@ export default {
   "settings.automod.read_only": "Vous avez besoin de l’autorisation d’écriture pour modifier ces réglages.",
   "settings.automod.not_loaded": "Réglages AutoMod non chargés. Actualisez la page et réessayez.",
   "settings.automod.limits_invalid": "Limites hors plage (vérifiez seuil/fenêtre/délai).",
+  "settings.automod.timeout_zero_hint": "0 = supprime uniquement, pas de délai",
+  "settings.automod.rule_timeout_legacy_hint": "Ancien réglage : ignoré tant qu'une sanction est définie pour ce filtre.",
   'settings.levelsettings.title': 'Paramètres de niveau',
   'settings.levelsettings.desc': 'Où vont les annonces de niveau, combien d’XP donne un message, quels salons ne donnent pas d’XP et les multiplicateurs d’XP par rôle. Tu peux gérer les mêmes paramètres dans Discord avec `level channel_set/xp_rate_set/ignore_add/multiplier_add`.',
   'settings.levelsettings.channel': 'Salon des annonces de niveau',
