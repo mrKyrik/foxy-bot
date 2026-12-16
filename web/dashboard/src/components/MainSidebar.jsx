@@ -30,7 +30,7 @@ const NAV_ICONS = {
 };
 
 const MainSidebar = ({ setAuthToken, isOpen = false, onClose, drawerRef }) => {
-  const { guilds, activeGuildId, changeGuild } = useContext(GuildContext);
+  const { guilds, activeGuildId, changeGuild, refreshGuilds } = useContext(GuildContext);
   const { locale, setLocale, t } = useLocale();
   const getNavClass = ({ isActive }) => isActive ? "nav-item active" : "nav-item";
 
@@ -93,6 +93,7 @@ const MainSidebar = ({ setAuthToken, isOpen = false, onClose, drawerRef }) => {
           <select
             className="guild-select"
             value={activeGuildId || ''}
+            onFocus={() => refreshGuilds?.()}
             onChange={(e) => changeGuild(e.target.value)}
             aria-label={t('nav.selected_server')}
           >

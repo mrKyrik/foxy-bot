@@ -32,7 +32,7 @@ import { getRequestError } from '../utils/apiError';
 import { useModalDialog } from '../hooks/useModalDialog';
 
 const LogSystemLayout = () => {
-  const { guilds, activeGuildId, changeGuild, guildsLoading } = useContext(GuildContext);
+  const { guilds, activeGuildId, changeGuild, refreshGuilds, guildsLoading } = useContext(GuildContext);
   const { t } = useLocale();
   const hasGuild = Array.isArray(guilds) && guilds.length > 0;
   const location = useLocation();
@@ -229,6 +229,7 @@ const LogSystemLayout = () => {
                   className="guild-select"
                   style={{ width: 'auto', minWidth: '180px' }}
                   value={activeGuildId || ''}
+                  onFocus={() => refreshGuilds?.()}
                   onChange={(e) => changeGuild(e.target.value)}
                   aria-label={t('nav.selected_server')}
                 >
