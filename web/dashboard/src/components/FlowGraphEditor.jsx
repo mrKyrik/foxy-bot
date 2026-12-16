@@ -551,7 +551,12 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
       setMessage(t('flows.graph_editor.rule_enabled'));
       await onAfterChange?.();
     } catch (e) {
-      setError(getRequestError(e, t('flows.graph_editor.error_enable')));
+      // Enable path: l2_self_approval_denied gets the localized sentence.
+      if (parseFlowSaveError(e).code === 'l2_self_approval_denied') {
+        setError(localizeFlowSaveError(e, t, t('flows.graph_editor.error_enable')));
+      } else {
+        setError(getRequestError(e, t('flows.graph_editor.error_enable')));
+      }
     }
     setBusy('');
   };
@@ -1048,6 +1053,15 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
               </>
             )}
           </div>
+          {(graphTier === 'L2' || rule?.tier === 'L2') && (
+            <div style={{ border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '10px 12px' }}>
+              <strong style={{ fontSize: '13px' }}>{t('flows.l2_explainer_title')}</strong>
+              <p style={{ margin: '4px 0 0', color: 'var(--text-muted)', fontSize: '12px' }}>{t('flows.l2_explainer_body', { tier: graphTier || rule?.tier || 'L2' })}</p>
+            </div>
+          )}
+          {ruleId && rule?.state === 'enabled' && (
+            <p style={{ margin: 0, color: '#b45309', fontSize: '13px' }} role="alert">{t('flows.graph_editor.edit_enabled_warning')}</p>
+          )}
           <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '12px' }}>
 {t('flows.graph_editor.footer_note')}
           </p>
@@ -1061,6 +1075,7 @@ const FlowGraphEditor = ({ guildId, catalog, rules, roles, channels, members = [
                 {dryResult.guild_suspended ? t('flows.graph_editor.dry_blocked_suspended') : ''}
               </p>
               <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '4px 0' }}>{t('flows.dry_run_synthetic_note')}</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '12px', margin: '4px 0' }}>{t('flows.dry_run_audit_note')}</p>
               {dryResult.message && (
                 <p style={{ color: '#b45309', fontSize: '13px', margin: '4px 0' }}>{dryResult.message}</p>
               )}

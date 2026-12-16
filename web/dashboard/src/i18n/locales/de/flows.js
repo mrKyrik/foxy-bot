@@ -398,4 +398,9 @@ export default {
   'flows.error_literal_required': 'Geben Sie den wörtlichen Text für die Inhaltsbedingung ein.',
   'flows.error_emoji_required': 'Geben Sie ein Emoji für die Reaktionsaktion ein.',
   'flows.emoji_hint': 'Ein Emoji, z. B. 👋 oder <:name:id>',
+  'flows.l2_explainer_title': 'L2-Regeln brauchen eine zweite Person zum Aktivieren',
+  'flows.l2_explainer_body': 'Diese Regel ist Stufe {tier}. Nur ein Serverinhaber, der nicht der Autor der Regel ist, kann sie aktivieren. Das Drücken von Aktivieren zeichnet die Genehmigung der aktivierenden Person automatisch auf und aktiviert die Regel, wenn ihre Vorschau aktuell ist — der Autor kann seine eigene L2-Regel nicht aktivieren.',
+  'flows.save_error.l2_self_approval_denied': 'Sie haben diese Regel geschrieben und können sie daher nicht aktivieren: Eine L2-Regel muss von einem Serverinhaber aktiviert werden, der nicht ihr Autor ist. Bitten Sie einen anderen Serverinhaber-Admin, auf Aktivieren zu drücken.',
+  'flows.graph_editor.edit_enabled_warning': 'Diese Regel ist derzeit aktiviert. Das Speichern Ihrer Änderungen verschiebt sie zurück in den Teststatus (Entwurf) — sie läuft live nicht weiter und braucht eine neue Vorschau, bevor sie wieder aktiviert werden kann.',
+  'flows.dry_run_audit_note': 'Vorschau-Läufe werden in der Ausführungshistorie als dry_run (Audit) aufgezeichnet; auf Discord läuft nichts.',
 };
