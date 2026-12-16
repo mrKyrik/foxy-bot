@@ -33,6 +33,19 @@ export const GuildProvider = ({ children }) => {
     }
   };
 
+  // Veto hook for the active page (SettingsPage registers its dirty-draft
+  // guard here): changeGuild consults it before switching and aborts when
+  // it returns false, so a cancelled guild switch leaves the guild (and
+  // localStorage) untouched. The returned unregister only clears the guard
+  // it registered, so a stale cleanup cannot drop a newer guard.
+  const guildChangeGuardRef = useRef(null);
+  const registerGuildChangeGuard = useCallback((guard) => {
+    guildChangeGuardRef.current = guard || null;
+    return () => {
+      if (guildChangeGuardRef.current === guard) guildChangeGuardRef.current = null;
+    };
+  }, []);
+
   // Refetch the guild list. Plain mode re-reads GET /guilds (the JWT
   // snapshot; cheap, used when the picker opens). Full mode first calls
   // POST /auth/refresh, which re-derives allowed guilds live from
@@ -135,16 +148,32 @@ export const GuildProvider = ({ children }) => {
   }, [activeGuildId]);
 
   const changeGuild = (id) => {
+    // A registered page guard (dirty-settings confirm) may veto the
+    // switch: cancelled switches must not touch permission state, the
+    // active guild, or localStorage.
+    if (id && activeGuildId && id !== activeGuildId && guildChangeGuardRef.current) {
+      let allowed;
+      try { allowed = guildChangeGuardRef.current(id); } catch { allowed = false; }
+      if (allowed === false) return false;
+    }
     // Reset before the new fetch settles so the previous guild's
     // permission never renders against the new guild (read-only flash).
     setGuildPermission('read');
     setGuildPermissionLoading(true);
     setActiveGuildId(id);
     localStorage.setItem('kumiho_active_guild', id);
+    return true;
+  };
+
+  // Guarded switch entry point for guild switchers: returns false when a
+  // page guard vetoed the change (callers snap their <select> back).
+  const requestGuildChange = (id) => {
+    if (!id || id === activeGuildId) return true;
+    return changeGuild(id);
   };
 
   return (
-    <GuildContext.Provider value={{ guilds, activeGuildId, changeGuild, refreshGuilds, guildPermission, guildsLoading, guildPermissionLoading, channelMap, roleMap, loadError, error: loadError }}>
+    <GuildContext.Provider value={{ guilds, activeGuildId, changeGuild, requestGuildChange, registerGuildChangeGuard, refreshGuilds, guildPermission, guildsLoading, guildPermissionLoading, channelMap, roleMap, loadError, error: loadError }}>
       {loadError && (
         <div role="alert" style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', margin: '12px 24px 0', flexShrink: 0 }}>
           {loadError}

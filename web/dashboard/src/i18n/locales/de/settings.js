@@ -167,6 +167,7 @@ export default {
   'settings.page.save_reason_loading': 'Ihre Berechtigung wird geprüft...',
   'settings.page.save_reason_read_only': 'Sie benötigen Schreibberechtigung, um diese Einstellung zu ändern.',
   'settings.page.save_reason_untouched': 'Ändern Sie ein Feld, um zu speichern.',
+  'settings.page.dirty_leave_confirm': 'Sie haben ungespeicherte Änderungen auf dieser Seite. Ohne Speichern verlassen? Ihre Änderungen gehen verloren.',
   'settings.page.log_saved': 'Gespeichert.',
   'settings.page.read_only_note': 'Sie benötigen Schreibberechtigung, um diese Einstellungen zu ändern.',
   'settings.ticket.read_only': 'Sie benötigen Schreibberechtigung, um diese Einstellungen zu ändern.',

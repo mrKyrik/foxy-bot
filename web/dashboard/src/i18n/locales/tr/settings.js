@@ -167,6 +167,7 @@ export default {
   'settings.page.save_reason_loading': 'Yetkiniz kontrol ediliyor...',
   'settings.page.save_reason_read_only': 'Bu ayarı değiştirmek için yazma yetkiniz olmalı.',
   'settings.page.save_reason_untouched': 'Kaydetmek için bir alanı değiştirin.',
+  'settings.page.dirty_leave_confirm': 'Bu sayfada kaydedilmemiş değişiklikleriniz var. Kaydetmeden ayrılmak istiyor musunuz? Değişiklikleriniz kaybolacak.',
   'settings.page.log_saved': 'Kaydedildi.',
   'settings.page.read_only_note': 'Bu ayarları değiştirmek için yazma yetkiniz olmalı.',
   'settings.ticket.read_only': 'Bu ayarları değiştirmek için yazma yetkiniz olmalı.',

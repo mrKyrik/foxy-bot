@@ -167,6 +167,7 @@ export default {
   'settings.page.save_reason_loading': 'Checking your permission...',
   'settings.page.save_reason_read_only': 'You need write permission to change this setting.',
   'settings.page.save_reason_untouched': 'Change a field to save.',
+  'settings.page.dirty_leave_confirm': 'You have unsaved changes on this page. Leave without saving? Your changes will be lost.',
   'settings.page.log_saved': 'Saved.',
   'settings.page.read_only_note': 'You need write permission to change these settings.',
   'settings.ticket.read_only': 'You need write permission to change these settings.',

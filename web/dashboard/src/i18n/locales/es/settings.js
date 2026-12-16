@@ -21,6 +21,7 @@ export default {
   'settings.page.save_reason_loading': 'Comprobando tu permiso...',
   'settings.page.save_reason_read_only': 'Necesitas permiso de escritura para cambiar este ajuste.',
   'settings.page.save_reason_untouched': 'Cambia un campo para guardar.',
+  'settings.page.dirty_leave_confirm': 'Tienes cambios sin guardar en esta página. ¿Salir sin guardar? Tus cambios se perderán.',
   'settings.page.log_saved': 'Guardado.',
   'settings.page.read_only_note': 'Necesitas permiso de escritura para cambiar estos ajustes.',
   'settings.ticket.read_only': 'Necesitas permiso de escritura para cambiar estos ajustes.',
