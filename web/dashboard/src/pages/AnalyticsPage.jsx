@@ -26,6 +26,14 @@ const AnalyticsPage = () => {
     // GuildContext.channelMap, members from the same /discord-members
     // list the actor picker normalises. A failed member fetch must
     // never block or error the analytics payload itself.
+    // flow20 data-map: members here only resolve top_members user_ids
+    // to labels by id (analyticsMemberLabel); there is no member
+    // search/select UI on this page. Paged-mode q is a name search and
+    // cannot help (the name is what is missing, only the id is known),
+    // and offset-walking every page would multiply the server-side
+    // upstream walk per request for a cosmetic label — so this call
+    // deliberately stays the bare legacy list. normalizeMembers accepts
+    // both shapes (bare list / {members} envelope) if that ever changes.
     const [res, membersRes] = await Promise.allSettled([
       axios.get(`${API_BASE_URL}/analytics/${activeGuildId}?limit=10`),
       axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`),

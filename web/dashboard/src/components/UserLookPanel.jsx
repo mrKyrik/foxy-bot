@@ -98,6 +98,13 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
     }
     // Davet eden adları için üye listesi (actor picker ile aynı kaynak).
     // Best-effort: hata paneli bloklamaz, kartlar fallback etiketi basar.
+    // flow20 data-map: bu liste yalnızca resolvedInviteDetailText ile
+    // kimliği bilinen davet edeni etikete çevirir (id -> ad); üye arama/
+    // seçim arayüzü yoktur. Sayfalı moddaki q ad-arama olduğu için buraya
+    // yardım etmez (ad bilinmiyor, id biliniyor); offset ile tüm sayfaları
+    // yürümek de sunucuda sayfa başına üst gezgini katlar — kozmetik etiket
+    // için bilinçli olarak parametresiz (legacy) çağrı kalır. normalizeMembers
+    // iki şekli de (bare liste / {members} sarmalayıcı) kabul eder.
     if (activeGuildId) {
       axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`)
         .then((res) => setMembers(normalizeMembers(res.data)))

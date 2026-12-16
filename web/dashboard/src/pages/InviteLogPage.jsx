@@ -19,6 +19,13 @@ const InviteLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
   // listesi (actor picker ile aynı kaynak/normaliser) gelirse "@<ad>",
   // gelmezse metindeki ham <@id> çifti sakin fallback'e iner. Fetch
   // hatası log sayfasını bloklamaz (FlowsPage deseni).
+  // flow20 data-map: bu liste yalnızca tooltip'te resolvedInviteDetailText
+  // ile kimliği bilinen davet edeni etikete çevirir (id -> ad); üye arama/
+  // seçim arayüzü yoktur. Sayfalı moddaki q ad-arama olduğu için buraya
+  // yardım etmez (ad bilinmiyor, id biliniyor); offset ile tüm sayfaları
+  // yürümek sunucu üst gezginini sayfa başına katlar — bilinçli olarak
+  // parametresiz (legacy) çağrı kalır. normalizeMembers iki şekli de
+  // (bare liste / {members} sarmalayıcı) kabul eder.
   const { activeGuildId } = useContext(GuildContext);
   const [members, setMembers] = useState([]);
   useEffect(() => {
