@@ -72,6 +72,7 @@ export default {
   'common.back_to_login': 'Giriş Sayfasına Dön',
   'common.connecting_with_discord': 'Discord ile Bağlanılıyor...',
   "common.generic_error": "Bir hata oluştu. Lütfen tekrar deneyin.",
+  "common.error_forbidden": "Bu ayarı değiştirme yetkiniz yok.",
   "common.guilds_load_error": "Sunucu listesi yüklenemedi. Lütfen tekrar deneyin.",
   "common.permission_load_error": "Yetki bilgisi yüklenemedi. Lütfen tekrar deneyin.",
   "common.tagline_title": "Kumiho · gece defteri",

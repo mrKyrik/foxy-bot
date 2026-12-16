@@ -10,7 +10,8 @@ import { useModalDialog } from '../hooks/useModalDialog';
 
 const FormManagementPage = () => {
   const { t } = useLocale();
-  const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { activeGuildId, guildPermission, guildPermissionLoading } = useContext(GuildContext);
+  const canWrite = !guildPermissionLoading && (guildPermission === 'owner' || guildPermission === 'write');
   const [forms, setForms] = useState([]);
   const [channels, setChannels] = useState([]);
   const [roles, setRoles] = useState([]);
@@ -143,12 +144,14 @@ const FormManagementPage = () => {
   };
 
   const openSummon = (form) => {
+    if (!canWrite) return;
     setActiveForm(form);
     setIsSummonModalOpen(true);
     setSummonChannel('');
   };
 
   const handleSummon = async () => {
+    if (!canWrite) return;
     if (!summonChannel) {
         alert(t('pages.formmgmt.error_select_summon_channel'));
         return;
@@ -196,7 +199,7 @@ const FormManagementPage = () => {
           </h1>
           <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>{t('pages.formmgmt.subtitle')}</p>
         </div>
-        {(guildPermission === 'owner' || guildPermission === 'write') && (
+        {canWrite && (
           <button 
             className="action-btn"
             style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--accent-blue)', color: '#fff', padding: '10px 20px', borderRadius: '12px', border: 'none', fontWeight: 600, cursor: 'pointer' }}
@@ -209,7 +212,7 @@ const FormManagementPage = () => {
             <Plus size={18} /> {t('pages.formmgmt.create_form')}
           </button>
         )}
-        {(guildPermission === 'owner' || guildPermission === 'write') && (
+        {canWrite && (
           <button
             className="action-btn"
             style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--color-amber, #92400e)', color: '#fff', padding: '10px 20px', borderRadius: '12px', border: 'none', fontWeight: 600, cursor: 'pointer', marginLeft: '12px' }}
@@ -220,6 +223,7 @@ const FormManagementPage = () => {
         )}
       </header>
 
+      {!canWrite && (<p id="formmgmt-summon-readonly" style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>{t('settings.page.save_reason_read_only')}</p>)}
       {loadError && (
         <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
           {loadError}
@@ -241,7 +245,7 @@ const FormManagementPage = () => {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
                 <h3 style={{ color: 'var(--text-primary)', fontSize: '1.25rem', margin: 0, fontWeight: 700 }}>{form.title}</h3>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  {(guildPermission === 'owner' || guildPermission === 'write') && (
+                  {canWrite && (
                     <button
                       onClick={() => openEditModal(form)}
                       style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', transition: 'color 0.2s' }}
@@ -265,14 +269,17 @@ const FormManagementPage = () => {
               
               <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
                 <button 
+                  disabled={!canWrite}
+                  title={!canWrite ? t('settings.page.save_reason_read_only') : undefined}
+                  aria-describedby={!canWrite ? 'formmgmt-summon-readonly' : undefined}
                   onClick={() => openSummon(form)}
-                  style={{ flex: 1, background: 'rgba(16, 185, 129, 0.15)', color: 'var(--color-cyan)', border: '1px solid rgba(16, 185, 129, 0.3)', padding: '10px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontWeight: 600, transition: 'all 0.2s' }}
+                  style={{ opacity: !canWrite ? 0.6 : 1, cursor: !canWrite ? 'not-allowed' : 'pointer', flex: 1, background: 'rgba(16, 185, 129, 0.15)', color: 'var(--color-cyan)', border: '1px solid rgba(16, 185, 129, 0.3)', padding: '10px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontWeight: 600, transition: 'all 0.2s' }}
                   onMouseEnter={e => e.currentTarget.style.background = 'rgba(16, 185, 129, 0.25)'}
                   onMouseLeave={e => e.currentTarget.style.background = 'rgba(16, 185, 129, 0.15)'}
                 >
                   <Send size={16} /> {t('pages.formmgmt.summon_button')}
                 </button>
-                {(guildPermission === 'owner' || guildPermission === 'write') && (
+                {canWrite && (
                   <button 
                     onClick={() => handleDelete(form.form_id)}
                     style={{ background: 'rgba(239, 68, 68, 0.15)', color: 'var(--accent-red)', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '10px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}

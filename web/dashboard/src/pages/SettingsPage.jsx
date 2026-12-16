@@ -9,7 +9,7 @@ import { getRequestError } from '../utils/apiError';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { SUPPORTED_LOCALES, LANGUAGE_NAMES } from '../i18n/i18n.js';
 
-const MultiSelectDropdown = ({ options, selected, onChange, placeholder, ariaLabel, id }) => {
+const MultiSelectDropdown = ({ options, selected, onChange, placeholder, ariaLabel, id, disabled = false }) => {
   const { t } = useLocale();
   const [open, setOpen] = React.useState(false);
   const dropdownRef = React.useRef(null);
@@ -25,6 +25,7 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder, ariaLab
   }, []);
 
   const toggle = (val) => {
+    if (disabled) return;
     if (selected.includes(val)) {
       onChange(selected.filter(i => i !== val));
     } else {
@@ -40,8 +41,9 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder, ariaLab
         aria-label={ariaLabel || placeholder}
         aria-haspopup="listbox"
         aria-expanded={open}
+        disabled={disabled}
         onClick={() => setOpen(!open)}
-        style={{ width: '100%', minHeight: '52px', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', fontFamily: 'inherit', textAlign: 'left', padding: '10px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}
+        style={{ opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer', width: '100%', minHeight: '52px', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', fontFamily: 'inherit', textAlign: 'left', padding: '10px 16px', borderRadius: '12px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}
       >
         {selected.length === 0 && <span style={{color: 'var(--text-muted)'}}>{placeholder}</span>}
         {selected.map(val => {
@@ -177,20 +179,22 @@ const SETTINGS_MAP = {
   ],
 };
 
-const MotionToggle = ({ isOn, toggle, label }) => {
+const MotionToggle = ({ isOn, toggle, label, disabled = false, disabledReason }) => {
   const { t } = useLocale();
   return (
   <motion.div
     role="switch"
     aria-checked={isOn}
     aria-label={label || t('common.toggle_switch')}
-    tabIndex={0}
-    onClick={toggle}
-    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}
+    aria-disabled={disabled || undefined}
+    title={disabled ? disabledReason : undefined}
+    tabIndex={disabled ? -1 : 0}
+    onClick={() => { if (!disabled) toggle(); }}
+    onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } }}
     style={{
       width: '48px', height: '26px', borderRadius: '13px',
       backgroundColor: isOn ? 'var(--accent-fill)' : 'rgba(17, 21, 8, 0.1)',
-      display: 'flex', alignItems: 'center', padding: '0 3px', cursor: 'pointer',
+      display: 'flex', alignItems: 'center', padding: '0 3px', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1,
       border: '1px solid', borderColor: isOn ? 'rgba(17,21,8,0.35)' : 'rgba(17, 21, 8, 0.2)',
       transition: 'background-color 0.3s ease', boxShadow: 'none',
       flexShrink: 0
@@ -207,7 +211,18 @@ const MotionToggle = ({ isOn, toggle, label }) => {
 };
 
 const SettingsPage = () => {
-  const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { activeGuildId, guildPermission, guildPermissionLoading } = useContext(GuildContext);
+  // Unified loading-aware write gate: inert until the permission for the
+  // CURRENT guild resolves (epoch guard also covers the render between a
+  // guild switch and GuildContext's loading flag flipping).
+  const [resolvedPermGuildId, setResolvedPermGuildId] = useState(null);
+  useEffect(() => { setResolvedPermGuildId(null); setLogStatus(null); setLogBusyKey(null); }, [activeGuildId]);
+  useEffect(() => { if (!guildPermissionLoading && activeGuildId) setResolvedPermGuildId(activeGuildId); }, [guildPermissionLoading, activeGuildId]);
+  const permissionLoading = guildPermissionLoading || (!!activeGuildId && resolvedPermGuildId !== activeGuildId);
+  const canWrite = !permissionLoading && (guildPermission === 'write' || guildPermission === 'owner');
+  const saveReason = (canSave, saving = false) => (canSave ? undefined : (saving ? t('common.saving') : permissionLoading ? t('settings.page.permission_checking') : !canWrite ? t('settings.page.save_reason_read_only') : t('settings.page.save_reason_untouched')));
+  const [logBusyKey, setLogBusyKey] = useState(null);
+  const [logStatus, setLogStatus] = useState(null);
   const { t } = useLocale();
   const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState('mesaj');
@@ -663,6 +678,7 @@ const SettingsPage = () => {
   };
 
   const handleSetupPrivateVoice = async () => {
+    if (!canWrite) return;
     setPvLoading(true);
     try {
       const res = await axios.post(`${API_BASE_URL}/settings/oda-kurulum/${activeGuildId}`);
@@ -676,6 +692,7 @@ const SettingsPage = () => {
   };
 
   const handleManualSetupPrivateVoice = async () => {
+    if (!canWrite) return;
     if (!selectedCat || !selectedVoice) {
       alert(t('settings.page.manual_setup_missing'));
       return;
@@ -697,6 +714,7 @@ const SettingsPage = () => {
   };
 
   const handleDeletePrivateVoice = async () => {
+    if (!canWrite) return;
     setPvLoading(true);
     try {
       await axios.delete(`${API_BASE_URL}/settings/oda-kurulum/${activeGuildId}`);
@@ -725,6 +743,7 @@ const SettingsPage = () => {
 
 
   const handleTicketSave = async () => {
+    if (!canWrite) return;
     setTicketSaving(true);
     try {
       await axios.post(`${API_BASE_URL}/settings/tickets/${activeGuildId}`, ticketSettings);
@@ -1164,24 +1183,32 @@ const SettingsPage = () => {
   };
 
   const toggleSetting = async (settingName) => {
+    if (!canWrite || logBusyKey) return;
     const current  = settings[settingName] || 'off';
     const newState = current === 'on' ? 'off' : 'on';
+    setLogBusyKey(settingName);
+    setLogStatus(null);
     setSettings(prev => ({ ...prev, [settingName]: newState }));
     try {
       await axios.post(`${API_BASE_URL}/settings/${activeGuildId}`, {
         setting_name: settingName,
         state: newState,
       });
+      setLogStatus({ kind: 'success', text: t('settings.page.log_saved') });
     } catch (err) {
       console.error('Failed to update switch:', err);
       setSettings(prev => ({ ...prev, [settingName]: current }));
-      alert(getRequestError(err, t('settings.page.error_toggle_save')));
+      setLogStatus({ kind: 'error', text: getRequestError(err, t('settings.page.error_toggle_save')) });
+    } finally {
+      setLogBusyKey(null);
     }
   };
 
   const handleChannelChange = async (columnKey, channelId) => {
+    if (!canWrite || channelLoading) return;
     const prev = channelSettings[columnKey];
     const newVal = channelId || null;
+    setLogStatus(null);
     setChannelSettings(p => ({ ...p, [columnKey]: newVal }));
     setChannelLoading(true);
     try {
@@ -1189,10 +1216,11 @@ const SettingsPage = () => {
         column: columnKey,
         channel_id: newVal,
       });
+      setLogStatus({ kind: 'success', text: t('settings.page.log_saved') });
     } catch (err) {
       console.error('Failed to update channel setting:', err);
       setChannelSettings(p => ({ ...p, [columnKey]: prev }));
-      alert(getRequestError(err, t('settings.page.error_channel_save')));
+      setLogStatus({ kind: 'error', text: getRequestError(err, t('settings.page.error_channel_save')) });
     } finally {
       setChannelLoading(false);
     }
@@ -1205,18 +1233,18 @@ const SettingsPage = () => {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const isReadOnlyLanguage = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyLanguage = !canWrite;
   const languageDirty = languageLoaded && !!selectedLanguage && selectedLanguage !== (serverLanguage ?? "");
   const canSaveLanguage = languageLoaded && !isReadOnlyLanguage && languageDirty && !languageSaving;
   const serverLanguageUnsupported = languageLoaded && !!serverLanguage && !SUPPORTED_LOCALES.includes(serverLanguage);
-  const isReadOnlyWelcome = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyWelcome = !canWrite;
   const welcomeDirty = welcomeLoaded && !!welcomeSaved && (
     welcomeEnabled !== welcomeSaved.enabled ||
     (welcomeChannelUnresolved ? welcomeChannelTyped.trim() : welcomeChannelResolved.id) !== (welcomeSaved.channel_id || "") ||
     welcomeMessage !== welcomeSaved.message
   );
   const canSaveWelcome = welcomeLoaded && !isReadOnlyWelcome && welcomeDirty && !welcomeSaving && !welcomeChannelUnresolved;
-  const isReadOnlyJoinVerify = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyJoinVerify = !canWrite;
   // Text-capable channels only for the gate picker: voice/category/forum
   // channels cannot receive the verify button and would silently fail
   // open every join. Server list preferred; fall back to filtering the
@@ -1238,22 +1266,26 @@ const SettingsPage = () => {
     joinVerifyHoldSeconds !== (joinVerifySaved.hold_seconds || "86400")
   );
   const canSaveJoinVerify = joinVerifyLoaded && !isReadOnlyJoinVerify && joinVerifyDirty && !joinVerifySaving;
-  const isReadOnlyAutoRole = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyAutoRole = !canWrite;
   const autoRoleDirty = autoRoleLoaded && !!autoRoleSaved && (
     autoRoleId !== (autoRoleSaved.role_id || "")
   );
   const canSaveAutoRole = autoRoleLoaded && !isReadOnlyAutoRole && autoRoleDirty && !autoRoleSaving;
-  const isReadOnlyLevelRewards = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyLevelRewards = !canWrite;
   const canSaveLevelRewards = levelRewardsLoaded && !isReadOnlyLevelRewards && !levelRewardSaving;
-  const isReadOnlyAutoMod = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyAutoMod = !canWrite;
   const autoModDirty = autoModLoaded && !!autoModSavedJson && JSON.stringify(autoModDraft) !== autoModSavedJson;
   const canSaveAutoMod = autoModLoaded && !isReadOnlyAutoMod && autoModDirty && !autoModSaving;
-  const isReadOnlyLevelSettings = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyLevelSettings = !canWrite;
+  const isReadOnlyTicket = !canWrite;
+  const isReadOnlyPrivateVoice = !canWrite;
+  const canSaveTicket = canWrite && !ticketSaving;
+  const canSavePrivateVoiceManual = canWrite && !pvLoading && !!selectedCat && !!selectedVoice;
   const canSaveLevelSettings = levelSettingsLoaded && !isReadOnlyLevelSettings && !levelSettingsSaving;
-  const isReadOnlyGiveaways = guildPermission !== 'write' && guildPermission !== 'owner';
-  const isReadOnlyPolls = guildPermission !== 'write' && guildPermission !== 'owner';
-  const isReadOnlyGiveawayStart = guildPermission !== 'write' && guildPermission !== 'owner';
-  const isReadOnlyRoleMenuPublish = guildPermission !== 'write' && guildPermission !== 'owner';
+  const isReadOnlyGiveaways = !canWrite;
+  const isReadOnlyPolls = !canWrite;
+  const isReadOnlyGiveawayStart = !canWrite;
+  const isReadOnlyRoleMenuPublish = !canWrite;
 
   // Root cause of the unreachable Welcome panel: this column used to be
   // height:100% with no overflow, nested inside LogSystemLayout's
@@ -1347,12 +1379,12 @@ const SettingsPage = () => {
             </div>
 
             {isReadOnlyLanguage && (
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
-                {t('settings.language.read_only')}
+              <div id="settings-save-reason-language" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {permissionLoading ? t('settings.page.permission_checking') : t('settings.language.read_only')}
               </div>
             )}
             {!isReadOnlyLanguage && !languageDirty && (
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+              <div id="settings-save-reason-language" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
                 {t('settings.language.save_hint')}
               </div>
             )}
@@ -1369,6 +1401,8 @@ const SettingsPage = () => {
             <button
               onClick={handleLanguageSave}
               disabled={!canSaveLanguage}
+              title={saveReason(canSaveLanguage, languageSaving)}
+              aria-describedby={saveReason(canSaveLanguage, languageSaving) ? 'settings-save-reason-language' : undefined}
               style={{
                 padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
                 border: 'none', borderRadius: '8px', cursor: canSaveLanguage ? 'pointer' : 'not-allowed', opacity: canSaveLanguage ? 1 : 0.6,
@@ -1470,12 +1504,12 @@ const SettingsPage = () => {
             </p>
 
             {isReadOnlyWelcome && (
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
-                {t('settings.welcome.read_only')}
+              <div id="settings-save-reason-welcome" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {permissionLoading ? t('settings.page.permission_checking') : t('settings.welcome.read_only')}
               </div>
             )}
             {!isReadOnlyWelcome && !welcomeDirty && (
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+              <div id="settings-save-reason-welcome" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
                 {t('settings.welcome.save_hint')}
               </div>
             )}
@@ -1492,6 +1526,8 @@ const SettingsPage = () => {
             <button
               onClick={handleWelcomeSave}
               disabled={!canSaveWelcome}
+              title={saveReason(canSaveWelcome, welcomeSaving)}
+              aria-describedby={saveReason(canSaveWelcome, welcomeSaving) ? 'settings-save-reason-welcome' : undefined}
               style={{
                 padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
                 border: 'none', borderRadius: '8px', cursor: canSaveWelcome ? 'pointer' : 'not-allowed', opacity: canSaveWelcome ? 1 : 0.6,
@@ -1599,12 +1635,12 @@ const SettingsPage = () => {
             </p>
 
             {isReadOnlyJoinVerify && (
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
-                {t('settings.join_verify.read_only')}
+              <div id="settings-save-reason-join-verify" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {permissionLoading ? t('settings.page.permission_checking') : t('settings.join_verify.read_only')}
               </div>
             )}
             {!isReadOnlyJoinVerify && !joinVerifyDirty && (
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+              <div id="settings-save-reason-join-verify" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
                 {t('settings.join_verify.save_hint')}
               </div>
             )}
@@ -1621,6 +1657,8 @@ const SettingsPage = () => {
             <button
               onClick={handleJoinVerifySave}
               disabled={!canSaveJoinVerify}
+              title={saveReason(canSaveJoinVerify, joinVerifySaving)}
+              aria-describedby={saveReason(canSaveJoinVerify, joinVerifySaving) ? 'settings-save-reason-join-verify' : undefined}
               style={{
                 padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
                 border: 'none', borderRadius: '8px', cursor: canSaveJoinVerify ? 'pointer' : 'not-allowed', opacity: canSaveJoinVerify ? 1 : 0.6,
@@ -1674,12 +1712,12 @@ const SettingsPage = () => {
             </p>
 
             {isReadOnlyAutoRole && (
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
-                {t('settings.auto_role.read_only')}
+              <div id="settings-save-reason-auto-role" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {permissionLoading ? t('settings.page.permission_checking') : t('settings.auto_role.read_only')}
               </div>
             )}
             {!isReadOnlyAutoRole && !autoRoleDirty && (
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+              <div id="settings-save-reason-auto-role" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
                 {t('settings.auto_role.save_hint')}
               </div>
             )}
@@ -1696,6 +1734,8 @@ const SettingsPage = () => {
             <button
               onClick={handleAutoRoleSave}
               disabled={!canSaveAutoRole}
+              title={saveReason(canSaveAutoRole, autoRoleSaving)}
+              aria-describedby={saveReason(canSaveAutoRole, autoRoleSaving) ? 'settings-save-reason-auto-role' : undefined}
               style={{
                 padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
                 border: 'none', borderRadius: '8px', cursor: canSaveAutoRole ? 'pointer' : 'not-allowed', opacity: canSaveAutoRole ? 1 : 0.6,
@@ -1736,7 +1776,7 @@ const SettingsPage = () => {
                   <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '14px 16px', border: '1px solid var(--panel-border)', borderRadius: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                       <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{t(`settings.automod.rule_${key}`)}</span>
-                      <MotionToggle
+                      <MotionToggle disabled={!canWrite} disabledReason={t('settings.page.save_reason_read_only')}
                         isOn={!!ruleDraft.enabled}
                         label={t(`settings.automod.rule_${key}`)}
                         toggle={() => { if (!isReadOnlyAutoMod) handleAutoModRuleChange(key, 'enabled', !ruleDraft.enabled); }}
@@ -1845,12 +1885,12 @@ const SettingsPage = () => {
             </div>
 
             {isReadOnlyAutoMod && (
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
-                {t('settings.automod.read_only')}
+              <div id="settings-save-reason-automod" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {permissionLoading ? t('settings.page.permission_checking') : t('settings.automod.read_only')}
               </div>
             )}
             {!isReadOnlyAutoMod && !autoModDirty && (
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+              <div id="settings-save-reason-automod" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
                 {t('settings.automod.save_hint')}
               </div>
             )}
@@ -1867,6 +1907,8 @@ const SettingsPage = () => {
             <button
               onClick={handleAutoModSave}
               disabled={!canSaveAutoMod}
+              title={saveReason(canSaveAutoMod, autoModSaving)}
+              aria-describedby={saveReason(canSaveAutoMod, autoModSaving) ? 'settings-save-reason-automod' : undefined}
               style={{
                 padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
                 border: 'none', borderRadius: '8px', cursor: canSaveAutoMod ? 'pointer' : 'not-allowed', opacity: canSaveAutoMod ? 1 : 0.6,
@@ -2581,7 +2623,7 @@ const SettingsPage = () => {
                         {t('settings.levelsettings.add_multiplier')}
                       </button>
                       <button
-                        type="button" onClick={handleLevelSettingsSave} disabled={!canSaveLevelSettings}
+                        type="button" onClick={handleLevelSettingsSave} disabled={!canSaveLevelSettings} title={saveReason(canSaveLevelSettings, levelSettingsSaving)} aria-describedby={saveReason(canSaveLevelSettings, levelSettingsSaving) ? 'settings-save-reason-levelsettings' : undefined}
                         style={{ padding: '12px 24px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600, border: 'none', borderRadius: '8px', cursor: canSaveLevelSettings ? 'pointer' : 'not-allowed', opacity: canSaveLevelSettings ? 1 : 0.6 }}
                       >
                         {levelSettingsSaving ? t('common.saving') : t('settings.levelsettings.save')}
@@ -2589,7 +2631,7 @@ const SettingsPage = () => {
                     </div>
                   )}
                   {isReadOnlyLevelSettings && (
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '12px' }}>{t('settings.welcome.read_only')}</p>
+                    <p id="settings-save-reason-levelsettings" style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '12px' }}>{permissionLoading ? t('settings.page.permission_checking') : t('settings.welcome.read_only')}</p>
                   )}
                 </>
               )}
@@ -2689,6 +2731,8 @@ const SettingsPage = () => {
                     type="button"
                     onClick={handleLevelRewardsSave}
                     disabled={!canSaveLevelRewards}
+                    title={saveReason(canSaveLevelRewards, levelRewardSaving)}
+                    aria-describedby={saveReason(canSaveLevelRewards, levelRewardSaving) ? 'settings-save-reason-levelrewards' : undefined}
                     style={{
                       padding: '12px 24px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
                       border: 'none', borderRadius: '8px', cursor: canSaveLevelRewards ? 'pointer' : 'not-allowed', opacity: canSaveLevelRewards ? 1 : 0.6,
@@ -2699,7 +2743,7 @@ const SettingsPage = () => {
                 </div>
               )}
               {isReadOnlyLevelRewards && (
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{t('settings.welcome.read_only')}</p>
+                <p id="settings-save-reason-levelrewards" style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{permissionLoading ? t('settings.page.permission_checking') : t('settings.welcome.read_only')}</p>
               )}
             </motion.div>
           ) : activeCategory === 'oda' ? (
@@ -2717,7 +2761,8 @@ const SettingsPage = () => {
                     </div>
                     <button 
                       onClick={handleSetupPrivateVoice}
-                      disabled={pvLoading}
+                      disabled={!canWrite || pvLoading}
+                      title={!canWrite ? t('settings.page.save_reason_read_only') : undefined}
                       style={{
                         padding: '12px 24px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
                         border: 'none', borderRadius: '8px', cursor: pvLoading ? 'not-allowed' : 'pointer',
@@ -2749,7 +2794,8 @@ const SettingsPage = () => {
                     
                     <button 
                       onClick={handleDeletePrivateVoice}
-                      disabled={pvLoading}
+                      disabled={!canWrite || pvLoading}
+                      title={!canWrite ? t('settings.page.save_reason_read_only') : undefined}
                       style={{
                         padding: '10px 20px', background: 'rgba(244, 63, 94, 0.1)', color: 'var(--accent-red)', fontWeight: 600,
                         border: '1px solid var(--accent-red)', borderRadius: '8px', cursor: pvLoading ? 'not-allowed' : 'pointer',
@@ -2767,10 +2813,11 @@ const SettingsPage = () => {
                 
                 <div style={{ marginTop: '32px', paddingTop: '32px', borderTop: '1px solid var(--panel-border)' }}>
                     <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '16px' }}>{t('settings.private_room.manual_title')}</h3>
+                    {!canWrite && (<p id="settings-save-reason-private-voice" style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>{permissionLoading ? t('settings.page.permission_checking') : t('settings.private_room.read_only')}</p>)}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                        <div>
                          <label htmlFor="settings-pv-category" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.private_room.category_label')}</label>
-                         <select id="settings-pv-category" 
+                         <select id="settings-pv-category" disabled={!canWrite || pvLoading}
                            value={selectedCat} 
                            onChange={e => setSelectedCat(e.target.value)} 
                            style={{
@@ -2784,7 +2831,7 @@ const SettingsPage = () => {
                        </div>
                        <div>
                          <label htmlFor="settings-pv-voice" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.private_room.create_channel_label')}</label>
-                         <select id="settings-pv-voice" 
+                         <select id="settings-pv-voice" disabled={!canWrite || pvLoading}
                            value={selectedVoice} 
                            onChange={e => setSelectedVoice(e.target.value)} 
                            style={{
@@ -2798,7 +2845,9 @@ const SettingsPage = () => {
                        </div>
                        <button 
                          onClick={handleManualSetupPrivateVoice} 
-                         disabled={pvLoading} 
+                         disabled={!canSavePrivateVoiceManual}
+                         title={saveReason(canSavePrivateVoiceManual, pvLoading)}
+                         aria-describedby={saveReason(canSavePrivateVoiceManual, pvLoading) ? 'settings-save-reason-private-voice' : undefined} 
                          style={{
                            padding: '12px 24px', background: 'var(--accent-blue)', color: 'var(--text-primary)', fontWeight: 600,
                            border: 'none', borderRadius: '8px', cursor: pvLoading ? 'not-allowed' : 'pointer',
@@ -2823,7 +2872,7 @@ const SettingsPage = () => {
                   </div>
                 ) : (
                   <div style={{ position: 'relative' }}>
-                    <select
+                    <select disabled={!canWrite || channelLoading}
                       id="settings-oda-channel"
                       value={channelSettings['oda_channel'] || ''}
                       onChange={e => handleChannelChange('oda_channel', e.target.value)}
@@ -2850,10 +2899,12 @@ const SettingsPage = () => {
                   </div>
                 )}
 
+                {!canWrite && (<p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '12px' }}>{permissionLoading ? t('settings.page.permission_checking') : t('settings.page.read_only_note')}</p>)}
+                {logStatus && (<p role="status" style={{ color: logStatus.kind === 'success' ? 'var(--accent-green)' : 'var(--accent-red)', fontSize: '0.9rem', marginTop: '12px' }}>{logStatus.text}</p>)}
                 {channelSettings['oda_channel'] && (
                   <div style={{ fontSize: '0.85rem', color: 'var(--color-cyan)', marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {t('common.selected_channel_id', { id: channelSettings['oda_channel'] })}
-                    <button type="button" style={{ color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', fontSize: 'inherit', border: 'none', padding: '4px 8px', background: 'rgba(244, 63, 94, 0.1)', borderRadius: '6px' }} onClick={() => handleChannelChange('oda_channel', null)}>
+                    <button type="button" disabled={!canWrite || channelLoading} style={{ color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', fontSize: 'inherit', border: 'none', padding: '4px 8px', background: 'rgba(244, 63, 94, 0.1)', borderRadius: '6px' }} onClick={() => handleChannelChange('oda_channel', null)}>
                       {t('common.clear')}
                     </button>
                   </div>
@@ -2873,7 +2924,7 @@ const SettingsPage = () => {
                         <div style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '1.05rem', marginBottom: '4px' }}>{t(setting.labelKey)}</div>
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t(setting.descKey)}</div>
                       </div>
-                      <MotionToggle isOn={isOn} label={t(setting.labelKey)} toggle={() => toggleSetting(setting.id)} />
+                      <MotionToggle isOn={isOn} label={t(setting.labelKey)} disabled={!canWrite || !!logBusyKey} disabledReason={!canWrite ? t('settings.page.save_reason_read_only') : t('common.saving')} toggle={() => toggleSetting(setting.id)} />
                     </div>
                   );
                 })}
@@ -2899,7 +2950,7 @@ const SettingsPage = () => {
                   </div>
                 ) : (
                   <div style={{ position: 'relative' }}>
-                    <select
+                    <select disabled={!canWrite || channelLoading}
                       id="settings-log-channel"
                       value={channelSettings[activeCat?.channelKey] || ''}
                       onChange={e => handleChannelChange(activeCat.channelKey, e.target.value)}
@@ -2926,10 +2977,12 @@ const SettingsPage = () => {
                   </div>
                 )}
 
+                {!canWrite && (<p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '12px' }}>{permissionLoading ? t('settings.page.permission_checking') : t('settings.page.read_only_note')}</p>)}
+                {logStatus && (<p role="status" style={{ color: logStatus.kind === 'success' ? 'var(--accent-green)' : 'var(--accent-red)', fontSize: '0.9rem', marginTop: '12px' }}>{logStatus.text}</p>)}
                 {channelSettings[activeCat?.channelKey] && (
                   <div style={{ fontSize: '0.85rem', color: 'var(--color-cyan)', marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {t('common.selected_channel_id', { id: channelSettings[activeCat?.channelKey] })}
-                    <button type="button" style={{ color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', fontSize: 'inherit', border: 'none', padding: '4px 8px', background: 'rgba(244, 63, 94, 0.1)', borderRadius: '6px' }} onClick={() => handleChannelChange(activeCat.channelKey, null)}>
+                    <button type="button" style={{ color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', fontSize: 'inherit', border: 'none', padding: '4px 8px', background: 'rgba(244, 63, 94, 0.1)', borderRadius: '6px' }} disabled={!canWrite || channelLoading} onClick={() => handleChannelChange(activeCat.channelKey, null)}>
                       {t('common.clear')}
                     </button>
                   </div>
@@ -2960,7 +3013,7 @@ const SettingsPage = () => {
                           <div style={{ fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: '6px', fontWeight: 600 }}>{t(item.labelKey)}</div>
                           <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{t(item.descKey)}</div>
                         </div>
-                        <MotionToggle isOn={isOn} label={t(item.labelKey)} toggle={() => toggleSetting(item.id)} />
+                        <MotionToggle isOn={isOn} label={t(item.labelKey)} disabled={!canWrite || !!logBusyKey} disabledReason={!canWrite ? t('settings.page.save_reason_read_only') : t('common.saving')} toggle={() => toggleSetting(item.id)} />
                       </div>
                     );
                   })}
@@ -2974,7 +3027,7 @@ const SettingsPage = () => {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                      <div>
                        <label htmlFor="settings-ticket-category" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.category_label')}</label>
-                       <select id="settings-ticket-category" 
+                       <select id="settings-ticket-category" disabled={!canWrite}
                          value={ticketSettings.category_id || ''} 
                          onChange={e => handleTicketSettingChange('category_id', e.target.value)} 
                          style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
@@ -2988,6 +3041,7 @@ const SettingsPage = () => {
                        <label htmlFor="settings-ticket-support-roles" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.support_roles_label')}</label>
                        <MultiSelectDropdown
                          id="settings-ticket-support-roles"
+                         disabled={!canWrite}
                          ariaLabel={t('settings.ticket.support_roles_label')}
                          options={discordRoles.map(r => ({ value: r.id, label: r.name, color: r.color ? `#${r.color.toString(16).padStart(6, '0')}` : '#111508' }))}
                          selected={getParsedArray(ticketSettings.support_role_id)}
@@ -3000,6 +3054,7 @@ const SettingsPage = () => {
                        <label htmlFor="settings-ticket-support-users" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.support_users_label')}</label>
                        <MultiSelectDropdown
                          id="settings-ticket-support-users"
+                         disabled={!canWrite}
                          ariaLabel={t('settings.ticket.support_users_label')}
                          options={discordMembers.map(m => ({ value: m.id, label: m.username }))}
                          selected={getParsedArray(ticketSettings.support_user_ids)}
@@ -3012,6 +3067,7 @@ const SettingsPage = () => {
                        <label htmlFor="settings-ticket-admin-roles" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.admin_roles_label')}</label>
                        <MultiSelectDropdown
                          id="settings-ticket-admin-roles"
+                         disabled={!canWrite}
                          ariaLabel={t('settings.ticket.admin_roles_label')}
                          options={discordRoles.map(r => ({ value: r.id, label: r.name, color: r.color ? `#${r.color.toString(16).padStart(6, '0')}` : '#111508' }))}
                          selected={getParsedArray(ticketSettings.admin_role_id)}
@@ -3022,7 +3078,7 @@ const SettingsPage = () => {
 
                      <div>
                        <label htmlFor="settings-ticket-log-channel" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.log_channel_label')}</label>
-                       <select id="settings-ticket-log-channel" 
+                       <select id="settings-ticket-log-channel" disabled={!canWrite}
                          value={ticketSettings.log_channel_id || ''} 
                          onChange={e => handleTicketSettingChange('log_channel_id', e.target.value)} 
                          style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
@@ -3034,7 +3090,7 @@ const SettingsPage = () => {
 
                      <div>
                        <label htmlFor="settings-ticket-panel-title" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.panel_title_label')}</label>
-                       <input id="settings-ticket-panel-title" 
+                       <input id="settings-ticket-panel-title" disabled={!canWrite}
                          type="text" 
                          value={ticketSettings.panel_title || ''} 
                          onChange={e => handleTicketSettingChange('panel_title', e.target.value)} 
@@ -3045,7 +3101,7 @@ const SettingsPage = () => {
 
                      <div>
                        <label htmlFor="settings-ticket-panel-desc" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>{t('settings.ticket.panel_desc_label')}</label>
-                       <textarea id="settings-ticket-panel-desc" 
+                       <textarea id="settings-ticket-panel-desc" disabled={!canWrite}
                          value={ticketSettings.panel_desc || ''} 
                          onChange={e => handleTicketSettingChange('panel_desc', e.target.value)} 
                          placeholder={t('settings.ticket.panel_desc_placeholder')}
@@ -3057,9 +3113,12 @@ const SettingsPage = () => {
                         {t('settings.ticket.setup_note', { command: 'f.ticket setup' })}
                      </div>
 
+                     {!canWrite && (<p id="settings-save-reason-ticket" style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{permissionLoading ? t('settings.page.permission_checking') : t('settings.ticket.read_only')}</p>)}
                      <button 
                        onClick={handleTicketSave} 
-                       disabled={ticketSaving} 
+                       disabled={!canSaveTicket}
+                       title={saveReason(canSaveTicket, ticketSaving)}
+                       aria-describedby={saveReason(canSaveTicket, ticketSaving) ? 'settings-save-reason-ticket' : undefined} 
                        style={{
                          padding: '12px 24px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
                          border: 'none', borderRadius: '8px', cursor: ticketSaving ? 'not-allowed' : 'pointer',

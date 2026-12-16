@@ -72,6 +72,7 @@ export default {
   'common.back_to_login': 'Volver a la página de inicio de sesión',
   'common.connecting_with_discord': 'Conectando con Discord...',
   "common.generic_error": "Se produjo un error. Inténtelo de nuevo.",
+  "common.error_forbidden": "No tienes permiso para cambiar este ajuste.",
   "common.guilds_load_error": "No se pudo cargar la lista de servidores. Inténtelo de nuevo.",
   "common.permission_load_error": "No se pudo cargar la información de permisos. Inténtelo de nuevo.",
   "common.tagline_title": "Kumiho · diario nocturno",

@@ -164,7 +164,8 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
 
 const CommandManagementPage = () => {
   const { t } = useLocale();
-  const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { activeGuildId, guildPermission, guildPermissionLoading } = useContext(GuildContext);
+  const canWrite = !guildPermissionLoading && guildPermission !== 'read';
   const [categories, setCategories] = useState({});
   const [activeCategory, setActiveCategory] = useState(null);
   const [globalSearch, setGlobalSearch] = useState('');
@@ -317,7 +318,7 @@ const CommandManagementPage = () => {
   };
 
   const toggleCommand = (catName, cmdName) => {
-    if (guildPermission === 'read') return;
+    if (!canWrite) return;
     const prevCmd = (categories[catName] || []).find(c => c.name === cmdName);
     if (!prevCmd) return;
     const updatedCats = { ...categories };
@@ -334,7 +335,7 @@ const CommandManagementPage = () => {
   };
 
   const toggleMasterCategory = async (catName) => {
-    if (guildPermission === 'read') return;
+    if (!canWrite) return;
     const cmds = categories[catName];
     if (!cmds || cmds.length === 0) return;
     
@@ -365,7 +366,7 @@ const CommandManagementPage = () => {
   };
 
   const addRoleToCommand = (catName, cmdName, roleId, roleName) => {
-    if (guildPermission === 'read') return;
+    if (!canWrite) return;
     if (!roleId) return;
     const strRoleId = String(roleId);
     if (roleName) setRoleCache(prev => ({ ...prev, [strRoleId]: roleName }));
@@ -386,7 +387,7 @@ const CommandManagementPage = () => {
   };
 
   const removeRoleFromCommand = (catName, cmdName, roleId) => {
-    if (guildPermission === 'read') return;
+    if (!canWrite) return;
     const strRoleId = String(roleId);
     const prevCmd = (categories[catName] || []).find(c => c.name === cmdName);
     const updatedCats = { ...categories };
@@ -537,6 +538,7 @@ const CommandManagementPage = () => {
 
       {activeCategory && (
         <>
+          {!canWrite && (<p id="cmdmgmt-readonly-note" style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>{t('settings.page.save_reason_read_only')}</p>)}
           <div className="glass-panel" style={{ padding: '24px', borderRadius: '16px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
             <div>
               <h2 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '8px' }}>{t('pages.commandmgmt.category_options', { category: activeCategory })}</h2>
@@ -547,7 +549,7 @@ const CommandManagementPage = () => {
                     roles={guildRoles}
                     currentRoles={categoryRoles}
                     onSelect={(rId, rName) => addRoleToCategory(activeCategory, rId, rName)}
-                    disabled={guildPermission === 'read'}
+                    disabled={!canWrite}
                   />
                 </div>
                 {savingId === `catRole-${activeCategory}` && <Loader size={16} style={{ animation: 'spin 1s linear infinite', color: 'var(--color-cyan)' }} />}
@@ -562,12 +564,14 @@ const CommandManagementPage = () => {
                 role="switch"
                 aria-checked={allEnabled}
                 aria-label={allEnabled ? t('pages.commandmgmt.category_close_aria') : t('pages.commandmgmt.category_open_aria')}
-                aria-disabled={guildPermission === 'read'}
-                tabIndex={guildPermission === 'read' ? -1 : 0}
-                onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && guildPermission !== 'read') { e.preventDefault(); toggleMasterCategory(activeCategory); } }}
-                className={`toggle-switch ${allEnabled ? 'on' : ''} ${guildPermission === 'read' ? 'disabled' : ''}`}
+                aria-describedby={!canWrite ? 'cmdmgmt-readonly-note' : undefined}
+                aria-disabled={!canWrite}
+                title={!canWrite ? t('settings.page.save_reason_read_only') : undefined}
+                tabIndex={!canWrite ? -1 : 0}
+                onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && canWrite) { e.preventDefault(); toggleMasterCategory(activeCategory); } }}
+                className={`toggle-switch ${allEnabled ? 'on' : ''} ${!canWrite ? 'disabled' : ''}`}
                 onClick={() => toggleMasterCategory(activeCategory)}
-                style={{ cursor: guildPermission === 'read' ? 'not-allowed' : 'pointer', opacity: guildPermission === 'read' ? 0.6 : 1 }}
+                style={{ cursor: !canWrite ? 'not-allowed' : 'pointer', opacity: !canWrite ? 0.6 : 1 }}
               >
                 <motion.div
                   layout
@@ -603,12 +607,14 @@ const CommandManagementPage = () => {
                       role="switch"
                       aria-checked={!!cmd.is_enabled}
                       aria-label={cmd.is_enabled ? t('pages.commandmgmt.command_close_aria', { name: cmd.name }) : t('pages.commandmgmt.command_open_aria', { name: cmd.name })}
-                      aria-disabled={guildPermission === 'read'}
-                      tabIndex={guildPermission === 'read' ? -1 : 0}
-                      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && guildPermission !== 'read') { e.preventDefault(); toggleCommand(activeCategory, cmd.name); } }}
-                      className={`toggle-switch ${cmd.is_enabled ? 'on' : ''} ${guildPermission === 'read' ? 'disabled' : ''}`}
+                      aria-describedby={!canWrite ? 'cmdmgmt-readonly-note' : undefined}
+                      aria-disabled={!canWrite}
+                      title={!canWrite ? t('settings.page.save_reason_read_only') : undefined}
+                      tabIndex={!canWrite ? -1 : 0}
+                      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && canWrite) { e.preventDefault(); toggleCommand(activeCategory, cmd.name); } }}
+                      className={`toggle-switch ${cmd.is_enabled ? 'on' : ''} ${!canWrite ? 'disabled' : ''}`}
                       onClick={() => toggleCommand(activeCategory, cmd.name)}
-                      style={{ cursor: guildPermission === 'read' ? 'not-allowed' : 'pointer', opacity: guildPermission === 'read' ? 0.6 : 1 }}
+                      style={{ cursor: !canWrite ? 'not-allowed' : 'pointer', opacity: !canWrite ? 0.6 : 1 }}
                     >
                       <motion.div
                         layout
@@ -635,7 +641,7 @@ const CommandManagementPage = () => {
                           }}>
                             <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: roleColor }} />
                             <span>{roleName}</span>
-                            {guildPermission !== 'read' && (
+                            {canWrite && (
                               <X 
                                 size={13} 
                                 style={{ cursor: 'pointer', color: 'var(--text-muted)', marginLeft: '2px' }} 
@@ -664,7 +670,7 @@ const CommandManagementPage = () => {
                         currentRoles={cmd.allowed_roles}
                         onSelect={(roleId, roleName) => addRoleToCommand(activeCategory, cmd.name, roleId, roleName)} 
                         placeholder={t('pages.commandmgmt.role_placeholder')}
-                        disabled={guildPermission === 'read' || !cmd.is_enabled}
+                        disabled={!canWrite || !cmd.is_enabled}
                       />
                       {savingId === cmd.name && <Loader size={14} style={{ animation: 'spin 1s linear infinite', color: 'var(--color-cyan)', flexShrink: 0 }} />}
                     </div>

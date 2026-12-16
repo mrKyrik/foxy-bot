@@ -78,7 +78,7 @@ test('SettingsPage wires the giveaways section to the API', () => {
 
 test('SettingsPage wires the write-gated giveaway cancel action', () => {
   // Same read-only gating pattern as the neighbouring sections.
-  assert.match(settingsPageSource, /const isReadOnlyGiveaways = guildPermission !== 'write' && guildPermission !== 'owner';/);
+  assert.match(settingsPageSource, /const isReadOnlyGiveaways = !canWrite;/);
   assert.match(settingsPageSource, /\{!isReadOnlyGiveaways && \(/);
   // Inline confirm state (no modal), keyed by the giveaway message id.
   assert.match(settingsPageSource, /giveawayCancelConfirmId === String\(gw\.message_id\)/);
