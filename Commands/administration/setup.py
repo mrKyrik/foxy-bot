@@ -177,48 +177,16 @@ def _parse_role_id_tokens(raw) -> list[str]:
     return [text]
 
 
-async def _grant_setup_visibility(
+async def _collect_setup_recipients(
     guild,
-    targets,
     *,
     actor=None,
     extra_roles=(),
     db=None,
     include_managers: bool = True,
     include_admins: bool = False,
-    delay: float = 0.0,
 ):
-    """Grant ``view_channel=True`` on category/channel targets for non-owner staff.
-
-    Unlike ``_grant_admin_visibility`` (which only covers ``guild.me`` and
-    ``administrator=True`` roles), this helper ensures that:
-    - the acting user (``actor``) who ran setup/access grant is not locked out,
-    - explicitly chosen staff roles (``extra_roles``) receive visibility,
-    - server/channel manager roles (``manage_guild`` / ``manage_channels``) and
-      roles granted ``setup`` command access in ``command_permissions`` also
-      receive visibility (never ``@everyone``).
-
-    Returns ``(updated_targets, granted_recipients, failures)``.
-    """
-    if targets is None:
-        target_list = []
-    elif isinstance(targets, (list, tuple, set)):
-        target_list = list(targets)
-    else:
-        target_list = [targets]
-
-    unique_targets = []
-    seen_targets = set()
-    for target in target_list:
-        if target is None:
-            continue
-        tid = getattr(target, "id", None)
-        tkey = ("id", tid) if tid is not None else ("obj", id(target))
-        if tkey in seen_targets:
-            continue
-        seen_targets.add(tkey)
-        unique_targets.append(target)
-
+    """Collect deduplicated guild recipients (members/roles, never @everyone)."""
     default_role = getattr(guild, "default_role", None)
     default_role_id = getattr(default_role, "id", None) if default_role is not None else None
     recipients = []
@@ -286,6 +254,90 @@ async def _grant_setup_visibility(
                 _add_recipient(_resolve_guild_role(guild, rid))
         except Exception as exc:
             log.warning("setup visibility command_permissions lookup failed: %s", exc)
+
+    return recipients
+
+
+async def _build_private_category_overwrites(
+    guild,
+    *,
+    actor=None,
+    extra_roles=(),
+    db=None,
+):
+    """Build atomic ``overwrites`` for ``guild.create_category(..., overwrites=...)``.
+
+    Closing ``@everyone`` in the same request that grants ``guild.me`` +
+    admin/staff roles ``view_channel=True`` ensures a non-Administrator bot
+    never locks itself out before subsequent permission calls run.
+    """
+    overwrites = {}
+    default_role = getattr(guild, "default_role", None)
+    if default_role is not None:
+        overwrites[default_role] = discord.PermissionOverwrite(view_channel=False)
+    recipients = await _collect_setup_recipients(
+        guild,
+        actor=actor,
+        extra_roles=extra_roles,
+        db=db,
+        include_managers=True,
+        include_admins=True,
+    )
+    for recipient in recipients:
+        overwrites[recipient] = discord.PermissionOverwrite(view_channel=True)
+    return overwrites
+
+
+async def _grant_setup_visibility(
+    guild,
+    targets,
+    *,
+    actor=None,
+    extra_roles=(),
+    db=None,
+    include_managers: bool = True,
+    include_admins: bool = False,
+    delay: float = 0.0,
+):
+    """Grant ``view_channel=True`` on category/channel targets for non-owner staff.
+
+    Unlike ``_grant_admin_visibility`` (which only covers ``guild.me`` and
+    ``administrator=True`` roles), this helper ensures that:
+    - the acting user (``actor``) who ran setup/access grant is not locked out,
+    - explicitly chosen staff roles (``extra_roles``) receive visibility,
+    - server/channel manager roles (``manage_guild`` / ``manage_channels``) and
+      roles granted ``setup`` command access in ``command_permissions`` also
+      receive visibility (never ``@everyone``).
+
+    Returns ``(updated_targets, granted_recipients, failures)``.
+    """
+    if targets is None:
+        target_list = []
+    elif isinstance(targets, (list, tuple, set)):
+        target_list = list(targets)
+    else:
+        target_list = [targets]
+
+    unique_targets = []
+    seen_targets = set()
+    for target in target_list:
+        if target is None:
+            continue
+        tid = getattr(target, "id", None)
+        tkey = ("id", tid) if tid is not None else ("obj", id(target))
+        if tkey in seen_targets:
+            continue
+        seen_targets.add(tkey)
+        unique_targets.append(target)
+
+    recipients = await _collect_setup_recipients(
+        guild,
+        actor=actor,
+        extra_roles=extra_roles,
+        db=db,
+        include_managers=include_managers,
+        include_admins=include_admins,
+    )
 
     if not unique_targets or not recipients:
         return 0, recipients, []
@@ -743,20 +795,36 @@ class LogSetupView(_GuardedSetupView):
         await interaction.response.defer()
         guild = interaction.guild
 
-        # Create the category (name follows the guild locale)
-        category = await guild.create_category(t("setup.log.category_name", loc), reason="Log quick setup")
-        # Open the category only for admins & authorized staff: close @everyone,
-        # grant admin visibility, then grant the acting user / manager roles /
-        # any staff roles chosen on the panel. (Channels inherit overwrites.)
-        await category.set_permissions(guild.default_role, view_channel=False)
-        await _grant_admin_visibility(guild, category)
-        await _grant_setup_visibility(
-            guild,
-            [category],
-            actor=getattr(interaction, "user", None),
-            extra_roles=self._resolved_selected_roles(guild),
-            db=getattr(self.bot, "db", None),
+        extra_roles = self._resolved_selected_roles(guild)
+        actor = getattr(interaction, "user", None)
+        db = getattr(self.bot, "db", None)
+        initial_overwrites = await _build_private_category_overwrites(
+            guild, actor=actor, extra_roles=extra_roles, db=db
         )
+
+        # Create the category atomically with overwrites so a non-Administrator
+        # bot never strips its own view_channel before granting itself access.
+        try:
+            category = await guild.create_category(
+                t("setup.log.category_name", loc),
+                overwrites=initial_overwrites,
+                reason="Log quick setup",
+            )
+        except TypeError:
+            category = await guild.create_category(t("setup.log.category_name", loc), reason="Log quick setup")
+
+        if not getattr(category, "overwrites", None):
+            # Fallback for minimal test fakes: grant visibility BEFORE closing @everyone.
+            await _grant_admin_visibility(guild, category)
+            await _grant_setup_visibility(
+                guild,
+                [category],
+                actor=actor,
+                extra_roles=extra_roles,
+                db=db,
+            )
+            if getattr(guild, "default_role", None) is not None:
+                await category.set_permissions(guild.default_role, view_channel=False)
         
         # Channel names (with emoji) and topics, localized to the guild locale
         channel_data = {
@@ -1008,18 +1076,34 @@ class TicketSetupView(_GuardedSetupView):
         await interaction.response.defer()
         guild = interaction.guild
 
-        category = await guild.create_category(t("setup.ticket.category_name", loc), reason="Ticket quick setup")
-        # Log-category pattern: close @everyone first, then grant visibility
-        # to the bot membership + all administrator roles (channels inherit).
-        await category.set_permissions(guild.default_role, view_channel=False)
-        await _grant_admin_visibility(guild, category)
-        await _grant_setup_visibility(
-            guild,
-            [category],
-            actor=getattr(interaction, "user", None),
-            extra_roles=await self._configured_ticket_roles(guild),
-            db=getattr(self.bot, "db", None),
+        extra_roles = await self._configured_ticket_roles(guild)
+        actor = getattr(interaction, "user", None)
+        db = getattr(self.bot, "db", None)
+        initial_overwrites = await _build_private_category_overwrites(
+            guild, actor=actor, extra_roles=extra_roles, db=db
         )
+
+        try:
+            category = await guild.create_category(
+                t("setup.ticket.category_name", loc),
+                overwrites=initial_overwrites,
+                reason="Ticket quick setup",
+            )
+        except TypeError:
+            category = await guild.create_category(t("setup.ticket.category_name", loc), reason="Ticket quick setup")
+
+        if not getattr(category, "overwrites", None):
+            # Fallback for minimal test fakes: grant visibility BEFORE closing @everyone.
+            await _grant_admin_visibility(guild, category)
+            await _grant_setup_visibility(
+                guild,
+                [category],
+                actor=actor,
+                extra_roles=extra_roles,
+                db=db,
+            )
+            if getattr(guild, "default_role", None) is not None:
+                await category.set_permissions(guild.default_role, view_channel=False)
         log_channel = await guild.create_text_channel(name=t("setup.ticket.log_channel_name", loc), category=category)
 
         await self.bot.db.execute("INSERT OR IGNORE INTO ticket_settings (guild_id) VALUES (?)", str(guild.id))

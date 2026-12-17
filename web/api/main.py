@@ -1720,7 +1720,10 @@ async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
             logger.exception("Channels could not be read guild_id=%s", guild_id)
         finally:
             await user_conn.close()
-    normalized = [_channel_row_dict(row) for row in channels]
+    normalized = [
+        r for r in (_channel_row_dict(row) for row in channels)
+        if r.get("channel_name") != "___hidden___"
+    ]
     return {"guild_id": guild_id, "channels": normalized,
             "text_capable_channels": filter_text_capable_channels(normalized)}
 

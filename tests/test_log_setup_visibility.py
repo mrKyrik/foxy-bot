@@ -242,6 +242,8 @@ class TestLogSetupViewVisibility(unittest.IsolatedAsyncioTestCase):
         self.assertIn(admin_role, targets_called)
         self.assertIn(ekip_role, targets_called)
         self.assertIn(actor, targets_called)
+        # Bot must be granted view_channel BEFORE @everyone is closed (prevents self-lockout).
+        self.assertLess(targets_called.index(bot_member), targets_called.index(everyone))
         interaction.edit_original_response.assert_awaited_once()
         _, kwargs = interaction.edit_original_response.await_args
         self.assertIsNone(kwargs["view"])
@@ -381,6 +383,54 @@ class TestLogSetupViewVisibility(unittest.IsolatedAsyncioTestCase):
                 elif isinstance(item, discord.ui.Button):
                     if item.label:
                         self.assertLessEqual(len(item.label), 80, (loc, item.label))
+
+    async def test_quick_setup_passes_atomic_overwrites_when_supported(self):
+        everyone = FakeRole(0, "@everyone")
+        ekip_role = FakeRole(20, "Ekip")
+        actor = FakeMember(555, "kyrik", roles=[ekip_role])
+        bot_member = FakeMember(999, "foxy")
+        guild = FakeGuild(
+            owner_id=1,
+            me=bot_member,
+            roles=[everyone, ekip_role],
+            default_role=everyone,
+            members=[actor, bot_member],
+        )
+
+        async def _atomic_create_category(name, overwrites=None, reason=None):
+            guild._next_id += 1
+            cat = FakeCategory(guild._next_id, name)
+            cat.overwrites = dict(overwrites or {})
+            guild.created_categories.append(cat)
+            guild.channels.append(cat)
+            return cat
+
+        guild.create_category = _atomic_create_category
+        view = setup_mod.LogSetupView(SimpleNamespace(db=FakeDB()), loc="tr")
+        view.selected_roles = [ekip_role]
+        view.staff_role_ids = ["20"]
+        interaction = SimpleNamespace(
+            guild=guild,
+            user=actor,
+            locale="tr",
+            response=SimpleNamespace(defer=AsyncMock()),
+            edit_original_response=AsyncMock(),
+        )
+
+        orig_sleep = asyncio.sleep
+        asyncio.sleep = AsyncMock()
+        try:
+            await view.quick_setup(interaction)
+        finally:
+            asyncio.sleep = orig_sleep
+
+        cat = guild.created_categories[0]
+        self.assertFalse(cat.overwrites[everyone].view_channel)
+        self.assertTrue(cat.overwrites[bot_member].view_channel)
+        self.assertTrue(cat.overwrites[ekip_role].view_channel)
+        self.assertTrue(cat.overwrites[actor].view_channel)
+        # No post-creation set_permissions calls needed when atomic overwrites succeeded.
+        self.assertEqual(cat.calls, [])
 
 
 if __name__ == "__main__":
